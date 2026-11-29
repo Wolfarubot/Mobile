@@ -3418,9 +3418,9 @@ export class Field {
     speed: number,
     range: number,
     o: { pierce?: number; dmg?: number; radius?: number; bounces?: number; slow?: number; tx?: number; ty?: number; mode?: GearMode; special?: boolean; followThrough?: number; volley?: number; stack?: number; bleed?: boolean; dtype?: DamageType; ticks?: number; cast?: SpellCast; k?: number; size?: number; blast?: { r: number; k: number }; elem?: number; arts?: ShotArts; critBonus?: number; flurry?: number },
-  ): void {
-    // The Frost Gargoyle's Wing Gust: nothing gets off the ground for a moment.
-    if (this.gust > 0) return;
+  ): Bullet | undefined {
+    // The Frost Gargoyle's Wing Gust: nothing gets off the ground for a moment (so there's no shot to return).
+    if (this.gust > 0) return undefined;
     const g = this.game;
     // Stone magic (a Physical magic weapon) hurls rocks instead of sparks.
     if (kind === 'spark' && !o.special && !o.cast && g.damageTypeOf(shooter, o.mode) === 'physical' && g.weaponItem(shooter, o.mode)) kind = 'rock';
@@ -3441,7 +3441,7 @@ export class Field {
     // Swap Shot: this one always crits and pierces everything.
     const swap = this.swapFor === shooter;
     if (swap) this.swapFor = null;
-    this.bullets.push({
+    const b: Bullet = {
       ...(art ? { art } : {}),
       ...(this.boost !== 1 ? { boost: this.boost } : {}),
       splash,
@@ -3477,7 +3477,9 @@ export class Field {
       elem: o.elem,
       arts: o.arts,
       flurry: o.flurry,
-    });
+    };
+    this.bullets.push(b);
+    return b;
   }
 
   /** A melee art going off (see MeleeArt): in the weapon's element, `power` × a hit. */
@@ -4222,8 +4224,7 @@ export class Field {
       if (c.bounce) {
         const next = this.nearest(e.x, e.y, RICOCHET_RANGE, [e.id]);
         if (next) {
-          this.shoot(c.who, 'arrow', e.x, e.y, Math.atan2(next.y - e.y, next.x - e.x), BULLET_SPEED, RICOCHET_RANGE + 20, { dmg: (c.mult ?? 1) * k, special: true, dtype: c.only, bounces: c.bounce - 1 });
-          this.bullets[this.bullets.length - 1].hits.push(e.id);
+          this.shoot(c.who, 'arrow', e.x, e.y, Math.atan2(next.y - e.y, next.x - e.x), BULLET_SPEED, RICOCHET_RANGE + 20, { dmg: (c.mult ?? 1) * k, special: true, dtype: c.only, bounces: c.bounce - 1 })?.hits.push(e.id);
         }
       }
       return;
@@ -4986,8 +4987,7 @@ export class Field {
       // From the monster's edge, so the dagger doesn't strike it again on the way out.
       const ox = e.x + Math.cos(a) * (e.r - PLAYER_RADIUS + 2);
       const oy = e.y + Math.sin(a) * (e.r - PLAYER_RADIUS + 2);
-      this.shoot(shooter, 'dagger', ox, oy, a, BULLET_SPEED * 1.15, fl.reach, { dmg: fl.damage, mode, flurry: depth, ...(bounces ? { bounces } : {}), ...(pierce ? { pierce } : {}) });
-      this.bullets[this.bullets.length - 1].hits.push(e.id);
+      this.shoot(shooter, 'dagger', ox, oy, a, BULLET_SPEED * 1.15, fl.reach, { dmg: fl.damage, mode, flurry: depth, ...(bounces ? { bounces } : {}), ...(pierce ? { pierce } : {}) })?.hits.push(e.id);
     }
   }
 
@@ -5217,8 +5217,7 @@ export class Field {
           // Reverberate: a note flies on outward from it, through every monster in its path, slowing them.
           if (w.reverb) {
             const a = Math.atan2(e.y - w.y, e.x - w.x);
-            this.shoot(w.who, 'note', e.x - Math.cos(a) * PLAYER_RADIUS, e.y - Math.sin(a) * PLAYER_RADIUS, a, 380, REVERB_RANGE, { dmg: (w.k ?? 1) * REVERB_NOTE * w.reverb, pierce: Infinity, slow: REVERB_SLOW + (w.lull ?? 0), special: true, mode: w.mode });
-            this.bullets[this.bullets.length - 1].hits.push(e.id);
+            this.shoot(w.who, 'note', e.x - Math.cos(a) * PLAYER_RADIUS, e.y - Math.sin(a) * PLAYER_RADIUS, a, 380, REVERB_RANGE, { dmg: (w.k ?? 1) * REVERB_NOTE * w.reverb, pierce: Infinity, slow: REVERB_SLOW + (w.lull ?? 0), special: true, mode: w.mode })?.hits.push(e.id);
           }
         }
     }
@@ -5355,8 +5354,8 @@ export class Field {
         r.next += r.every;
         // Out in a random direction; the bolt soon curves round onto its prey.
         const a = this.game.rng() * Math.PI * 2;
-        this.shoot(r.by, 'riftbolt', r.x - Math.cos(a) * PLAYER_RADIUS, r.y - Math.sin(a) * PLAYER_RADIUS, a, RIFT_BOLT.speed, RIFT_BOLT.range, { dmg: r.dmg, radius: r.blast, special: true, dtype: r.only });
-        this.bullets[this.bullets.length - 1].homing = RIFT_BOLT.turn;
+        const bolt = this.shoot(r.by, 'riftbolt', r.x - Math.cos(a) * PLAYER_RADIUS, r.y - Math.sin(a) * PLAYER_RADIUS, a, RIFT_BOLT.speed, RIFT_BOLT.range, { dmg: r.dmg, radius: r.blast, special: true, dtype: r.only });
+        if (bolt) bolt.homing = RIFT_BOLT.turn;
       }
     }
     this.rifts = this.rifts.filter((r) => r.t < r.max || r.left > 0);

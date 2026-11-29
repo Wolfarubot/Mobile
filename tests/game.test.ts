@@ -363,6 +363,21 @@ describe('Areas', () => {
     expect(events).toContain('finalGuardian');
   });
 
+  it("during the Frost Gargoyle's Wing Gust nothing is shot, and a ricocheting arrow (Ricochet Rain) doesn't trip on the missing shot", () => {
+    const g = new Game(newGame(0), () => 0.5);
+    const f = new Field(g);
+    const a = enemy({ id: 1, type: 'greenSlime', x: 0, y: -80, hp: 1e9, maxHp: 1e9 });
+    const b = enemy({ id: 2, type: 'greenSlime', x: 30, y: -80, hp: 1e9, maxHp: 1e9 });
+    f.enemies.push(a, b);
+    const priv = f as unknown as { gust: number; bullets: unknown[]; spellHit: (c: object, e: object, k: number, fx: number, fy: number) => void };
+    priv.gust = 1;
+    expect(() => priv.spellHit({ who: 'main', dtype: 'physical', special: true, mult: 1, bounce: 2 }, a, 1, 0, -80)).not.toThrow();
+    expect(priv.bullets.length).toBe(0);
+    priv.gust = 0;
+    priv.spellHit({ who: 'main', dtype: 'physical', special: true, mult: 1, bounce: 2 }, a, 1, 0, -80);
+    expect(priv.bullets.length).toBe(1); // it ricochets on, marked as having hit the first
+  });
+
   it('a Fireburst chain thins out: each burst set off by a burst takes the chance again', () => {
     const g = new Game(newGame(0), () => 0.3);
     // A 50% Fireburst: the first kill bursts (0.3 < 0.5), a kill by that burst needs 0.3 < 0.25 and doesn't.
