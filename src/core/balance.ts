@@ -6605,10 +6605,10 @@ export const UNBOUND_GUARDIAN_STEP = 3.025;
  * How an Unbound area's monsters' health sits against the trend it carries on: set so your Hunter, fresh from a
  * Regression with the Unbound Woods bought, needs about 7 hits a monster there (measured on the paced Regression
  * chain, after the first run's retune made the Void Rift's monsters four times tougher). You first fight there
- * fresh from a Regression, in the starting kit (no Unbound gear yet), so it's the same as before Unbound gear was
- * made stronger.
+ * fresh from a Regression, in the starting kit, which is Unbound by then: the Unbound Short Sword hits about 468
+ * times as hard as the Short Sword that was measured with, so the health is that much more (0.1528 × 467.8).
  */
-export const UNBOUND_BUMP = 0.1528;
+export const UNBOUND_BUMP = 71.5;
 /**
  * The same for an Unbound area's Guardian: set so it falls as quickly as it did to a team in its area's Unbound
  * gear before that gear was made twelve tiers deeper (about 450 times more damage in the Unbound Woods), and the
