@@ -89,6 +89,8 @@ import {
   GUARDIAN_ARMOR,
   weaponHitsPerAttack,
   weaponUptime,
+  RALLY_CHANCE,
+  RALLY_STEP,
 } from './balance';
 import type { Game, GearMode, KillReward, Shooter } from './game';
 import { COUNTER_ART, DASH_ART, gearCooldownArt, specialTint, TAP_ART, WALL_ART, type CooldownTint } from './cooldownArt';
@@ -124,7 +126,7 @@ const POTION_WORD: Record<GearStat, string> = {
   damage: 'MIGHT!', rate: 'HASTE!', range: 'FARSIGHT!', crit: 'KEEN!', stun: 'STEADY!', guard: 'SHIELDED!', gold: 'GREED!', drops: 'FORTUNE!', radius: 'SURGE!', pierce: 'PIERCE!',
   cooldown: 'QUICKEN!', critDamage: 'FURY!', duration: 'FESTER!', abilityPower: 'EMPOWER!', statusChance: 'AFFLICT!',
   bowDamage: 'TRUE AIM!', gunDamage: 'HOT SHOT!', meleeDamage: 'BRAWN!', magicDamage: 'ARCANA!',
-  knockback: 'HEAVE!', flurry: 'FLURRY!',
+  knockback: 'HEAVE!', flurry: 'FLURRY!', rally: 'RALLY!',
 };
 /**
  * Where the Beholden Watcher's eye beam starts, from its middle, in its radii: the centre of the ring round its eye in
@@ -504,6 +506,8 @@ export interface Bullet {
   shooter: Shooter;
   /** Fired by a copy or a turret that hits harder (Astral Bond): × its hits. */
   boost?: number;
+  /** Empowered by a Robe's Rally: glows gold. */
+  rally?: boolean;
   kind: BulletKind;
   x: number;
   y: number;
@@ -821,6 +825,8 @@ export type FieldEvent =
   /** A Hunter attacked with their weapon (the renderer swings, thrusts or raises it). */
   | { type: 'attack'; who: Shooter; a: number }
   | { type: 'reload'; who: Shooter; x: number; y: number }
+  /** A Robe's Rally empowered this attack or ability: a golden flash on the Hunter. */
+  | { type: 'rally'; who: Shooter; x: number; y: number }
   /** A ranged monster shot at a Hunter. */
   | { type: 'enemyShot'; x: number; y: number; a: number }
   /** A melee Hunter broke a projectile in the air (at x, y). */
@@ -880,6 +886,10 @@ export class Field {
   private flurryDepth = 0;
   /** × the hits of whatever is attacking right now (a copy with Astral Bond); a projectile carries it with it. */
   private boost = 1;
+  /** Rally (Robes): attacks and abilities since each Hunter's last, and whether one is going on now (and empowered). */
+  private rallyMiss = new Map<Shooter, number>();
+  private rallying = false;
+  private rallyGlow = false;
   /** Swap Shot: the Hunter whose next projectile always crits and pierces everything. */
   private swapFor: Shooter | null = null;
   /** Each Hunter's calls of their summoning special (every third brings a big one: Wild Hunt, Theater of Puppets). */
@@ -2635,6 +2645,37 @@ export class Field {
    * gun's shots. Unarmed, a basic bolt.
    */
   private weaponAttack(who: Shooter, x: number, y: number, aim: number, target: Enemy, cls: WeaponClassDef | null, gun: GunState, range: number, mode: GearMode = 'long', encore = false): void {
+    this.withRally(who, x, y, () => this.weaponAttackAs(who, x, y, aim, target, cls, gun, range, mode, encore));
+  }
+
+  /**
+   * A Robe's Rally (its `rally` stat): each attack, gear ability or Hunter special rolls RALLY_CHANCE, plus RALLY_STEP for every one
+   * since the wearer's last Rally; one that Rallies hits `rally` harder (its projectiles carry it, glowing gold).
+   * Whatever it sets off (an enchant, a burst) is part of it and doesn't roll again.
+   */
+  private withRally<T>(who: Shooter, x: number, y: number, f: () => T): T {
+    const bonus = this.gearOf(who).rally;
+    if (this.rallying || !(bonus > 0)) return f();
+    const miss = this.rallyMiss.get(who) ?? 0;
+    const hit = this.game.rng() < RALLY_CHANCE + RALLY_STEP * miss;
+    this.rallyMiss.set(who, hit ? 0 : miss + 1);
+    const was = this.boost;
+    this.rallying = true;
+    if (hit) {
+      this.boost = was * (1 + bonus);
+      this.rallyGlow = true;
+      this.events.push({ type: 'rally', who, x, y });
+    }
+    try {
+      return f();
+    } finally {
+      this.boost = was;
+      this.rallying = false;
+      this.rallyGlow = false;
+    }
+  }
+
+  private weaponAttackAs(who: Shooter, x: number, y: number, aim: number, target: Enemy, cls: WeaponClassDef | null, gun: GunState, range: number, mode: GearMode, encore: boolean): void {
     const g = this.game;
     const m = mode === 'long' ? undefined : mode;
     this.events.push({ type: 'attack', who, a: aim });
@@ -2763,8 +2804,13 @@ export class Field {
     const range = Math.max(g.shooterRange(h.id), MAIN_RANGE);
     const target = this.nearest(h.x, h.y, range);
     if (!target) return;
-    if (!this.castSpecial(h.id, sp, h.x, h.y, target, range, g.specialRadius(h.id), g.specialDamageMult(h.id))) return;
-    this.castTwins(h.id, sp, h.x, h.y, target, range, g.specialRadius(h.id), g.specialDamageMult(h.id), undefined, h.id);
+    // A Robe's Rally can empower a Hunter's special too (and its twins with it).
+    const cast = this.withRally(h.id, h.x, h.y, () => {
+      if (!this.castSpecial(h.id, sp, h.x, h.y, target, range, g.specialRadius(h.id), g.specialDamageMult(h.id))) return false;
+      this.castTwins(h.id, sp, h.x, h.y, target, range, g.specialRadius(h.id), g.specialDamageMult(h.id), undefined, h.id);
+      return true;
+    });
+    if (!cast) return;
     h.specialCd = sp.cooldown * g.cooldownMult(h.id);
     h.aim = Math.atan2(target.y - h.y, target.x - h.x);
   }
@@ -3452,6 +3498,7 @@ export class Field {
     const b: Bullet = {
       ...(art ? { art } : {}),
       ...(this.boost !== 1 ? { boost: this.boost } : {}),
+      ...(this.rallyGlow ? { rally: true } : {}),
       splash,
       orb: shot && !!this.game.weaponClassOf(shooter, o.mode)?.orb,
       shooter,
@@ -3978,7 +4025,7 @@ export class Field {
   private abilityHit(who: Shooter, e: Enemy, base: number, dtype: DamageType, status: boolean): void {
     if (e.hp <= 0 || base <= 0) return;
     const crit = this.game.rng() < this.game.critChanceOf(who);
-    const amount = base * this.game.abilityMult(who, enemyDef(e.type).archetype) * this.typeMultOn(dtype, e) * this.game.typeBonus(who, dtype) * (crit ? this.game.critMultOf(who) : 1);
+    const amount = base * this.boost * this.game.abilityMult(who, enemyDef(e.type).archetype) * this.typeMultOn(dtype, e) * this.game.typeBonus(who, dtype) * (crit ? this.game.critMultOf(who) : 1);
     this.damage(e, amount, crit, 0, 0, who, dtype);
     if (status) this.applyStatus(e, dtype, amount, who);
   }
@@ -4026,8 +4073,12 @@ export class Field {
     }
   }
 
-  /** Sets off a recharging gear ability. Returns false (staying ready) when there's nothing to use it on. */
+  /** Sets off a recharging gear ability (a Robe's Rally can empower it). Returns false (staying ready) when there's nothing to use it on. */
   private fireGear(who: Shooter, x: number, y: number, ef: GearEffect, stars: number, uid: number, def?: GearDef): boolean {
+    return this.withRally(who, x, y, () => this.fireGearAs(who, x, y, ef, stars, uid, def));
+  }
+
+  private fireGearAs(who: Shooter, x: number, y: number, ef: GearEffect, stars: number, uid: number, def?: GearDef): boolean {
     const base = effectBase(ef, stars, def);
     switch (ef.kind) {
       case 'pulse':

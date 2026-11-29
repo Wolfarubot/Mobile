@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { ARMOR_MIXES, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL } from '../src/core/balance';
+import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -2689,11 +2689,13 @@ describe('Equipment', () => {
     const fl = g.gear('main').flurry;
     expect(fl).toBeCloseTo(gearStats(gearDef('furCoat'), 1).flurry!);
     expect(g.dpsOf('main')).toBeGreaterThan(dps * (1 + fl));
-    // Heavy armor's knockback is a stat too, and a Robe pulses as hard as its area's weapons.
+    // Heavy armor's knockback is a stat too, and a Robe Rallies: more Rally damage for a rarer one.
     expect(GEAR.some((d) => d.armorType === 'heavy' && (d.stats.knockback ?? 0) > 0)).toBe(true);
-    const pulse = gearDef('cinderShroud').identity!;
-    expect(pulse.kind).toBe('pulse');
-    expect(effectBase(pulse, 5, gearDef('cinderShroud'))).toBeCloseTo(effectBase(pulse, 1, gearDef('cinderShroud')) * AREA_STAR_MULT[5]);
+    expect(gearDef('cinderShroud').identity).toBeUndefined();
+    expect(gearDef('cinderShroud').stats.rally).toBe(RALLY_BONUS[gearDef('cinderShroud').rarity]);
+    expect(RALLY_BONUS.exalted).toBeGreaterThan(RALLY_BONUS.common);
+    expect(RALLY_RATE).toBeGreaterThan(0.15);
+    expect(RALLY_RATE).toBeLessThan(0.25);
   });
 
   it("every area's weapons outclass the same kind from the areas before it", () => {
@@ -2773,7 +2775,7 @@ describe('Equipment', () => {
   });
 
   it('armor of each kind comes in several stat mixes on its identity, taking turns through its pieces', () => {
-    const keys = (st: Partial<Record<string, number>>) => Object.keys(st).filter((k) => k !== 'guard' && k !== 'flurry').sort().join(',');
+    const keys = (st: Partial<Record<string, number>>) => Object.keys(st).filter((k) => k !== 'guard' && k !== 'flurry' && k !== 'rally').sort().join(',');
     for (const type of ['light', 'heavy', 'robe'] as const) {
       const mixes = ARMOR_MIXES[type];
       expect(new Set(mixes.map((m) => JSON.stringify(m))).size).toBe(mixes.length);
@@ -2787,10 +2789,11 @@ describe('Equipment', () => {
       expect(used.every((i) => i >= 0)).toBe(true);
       expect(new Set(used).size).toBe(mixes.length);
     }
-    // Light armor always has Flurry, a Robe always Pulses and Heavy armor always has Thorns.
+    // Light armor always has Flurry, a Robe always Rallies and Heavy armor always has Thorns.
     for (const d of GEAR.filter((x) => x.armorType && !x.starter)) {
       if (d.armorType === 'light') expect(d.stats.flurry, d.id).toBeGreaterThan(0);
-      else expect(d.identity?.kind, d.id).toBe(d.armorType === 'robe' ? 'pulse' : 'thorns');
+      else if (d.armorType === 'robe') expect(d.stats.rally, d.id).toBeGreaterThan(0);
+      else expect(d.identity?.kind, d.id).toBe('thorns');
     }
     // The accessories that mirror armor (Shields, Boots, Hoods) still come in more than one mix.
     for (const type of ['shield', 'boots', 'hood'] as const) expect(new Set(GEAR.filter((d) => d.accType === type).map((d) => keys(d.stats))).size, type).toBeGreaterThan(1);
@@ -3845,6 +3848,7 @@ describe('Equipment', () => {
     for (const d of GEAR.filter((x) => x.kind === 'armor' && !x.starter)) {
       expect(d.armorType).toBeDefined();
       if (d.armorType === 'light') expect(!!d.effect, d.id).toBe(['veryRare', 'legendary', 'exotic', 'relic', 'artifact', 'exalted'].includes(d.rarity));
+      else if (d.armorType === 'robe') expect(d.stats.rally, d.id).toBeGreaterThan(0);
       else expect(d.identity, d.id).toBeDefined();
     }
     // Glimmer wears any armor now.

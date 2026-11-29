@@ -54,6 +54,7 @@ import {
   EXPERT_LUCKY_FREE,
   EXPERT_TUNING,
   STARDUST_HOUR,
+  RALLY_RATE,
   EMPOWER_SESSIONS_PER_LEVEL,
   rollLoot,
   enemyExtraDrops,
@@ -994,7 +995,7 @@ export class Game {
     // Reginald's turrets: more of his attacks, for the share of the time they're out.
     const t = this.tree(shooter);
     const turrets = 1 + (t.turret * TURRET.life * TURRET.rate * (1 + t.ammoFeed)) / TURRET.every;
-    return this.shotDamage(shooter, archetype) * (this.shooterRate(shooter) * turrets * (1 + this.gear(shooter).flurry) * perAttack * uptime * touch + this.specialHitRate(shooter) + this.songHitRate(shooter) + this.spearHitRate(shooter) + this.flurryHitRate(shooter)) * this.critFactor(shooter) + this.backupDps(shooter, archetype) + this.offhandDps(shooter, archetype);
+    return this.shotDamage(shooter, archetype) * (this.shooterRate(shooter) * turrets * (1 + this.gear(shooter).flurry) * perAttack * uptime * touch + this.specialHitRate(shooter) + this.songHitRate(shooter) + this.spearHitRate(shooter) + this.flurryHitRate(shooter)) * this.critFactor(shooter) * (1 + this.gear(shooter).rally * RALLY_RATE) + this.backupDps(shooter, archetype) + this.offhandDps(shooter, archetype);
   }
 
   /** An off-hand weapon: it attacks on its own, at OFFHAND_RATE of its speed (in shooterRate), with its full stats. */
@@ -1338,7 +1339,7 @@ export class Game {
   }
 
   private gearNow(who: Shooter, mode: GearMode): Record<GearStat, number> {
-    const total: Record<GearStat, number> = { damage: 0, rate: 0, range: 0, crit: 0, stun: 0, guard: 0, gold: 0, drops: 0, radius: 0, pierce: 0, cooldown: 0, critDamage: 0, duration: 0, abilityPower: 0, statusChance: 0, bowDamage: 0, gunDamage: 0, meleeDamage: 0, magicDamage: 0, knockback: 0, flurry: 0 };
+    const total: Record<GearStat, number> = { damage: 0, rate: 0, range: 0, crit: 0, stun: 0, guard: 0, gold: 0, drops: 0, radius: 0, pierce: 0, cooldown: 0, critDamage: 0, duration: 0, abilityPower: 0, statusChance: 0, bowDamage: 0, gunDamage: 0, meleeDamage: 0, magicDamage: 0, knockback: 0, flurry: 0, rally: 0 };
     const slots = this.slotsOf(who);
     const wi = this.weaponSlot(who, mode);
     this.equipped(who).forEach((item, i) => {

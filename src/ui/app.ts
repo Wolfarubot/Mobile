@@ -298,6 +298,7 @@ const BONUS_FILTERS: Array<{ id: GearStat; name: string; icon: string }> = [
   { id: 'gold', name: 'Gold', icon: '🪙' },
   { id: 'drops', name: 'Drops', icon: '💎' },
   { id: 'flurry', name: 'Flurry', icon: '🌀' },
+  { id: 'rally', name: 'Rally', icon: '✨' },
   { id: 'knockback', name: 'Knockback', icon: '🥊' },
 ];
 /** Does a gear recipe match a filter (its type, rarity, damage type and bonus; stars aside)? */
@@ -7901,6 +7902,7 @@ const STAT_LABELS: Record<GearStat, string> = {
   magicDamage: 'damage with magic weapons',
   knockback: 'knockback',
   flurry: 'Flurry',
+  rally: 'Rally damage',
 };
 
 /** A difference in one stat, e.g. "+20% damage" or "−3 range". */

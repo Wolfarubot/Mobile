@@ -3725,7 +3725,7 @@ export type ArmorType = 'light' | 'heavy' | 'robe';
 export const ARMOR_TYPES: Record<ArmorType, { name: string; icon: string; desc: string; penalty: Partial<Record<GearStat, number>> }> = {
   light: { name: 'Light armor', icon: '🥋', desc: 'Quick and free: more attack speed and a little damage.', penalty: {} },
   heavy: { name: 'Heavy armor', icon: '🪖', desc: 'Shrugs off hits: shield charges and shorter stuns.', penalty: {} },
-  robe: { name: 'Robe', icon: '👘', desc: 'Channels power: more damage and bigger area effects, but no shield.', penalty: {} },
+  robe: { name: 'Robe', icon: '👘', desc: 'Channels power: more damage and bigger area effects, but no shield. Rally: now and then an attack, ability or special hits harder, glowing gold (likelier with each one that doesn’t).', penalty: {} },
 };
 
 /**
@@ -3927,7 +3927,7 @@ export const DEFAULT_SLOTS: SlotDef[] = [
 ];
 
 /** What a piece of gear can modify. Values are per gear level. */
-export type GearStat = 'damage' | 'rate' | 'range' | 'crit' | 'stun' | 'guard' | 'gold' | 'drops' | 'radius' | 'pierce' | 'cooldown' | 'critDamage' | 'duration' | 'abilityPower' | 'statusChance' | 'bowDamage' | 'gunDamage' | 'meleeDamage' | 'magicDamage' | 'knockback' | 'flurry';
+export type GearStat = 'damage' | 'rate' | 'range' | 'crit' | 'stun' | 'guard' | 'gold' | 'drops' | 'radius' | 'pierce' | 'cooldown' | 'critDamage' | 'duration' | 'abilityPower' | 'statusChance' | 'bowDamage' | 'gunDamage' | 'meleeDamage' | 'magicDamage' | 'knockback' | 'flurry' | 'rally';
 
 export const GEAR_STATS: Record<GearStat, (v: number) => string> = {
   damage: (v) => `+${Math.round(v * 100)}% damage`,
@@ -3955,6 +3955,7 @@ export const GEAR_STATS: Record<GearStat, (v: number) => string> = {
   knockback: (v) => `+${Math.round(v * 100)}% knockback`,
   // Light armor's Flurry: a chance each attack goes off twice in a row (and after every dodge).
   flurry: (v) => `${Math.round(v * 100)}% Flurry`,
+  rally: (v) => `+${Math.round(v * 100)}% Rally damage`,
 };
 
 export type BaseGearId =
@@ -5692,6 +5693,25 @@ export const STAT_SCALE: Partial<Record<GearStat, [number, number]>> = {
 };
 /** Light armor's Flurry at 1★ (Woods, Rift): its own ability, on top of its stats. */
 export const FLURRY_CHANCE: [number, number] = [0.05, 0.12];
+/**
+ * Robes' own ability, Rally: now and then one of the wearer's attacks, gear abilities or specials is empowered, hitting for
+ * `rally` more (the stat, by rarity, RALLY_BONUS, growing with stars like any stat) with a golden glow. Each attack or
+ * ability or special rolls RALLY_CHANCE, plus RALLY_STEP for every one since the last Rally, so it comes every few (RALLY_RATE).
+ */
+export const RALLY_CHANCE = 0.05;
+export const RALLY_STEP = 0.05;
+export const RALLY_BONUS: Record<Rarity, number> = { common: 0.08, uncommon: 0.1, rare: 0.12, veryRare: 0.14, legendary: 0.16, exotic: 0.18, relic: 0.2, artifact: 0.22, exalted: 0.25 };
+/** The share of attacks that Rally, on average (one in about 5.2). */
+export const RALLY_RATE = (() => {
+  let left = 1;
+  let mean = 0;
+  for (let k = 1; left > 1e-9; k++) {
+    const p = Math.min(1, RALLY_CHANCE + RALLY_STEP * (k - 1));
+    mean += k * left * p;
+    left *= 1 - p;
+  }
+  return 1 / mean;
+})();
 /** Armor's stats are this share of an accessory's: its ability (Pulse, Thorns and shield charges, Flurry) is the rest. */
 export const ARMOR_SHARE = 0.5;
 /**
@@ -5832,6 +5852,8 @@ export function rebuildGearStats(d: GearDef, mix: Mix, tier: number): void {
   const { stats, bane, typeBonus } = statsFromMix(d, mix, tier);
   // Light armor's own ability: Flurry, outside its share.
   if (d.armorType === 'light') stats.flurry = Math.round(scaleAt('flurry', tier, FLURRY_CHANCE) * 1000) / 1000;
+  // A Robe's own ability: Rally, outside its share too.
+  if (d.armorType === 'robe') stats.rally = RALLY_BONUS[d.rarity];
   d.stats = stats;
   if (d.bane && bane !== undefined) d.bane = { ...d.bane, bonus: bane };
   if (d.typeBonus && typeBonus !== undefined) d.typeBonus = { ...d.typeBonus, bonus: typeBonus };
@@ -5851,13 +5873,14 @@ const GEAR_MIX = new Map<string, Mix>();
     if (d.weaponClass || d.starter || WEAPON_KINDS.includes(d.kind)) continue;
     const tier = gearTier(d);
     const area = Math.min(AREAS.length, Math.max(1, Math.floor(tier)));
-    // Armor's own ability: every Robe pulses and all Heavy armor has Thorns (a piece that had one keeps its look).
-    if (d.armorType === 'robe' || d.armorType === 'heavy') {
+    // Armor's own ability: all Heavy armor has Thorns (a piece that had one keeps its element). Robes Rally instead (a
+    // stat, rebuildGearStats); the few with a pulse of their own (the Ember Robe) keep it as their built-in ability.
+    if (d.armorType === 'heavy') {
       const own = d.effect && (d.effect.kind === 'pulse' || d.effect.kind === 'thorns') ? d.effect : undefined;
       if (own) delete d.effect;
       const base = Math.round(tierHitAt(tier) * 10) / 10;
       const damageType = own && 'damageType' in own ? own.damageType : AREA_ELEMENT[area - 1];
-      d.identity = d.armorType === 'robe' ? { kind: 'pulse', base, damageType, radius: own?.kind === 'pulse' ? own.radius : 70 + 4 * area, cooldown: own?.kind === 'pulse' ? own.cooldown : 6 } : { kind: 'thorns', base, damageType };
+      d.identity = { kind: 'thorns', base, damageType };
     }
     // Dodging grows with stars now: its 1★ chance a little lower than it was.
     if (d.effect?.kind === 'evade') d.effect = { ...d.effect, chance: Math.round(d.effect.chance * 0.75 * 1000) / 1000 };

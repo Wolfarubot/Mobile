@@ -386,6 +386,11 @@ export class BattleView {
         }
         case 'reload':
           break; // drawn each frame as "RELOADING!" (drawReloads)
+        case 'rally':
+          // A Robe's Rally: a golden flare round the Hunter, and a few motes rising off them.
+          this.rings.push({ x: e.x, y: e.y, t: 0, r: 26, color: '255,206,84', max: 0.35, fill: true });
+          if (this.fancy) this.fx.burst(e.x, e.y, Math.random() < 0.5 ? '#ffd970' : '#fff1b8', 6, 70, 2.5, -90, true);
+          break;
         case 'dodge':
           this.fx.text(e.x, e.y - 30, 'DODGE', '#c8f0ff', 12, 0.6);
           break;
@@ -3373,6 +3378,18 @@ function drawBullet(g: CanvasRenderingContext2D, b: Bullet, t: number, basic = f
   const a = Math.atan2(b.vy, b.vx);
   g.save();
   g.translate(b.x, b.y);
+  // Empowered by a Robe's Rally: a soft golden glow behind it.
+  if (b.rally) {
+    const r = 11 + Math.sin(t * 20) * 1.5;
+    const glow = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    glow.addColorStop(0, 'rgba(255,226,120,0.85)');
+    glow.addColorStop(0.5, 'rgba(255,196,60,0.4)');
+    glow.addColorStop(1, 'rgba(255,180,40,0)');
+    g.fillStyle = glow;
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.fill();
+  }
   switch (b.kind) {
     case 'note': {
       // Ba'al's Reverberate: a music note, in his colour with a dark edge.
