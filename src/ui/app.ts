@@ -414,7 +414,7 @@ function unboundLine(g: Game, def: EnemyDef): string {
 /** A material's icon (its pixel art, or its coloured gem if it has none); size '' inline or 'big'. */
 const gemHtml = (m: MaterialId, size = ''): string => {
   const url = gearIconUrl(MATERIAL_SPRITES[unboundBase(m) as MaterialId]);
-  const ub = isUnboundId(m) ? ' ub-ic' : '';
+  const ub = (isUnboundId(m) ? ' ub-ic' : '') + (unboundBase(m) === 'timeShard' ? ' iris-ic' : '');
   return url ? `<img class="gem-ic ${size}${ub}" src="${url}" alt="">` : `<i class="gem ${size}${ub}" style="background:${materialDef(m).color}"></i>`;
 };
 

@@ -8914,6 +8914,23 @@ body .title-row .quick-type .cyc-cur {
 .ub-ic {
   filter: drop-shadow(0 0 1px #ff7ad9) drop-shadow(0 0 1px #7af0ff);
 }
+/* The Shard of Time's icon: cycles through every hue, iridescent like the Unbound frame. */
+.iris-ic {
+  animation: iris-hue 6s linear infinite;
+}
+@keyframes iris-hue {
+  from {
+    filter: hue-rotate(0deg);
+  }
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iris-ic {
+    animation: none;
+  }
+}
 /* An Unbound tag (cards, details). */
 .ub-tag {
   display: inline-block;
