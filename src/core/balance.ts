@@ -3741,7 +3741,7 @@ export const TRINKET_TYPES: Record<TrinketType, { name: string; icon: string; de
   belt: { name: 'Belt', icon: '🪢', desc: 'Belts are for treasure hunting: more gold and material drops, and a little damage on some.' },
   ring: { name: 'Ring', icon: '💍', desc: 'Rings sharpen every strike: crit chance, crit damage and status effects.' },
   bracers: { name: 'Bracers', icon: '🦾', desc: 'Bracers quicken the hands: attack speed first, and crits on some.' },
-  charm: { name: 'Charm', icon: '🧿', desc: 'Charms bend luck your way: shorter stuns, longer effects and more status effects.' },
+  charm: { name: 'Charm', icon: '🧿', desc: 'Charms are keepsakes of one kind of monster: extra damage against that kind (a bane), with a stat beside it.' },
   cloak: { name: 'Cloak', icon: '🧥', desc: 'Cloaks spread your power out: bigger area effects that last longer.' },
   crown: { name: 'Crown', icon: '👑', desc: 'Crowns bring raw power: damage and crit damage.' },
   amulet: { name: 'Amulet', icon: '📿', desc: 'Amulets feed abilities: ability power, quicker cooldowns and longer effects.' },
@@ -4048,9 +4048,9 @@ export interface GearDef {
   effect?: GearEffect;
   /** Armor's own ability, which every piece of its kind has: a Robe's Pulse, Heavy armor's Thorns (light armor's Flurry is a stat). */
   identity?: GearEffect;
-  /** Extra damage against one archetype (+bonus at 1★, ×GEAR_STAR_POWER for stars), e.g. the Fang Talisman vs Beasts. */
+  /** Extra damage against one archetype (+bonus at 1★, ×GEAR_STAR_POWER for stars), e.g. the Fang Charm vs Beasts. */
   bane?: { archetype: Archetype; bonus: number };
-  /** From `stars`★: the wearer's kills of `archetype` have `chance` to also drop one `material` (the Slime Vial's Royal Slime). */
+  /** From `stars`★: the wearer's kills of `archetype` have `chance` to also drop one `material` (the Slime Charm's Royal Slime). */
   findDrop?: { archetype: Archetype; material: MaterialId; chance: number; stars: number };
   /** Chance each hit triggers its damage type's status effect (0 or missing: never). */
   proc?: number;
@@ -5148,7 +5148,7 @@ function catalogAccEffect(e: CatalogAccEffect | undefined, area: number, m: numb
     case 'thorns':
       return { effect: { kind: 'thorns', base, damageType: e.dmg } };
     case 'summon':
-      // A share of the area's hit, as the Puppeteer's Brooch is of the Forsaken Crypt's (8 of 15).
+      // A share of the area's hit, as the Puppeteer's Fiddle is of the Forsaken Crypt's (8 of 15).
       return {
         effect: { kind: 'summon', base: Math.round(base * SUMMON_ACC_SHARE * 10) / 10, damageType: e.dmg, look: 'monster', art: e.art as EnemyId, type: e.type, name: e.name, count: e.count, duration: e.duration, cooldown: e.cooldown, bites: e.bites, speed: e.speed },
       };
@@ -5209,10 +5209,10 @@ export const GEAR: GearDef[] = [
   { id: 'forestLongbow', name: 'Longbow', icon: '🏹', kind: 'weapon', rarity: 'common', weaponClass: 'longbow', damageType: 'physical', stats: {}, recipe: { scrap: 6, twig: 8 } },
   { id: 'forestGlaive', name: 'Glaive', icon: '🪓', kind: 'melee', rarity: 'common', weaponClass: 'glaive', damageType: 'physical', stats: {}, recipe: { scrap: 8, twig: 6 } },
   { id: 'beastBlade', name: 'Dagger', icon: '🔪', kind: 'melee', rarity: 'uncommon', weaponClass: 'dagger', damageType: 'physical', proc: 0.25, stats: {}, recipe: { bearClaw: 5, beastBone: 6 } },
-  { id: 'fangTalisman', name: 'Fang Talisman', icon: '🦷', kind: 'accessory', rarity: 'uncommon', stats: { rate: 0.05 }, bane: { archetype: 'beast', bonus: 0.05 }, recipe: { bearClaw: 4, beastBone: 4, pelt: 6, bone: 6 } },
+  { id: 'fangTalisman', name: 'Fang Charm', icon: '🦷', kind: 'accessory', rarity: 'uncommon', stats: { rate: 0.05 }, bane: { archetype: 'beast', bonus: 0.05 }, recipe: { bearClaw: 4, beastBone: 4, pelt: 6, bone: 6 } },
   { id: 'forestBlade', name: 'Forest Blade', icon: '🗡️', kind: 'melee', rarity: 'uncommon', weaponClass: 'sword', damageType: 'physical', stats: {}, recipe: { scrap: 8, beastBone: 6, bearClaw: 4 } },
   { id: 'natureBow', name: 'Nature Bow', icon: '🏹', kind: 'weapon', rarity: 'uncommon', weaponClass: 'shortbow', damageType: 'physical', stats: {}, recipe: { bearClaw: 4, twig: 10, scrap: 5 } },
-  { id: 'slimeVial', name: 'Slime Vial', icon: '🧪', kind: 'accessory', rarity: 'uncommon', stats: { drops: 0.125 }, bane: { archetype: 'slime', bonus: 0.1 }, findDrop: { archetype: 'slime', material: 'royalSlime', chance: 0.01, stars: 5 }, recipe: { goo: 15, royalSlime: 2, vampEssence: 3 } },
+  { id: 'slimeVial', name: 'Slime Charm', icon: '🧪', kind: 'accessory', rarity: 'uncommon', stats: { drops: 0.125 }, bane: { archetype: 'slime', bonus: 0.1 }, findDrop: { archetype: 'slime', material: 'royalSlime', chance: 0.01, stars: 5 }, recipe: { goo: 15, royalSlime: 2, vampEssence: 3 } },
   { id: 'forestCrossbow', name: 'Crossbow', icon: '🎯', kind: 'weapon', rarity: 'uncommon', weaponClass: 'crossbow', damageType: 'physical', stats: {}, recipe: { royalSlime: 2, twig: 12 } },
   { id: 'forestShield', name: 'Shield', icon: '🛡️', kind: 'accessory', accType: 'shield', rarity: 'uncommon', stats: mirrorStats('shield', gearTier({ recipe: { royalSlime: 2, scrap: 10 } } as GearDef)), recipe: { royalSlime: 2, scrap: 10 } },
   { id: 'royalGlaive', name: 'Royal Glaive', icon: '🪓', kind: 'melee', rarity: 'uncommon', weaponClass: 'glaive', damageType: 'physical', stats: {}, recipe: { scrap: 10, royalSlime: 2, beastBone: 6 } },
@@ -5298,16 +5298,16 @@ export const GEAR: GearDef[] = [
   { id: 'voidPlate', name: 'Void Plate', icon: '🌀', kind: 'armor', armorType: 'heavy', rarity: 'exalted', tier: 12, stats: armorStats('heavy', 12), recipe: { void: 10, shade: 6 }, effect: { kind: 'thorns', base: 440, damageType: 'void' } },
   { id: 'soulRobe', name: 'Soul Vestments', icon: '👻', kind: 'armor', armorType: 'robe', rarity: 'exalted', tier: 12, stats: armorStats('robe', 12), recipe: { soul: 10, shade: 5 }, effect: { kind: 'pulse', base: 440, damageType: 'void', radius: 120, cooldown: 5 } },
   // Accessories
-  { id: 'goldTooth', name: 'Gold Brooch', icon: '🦷', kind: 'accessory', rarity: 'uncommon', stats: { gold: 0.15 }, recipe: { scrap: 8, bone: 6 } },
-  { id: 'satchel', name: "Scavenger's Satchel", icon: '👜', kind: 'accessory', rarity: 'uncommon', stats: { drops: 0.15 }, recipe: { robePiece: 6, flesh: 8 } },
-  { id: 'emberOrb', name: 'Ember Orb', icon: '🔮', kind: 'accessory', rarity: 'veryRare', stats: { radius: 0.12, damage: 0.08 }, recipe: { ember: 8, magma: 4 } },
-  { id: 'hawkeyeLens', name: 'Hawkeye Lens', icon: '🔭', kind: 'accessory', rarity: 'rare', stats: { range: 20 }, recipe: { chitin: 8, umbralEye: 4 } },
+  { id: 'goldTooth', name: 'Gilded Belt', icon: '🦷', kind: 'accessory', rarity: 'uncommon', stats: { gold: 0.15 }, recipe: { scrap: 8, bone: 6 } },
+  { id: 'satchel', name: "Scavenger's Belt", icon: '👜', kind: 'accessory', rarity: 'uncommon', stats: { drops: 0.15 }, recipe: { robePiece: 6, flesh: 8 } },
+  { id: 'emberOrb', name: 'Ember Cloak', icon: '🔮', kind: 'accessory', rarity: 'veryRare', stats: { radius: 0.12, damage: 0.08 }, recipe: { ember: 8, magma: 4 } },
+  { id: 'hawkeyeLens', name: 'Hawk Eye', icon: '🔭', kind: 'accessory', rarity: 'rare', stats: { range: 20 }, recipe: { chitin: 8, umbralEye: 4 } },
   { id: 'soulRing', name: 'Soul Ring', icon: '💍', kind: 'accessory', rarity: 'relic', stats: { damage: 0.25, crit: 0.02 }, recipe: { soul: 6, ecto: 6 } },
   // Accessories with abilities of their own (found on nothing else)
-  { id: 'puppetDoll', name: "Puppeteer's Brooch", icon: '🪆', kind: 'accessory', rarity: 'rare', tier: 4, stats: { stun: 0.03 }, recipe: { string: 10, wrap: 5 }, effect: { kind: 'summon', base: 8, damageType: 'physical', look: 'puppet', type: 'construct', name: 'puppet', count: 2, duration: 6, cooldown: 8, bites: 1.5, speed: 170 } },
-  { id: 'flameBrand', name: 'Flame Brand', icon: '🔥', kind: 'accessory', rarity: 'veryRare', tier: 6, stats: { damage: 0.061 }, recipe: { demonTooth: 8, ember: 6, forsakenSoul: 2 }, effect: { kind: 'wave', base: 45, damageType: 'fire', radius: 100, chance: 0.3 } },
-  { id: 'frostCharm', name: 'Frostbite Charm', icon: '❄️', kind: 'accessory', rarity: 'legendary', tier: 8, stats: { duration: 0.077 }, recipe: { spriteWing: 10, ecto: 6 }, effect: { kind: 'chill', radius: 110 } },
-  { id: 'thunderTotem', name: 'Thunder Totem', icon: '🗿', kind: 'accessory', rarity: 'relic', tier: 10, stats: { cooldown: 0.024 }, recipe: { thunder: 10, feather: 6 }, effect: { kind: 'strike', base: 230, damageType: 'lightning', targets: 3, cooldown: 3, range: 320 } },
+  { id: 'puppetDoll', name: "Puppeteer's Fiddle", icon: '🪆', kind: 'accessory', rarity: 'rare', tier: 4, stats: { stun: 0.03 }, recipe: { string: 10, wrap: 5 }, effect: { kind: 'summon', base: 8, damageType: 'physical', look: 'puppet', type: 'construct', name: 'puppet', count: 2, duration: 6, cooldown: 8, bites: 1.5, speed: 170 } },
+  { id: 'flameBrand', name: 'Flame Crown', icon: '🔥', kind: 'accessory', rarity: 'veryRare', tier: 6, stats: { damage: 0.061 }, recipe: { demonTooth: 8, ember: 6, forsakenSoul: 2 }, effect: { kind: 'wave', base: 45, damageType: 'fire', radius: 100, chance: 0.3 } },
+  { id: 'frostCharm', name: 'Frostbite Cloak', icon: '❄️', kind: 'accessory', rarity: 'legendary', tier: 8, stats: { duration: 0.077 }, recipe: { spriteWing: 10, ecto: 6 }, effect: { kind: 'chill', radius: 110 } },
+  { id: 'thunderTotem', name: 'Thunder Amulet', icon: '🗿', kind: 'accessory', rarity: 'relic', tier: 10, stats: { cooldown: 0.024 }, recipe: { thunder: 10, feather: 6 }, effect: { kind: 'strike', base: 230, damageType: 'lightning', targets: 3, cooldown: 3, range: 320 } },
  ...GEAR_CATALOG.map(catalogGear),
 ];
 

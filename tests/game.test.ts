@@ -4015,13 +4015,13 @@ describe('Equipment', () => {
       expect(dodged).toBeGreaterThan(20);
       expect(dodged).toBeLessThan(90);
     }
-    // Flame Brand: melee attacks sometimes send out a wave of fire.
+    // Flame Crown: melee attacks sometimes send out a wave of fire.
     {
       const { f } = fresh(['flameBrand']);
       for (let i = 0; i < 40; i++) (f as unknown as { meleeWave: (w: string, x: number, y: number) => void }).meleeWave('main', 0, 0);
       expect(f.drainEvents().filter((e) => e.type === 'nova').length).toBeGreaterThan(3);
     }
-    // Thunder Totem: lightning strikes monsters in range on a cooldown.
+    // Thunder Amulet: lightning strikes monsters in range on a cooldown.
     {
       const { f } = fresh(['thunderTotem']);
       const e = enemy({ id: 1, x: 200, y: 0, hp: 1e12, maxHp: 1e12 });
@@ -4030,7 +4030,7 @@ describe('Equipment', () => {
       expect(e.hp).toBeLessThan(1e12);
       expect(f.drainEvents().some((x) => x.type === 'beam' && x.zigzag)).toBe(true);
     }
-    // Frostbite Charm: monsters near you are chilled.
+    // Frostbite Cloak: monsters near you are chilled.
     {
       const { f } = fresh(['frostCharm']);
       const e = enemy({ id: 1, x: 60, y: 0, hp: 1e12, maxHp: 1e12 });
@@ -4258,7 +4258,7 @@ describe('Equipment', () => {
     expect(bite('druid', 'wolfTome') / spirit).toBeCloseTo(1.5);
   });
 
-  it('Forest gear: deeper materials make stronger gear; the Fang Talisman and Slime Vial hit their archetypes harder; a 5★ Slime Vial finds Royal Slime', () => {
+  it('Forest gear: deeper materials make stronger gear; the Fang Charm and Slime Charm hit their archetypes harder; a 5★ Slime Charm finds Royal Slime', () => {
     expect(gearTier(gearDef('slimeSword'))).toBe(1);
     expect(gearTier(gearDef('forestBow'))).toBeGreaterThan(1);
     expect(gearTier(gearDef('slimeWand'))).toBeCloseTo(1.9);

@@ -3993,7 +3993,7 @@ export class Field {
     for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= r + e.r) this.abilityHit(who, e, base, dtype, true);
   }
 
-  /** A melee attack with a wave-sending accessory (the Flame Brand): sometimes a wave bursts out. */
+  /** A melee attack with a wave-sending accessory (the Flame Crown): sometimes a wave bursts out. */
   private meleeWave(who: Shooter, x: number, y: number): void {
     for (const { effect: ef, stars, def } of this.game.gearEffects(who))
       if (ef.kind === 'wave' && this.game.rng() < ef.chance) this.abilityBurst(who, x, y, ef.radius, effectBase(ef, stars, def), ef.damageType);
@@ -4879,7 +4879,7 @@ export class Field {
 
   /**
    * A creature charging through the crowd (SUMMON_RUN): a tome's, a Hunter's own (Deku's wolves, Theon's puppets,
-   * Azir's skeletons) or a gear ability's (the Puppeteer's Brooch).
+   * Azir's skeletons) or a gear ability's (the Puppeteer's Fiddle).
    */
   private chargeSummon(s: Summon, dt: number): void {
     const g = this.game;

@@ -834,7 +834,7 @@ export class Game {
   }
 
   /**
-   * Extra damage from a Hunter's gear against an archetype: built-in banes (the Fang Talisman vs Beasts, the Slime
+   * Extra damage from a Hunter's gear against an archetype: built-in banes (the Fang Charm vs Beasts, the Slime
    * Vial vs Slimes) and Bane enchantments.
    */
   gearBane(who: Shooter, archetype?: Archetype): number {
@@ -3266,7 +3266,7 @@ export class Game {
     // Legacies of fully evolved monsters of its archetype (every slime's chance at Royal Slime).
     for (const d of this.legacyDrops(enemyDef(type).archetype)) gain(d.material, dropsFrom(chance * d.share, this.rng()) * lm);
     s.areas[enemyDef(type).area].kills++;
-    // Gear that finds extra materials (the Slime Vial at 5★: Royal Slime from slimes).
+    // Gear that finds extra materials (the Slime Charm at 5★: Royal Slime from slimes).
     for (const item of this.equipped(shooter)) {
       const fd = item ? gearDef(item.base).findDrop : undefined;
       if (item && fd && item.stars >= fd.stars && enemyDef(type).archetype === fd.archetype && this.rng() < fd.chance) gain(fd.material, 1);

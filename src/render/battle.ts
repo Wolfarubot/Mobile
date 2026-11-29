@@ -326,7 +326,7 @@ export class BattleView {
             this.strikes.push({ key: 'thrust', x: e.x1, y: e.y1, a: Math.atan2(e.y2 - e.y1, e.x2 - e.x1), len, thick: Math.max(10, e.width * 1.5), t: 0, color: e.color });
             break;
           }
-          // Lightning called down from the sky (Thunder Totem, Thunder Call) strikes as a bolt.
+          // Lightning called down from the sky (Thunder Amulet, Thunder Call) strikes as a bolt.
           if (e.zigzag && e.y2 - e.y1 > 150) sfx('magicLightning');
           if (this.fancy && e.zigzag && e.y2 - e.y1 > 150) {
             this.playEffect('lightning', e.x2, e.y2 + 4, 70, 'bottom', 22);
