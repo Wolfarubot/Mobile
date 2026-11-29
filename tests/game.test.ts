@@ -384,6 +384,24 @@ describe('Areas', () => {
     expect(SUMMON_RUN.bossRehit).toBeGreaterThan(SUMMON_RUN.rehit);
   });
 
+  it("a Hunter's own creatures strike one monster no more often than their special's crowd allows (as a blast catches that crowd)", () => {
+    const g = new Game(newGame(0), () => 0.5);
+    g.state.hunters.druid.recruited = true;
+    g.state.hunters.druid.station = 'forest';
+    const f = new Field(g);
+    const dummy = enemy({ id: 1, type: 'greenSlime', x: 0, y: -40, hp: 1e12, maxHp: 1e12 });
+    f.enemies.push(dummy);
+    const priv = f as unknown as { summons: unknown[]; summonHit: (...a: unknown[]) => void; chargeSummon: (s: unknown, dt: number) => void; clock: number };
+    let hits = 0;
+    priv.summonHit = () => { hits++; };
+    const crowd = hunterDef('druid').special!.crowd;
+    const wolf = { who: 'druid', type: 'beast', x: 0, y: -40, life: 100, maxLife: 100, bite: 0, look: 'wolf', dash: 0, dashHit: false, own: { bites: 1.5, speed: 0, mult: 1, crowd } };
+    for (let t = 0; t < 10; t += 0.05) { priv.clock = t; dummy.x = 0; dummy.y = -40; priv.chargeSummon(wolf, 0.05); }
+    // Ten seconds on top of one monster: once every 0.6 × crowd seconds (about 10 strikes), not every 0.6 (17).
+    expect(hits).toBeLessThanOrEqual(Math.ceil(10 / (SUMMON_RUN.rehit * crowd)) + 1);
+    expect(hits).toBeGreaterThanOrEqual(Math.floor(10 / (SUMMON_RUN.rehit * crowd)) - 1);
+  });
+
   it("during the Frost Gargoyle's Wing Gust nothing is shot, and a ricocheting arrow (Ricochet Rain) doesn't trip on the missing shot", () => {
     const g = new Game(newGame(0), () => 0.5);
     const f = new Field(g);

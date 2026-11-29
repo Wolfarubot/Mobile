@@ -52,7 +52,7 @@ export function puppetShow(api: MinigameApi): MinigameGame {
   const lit: Record<Dir, number> = { up: 0, down: 0, left: 0, right: 0 };
   let puppetHop: Hop | null = null;
   let theonHop: Hop | null = null;
-  /** Which way each faces: Theon the way he last moved (toward the puppet at rest), the puppet likewise. */
+  /** Which way each faces: Theon the way she last moved (toward the puppet at rest), the puppet likewise. */
   let theonFacing: Dir = 'right';
   let puppetFacing: Dir = 'left';
   /** A wrong move: Theon slumps and the strings tangle for a moment. */

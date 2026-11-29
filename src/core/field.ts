@@ -378,7 +378,7 @@ export interface Summon {
   /** Raised by Raise Dead: bites for the spell's cast × RISEN.k; `enemy` is what it was. */
   risen?: { c: SpellCast; enemy: EnemyId };
   /** A Hunter's own creature (Deku's spirit wolves): it strikes for their special's damage. */
-  own?: { bites: number; speed: number; mult: number };
+  own?: { bites: number; speed: number; mult: number; /** Its special's crowd: it strikes the same monster at most every SUMMON_RUN.rehit × crowd seconds. */ crowd?: number };
   /** Twice the size and twice the damage (a dire wolf, a Grand Marionette, a Death Knight). */
   big?: boolean;
   /** Seconds left in a lunge (their tome's ability), and whether this lunge has landed yet. */
@@ -3072,7 +3072,7 @@ export class Field {
       for (let i = 0; i < count + (big ? 1 : 0); i++) {
         const at = count === 2 && i < 2 ? (i === 0 ? Math.PI : 0) : (i / count) * Math.PI * 2;
         const r = i >= count ? 0 : count === 2 ? 18 : 30;
-        this.summons.push({ who: by, type: sp.summon.type, x: x + Math.cos(at) * r, y: y + Math.sin(at) * r, life, maxLife: life, bite: 0, look: sp.summon.look, dash: 0, dashHit: false, own: { bites: 1.5, speed: sp.summon.look === 'wolf' ? 200 : 170, mult }, ...(i >= count ? { big: true } : {}) });
+        this.summons.push({ who: by, type: sp.summon.type, x: x + Math.cos(at) * r, y: y + Math.sin(at) * r, life, maxLife: life, bite: 0, look: sp.summon.look, dash: 0, dashHit: false, own: { bites: 1.5, speed: sp.summon.look === 'wolf' ? 200 : 170, mult, crowd: sp.crowd }, ...(i >= count ? { big: true } : {}) });
       }
       this.events.push({ type: 'nova', x, y, r: count > 2 ? 44 : 30, color: sp.summon.look === 'wolf' ? '#8fdc7a' : sp.summon.look === 'skeleton' ? '#7fd8e0' : '#d8a878' });
     } else if (sp.kind === 'potion') {
@@ -4912,7 +4912,10 @@ export class Field {
     for (const e of [...this.enemies]) {
       if (e.hp <= 0 || Math.hypot(e.x - s.x, e.y - s.y) > SUMMON_RADIUS + e.r + SUMMON_RUN.reach) continue;
       const last = run.struck.get(e.id);
-      if (last !== undefined && now - last < (e.boss ? SUMMON_RUN.bossRehit : SUMMON_RUN.rehit)) continue;
+      // A Hunter's own creatures are counted as catching their special's crowd, as a blast is: against one monster they
+      // strike it no more often than that crowd allows (so they don't land a crowd's worth of hits on one target).
+      const rehit = SUMMON_RUN.rehit * (s.own?.crowd ?? 1);
+      if (last !== undefined && now - last < (e.boss ? Math.max(SUMMON_RUN.bossRehit, rehit) : rehit)) continue;
       run.struck.set(e.id, now);
       if (lunging) this.hitWith(s.who, e, m * dash!.damage, s.x, s.y, undefined, s.mode);
       else this.summonHit(s, e, surging ? s.ab!.surgeK : 1);
@@ -4925,7 +4928,8 @@ export class Field {
         e.ky += ((e.y - hy) / kd) * SUMMON_RUN.knock;
       }
     }
-    if (run.struck.size > 40) for (const [id, t] of run.struck) if (now - t > SUMMON_RUN.rehit) run.struck.delete(id);
+    const forget = Math.max(SUMMON_RUN.bossRehit, SUMMON_RUN.rehit * (s.own?.crowd ?? 1));
+    if (run.struck.size > 40) for (const [id, t] of run.struck) if (now - t > forget) run.struck.delete(id);
   }
 
   /** Where a Hunter stands on this field: yours (or the lead) in the middle, a Guild Hunter at their spot. */

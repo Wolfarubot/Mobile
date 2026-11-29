@@ -87,7 +87,7 @@ function bands(rect: (x: number, y: number, w: number, h: number, c: string) => 
 
 /**
  * Theon's theatre: red velvet curtains either side of the stage and a scalloped valance along the top, the stage's
- * floorboards (where Theon and his puppet dance) with footlights along its edge, a dark backcloth behind, and the
+ * floorboards (where Theon and her puppet dance) with footlights along its edge, a dark backcloth behind, and the
  * audience's seats below in the dark.
  */
 export const theatre: Backdrop = (v) => {
