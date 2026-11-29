@@ -6589,13 +6589,12 @@ export const UNBOUND_STARTERS: GearDef[] = GEAR.filter((g) => g.starter).map((g)
  */
 export const UNBOUND_HP_STEP = 3.6;
 /**
- * Unbound gold: ×UNBOUND_GOLD_STEP an area on the Void Rift's, ×UNBOUND_GOLD_BUMP. A little steeper than it was (×30)
- * from a lower start, so the first Unbound areas pay 0.4 of what they did and the Frost Peaks about the same: Unbound
- * gear made stronger farms the first ones faster, and on the paced chain this keeps Memory Shards (and so when
- * each Unbound area is bought) where they were.
+ * Unbound gold: ×UNBOUND_GOLD_STEP an area on the Void Rift's, ×UNBOUND_GOLD_BUMP. (For a while the first Unbound
+ * areas paid less, while their monsters were too frail for the stronger Unbound gear; with their health back up,
+ * the paced chain's Memory Shards need the full gold again.)
  */
-export const UNBOUND_GOLD_STEP = 34;
-export const UNBOUND_GOLD_BUMP = 0.35;
+export const UNBOUND_GOLD_STEP = 30;
+export const UNBOUND_GOLD_BUMP = 1;
 /**
  * Each Unbound Guardian's step on the last's: as much as the gear an area gives (a team in each area's Unbound
  * gear is about ×1.21 stronger than one in the last's, against the old ×2.5 Guardians).
