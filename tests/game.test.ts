@@ -363,6 +363,14 @@ describe('Areas', () => {
     expect(events).toContain('finalGuardian');
   });
 
+  it("a summon's lifetime doesn't take Ability power (it already hits harder; lasting longer too piled the calls up), and creatures strike a Guardian at most every SUMMON_RUN.bossRehit seconds", () => {
+    const g = new Game(newGame(0), () => 0.5);
+    const base = g.summonDurationMult('main');
+    (g as unknown as { abilityPower: () => number }).abilityPower = () => 2;
+    expect(g.summonDurationMult('main')).toBe(base);
+    expect(SUMMON_RUN.bossRehit).toBeGreaterThan(SUMMON_RUN.rehit);
+  });
+
   it("during the Frost Gargoyle's Wing Gust nothing is shot, and a ricocheting arrow (Ricochet Rain) doesn't trip on the missing shot", () => {
     const g = new Game(newGame(0), () => 0.5);
     const f = new Field(g);

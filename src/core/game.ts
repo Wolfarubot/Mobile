@@ -1397,7 +1397,9 @@ export class Game {
 
   /** Multiplier on how long a Hunter's summons last (Binding, and Lingering). */
   summonDurationMult(who: Shooter): number {
-    return 1 + this.enchantBoost(who, 'summonDur') + this.enchantBoost(who, 'duration') + this.abilityPower(who);
+    // Not Ability power: it already makes them hit harder, and a creature that stays longer also piles up with the
+    // next call's (it counted twice, so summoners dealt about three times what they're balanced for).
+    return 1 + this.enchantBoost(who, 'summonDur') + this.enchantBoost(who, 'duration');
   }
 
   /**

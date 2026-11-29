@@ -416,7 +416,7 @@ export interface SummonAbilityState {
 }
 
 /** Charging summons: how far past a monster they run, how often they can strike the same one, how long before they pick a new mark, how close counts as a strike, and how hard a strike knocks a monster away from their Hunter. */
-export const SUMMON_RUN = { overshoot: 70, rehit: 0.6, retarget: 1.6, reach: 6, knock: 140 };
+export const SUMMON_RUN = { overshoot: 70, rehit: 0.6, retarget: 1.6, reach: 6, knock: 140, bossRehit: 1.5 };
 
 /** A damage-over-time effect: damage per second, seconds left, who applied it (for kill credit). */
 export interface Dot {
@@ -4910,7 +4910,7 @@ export class Field {
     for (const e of [...this.enemies]) {
       if (e.hp <= 0 || Math.hypot(e.x - s.x, e.y - s.y) > SUMMON_RADIUS + e.r + SUMMON_RUN.reach) continue;
       const last = run.struck.get(e.id);
-      if (last !== undefined && now - last < SUMMON_RUN.rehit) continue;
+      if (last !== undefined && now - last < (e.boss ? SUMMON_RUN.bossRehit : SUMMON_RUN.rehit)) continue;
       run.struck.set(e.id, now);
       if (lunging) this.hitWith(s.who, e, m * dash!.damage, s.x, s.y, undefined, s.mode);
       else this.summonHit(s, e, surging ? s.ab!.surgeK : 1);
