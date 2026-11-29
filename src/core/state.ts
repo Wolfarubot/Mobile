@@ -1,3 +1,4 @@
+import { PRESTIGE } from './prestige';
 import { DEFAULT_LOOK, readLook, type MainLook } from './mainLook';
 import {
   ASCENDED_TREES,
@@ -171,6 +172,8 @@ export interface RegressionState {
   totalShards: number;
   /** Ranks bought in each Regression Tree node. */
   tree: Record<string, number>;
+  /** Item Prestige: progress toward each piece's feat (by original gear id), and the pieces Prestiged. */
+  prestige: { prog: Record<string, number>; done: string[] };
   /** Epoch ms the current run began (the first run: when the save was made). */
   runStart: number;
   /** Perpetual Growth: the most of your gold one purchase may cost (one of AUTO_EMPOWER_SHARES). */
@@ -509,7 +512,7 @@ export function newGame(now = Date.now()): GameState {
     boosts: {},
     shop: { day: '', items: [] },
     merchant: { day: '', offers: [], traded: [] },
-    regression: { unlocked: false, runs: 0, shards: 0, totalShards: 0, tree: {}, runStart: now, autoShare: AUTO_EMPOWER_SHARES[0], goldAtStart: 0, matsAtStart: {}, ubFound: [] },
+    regression: { unlocked: false, runs: 0, shards: 0, totalShards: 0, tree: {}, prestige: { prog: {}, done: [] }, runStart: now, autoShare: AUTO_EMPOWER_SHARES[0], goldAtStart: 0, matsAtStart: {}, ubFound: [] },
     noAds: false,
     quests: newQuests(),
     freePlayDay: '',
@@ -994,7 +997,11 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
           if (left > 0) matsAtStart[m.id] = left;
         }
       }
-      return { unlocked: r.unlocked === true, runs: num(r.runs), shards: num(r.shards), totalShards: num(r.totalShards), tree, runStart: num(r.runStart) || Date.now(), autoShare, goldAtStart, matsAtStart, ubFound: Array.isArray(r.ubFound) ? [...new Set(r.ubFound.filter((m): m is MaterialId => typeof m === 'string' && UNBOUND_MATERIALS.some((u) => u.id === m)))] : [] };
+      const ps = (r.prestige ?? {}) as { prog?: unknown; done?: unknown };
+      const prog: Record<string, number> = {};
+      if (ps.prog && typeof ps.prog === 'object') for (const [k, v] of Object.entries(ps.prog)) if (k in PRESTIGE && typeof v === 'number' && Number.isFinite(v) && v > 0) prog[k] = v;
+      const prestige = { prog, done: Array.isArray(ps.done) ? [...new Set(ps.done.filter((k): k is string => typeof k === 'string' && k in PRESTIGE))] : [] };
+      return { unlocked: r.unlocked === true, runs: num(r.runs), shards: num(r.shards), totalShards: num(r.totalShards), tree, prestige, runStart: num(r.runStart) || Date.now(), autoShare, goldAtStart, matsAtStart, ubFound: Array.isArray(r.ubFound) ? [...new Set(r.ubFound.filter((m): m is MaterialId => typeof m === 'string' && UNBOUND_MATERIALS.some((u) => u.id === m)))] : [] };
     })(),
     merchant: (() => {
       const m = (data.merchant ?? {}) as { day?: unknown; offers?: unknown; traded?: unknown };

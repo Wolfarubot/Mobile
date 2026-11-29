@@ -1,3 +1,5 @@
+import { PRESTIGE } from '../core/prestige';
+import { bigText, prestigeBonusText, prestigeGoalText } from '../core/prestigeText';
 import {
   modSlotCount,
   isUnboundId,
@@ -633,6 +635,11 @@ export class AppUI {
       else if (e.type === 'eventComplete' || e.type === 'finalGuardian') sfx('eventWon');
       else if (e.type === 'eventStart') sfx('eventStart');
       else if (e.type === 'guardianFail') sfx('guardianEscapes');
+      else if (e.type === 'prestige') {
+        sfx('eventWon');
+        const d = gearDef(e.gear);
+        this.toast(`${gearIcon(d).replace('class="gi"', 'class="gem-ic"')} ${d.name} Prestiged! ${prestigeBonusText(PRESTIGE[e.gear].bonus)}`, true);
+      }
       else if (e.type === 'loot') {
         // A flood of loot (a big swarm, a rich area) goes quiet rather than ringing on and on; so does loot
         // that drops while a minigame is open (battleSfx: off over the battlefield then).
@@ -2199,6 +2206,7 @@ export class AppUI {
           ${featureTags(gd, item.stars)}
           ${statTable(gd, cols, speed) || (gd.effect || gd.identity ? '' : '<p class="gear-now">No bonuses: plain everyday wear.</p>')}
           ${modSlotsHtml(g, uid)}
+          ${prestigeHtml(g, gd)}
           ${cost ? `<div class="fc-label">Upgrade cost</div><div class="fc-cost">${recipeHtml(g, cost, g.gearUpgradeGold(uid) ?? 0)}</div>` : ''}`;
           // Modify (once Kargesh or Marceline has joined): beside the Modifiers heading.
           if (g.modifiable(uid)) {
@@ -8723,6 +8731,21 @@ if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined')
   }).observe(document.body, { childList: true, subtree: true });
 
 /** A piece's modifier slots (Very Rare and up): what each holds, or that it's empty. */
+/** A piece's Prestige on its card (once Item Prestige is open): its feat, how far along, and its bonus. */
+function prestigeHtml(g: Game, gd: GearDef): string {
+  if (!g.prestigeOpen) return '';
+  const def = PRESTIGE[g.prestigeKey(gd.id)];
+  if (!def) return '';
+  const done = g.prestigeDone(gd.id);
+  const { have, need } = g.prestigeProgress(gd.id);
+  const pct = need ? Math.min(100, (have / need) * 100) : 0;
+  return `<div class="fc-label">Prestige${done ? ' ✓' : ''}</div><div class="prestige-box${done ? ' done' : ''}">
+    <p>${done ? 'Prestiged.' : `${prestigeGoalText(def.goal)}.`}</p>
+    ${done ? '' : `<div class="prest-bar"><i style="width:${pct.toFixed(1)}%"></i></div><small>${bigText(Math.floor(have))} / ${bigText(need)}</small>`}
+    <p class="prest-bonus">${done ? 'Bonus: ' : 'Prestige bonus: '}${prestigeBonusText(def.bonus)}${gd.unboundOf ? ' (shared with its original)' : ''}</p>
+  </div>`;
+}
+
 function modSlotsHtml(g: Game, uid: number): string {
   const item = g.gearItem(uid);
   const slots = g.modSlots(uid);

@@ -9953,3 +9953,35 @@ body.ui-parchment .look-box .look-lock {
 body.ui-parchment .look-box .buttons button {
   min-width: 0;
 }
+
+/* Item Prestige on a gear card: the feat, a progress bar, the bonus. */
+.prestige-box {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.prestige-box p {
+  margin: 2px 0;
+}
+.prestige-box.done {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+.prest-bar {
+  height: 6px;
+  margin: 4px 0 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fg) 15%, transparent);
+  overflow: hidden;
+}
+.prest-bar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.prest-bonus {
+  font-weight: 700;
+  color: var(--gold);
+}

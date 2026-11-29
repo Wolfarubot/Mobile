@@ -1,3 +1,4 @@
+import { PRESTIGE } from './prestige';
 import { isUnboundId, unboundId, type BaseGearId, KEEP_EMPOWER_SHARE, OLD_HAUNTS, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, itemCost, itemDef, ITEMS, MATERIAL_WORTH, modCost, modGold, REGRESSION_TREE, regTreeMult, shardsFor, type MaterialId } from './balance';
 import { newGame, type GameState, type GearItem, type Invested } from './state';
 
@@ -149,6 +150,17 @@ export function regress(old: GameState, now: number): { state: GameState; shards
   s.seen = { ...copy(old.seen), gearUid: s.nextGearUid - 1, recipes: [], beasts: [], events: [] };
   s.lastSeen = now;
   s.regression = { ...copy(old.regression), runs: old.regression.runs + 1, shards: old.regression.shards + shards, totalShards: old.regression.totalShards + shards, runStart: now, goldAtStart: s.stats.totalGold, matsAtStart: copy(s.stats.matGained) };
+  // Item Prestige: once its node is owned, each Regression counts toward the feats that ask for Regressions.
+  if ((old.regression.tree.itemPrestige ?? 0) > 0)
+    for (const [key, def] of Object.entries(PRESTIGE)) {
+      const p = s.regression.prestige;
+      if (!('regressions' in def.goal) || p.done.includes(key)) continue;
+      const have = (p.prog[key] ?? 0) + 1;
+      if (have >= def.goal.regressions) {
+        delete p.prog[key];
+        p.done.push(key);
+      } else p.prog[key] = have;
+    }
   // Ancestral Memory: monsters keep a share of their Empower sessions (their evolutions start over, the points come back).
   if (owns('keepEmpower')) for (const [id, b] of Object.entries(old.bestiary)) if (s.bestiary[id as keyof typeof s.bestiary]) s.bestiary[id as keyof typeof s.bestiary].empower = Math.floor(b.empower * KEEP_EMPOWER_SHARE);
   // Old Haunts: the first areas start open.

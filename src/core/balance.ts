@@ -3754,6 +3754,65 @@ export const TRINKET_TYPES: Record<TrinketType, { name: string; icon: string; de
   potion: { name: 'Potion', icon: '🧪', desc: 'Potions are drunk on their own every so often: a short, strong burst of one stat.' },
 };
 
+// ---- Item Prestige (PRESTIGE, in prestige.ts): one feat a piece of gear asks, and the lasting bonus it gives ----
+
+/** A feat: kills (of these monsters, or any) in an area by the Hunter wearing the piece; or Regressions. */
+export type PrestigeGoal = { area: AreaId; enemies?: EnemyId[]; count: number } | { regressions: number };
+/** Bonuses that are mechanics rather than gear stats. */
+export type PrestigeSpecial =
+  | 'swingTwice' | 'spearReach' | 'extraStab' | 'shockwave' | 'sweepWidth' | 'pierceOne' | 'extraArrow' | 'pistolReload' | 'extraBolt'
+  | 'wandBolt' | 'spellArea' | 'creatureTime' | 'waveReach' | 'keepCharge' | 'dodge' | 'doubleMats' | 'attackTwice' | 'baneStrength'
+  | 'baneDrops' | 'guardianDamage' | 'range' | 'goldMonsters' | 'creatureDamage' | 'potionCooldown' | 'potionTime' | 'blockBurst'
+  | 'gunReload' | 'meleeExtra' | 'rangedExtra' | 'magicExtra';
+/**
+ * A bonus (v: a share, e.g. 0.05 = 5%; flat for range): more damage with one weapon class; gear stats for every
+ * Hunter (only with that weapon class or group, or in that armor, if given); more of every stat from one type's
+ * pieces; or a special.
+ */
+export type PrestigeBonus = { v: number } & (
+  | { kind: 'damage'; cls: WeaponClass }
+  | { kind: 'stat'; stats: GearStat[]; cls?: WeaponClass; group?: WeaponGroup; armor?: ArmorType }
+  | { kind: 'typeStats'; armor?: ArmorType; acc?: AccType; trinket?: TrinketType }
+  | { kind: 'special'; id: PrestigeSpecial }
+);
+export interface PrestigeDef {
+  goal: PrestigeGoal;
+  bonus: PrestigeBonus;
+}
+/** The specials in words ({v}: the value). */
+export const PRESTIGE_SPECIALS: Record<PrestigeSpecial, string> = {
+  swingTwice: '+{v} chance for swords to swing twice',
+  spearReach: '+{v} spear reach',
+  extraStab: '+{v} chance for daggers to stab once more',
+  shockwave: "+{v} size for hammers' shockwaves",
+  sweepWidth: "+{v} width for glaives' sweeps",
+  pierceOne: '+{v} chance for longbow arrows to pierce one more monster',
+  extraArrow: '+{v} chance for shortbows to loose an extra arrow',
+  pistolReload: 'Pistols reload {v} faster',
+  extraBolt: '+{v} chance for repeaters to fire an extra bolt in each burst',
+  wandBolt: '+{v} chance for wands to fire an extra bolt',
+  spellArea: "+{v} area for staves' spells",
+  creatureTime: 'Creatures last {v} longer',
+  waveReach: "+{v} reach for foci's waves",
+  keepCharge: '+{v} chance to block a hit without using a shield charge',
+  dodge: '+{v} chance for any Hunter to dodge a monster entirely',
+  doubleMats: '+{v} chance for a monster to drop double materials',
+  attackTwice: '+{v} chance for any Hunter to attack twice',
+  baneStrength: 'Every bane (from gear, Hunters and skills) is +{v} stronger',
+  baneDrops: '+{v} material drops from monsters your banes are set against',
+  guardianDamage: '+{v} damage against Guardians',
+  range: 'All Hunters: +{v} range',
+  goldMonsters: 'Gold monsters appear {v} more often',
+  creatureDamage: 'Creatures deal +{v} damage',
+  potionCooldown: 'Potions come round {v} sooner',
+  potionTime: "Potions' bursts last {v} longer",
+  blockBurst: "+{v} damage for shields' block bursts",
+  gunReload: 'Guns reload {v} faster',
+  meleeExtra: '+{v} chance for melee weapons to attack an extra time',
+  rangedExtra: '+{v} chance for ranged weapons to fire an extra projectile',
+  magicExtra: '+{v} chance for magic weapons to fire an extra projectile',
+};
+
 /** The weapon group a class belongs to, for Quivers, Ammo Pouches, Gauntlets and Talismans. */
 export type WeaponGroup = 'bow' | 'gun' | 'melee' | 'magic';
 export const weaponGroup = (cls: WeaponClass): WeaponGroup =>

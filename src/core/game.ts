@@ -1,3 +1,4 @@
+import { PRESTIGE } from './prestige';
 import { JOURNAL, type JournalEntry } from './journal';
 import { DEV_FLAGS } from './devFlags';
 import {
@@ -180,6 +181,8 @@ import {
   gearStats,
   gearTotals,
   type GearDef,
+  type PrestigeBonus,
+  type PrestigeSpecial,
   type GearEffect,
   type SummonType,
   SUMMON_ARCHETYPE,
@@ -260,6 +263,7 @@ export function allMods(item: GearItem): Array<GearMod | null> {
 }
 
 export type GameEvent =
+  | { type: 'prestige'; gear: GearId }
   | { type: 'travel' }
   | { type: 'guardianChallenge' }
   | { type: 'guardianFail' }
@@ -1336,7 +1340,10 @@ export class Game {
     this.equipped(who).forEach((item, i) => {
       // One weapon counts (the mode's); other slots with a role only in their mode.
       if (!item || (WEAPON_KINDS.includes(slots[i].kind) ? i !== wi : slots[i].role && slots[i].role !== mode)) return;
-      for (const [k, v] of Object.entries(gearTotals(gearDef(item.base), this.effStars(item, who))) as [GearStat, number][]) total[k] += v;
+      // Item Prestige: Prestiged pieces of a type make every piece of it give more.
+      const d = gearDef(item.base);
+      const more = 1 + this.prestigeTypeMult(d);
+      for (const [k, v] of Object.entries(gearTotals(d, this.effStars(item, who))) as [GearStat, number][]) total[k] += v * more;
       // Refined stats add to the piece's own (knockback and magazine size change its weapon class instead).
       for (const m of item.mods ?? []) if (m?.kind === 'refine' && m.stat in total) total[m.stat as GearStat] += modValue(m, gearDef(item.base));
     });
@@ -1351,6 +1358,23 @@ export class Game {
     // Quivers, Ammo Pouches, Gauntlets and Talismans: their group's damage counts only with a weapon of that group.
     const weapon = this.weaponItem(who, mode);
     const cls = weapon && gearDef(weapon.base).weaponClass;
+    // Item Prestige: stats for every Hunter (some only with a weapon class or group, or in an armor), and damage
+    // with a weapon class.
+    const prest = this.prestigeBonuses();
+    if (prest.length) {
+      const armor = this.equipped(who).find((it) => it && gearDef(it.base).armorType);
+      const armorType = armor ? gearDef(armor.base).armorType : undefined;
+      for (const b of prest) {
+        if (b.kind === 'damage') {
+          if (cls === b.cls) total.damage += b.v;
+        } else if (b.kind === 'stat') {
+          if (b.cls && cls !== b.cls) continue;
+          if (b.group && (!cls || weaponGroup(cls) !== b.group)) continue;
+          if (b.armor && armorType !== b.armor) continue;
+          for (const st of b.stats) total[st] += b.v;
+        }
+      }
+    }
     if (cls) total.damage += total[GROUP_DAMAGE[weaponGroup(cls)]];
     return total;
   }
@@ -2146,6 +2170,92 @@ export class Game {
   private autoAge = 0;
 
   /** Owns a Regression Tree node. */
+  // ---- Item Prestige: one feat per piece (PRESTIGE), its bonus for good; an Unbound copy shares its original's ----
+
+  /** Item Prestige is open (its node is owned): feats count from then on. */
+  get prestigeOpen(): boolean {
+    return this.ownsReg('itemPrestige');
+  }
+
+  /** The original piece a piece's prestige belongs to. */
+  prestigeKey(id: GearId): string {
+    return unboundBase(id);
+  }
+
+  prestigeDone(id: GearId): boolean {
+    return this.state.regression.prestige.done.includes(this.prestigeKey(id));
+  }
+
+  /** How far a piece is toward its feat (kills or Regressions), and how far it has to go. */
+  prestigeProgress(id: GearId): { have: number; need: number } {
+    const key = this.prestigeKey(id);
+    const def = PRESTIGE[key];
+    const need = !def ? 0 : 'regressions' in def.goal ? def.goal.regressions : def.goal.count;
+    return { have: this.prestigeDone(id) ? need : Math.min(need, this.state.regression.prestige.prog[key] ?? 0), need };
+  }
+
+  /** Adds toward a piece's feat; done, it's Prestiged. */
+  private prestigeAdd(key: string, n: number): void {
+    const p = this.state.regression.prestige;
+    const def = PRESTIGE[key];
+    if (!def || p.done.includes(key)) return;
+    const need = 'regressions' in def.goal ? def.goal.regressions : def.goal.count;
+    const have = (p.prog[key] ?? 0) + n;
+    if (have < need) {
+      p.prog[key] = have;
+      return;
+    }
+    delete p.prog[key];
+    p.done.push(key);
+    this.prestigeCache = null;
+    this.emit({ type: 'prestige', gear: key as GearId });
+  }
+
+  /** Kills of `enemy` in `area` by `who`: toward the feats of the pieces they wear (each piece once). */
+  prestigeKills(who: Shooter, area: AreaId, enemy: EnemyId, n: number): void {
+    if (n <= 0 || !this.prestigeOpen) return;
+    const seen = new Set<string>();
+    for (const it of this.state.equipment[who] ?? []) {
+      if (it === null) continue;
+      const item = this.gearItem(it);
+      if (!item) continue;
+      const key = this.prestigeKey(item.base);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const goal = PRESTIGE[key]?.goal;
+      if (!goal || 'regressions' in goal || goal.area !== area || (goal.enemies && !goal.enemies.includes(enemy))) continue;
+      this.prestigeAdd(key, n);
+    }
+  }
+
+  private prestigeCache: { done: string[]; n: number; bonuses: PrestigeBonus[]; special: Map<PrestigeSpecial, number> } | null = null;
+  /** The bonuses of every Prestiged piece. */
+  prestigeBonuses(): PrestigeBonus[] {
+    const done = this.state.regression.prestige.done;
+    let c = this.prestigeCache;
+    if (!c || c.done !== done || c.n !== done.length) {
+      const bonuses = done.flatMap((k) => (PRESTIGE[k] ? [PRESTIGE[k].bonus] : []));
+      const special = new Map<PrestigeSpecial, number>();
+      for (const b of bonuses) if (b.kind === 'special') special.set(b.id, (special.get(b.id) ?? 0) + b.v);
+      this.prestigeCache = c = { done, n: done.length, bonuses, special };
+    }
+    return c.bonuses;
+  }
+
+  /** The total of one special across every Prestiged piece (0 without any). */
+  prestigeSpecial(id: PrestigeSpecial): number {
+    this.prestigeBonuses();
+    return this.prestigeCache!.special.get(id) ?? 0;
+  }
+
+  /** How much more of every stat a piece gives, from Prestiged pieces of its type. */
+  prestigeTypeMult(def: GearDef): number {
+    let v = 0;
+    for (const b of this.prestigeBonuses())
+      if (b.kind === 'typeStats' && ((b.armor && b.armor === def.armorType) || (b.acc && b.acc === def.accType) || (b.trinket && b.trinket === def.trinket))) v += b.v;
+    return v;
+  }
+
   ownsReg(id: string): boolean {
     return (this.state.regression.tree[id] ?? 0) > 0;
   }
@@ -3219,6 +3329,7 @@ export class Game {
     };
     s.stats.totalKills++;
     s.stats.hunterKills[shooter] = (s.stats.hunterKills[shooter] ?? 0) + 1;
+    this.prestigeKills(shooter, s.area, type, 1);
     if (boss) {
       const doom = GUARDIAN_ENEMY[s.area] === 'timeEater' ? 1 : this.doomMult;
       const gold = this.areaStats(s.area).gold * GUARDIAN_GOLD_MULT * this.regMult('gold') * doom;
@@ -3544,6 +3655,8 @@ export class Game {
     for (const [sh, share] of Object.entries(rates.share) as [Shooter, number][]) {
       const n = take(`${area}:hk:${sh}`, rates.killsTotal * share * seconds);
       if (n > 0) s.stats.hunterKills[sh] = (s.stats.hunterKills[sh] ?? 0) + n;
+      // Item Prestige: each Hunter's share of each monster's kills (fractions count: feats run to millions).
+      if (this.prestigeOpen) for (const [id, rate] of Object.entries(rates.kills) as [EnemyId, number][]) this.prestigeKills(sh, area, id, rate * share * seconds);
     }
     const gold = rates.gold * seconds;
     const materials: Partial<Record<MaterialId, number>> = {};
