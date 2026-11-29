@@ -3773,7 +3773,7 @@ export type PrestigeSpecial =
   | 'swingTwice' | 'spearReach' | 'extraStab' | 'shockwave' | 'sweepWidth' | 'pierceOne' | 'extraArrow' | 'pistolReload' | 'extraBolt'
   | 'wandBolt' | 'spellArea' | 'creatureTime' | 'waveReach' | 'keepCharge' | 'dodge' | 'doubleMats' | 'attackTwice' | 'baneStrength'
   | 'baneDrops' | 'guardianDamage' | 'range' | 'goldMonsters' | 'creatureDamage' | 'potionCooldown' | 'potionTime' | 'blockBurst'
-  | 'gunReload' | 'meleeExtra' | 'rangedExtra' | 'magicExtra' | 'thornsTwice' | 'flurryTwice';
+  | 'gunReload' | 'meleeExtra' | 'rangedExtra' | 'magicExtra' | 'thornsTwice' | 'flurryTwice' | 'empowerChance';
 /**
  * A bonus (v: a share, e.g. 0.05 = 5%; flat for range): more damage with one weapon class; gear stats for every
  * Hunter (only with that weapon class or group, or in that armor, if given); more of every stat from one type's
@@ -3823,6 +3823,7 @@ export const PRESTIGE_SPECIALS: Record<PrestigeSpecial, string> = {
   magicExtra: '+{v} chance for magic weapons to fire an extra projectile',
   thornsTwice: "+{v} chance for heavy armor's thorns to strike twice",
   flurryTwice: "+{v} chance for light armor's Flurry to go off twice",
+  empowerChance: '+{v} chance for any attack or ability to be empowered for +10% damage',
 };
 
 /** The weapon group a class belongs to, for Quivers, Ammo Pouches, Gauntlets and Talismans. */
