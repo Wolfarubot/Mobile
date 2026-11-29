@@ -175,7 +175,8 @@ export interface RegressionState {
   /** Ranks bought in each Regression Tree node. */
   tree: Record<string, number>;
   /** Item Prestige: progress toward each piece's feat (by original gear id), and the pieces Prestiged. */
-  prestige: { prog: Record<string, number>; done: string[] };
+  /** Item Prestige: each piece's progress on each part of its feat, Hand It Down's kills by Hunter (`key#part`), and the Prestiged. */
+  prestige: { prog: Record<string, number[]>; done: string[]; hands?: Record<string, Partial<Record<string, number>>> };
   /** Epoch ms the current run began (the first run: when the save was made). */
   runStart: number;
   /** Perpetual Growth: the most of your gold one purchase may cost (one of AUTO_EMPOWER_SHARES). */
@@ -1028,9 +1029,25 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
         }
       }
       const ps = (r.prestige ?? {}) as { prog?: unknown; done?: unknown };
-      const prog: Record<string, number> = {};
-      if (ps.prog && typeof ps.prog === 'object') for (const [k, v] of Object.entries(ps.prog)) if (k in PRESTIGE && typeof v === 'number' && Number.isFinite(v) && v > 0) prog[k] = v;
-      const prestige = { prog, done: Array.isArray(ps.done) ? [...new Set(ps.done.filter((k): k is string => typeof k === 'string' && k in PRESTIGE))] : [] };
+      // Progress on each part of a feat (an old save's single number is its first part).
+      const prog: Record<string, number[]> = {};
+      const okNum = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+      if (ps.prog && typeof ps.prog === 'object')
+        for (const [k, v] of Object.entries(ps.prog)) {
+          if (!(k in PRESTIGE)) continue;
+          const parts = PRESTIGE[k].feats.map((_, i) => okNum(Array.isArray(v) ? v[i] : i === 0 ? v : 0));
+          if (parts.some((x) => x > 0)) prog[k] = parts;
+        }
+      const hands: Record<string, Partial<Record<string, number>>> = {};
+      const ph = (ps as { hands?: unknown }).hands;
+      if (ph && typeof ph === 'object')
+        for (const [k, v] of Object.entries(ph)) {
+          if (!(k.split('#')[0] in PRESTIGE) || !v || typeof v !== 'object') continue;
+          const h: Partial<Record<string, number>> = {};
+          for (const [w, n] of Object.entries(v)) if (okNum(n)) h[w] = okNum(n);
+          hands[k] = h;
+        }
+      const prestige = { prog, done: Array.isArray(ps.done) ? [...new Set(ps.done.filter((k): k is string => typeof k === 'string' && k in PRESTIGE))] : [], ...(Object.keys(hands).length ? { hands } : {}) };
       return { unlocked: r.unlocked === true, runs: num(r.runs), shards: num(r.shards), totalShards: num(r.totalShards), tree, prestige, runStart: num(r.runStart) || Date.now(), autoShare, goldAtStart, matsAtStart, ubFound: Array.isArray(r.ubFound) ? [...new Set(r.ubFound.filter((m): m is MaterialId => typeof m === 'string' && UNBOUND_MATERIALS.some((u) => u.id === m)))] : [] };
     })(),
     merchant: (() => {

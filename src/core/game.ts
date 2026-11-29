@@ -1,4 +1,4 @@
-import { PRESTIGE } from './prestige';
+import { PRESTIGE, PRESTIGE_SETS } from './prestige';
 import { JOURNAL, type JournalEntry } from './journal';
 import { DEV_FLAGS } from './devFlags';
 import {
@@ -172,6 +172,7 @@ import {
   EVENTS,
   enemyUnlockCost,
   MAX_STARS,
+  modPerfect,
   itemMaxStars,
   GEAR_STUN_CAP,
   gearCost,
@@ -200,6 +201,10 @@ import {
   type GearDef,
   type PrestigeBonus,
   type PrestigeSpecial,
+  type PrestigeFeat,
+  type PrestigeFeatKind,
+  WORN_FEATS,
+  gearTypeKey,
   type GearEffect,
   type SummonType,
   SUMMON_ARCHETYPE,
@@ -280,6 +285,8 @@ export function allMods(item: GearItem): Array<GearMod | null> {
 
 export type GameEvent =
   | { type: 'prestige'; gear: GearId }
+  /** Every part of a piece's feat is done: it can be Prestiged (for its cost). */
+  | { type: 'prestigeReady'; gear: GearId }
   | { type: 'travel' }
   | { type: 'guardianChallenge' }
   | { type: 'guardianFail' }
@@ -1685,6 +1692,7 @@ export class Game {
     item.mods[p.slot] = mod;
     item.pending = undefined;
     this.changedWorn(uid);
+    this.prestigeCheckPerfect(uid);
     return mod;
   }
 
@@ -1768,6 +1776,7 @@ export class Game {
     item.stars++;
     this.state.stats.starsAdded++;
     this.changedWorn(uid);
+    this.prestigeCheckPerfect(uid);
     return true;
   }
 
@@ -1799,8 +1808,10 @@ export class Game {
     const refund = this.salvageValue(uid);
     this.state.gold += this.salvageGold(uid);
     for (const [m, n] of Object.entries(refund) as [MaterialId, number][]) this.state.materials[m] += n;
+    const base = this.gearItem(uid)!.base;
     this.state.inventory = this.state.inventory.filter((g) => g.uid !== uid);
     this.state.stats.salvaged++;
+    this.prestigeSalvage(base);
     return true;
   }
 
@@ -2229,47 +2240,248 @@ export class Game {
     return this.state.regression.prestige.done.includes(this.prestigeKey(id));
   }
 
-  /** How far a piece is toward its feat (kills or Regressions), and how far it has to go. */
-  prestigeProgress(id: GearId): { have: number; need: number } {
+  /** Each part of a piece's feat: how far along it is, and how far it has to go. */
+  prestigeParts(id: GearId): Array<{ feat: PrestigeFeat; have: number; need: number }> {
     const key = this.prestigeKey(id);
     const def = PRESTIGE[key];
-    const need = !def ? 0 : 'regressions' in def.goal ? def.goal.regressions : def.goal.count;
-    return { have: this.prestigeDone(id) ? need : Math.min(need, this.state.regression.prestige.prog[key] ?? 0), need };
+    if (!def) return [];
+    const prog = this.state.regression.prestige.prog[key] ?? [];
+    const done = this.prestigeDone(id);
+    return def.feats.map((feat, i) => ({ feat, have: done ? feat.count * this.partScale(feat) : Math.min(feat.count * this.partScale(feat), prog[i] ?? 0), need: feat.count * this.partScale(feat) }));
   }
 
-  /** Adds toward a piece's feat; done, it's Prestiged. */
-  private prestigeAdd(key: string, n: number): void {
-    const p = this.state.regression.prestige;
-    const def = PRESTIGE[key];
-    if (!def || p.done.includes(key)) return;
-    const need = 'regressions' in def.goal ? def.goal.regressions : def.goal.count;
-    const have = (p.prog[key] ?? 0) + n;
-    if (have < need) {
-      p.prog[key] = have;
-      return;
+  /** A part's progress is counted in units of this many (a Hand It Down: its count on each of its Hunters). */
+  private partScale(feat: PrestigeFeat): number {
+    return feat.kind === 'handDown' ? feat.hunters : 1;
+  }
+
+  /** How far a piece is toward its whole feat (every part added up), and how far it has to go. */
+  prestigeProgress(id: GearId): { have: number; need: number } {
+    let have = 0;
+    let need = 0;
+    for (const p of this.prestigeParts(id)) {
+      have += p.have;
+      need += p.need;
     }
+    return { have, need };
+  }
+
+  /** Every part of a piece's feat is done (it still has to be Prestiged, for its cost). */
+  prestigeReady(id: GearId): boolean {
+    if (this.prestigeDone(id)) return false;
+    const parts = this.prestigeParts(id);
+    return parts.length > 0 && parts.every((p) => p.have >= p.need);
+  }
+
+  /** What Prestiging a piece costs, once its feat is done. */
+  prestigeCost(id: GearId): Partial<Record<MaterialId, number>> {
+    return PRESTIGE[this.prestigeKey(id)]?.cost ?? {};
+  }
+
+  canPrestige(id: GearId): boolean {
+    return this.prestigeReady(id) && this.hasMaterials(this.prestigeCost(id));
+  }
+
+  /** Prestiges a piece whose feat is done: pays its cost, and its bonus is yours for good. */
+  prestigeItem(id: GearId): boolean {
+    if (!this.canPrestige(id)) return false;
+    const key = this.prestigeKey(id);
+    this.spend(this.prestigeCost(id));
+    const p = this.state.regression.prestige;
     delete p.prog[key];
+    for (const k of Object.keys(p.hands ?? {})) if (k.startsWith(`${key}#`)) delete p.hands![k];
     p.done.push(key);
     this.prestigeCache = null;
     this.emit({ type: 'prestige', gear: key as GearId });
+    return true;
   }
 
-  /** Kills of `enemy` in `area` by `who`: toward the feats of the pieces they wear (each piece once). */
-  prestigeKills(who: Shooter, area: AreaId, enemy: EnemyId, n: number): void {
-    if (n <= 0 || !this.prestigeOpen) return;
-    const mult = this.expertKillMult(enemy, area);
-    const seen = new Set<string>();
-    for (const it of this.state.equipment[who] ?? []) {
-      if (it === null) continue;
-      const item = this.gearItem(it);
+  /** Adds toward one part of a piece's feat (`set`: puts it there instead, for parts that are measured, not added up). */
+  private prestigeAdd(key: string, part: number, n: number, set = false): void {
+    const p = this.state.regression.prestige;
+    const def = PRESTIGE[key];
+    if (!def || !(n > 0 || set) || p.done.includes(key)) return;
+    const feat = def.feats[part];
+    if (!feat) return;
+    const need = feat.count * this.partScale(feat);
+    const prog = (p.prog[key] ??= def.feats.map(() => 0));
+    const was = prog[part] ?? 0;
+    if (was >= need) return;
+    prog[part] = Math.min(need, set ? n : was + n);
+    if (prog[part] >= need && def.feats.every((f, i) => (prog[i] ?? 0) >= f.count * this.partScale(f))) this.emit({ type: 'prestigeReady', gear: key as GearId });
+  }
+
+  /** Every feat part of one kind, for feats that count whatever's worn (minigames, salvage, hoarding). */
+  private static unwornFeats: Map<PrestigeFeatKind, Array<{ key: string; part: number; feat: PrestigeFeat }>> | null = null;
+  /** Forgets the index of unworn feats (for tests that change PRESTIGE). */
+  static resetPrestigeIndex(): void {
+    Game.unwornFeats = null;
+  }
+  private unworn(kind: PrestigeFeatKind): Array<{ key: string; part: number; feat: PrestigeFeat }> {
+    let m = Game.unwornFeats;
+    if (!m) {
+      m = new Map();
+      for (const [key, def] of Object.entries(PRESTIGE))
+        def.feats.forEach((feat, part) => {
+          if (WORN_FEATS.has(feat.kind)) return;
+          const list = m!.get(feat.kind) ?? [];
+          list.push({ key, part, feat });
+          m!.set(feat.kind, list);
+        });
+      Game.unwornFeats = m;
+    }
+    return m.get(kind) ?? [];
+  }
+
+  private wornCache = new Map<Shooter, { sig: string; list: Array<{ key: string; part: number; feat: PrestigeFeat }>; keys: Set<string> }>();
+  /** The feat parts of the pieces `who` wears (each piece once), and the pieces themselves. */
+  private wornFeats(who: Shooter): { list: Array<{ key: string; part: number; feat: PrestigeFeat }>; keys: Set<string> } {
+    const eq = this.state.equipment[who] ?? [];
+    const sig = `${eq.join(',')}|${this.state.regression.prestige.done.length}`;
+    const c = this.wornCache.get(who);
+    if (c && c.sig === sig) return c;
+    const list: Array<{ key: string; part: number; feat: PrestigeFeat }> = [];
+    const keys = new Set<string>();
+    for (const it of eq) {
+      const item = it === null ? undefined : this.gearItem(it);
       if (!item) continue;
       const key = this.prestigeKey(item.base);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const goal = PRESTIGE[key]?.goal;
-      if (!goal || 'regressions' in goal || goal.area !== area || (goal.enemies && !goal.enemies.includes(enemy))) continue;
-      this.prestigeAdd(key, n * mult);
+      if (keys.has(key)) continue;
+      keys.add(key);
+      if (this.state.regression.prestige.done.includes(key)) continue;
+      PRESTIGE[key]?.feats.forEach((feat, part) => {
+        if (WORN_FEATS.has(feat.kind)) list.push({ key, part, feat });
+      });
     }
+    const out = { sig, list, keys };
+    this.wornCache.set(who, out);
+    return out;
+  }
+
+  /** `who` has a worn feat part of this kind (a quick check for the battlefield's busy paths). */
+  prestigeWants(who: Shooter, kind: PrestigeFeatKind): boolean {
+    return this.prestigeOpen && this.wornFeats(who).list.some((f) => f.feat.kind === kind);
+  }
+
+  /**
+   * Kills of `enemy` in `area` by `who` (`golden` of them gold monsters): toward the kill, bane, set, Hand It Down
+   * and gold-monster feats of the pieces they wear.
+   */
+  prestigeKills(who: Shooter, area: AreaId, enemy: EnemyId, n: number, golden = 0): void {
+    if (n <= 0 || !this.prestigeOpen) return;
+    const mult = this.expertKillMult(enemy, area);
+    const { list, keys } = this.wornFeats(who);
+    for (const { key, part, feat } of list) {
+      switch (feat.kind) {
+        case 'kills':
+          if (feat.area === area && (!feat.enemies || feat.enemies.includes(enemy))) this.prestigeAdd(key, part, n * mult);
+          break;
+        case 'bane':
+          if (enemyDef(enemy).archetype === feat.archetype) this.prestigeAdd(key, part, n * mult);
+          break;
+        case 'golden':
+          if (feat.area === area && golden > 0) this.prestigeAdd(key, part, golden);
+          break;
+        case 'set': {
+          const set = PRESTIGE_SETS[feat.set];
+          if (feat.area === area && set && set.pieces.every((pc) => keys.has(pc))) this.prestigeAdd(key, part, n * mult);
+          break;
+        }
+        case 'handDown': {
+          if (feat.area !== area) break;
+          const p = this.state.regression.prestige;
+          const hk = `${key}#${part}`;
+          const h = ((p.hands ??= {})[hk] ??= {});
+          h[who] = Math.min(feat.count, (h[who] ?? 0) + n * mult);
+          const top = Object.values(h).map((v) => v ?? 0).sort((a, b) => b - a).slice(0, feat.hunters);
+          this.prestigeAdd(key, part, top.reduce((sum, v) => sum + v, 0), true);
+          break;
+        }
+      }
+    }
+  }
+
+  /** A Guardian slain in `area` (`mult`: Giant's Bane): every Hunter in the fight wearing a Guardian feat counts it. */
+  prestigeGuardian(area: AreaId, group: Shooter[], mult = 1): void {
+    if (!this.prestigeOpen) return;
+    for (const who of group) for (const { key, part, feat } of this.wornFeats(who).list) if (feat.kind === 'guardian' && feat.area === area) this.prestigeAdd(key, part, mult);
+  }
+
+  /** A swarm or Guardian fight won in `area`: Untouchable feats of the Hunters who were never stunned in it. */
+  prestigeUntouched(area: AreaId, group: Shooter[]): void {
+    if (!this.prestigeOpen) return;
+    for (const who of group) for (const { key, part, feat } of this.wornFeats(who).list) if (feat.kind === 'untouchable' && feat.area === area) this.prestigeAdd(key, part, 1);
+  }
+
+  /** A hit or attack on the battlefield: an overkill (`v`: × the monster's health), a crowd (`v` monsters) or a status. */
+  prestigeHit(who: Shooter, kind: 'overkill' | 'crowd' | 'status', v: number, dtype?: DamageType): void {
+    if (!this.prestigeOpen) return;
+    for (const { key, part, feat } of this.wornFeats(who).list) {
+      if (feat.kind !== kind) continue;
+      if (feat.kind === 'overkill' && v >= feat.mult) this.prestigeAdd(key, part, 1);
+      else if (feat.kind === 'crowd' && v === feat.targets) this.prestigeAdd(key, part, 1);
+      else if (feat.kind === 'status' && dtype === feat.dtype) this.prestigeAdd(key, part, 1);
+    }
+  }
+
+  /** The thresholds `who`'s worn crowd feats ask for (the battlefield reports an attack reaching each). */
+  crowdTargets(who: Shooter): number[] {
+    if (!this.prestigeOpen) return [];
+    return this.wornFeats(who).list.flatMap((f) => (f.feat.kind === 'crowd' ? [f.feat.targets] : []));
+  }
+
+  /** The overkill an attack by `who` must reach to count, if they wear an Overkill feat (the lowest). */
+  overkillAt(who: Shooter): number {
+    if (!this.prestigeOpen) return Infinity;
+    let m = Infinity;
+    for (const f of this.wornFeats(who).list) if (f.feat.kind === 'overkill') m = Math.min(m, f.feat.mult);
+    return m;
+  }
+
+  /** Seconds a Hunter spent stationed away from you: toward Far Afield feats (counted in hours). */
+  prestigeStationed(who: Shooter, seconds: number): void {
+    if (!this.prestigeOpen || seconds <= 0) return;
+    for (const { key, part, feat } of this.wornFeats(who).list) if (feat.kind === 'farAfield') this.prestigeAdd(key, part, seconds / 3600);
+  }
+
+  /** A minigame play (any, worn or not): its plays, stars and points. */
+  prestigeMinigame(game: MinigameId, stars: number, score: number): void {
+    if (!this.prestigeOpen) return;
+    for (const { key, part, feat } of this.unworn('minigame')) {
+      if (feat.kind !== 'minigame' || feat.game !== game) continue;
+      this.prestigeAdd(key, part, feat.measure === 'plays' ? 1 : feat.measure === 'stars' ? stars : score);
+    }
+  }
+
+  /** Pieces salvaged (by hand or automatically): toward the Salvage feats of their type. */
+  prestigeSalvage(base: GearId, n = 1): void {
+    if (!this.prestigeOpen) return;
+    const type = gearTypeKey(gearDef(base));
+    for (const { key, part, feat } of this.unworn('salvage')) if (feat.kind === 'salvage' && feat.type === type) this.prestigeAdd(key, part, n);
+  }
+
+  private hoardIndex: Map<MaterialId, Array<{ key: string; part: number }>> | null = null;
+  /** A material gathered: toward the Hoard feats that ask for it. */
+  prestigeHoard(m: MaterialId, n: number): void {
+    if (!this.prestigeOpen || n <= 0) return;
+    if (!this.hoardIndex) {
+      this.hoardIndex = new Map();
+      for (const f of this.unworn('hoard')) if (f.feat.kind === 'hoard') this.hoardIndex.set(f.feat.material, [...(this.hoardIndex.get(f.feat.material) ?? []), f]);
+    }
+    for (const f of this.hoardIndex.get(m) ?? []) this.prestigeAdd(f.key, f.part, n);
+  }
+
+  /** A piece changed (a star, a modifier): its Perfected feat is done once it's at 5★ with a perfect modifier in every slot. */
+  private prestigeCheckPerfect(uid: number): void {
+    if (!this.prestigeOpen) return;
+    const item = this.gearItem(uid);
+    if (!item || item.stars < MAX_STARS) return;
+    const slots = this.modSlots(uid);
+    if (!slots.length || !slots.every((m) => m && modPerfect(m))) return;
+    const key = this.prestigeKey(item.base);
+    PRESTIGE[key]?.feats.forEach((feat, part) => {
+      if (feat.kind === 'perfected') this.prestigeAdd(key, part, 1);
+    });
   }
 
   private prestigeCache: { done: string[]; n: number; bonuses: PrestigeBonus[]; special: Map<PrestigeSpecial, number> } | null = null;
@@ -2763,6 +2975,7 @@ export class Game {
     }
     if (def.area !== this.state.area) this.travel(def.area);
     st.runs++;
+    this.fightStunned.clear();
     if (def.kind === 'guardian') {
       this.guardianActive = true;
       // Lilith's Giant Slayer: a charge pays for this challenge (it cost no energy).
@@ -2781,6 +2994,8 @@ export class Game {
     const id = this.activeEvent.id;
     this.activeEvent = null;
     if (completed) this.completeEvent(id);
+    // A swarm survived: Untouchable feats of the Hunters it never stunned.
+    if (completed && eventDef(id).kind === 'swarm') this.prestigeUntouched(eventDef(id).area, this.untouchedHere());
     this.emit({ type: 'eventEnd', event: id });
   }
 
@@ -3018,6 +3233,9 @@ export class Game {
       this.completeEvent(id);
       this.questEvent(id, this.starsFor(id, score, expert));
     }
+    // Item Prestige: every play counts toward the minigame feats (its plays, stars and points), whatever's worn.
+    const mgDef = eventDef(id);
+    if (mgDef.minigame) this.prestigeMinigame(mgDef.minigame, this.starsFor(id, score, expert), score);
     // Kargesh's and Marceline's minigames: a blessing on the next Refine / Enchant, by score (the better one stays).
     const def = eventDef(id);
     if (def.blessing) {
@@ -3340,6 +3558,7 @@ export class Game {
     const salvaged = this.state.settings.autoSalvage.includes(def.rarity);
     if (salvaged) {
       this.state.stats.salvaged++;
+      this.prestigeSalvage(def.id);
       for (let l = 0; l < stars; l++)
         for (const [m, n] of Object.entries(gearCost(def, l)) as [MaterialId, number][]) this.gainMaterial(m, Math.floor(n * SALVAGE_REFUND));
     } else this.state.inventory.push({ uid: this.state.nextGearUid++, base: def.id, stars, invested: { gold: 0, mats: {} } });
@@ -3474,8 +3693,11 @@ export class Game {
     s.stats.hunterKills[shooter] = (s.stats.hunterKills[shooter] ?? 0) + 1;
     // Giant's Bane (Lilith's Expert buff): a charge makes this Guardian kill count ×EXPERT_GIANT_MULT.
     const bane = boss && this.spendExpert('icebreaker') ? EXPERT_GIANT_MULT : 1;
-    this.prestigeKills(shooter, s.area, type, bane);
+    this.prestigeKills(shooter, s.area, type, bane, golden ? bane : 0);
     if (boss) {
+      // Item Prestige: every Hunter in the fight counts the Guardian; those never stunned, Untouchable.
+      this.prestigeGuardian(s.area, ['main', ...this.helpersHere], bane);
+      this.prestigeUntouched(s.area, this.untouchedHere());
       const { gold, amount } = this.guardianSpoils(s.area, bane, gain);
       // Beaten: it loses its hyper armor for good (GUARDIAN_ARMOR).
       const won = (s.stats.guardiansWon ??= []);
@@ -3558,13 +3780,11 @@ export class Game {
     });
     this.dropLoot(area);
     if (Object.keys(got).length) this.emit({ type: 'gains', materials: got });
-    if (this.prestigeOpen) {
-      const boss = GUARDIAN_ENEMY[area];
-      for (const [key, def] of Object.entries(PRESTIGE)) {
-        const goal = def.goal;
-        if (!('regressions' in goal) && goal.area === area && goal.enemies?.includes(boss)) this.prestigeAdd(key, 1);
-      }
-    }
+    if (this.prestigeOpen)
+      for (const [key, def] of Object.entries(PRESTIGE))
+        def.feats.forEach((feat, part) => {
+          if (feat.kind === 'guardian' && feat.area === area) this.prestigeAdd(key, part, 1);
+        });
     return true;
   }
 
@@ -3575,8 +3795,16 @@ export class Game {
   }
 
   /** Field calls this when a monster knocks out (stuns) a Hunter here. */
-  registerKnockout(): void {
+  registerKnockout(who?: Shooter): void {
     this.state.areas[this.state.area].knockouts++;
+    if (who) this.fightStunned.add(who);
+  }
+
+  /** Hunters stunned in the swarm or Guardian fight going on (for Untouchable feats). */
+  private fightStunned = new Set<Shooter>();
+  /** The Hunters in the fight here who were never stunned in it. */
+  private untouchedHere(): Shooter[] {
+    return (['main', ...this.helpersHere] as Shooter[]).filter((w) => !this.fightStunned.has(w));
   }
 
   registerTap(): void {
@@ -3835,7 +4063,14 @@ export class Game {
       const n = take(`${area}:hk:${sh}`, rates.killsTotal * share * seconds);
       if (n > 0) s.stats.hunterKills[sh] = (s.stats.hunterKills[sh] ?? 0) + n;
       // Item Prestige: each Hunter's share of each monster's kills (fractions count: feats run to millions).
-      if (this.prestigeOpen) for (const [id, rate] of Object.entries(rates.kills) as [EnemyId, number][]) this.prestigeKills(sh, area, id, rate * share * seconds);
+      // Gold monsters at their chance; and a Hunter stationed away from you counts toward Far Afield.
+      if (this.prestigeOpen) {
+        for (const [id, rate] of Object.entries(rates.kills) as [EnemyId, number][]) {
+          const k = rate * share * seconds;
+          this.prestigeKills(sh, area, id, k, k * this.goldenChance(area, id));
+        }
+        if (sh !== 'main' && !this.helpersHere.includes(sh as HunterId)) this.prestigeStationed(sh, seconds);
+      }
     }
     const gold = rates.gold * seconds;
     const materials: Partial<Record<MaterialId, number>> = {};
@@ -4046,6 +4281,7 @@ export class Game {
     if (n <= 0) return;
     this.state.materials[id] += n;
     this.state.stats.matGained[id] = (this.state.stats.matGained[id] ?? 0) + n;
+    this.prestigeHoard(id, n);
   }
 
   /** Trains a Hunter `amount` times (the ×1/×10/×100/MAX switch by default). False if they can't afford it (or aren't recruited). */

@@ -9981,6 +9981,18 @@ body.ui-parchment .look-box .buttons button {
   height: 100%;
   background: var(--gold);
 }
+.prest-part + .prest-part {
+  margin-top: 6px;
+}
+.prest-part.met p {
+  color: var(--gold);
+}
+.prest-cost {
+  margin-top: 6px;
+}
+.prest-go {
+  margin-top: 4px;
+}
 .prest-bonus {
   font-weight: 700;
   color: var(--gold);

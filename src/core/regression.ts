@@ -1,5 +1,5 @@
 import { PRESTIGE } from './prestige';
-import { isUnboundId, unboundId, type BaseGearId, KEEP_EMPOWER_SHARE, OLD_HAUNTS, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, itemCost, itemDef, ITEMS, MATERIAL_WORTH, modCost, modGold, REGRESSION_TREE, regTreeMult, shardsFor, type MaterialId } from './balance';
+import { isUnboundId, unboundBase, unboundId, type BaseGearId, KEEP_EMPOWER_SHARE, OLD_HAUNTS, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, itemCost, itemDef, ITEMS, MATERIAL_WORTH, modCost, modGold, REGRESSION_TREE, regTreeMult, shardsFor, type MaterialId } from './balance';
 import { newGame, type GameState, type GearItem, type Invested } from './state';
 
 /**
@@ -151,16 +151,24 @@ export function regress(old: GameState, now: number): { state: GameState; shards
   s.lastSeen = now;
   s.regression = { ...copy(old.regression), runs: old.regression.runs + 1, shards: old.regression.shards + shards, totalShards: old.regression.totalShards + shards, runStart: now, goldAtStart: s.stats.totalGold, matsAtStart: copy(s.stats.matGained) };
   // Item Prestige: once its node is owned, each Regression counts toward the feats that ask for Regressions.
-  if ((old.regression.tree.itemPrestige ?? 0) > 0)
+  // Through the Ages: so do the feats of the Unbound pieces worn as it happens (they come through it).
+  if ((old.regression.tree.itemPrestige ?? 0) > 0) {
+    const p = s.regression.prestige;
+    const worn = new Set<string>();
+    for (const list of Object.values(old.equipment))
+      for (const uid of list ?? []) {
+        const it = uid === null ? undefined : old.inventory.find((x) => x.uid === uid);
+        if (it && gearDef(it.base).unboundOf) worn.add(unboundBase(it.base));
+      }
     for (const [key, def] of Object.entries(PRESTIGE)) {
-      const p = s.regression.prestige;
-      if (!('regressions' in def.goal) || p.done.includes(key)) continue;
-      const have = (p.prog[key] ?? 0) + 1;
-      if (have >= def.goal.regressions) {
-        delete p.prog[key];
-        p.done.push(key);
-      } else p.prog[key] = have;
+      if (p.done.includes(key)) continue;
+      def.feats.forEach((feat, i) => {
+        if (feat.kind !== 'regressions' && !(feat.kind === 'ages' && worn.has(key))) return;
+        const prog = (p.prog[key] ??= def.feats.map(() => 0));
+        prog[i] = Math.min(feat.count, (prog[i] ?? 0) + 1);
+      });
     }
+  }
   // Ancestral Memory: monsters keep a share of their Empower sessions (their evolutions start over, the points come back).
   if (owns('keepEmpower')) for (const [id, b] of Object.entries(old.bestiary)) if (s.bestiary[id as keyof typeof s.bestiary]) s.bestiary[id as keyof typeof s.bestiary].empower = Math.floor(b.empower * KEEP_EMPOWER_SHARE);
   // Old Haunts: the first areas start open.

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, EXPERT_BUFFS, EXPERT_BUFF_CAP, EXPERT_CHARGES, EXPERT_CURTAIN, EXPERT_GIANT_MULT, EXPERT_LUCKY_CHARGES, EXPERT_TUNING, EXPERT_BUFF_PER, EXPERT_STAR_PAR, GEAR, PRESTIGE_SPECIALS, UNBOUND_GEAR, areaEnemies, eventDef, gearDef, minigameStars, type GearId } from '../src/core/balance';
+import { ENEMIES, EXPERT_BUFFS, EXPERT_BUFF_CAP, EXPERT_CHARGES, EXPERT_CURTAIN, EXPERT_GIANT_MULT, EXPERT_LUCKY_CHARGES, EXPERT_TUNING, EXPERT_BUFF_PER, EXPERT_STAR_PAR, GEAR, PRESTIGE_SPECIALS, UNBOUND_GEAR, areaEnemies, eventDef, minigameStars, MOD_QUALITY_STEPS, WORN_FEATS, type GearId, type PrestigeDef } from '../src/core/balance';
+import { Field } from '../src/core/field';
 import { Game } from '../src/core/game';
-import { PRESTIGE } from '../src/core/prestige';
-import { prestigeBonusText, prestigeGoalText } from '../src/core/prestigeText';
+import { PRESTIGE, PRESTIGE_SETS } from '../src/core/prestige';
+import { prestigeBonusText, prestigeFeatText } from '../src/core/prestigeText';
 import { regress } from '../src/core/regression';
 import { deserialize, newGame, serialize } from '../src/core/state';
 
@@ -17,66 +18,109 @@ function wearing(base: GearId, open = true): Game {
   return g;
 }
 
+/** Runs `f` with some pieces' Prestige data swapped for test feats (put back after). */
+function withFeats(defs: Record<string, Partial<PrestigeDef>>, f: () => void): void {
+  const saved = Object.fromEntries(Object.keys(defs).map((k) => [k, PRESTIGE[k]]));
+  for (const [k, d] of Object.entries(defs)) PRESTIGE[k] = { ...PRESTIGE[k], ...d } as PrestigeDef;
+  Game.resetPrestigeIndex();
+  try {
+    f();
+  } finally {
+    Object.assign(PRESTIGE, saved);
+    Game.resetPrestigeIndex();
+  }
+}
+
 describe('Item Prestige', () => {
-  it('every piece of gear has a feat and a bonus, in words', () => {
+  it('every piece of gear has a feat (1 to 3 parts) and a bonus, in words that say whether it must be worn', () => {
     for (const gd of GEAR) {
       const def = PRESTIGE[gd.id];
       expect(def, gd.id).toBeDefined();
-      const goal = prestigeGoalText(def.goal, gd.name);
-      const bonus = prestigeBonusText(def.bonus);
-      expect(goal, gd.id).not.toMatch(/undefined|NaN/);
-      expect(bonus, gd.id).not.toMatch(/undefined|NaN|\{v\}/);
-      if (!('regressions' in def.goal)) {
-        expect(def.goal.count, gd.id).toBeGreaterThan(0);
-        for (const e of def.goal.enemies ?? []) expect(areaEnemies(def.goal.area).some((x) => x.id === e), `${gd.id}: ${e}`).toBe(true);
+      expect(def.feats.length, gd.id).toBeGreaterThan(0);
+      expect(def.feats.length, gd.id).toBeLessThanOrEqual(3);
+      for (const f of def.feats) {
+        const text = prestigeFeatText(f, gd.name);
+        expect(text, gd.id).not.toMatch(/undefined|NaN/);
+        expect(f.count, gd.id).toBeGreaterThan(0);
+        if (WORN_FEATS.has(f.kind) && f.kind !== 'farAfield' && f.kind !== 'ages') expect(text, gd.id).toMatch(/equipped/);
+        if (!WORN_FEATS.has(f.kind) && f.kind !== 'perfected') expect(text, gd.id).toMatch(/needn't be worn/);
+        if (f.kind === 'kills') for (const e of f.enemies ?? []) expect(areaEnemies(f.area).some((x) => x.id === e), `${gd.id}: ${e}`).toBe(true);
+        if (f.kind === 'set') expect(PRESTIGE_SETS[f.set]?.pieces, gd.id).toContain(gd.id);
       }
+      expect(prestigeBonusText(def.bonus), gd.id).not.toMatch(/undefined|NaN|\{v\}/);
     }
     expect(Object.keys(PRESTIGE)).toHaveLength(GEAR.length);
-    expect(prestigeGoalText(PRESTIGE.slimeSword.goal, 'Sword')).toBe('Defeat 10 million Green Slimes in the Wandering Woods with the Sword equipped');
-    expect(prestigeGoalText(PRESTIGE.ropeBelt.goal, 'Belt')).toBe('Defeat 7.5 million Goblins in the Wandering Woods with the Belt equipped');
-    expect(prestigeBonusText(PRESTIGE.slimeSword.bonus)).toBe('Swords deal +3.3% damage');
+    expect(prestigeFeatText({ kind: 'kills', area: 'forest', enemies: ['goblin'], count: 7_500_000 }, 'Belt')).toBe('Defeat 7.5 million Goblins in the Wandering Woods with the Belt equipped');
+    expect(prestigeFeatText({ kind: 'minigame', game: 'huntingPractice', measure: 'stars', count: 120 }, 'Quiver')).toBe("Earn 120 stars in Galladair's Hunting Practice (an Expert play earns up to 5; the Quiver needn't be worn)");
     expect(prestigeBonusText(PRESTIGE.shortSword.bonus)).toBe(PRESTIGE_SPECIALS.meleeExtra.replace('{v}', '1%'));
     expect(ENEMIES.length).toBeGreaterThan(0);
   });
 
   it('kills count only for the Hunter wearing the piece, in its area, of its monsters, once the node is owned', () => {
-    const g = wearing('slimeSword');
-    g.registerKill('greenSlime', false, 'main');
-    g.registerKill('greenSlime', false, 'main');
-    g.registerKill('wolf', false, 'main'); // not its monster
-    g.registerKill('greenSlime', false, 'alchemist'); // not the wearer
-    expect(g.prestigeProgress('slimeSword')).toEqual({ have: 2, need: 10_000_000 });
-    const closed = wearing('slimeSword', false);
-    closed.registerKill('greenSlime', false, 'main');
-    expect(closed.prestigeProgress('slimeSword').have).toBe(0);
-    // Elsewhere: nothing.
-    g.state.area = 'glade';
-    g.registerKill('greenSlime', false, 'main');
-    expect(g.prestigeProgress('slimeSword').have).toBe(2);
+    withFeats({ slimeSword: { feats: [{ kind: 'kills', area: 'forest', enemies: ['greenSlime'], count: 100 }] } }, () => {
+      const g = wearing('slimeSword');
+      g.registerKill('greenSlime', false, 'main');
+      g.registerKill('greenSlime', false, 'main');
+      g.registerKill('wolf', false, 'main'); // not its monster
+      g.registerKill('greenSlime', false, 'alchemist'); // not the wearer
+      expect(g.prestigeProgress('slimeSword')).toEqual({ have: 2, need: 100 });
+      const closed = wearing('slimeSword', false);
+      closed.registerKill('greenSlime', false, 'main');
+      expect(closed.prestigeProgress('slimeSword').have).toBe(0);
+      g.state.area = 'glade';
+      g.registerKill('greenSlime', false, 'main');
+      expect(g.prestigeProgress('slimeSword').have).toBe(2);
+    });
   });
 
-  it('done, the piece is Prestiged for good (through Regression), and its bonus counts for every Hunter wielding its class', () => {
-    const g = wearing('slimeSword');
-    const events: string[] = [];
-    g.on((e) => e.type === 'prestige' && events.push(e.gear));
-    const before = g.gear('main').damage;
-    g.state.regression.prestige.prog.slimeSword = 10_000_000 - 1;
-    g.registerKill('greenSlime', false, 'main');
-    expect(g.prestigeDone('slimeSword')).toBe(true);
-    expect(events).toEqual(['slimeSword']);
-    expect(g.gear('main').damage).toBeCloseTo(before + 0.0333);
-    // It stays Prestiged after a Regression, and in a save.
-    const next = regress(g.state, 1e9).state;
-    expect(next.regression.prestige.done).toContain('slimeSword');
-    expect(deserialize(serialize(next))!.regression.prestige.done).toContain('slimeSword');
+  it('a feat done, the piece is Prestiged for its cost; then for good (through Regression), its bonus for every Hunter wielding its class', () => {
+    withFeats({ slimeSword: { feats: [{ kind: 'kills', area: 'forest', enemies: ['greenSlime'], count: 2 }], cost: { goo: 50 } } }, () => {
+      const g = wearing('slimeSword');
+      const events: string[] = [];
+      g.on((e) => (e.type === 'prestige' || e.type === 'prestigeReady') && events.push(`${e.type}:${e.gear}`));
+      const before = g.gear('main').damage;
+      g.registerKill('greenSlime', false, 'main');
+      g.registerKill('greenSlime', false, 'main');
+      expect(g.prestigeReady('slimeSword')).toBe(true);
+      expect(g.prestigeDone('slimeSword')).toBe(false);
+      g.state.materials.goo = 10;
+      expect(g.prestigeItem('slimeSword')).toBe(false); // can't pay
+      g.state.materials.goo = 60;
+      expect(g.prestigeItem('slimeSword')).toBe(true);
+      expect(g.state.materials.goo).toBe(10);
+      expect(events).toEqual(['prestigeReady:slimeSword', 'prestige:slimeSword']);
+      expect(g.prestigeDone('slimeSword')).toBe(true);
+      expect(g.gear('main').damage).toBeCloseTo(before + (PRESTIGE.slimeSword.bonus as { v: number }).v);
+      const next = regress(g.state, 1e9).state;
+      expect(next.regression.prestige.done).toContain('slimeSword');
+      expect(deserialize(serialize(next))!.regression.prestige.done).toContain('slimeSword');
+    });
+  });
+
+  it('every part of a multi-part feat must be done, each with its own progress (kept in a save; an old save’s number is part one)', () => {
+    withFeats({ slimeSword: { feats: [{ kind: 'kills', area: 'forest', enemies: ['greenSlime'], count: 1 }, { kind: 'golden', area: 'forest', count: 1 }] } }, () => {
+      const g = wearing('slimeSword');
+      g.registerKill('greenSlime', false, 'main');
+      expect(g.prestigeParts('slimeSword').map((p) => p.have)).toEqual([1, 0]);
+      expect(g.prestigeReady('slimeSword')).toBe(false);
+      g.registerKill('wolf', false, 'main', true); // a gold monster
+      expect(g.prestigeReady('slimeSword')).toBe(true);
+      const back = deserialize(serialize(g.state))!;
+      expect(back.regression.prestige.prog.slimeSword).toEqual([1, 1]);
+      const old = JSON.parse(serialize(g.state));
+      old.regression.prestige.prog.slimeSword = 1;
+      expect(deserialize(JSON.stringify(old))!.regression.prestige.prog.slimeSword).toEqual([1, 0]);
+    });
   });
 
   it("an Unbound copy shares its original's feat and Prestige", () => {
-    const g = wearing('u_slimeSword' as GearId);
-    g.registerKill('greenSlime', false, 'main');
-    expect(g.prestigeProgress('slimeSword').have).toBe(1);
-    expect(g.prestigeProgress('u_slimeSword' as GearId).have).toBe(1);
-    expect(UNBOUND_GEAR.length).toBeGreaterThan(0);
+    withFeats({ slimeSword: { feats: [{ kind: 'kills', area: 'forest', enemies: ['greenSlime'], count: 100 }] } }, () => {
+      const g = wearing('u_slimeSword' as GearId);
+      g.registerKill('greenSlime', false, 'main');
+      expect(g.prestigeProgress('slimeSword').have).toBe(1);
+      expect(g.prestigeProgress('u_slimeSword' as GearId).have).toBe(1);
+      expect(UNBOUND_GEAR.length).toBeGreaterThan(0);
+    });
   });
 
   it("a type's Prestiged pieces make every piece of that type give more", () => {
@@ -84,39 +128,90 @@ describe('Item Prestige', () => {
     g.state.inventory.push({ uid: 98, base: 'ropeBelt', stars: 1, invested: { gold: 0, mats: {} } } as never);
     g.state.equipment.main![2] = 98;
     const before = g.gear('main').gold;
-    g.state.regression.prestige.done.push('ropeBelt'); // a Belt: Belts give more of their stats
+    g.state.regression.prestige.done.push('ropeBelt');
     const b = PRESTIGE.ropeBelt.bonus;
     expect(b.kind).toBe('typeStats');
     expect(g.gear('main').gold).toBeCloseTo(before * (1 + b.v));
-    expect(gearDef('ropeBelt').trinket).toBe('belt');
   });
 
-  it("the starting kit's feats count Regressions made with the node owned", () => {
-    const s = newGame(0);
-    s.regression.tree.itemPrestige = 1;
-    s.regression.unlocked = true;
-    let next = regress(s, 1e9).state;
-    expect(next.regression.prestige.prog.shortSword).toBe(1);
-    next.regression.prestige.prog.shortSword = 99;
-    next = regress(next, 1e9).state;
-    expect(next.regression.prestige.done).toContain('shortSword');
-    // Without the node, nothing.
-    const off = newGame(0);
-    expect(regress(off, 1e9).state.regression.prestige.prog.shortSword).toBeUndefined();
+  it("Regressions count for the starting kit; Through the Ages for the Unbound pieces worn", () => {
+    withFeats({ slimeSword: { feats: [{ kind: 'ages', count: 3 }] } }, () => {
+      const s = newGame(0);
+      s.regression.tree.itemPrestige = 1;
+      s.regression.unlocked = true;
+      s.inventory.push({ uid: 99, base: 'u_slimeSword', stars: 1, invested: { gold: 0, mats: {} } } as never);
+      s.equipment.main = [99, s.equipment.main![1], null];
+      const next = regress(s, 1e9).state;
+      expect(next.regression.prestige.prog.shortSword).toEqual([1]);
+      expect(next.regression.prestige.prog.slimeSword).toEqual([1]);
+      expect(regress(newGame(0), 1e9).state.regression.prestige.prog.shortSword).toBeUndefined();
+    });
   });
 
-  it('stationed Hunters earn their share of their area’s kills toward what they wear', () => {
-    const g = wearing('slimeSword');
-    const s = g.state;
-    s.hunters.alchemist.recruited = true;
-    s.inventory.push({ uid: 97, base: 'forestBow', stars: 1, invested: { gold: 0, mats: {} } } as never);
-    s.equipment.alchemist = [97, null, null];
-    g.station('alchemist', 'forest');
-    s.area = 'glade';
-    s.areas.glade.unlocked = true;
-    for (let i = 0; i < 600; i++) g.tick(1);
-    expect(g.prestigeProgress('forestBow').have).toBeGreaterThan(0);
-    expect(g.prestigeProgress('slimeSword').have).toBe(0); // your Hunter is in the Fey Grove
+  it('stationed Hunters earn their share of kills, and their hours away count for Far Afield', () => {
+    withFeats({ forestBow: { feats: [{ kind: 'kills', area: 'forest', count: 1e9 }, { kind: 'farAfield', count: 1000 }] }, slimeSword: { feats: [{ kind: 'kills', area: 'forest', count: 1e9 }] } }, () => {
+      const g = wearing('slimeSword');
+      const s = g.state;
+      s.hunters.alchemist.recruited = true;
+      s.inventory.push({ uid: 97, base: 'forestBow', stars: 1, invested: { gold: 0, mats: {} } } as never);
+      s.equipment.alchemist = [97, null, null];
+      g.station('alchemist', 'forest');
+      s.area = 'glade';
+      s.areas.glade.unlocked = true;
+      for (let i = 0; i < 600; i++) g.tick(1);
+      const [kills, hours] = g.prestigeParts('forestBow');
+      expect(kills.have).toBeGreaterThan(0);
+      expect(hours.have).toBeGreaterThan(0.05);
+      expect(g.prestigeProgress('slimeSword').have).toBe(0);
+    });
+  });
+
+  it('Guardians count for every wearer in the fight; minigames, salvage and hoards count whatever is worn; Perfected needs 5★ and every slot perfect', () => {
+    withFeats(
+      {
+        slimeSword: { feats: [{ kind: 'guardian', area: 'forest', count: 10 }] },
+        forestBow: { feats: [{ kind: 'minigame', game: 'huntingPractice', measure: 'stars', count: 100 }, { kind: 'minigame', game: 'huntingPractice', measure: 'plays', count: 100 }] },
+        ropeBelt: { feats: [{ kind: 'salvage', type: 'sword', count: 10 }, { kind: 'hoard', material: 'goo', count: 1000 }] },
+        cinderBow: { feats: [{ kind: 'perfected', count: 1 }] },
+      },
+      () => {
+        const g = wearing('slimeSword');
+        g.registerKill('kingSlime', true, 'main');
+        expect(g.prestigeProgress('slimeSword').have).toBe(1);
+        const par = eventDef('huntingPractice').rewards!.par;
+        g.finishMinigame('huntingPractice', par * 3, true);
+        expect(g.prestigeParts('forestBow').map((p) => p.have)).toEqual([5, 1]);
+        g.state.inventory.push({ uid: 50, base: 'forestBlade', stars: 1, invested: { gold: 0, mats: {} } } as never);
+        expect(g.salvageGear(50)).toBe(true);
+        const hoard = g.prestigeParts('ropeBelt')[1].have;
+        g.gainMaterial('goo', 400);
+        expect(g.prestigeParts('ropeBelt').map((p) => p.have)).toEqual([1, hoard + 400]);
+        // Perfected: 5★ and a perfect modifier in its one slot.
+        g.state.inventory.push({ uid: 51, base: 'cinderBow', stars: 5, invested: { gold: 0, mats: {} }, pending: { slot: 0, kind: 'refine', options: [{ kind: 'refine', stat: 'damage', q: MOD_QUALITY_STEPS }] } } as never);
+        g.chooseMod(51, 0);
+        expect(g.prestigeReady('cinderBow')).toBe(true);
+      },
+    );
+  });
+});
+
+describe('Item Prestige on the battlefield', () => {
+  it('overkills, crowds and status effects count for the wearer as they happen', () => {
+    withFeats({ slimeSword: { feats: [{ kind: 'overkill', mult: 0.001, count: 1e9 }, { kind: 'crowd', targets: 1, count: 1e9 }, { kind: 'status', dtype: 'physical', count: 1e9 }] } }, () => {
+      const g = new Game((() => {
+        const s = newGame(0);
+        s.regression.tree.itemPrestige = 1;
+        s.inventory.push({ uid: 99, base: 'slimeSword', stars: 1, invested: { gold: 0, mats: {} } } as never);
+        s.equipment.main = [99, s.equipment.main![1], null];
+        return s;
+      })());
+      const f = new Field(g);
+      for (let t = 0; t < 30; t += 0.05) f.update(0.05);
+      const [over, crowd] = g.prestigeParts('slimeSword');
+      expect(over.have).toBeGreaterThan(0);
+      expect(crowd.have).toBeGreaterThan(0);
+      expect(crowd.have).toBeLessThanOrEqual(over.have);
+    });
   });
 });
 
@@ -190,7 +285,8 @@ describe('Expert minigames', () => {
     const g = wearing('slimeSword');
     g.state.equipment.main = [g.state.equipment.main![1] === 99 ? null : g.state.equipment.main![1], null, null];
     const saved = PRESTIGE.slimeSword;
-    PRESTIGE.slimeSword = { ...saved, goal: { area: 'forest', enemies: ['kingSlime'], count: 5 } };
+    PRESTIGE.slimeSword = { ...saved, feats: [{ kind: 'guardian', area: 'forest', count: 5 }] };
+    Game.resetPrestigeIndex();
     try {
       expect(g.huntableGuardians).toEqual([]);
       expect(g.wilhelmHunt('forest')).toBe(false);

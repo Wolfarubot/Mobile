@@ -1,5 +1,5 @@
 import { PRESTIGE } from '../core/prestige';
-import { bigText, prestigeBonusText, prestigeGoalText } from '../core/prestigeText';
+import { bigText, prestigeBonusText, prestigeFeatText } from '../core/prestigeText';
 import {
   modSlotCount,
   isUnboundId,
@@ -644,6 +644,11 @@ export class AppUI {
         sfx('eventWon');
         const d = gearDef(e.gear);
         this.toast(`${gearIcon(d).replace('class="gi"', 'class="gem-ic"')} ${d.name} Prestiged! ${prestigeBonusText(PRESTIGE[e.gear].bonus)}`, true);
+      }
+      else if (e.type === 'prestigeReady') {
+        sfx('eventWon');
+        const d = gearDef(e.gear);
+        this.toast(`${gearIcon(d).replace('class="gi"', 'class="gem-ic"')} ${d.name}'s Prestige feat is done: Prestige it from its card.`, true);
       }
       else if (e.type === 'loot') {
         // A flood of loot (a big swarm, a rich area) goes quiet rather than ringing on and on; so does loot
@@ -2213,6 +2218,13 @@ export class AppUI {
           ${modSlotsHtml(g, uid)}
           ${prestigeHtml(g, gd)}
           ${cost ? `<div class="fc-label">Upgrade cost</div><div class="fc-cost">${recipeHtml(g, cost, g.gearUpgradeGold(uid) ?? 0)}</div>` : ''}`;
+          // Prestige (its feat done): pays the cost, and draws the card again.
+          body.querySelector<HTMLButtonElement>('.prest-go')?.addEventListener('click', () => {
+            if (g.prestigeItem(gd.id)) {
+              this.hooks.save();
+              draw();
+            }
+          });
           // Modify (once Kargesh or Marceline has joined): beside the Modifiers heading.
           if (g.modifiable(uid)) {
             const rb = el('button', 'buy gs-modify', '🛠️ Modify') as HTMLButtonElement;
@@ -8799,11 +8811,23 @@ function prestigeHtml(g: Game, gd: GearDef): string {
   const def = PRESTIGE[g.prestigeKey(gd.id)];
   if (!def) return '';
   const done = g.prestigeDone(gd.id);
-  const { have, need } = g.prestigeProgress(gd.id);
-  const pct = need ? Math.min(100, (have / need) * 100) : 0;
+  const name = gearDef(gd.unboundOf ?? gd.id).name;
+  // Each part of the feat with its own bar (a two- or three-part feat needs every one).
+  const parts = done
+    ? ''
+    : g
+        .prestigeParts(gd.id)
+        .map(({ feat, have, need }, i, all) => {
+          const pct = need ? Math.min(100, (have / need) * 100) : 0;
+          const shown = feat.kind === 'handDown' ? `${bigText(Math.floor(have))} / ${bigText(need)} (${feat.hunters} Hunters × ${bigText(feat.count)})` : `${bigText(Math.floor(have))} / ${bigText(need)}`;
+          return `<div class="prest-part${have >= need ? ' met' : ''}"><p>${all.length > 1 ? `<b>${i + 1}.</b> ` : ''}${prestigeFeatText(feat, name)}.${have >= need ? ' ✓' : ''}</p><div class="prest-bar"><i style="width:${pct.toFixed(1)}%"></i></div><small>${shown}</small></div>`;
+        })
+        .join('');
+  // Once every part is done, the Prestige itself costs days of the area's materials.
+  const cost = def.cost && !done ? `<div class="prest-cost"><small>Prestige cost, once ${def.feats.length > 1 ? 'every part is' : 'the feat is'} done:</small><div class="fc-cost">${recipeHtml(g, def.cost, 0)}</div>${g.prestigeReady(gd.id) ? `<button class="buy prest-go" data-prestige="${gd.id}"${g.canPrestige(gd.id) ? '' : ' disabled'}>✨ Prestige</button>` : ''}</div>` : '';
   return `<div class="fc-label">Prestige${done ? ' ✓' : ''}</div><div class="prestige-box${done ? ' done' : ''}">
-    <p>${done ? 'Prestiged.' : `${prestigeGoalText(def.goal, gearDef(gd.unboundOf ?? gd.id).name)}.`}</p>
-    ${done ? '' : `<div class="prest-bar"><i style="width:${pct.toFixed(1)}%"></i></div><small>${bigText(Math.floor(have))} / ${bigText(need)}</small>`}
+    ${done ? '<p>Prestiged.</p>' : parts}
+    ${cost}
     <p class="prest-bonus">${done ? 'Bonus: ' : 'Prestige bonus: '}${prestigeBonusText(def.bonus)}${gd.unboundOf ? ' (shared with its original)' : ''}</p>
   </div>`;
 }

@@ -508,6 +508,8 @@ export interface Bullet {
   boost?: number;
   /** Empowered by a Robe's Rally: glows gold. */
   rally?: boolean;
+  /** The attack that loosed it (for Crowd feats). */
+  atk?: number;
   kind: BulletKind;
   x: number;
   y: number;
@@ -874,6 +876,17 @@ export class Field {
   private flurryArmed = false;
   /** Each Hunter's gear stats this frame (Flurry, knockback: read on every attack and hit). */
   private gearCache = new Map<Shooter, Record<GearStat, number>>();
+  /** Item Prestige feats a Hunter wears that the battlefield reports (overkill at, crowd sizes, statuses), this frame. */
+  private featCache = new Map<Shooter, { overkill: number; crowd: number[]; status: boolean }>();
+  private featsOf(who: Shooter): { overkill: number; crowd: number[]; status: boolean } {
+    let v = this.featCache.get(who);
+    if (!v) this.featCache.set(who, (v = { overkill: this.game.overkillAt(who), crowd: this.game.crowdTargets(who), status: this.game.prestigeWants(who, 'status') }));
+    return v;
+  }
+  /** The attack going on now (its projectiles carry it), and the monsters each recent one hit (for Crowd feats). */
+  private atkSeq = 0;
+  private curAtk = 0;
+  private atkHits = new Map<number, Set<number>>();
   private gearOf(who: Shooter): Record<GearStat, number> {
     let v = this.gearCache.get(who);
     if (!v) this.gearCache.set(who, (v = this.game.gear(who)));
@@ -1421,6 +1434,7 @@ export class Field {
     this.clock += dt;
     this.artCache.clear();
     this.gearCache.clear();
+    this.featCache.clear();
     for (const [who, t] of this.frenzy) if (t - dt > 0) this.frenzy.set(who, t - dt);
     else this.frenzy.delete(who);
     for (const [who, q] of this.quickDraw) if ((q.left -= dt) <= 0) this.quickDraw.delete(who);
@@ -1868,7 +1882,7 @@ export class Field {
     const t = this.game.stunTime(boss, who);
     state.stun = t;
     state.stunTotal = t;
-    this.game.registerKnockout();
+    this.game.registerKnockout(who);
     this.events.push({ type: 'stun', x, y, boss, who });
     // Gideon's Bone Wall: his stun raises a wall of bone around every Hunter.
     const wall = who === 'main' ? undefined : hunterDef(who).wall;
@@ -2654,8 +2668,20 @@ export class Field {
    * Whatever it sets off (an enchant, a burst) is part of it and doesn't roll again.
    */
   private withRally<T>(who: Shooter, x: number, y: number, f: () => T): T {
+    if (this.rallying) return f();
+    // A new attack (for Crowd feats: the monsters it hits, its projectiles' included).
+    const atk = this.curAtk;
+    this.curAtk = ++this.atkSeq;
     const bonus = this.gearOf(who).rally;
-    if (this.rallying || !(bonus > 0)) return f();
+    if (!(bonus > 0)) {
+      this.rallying = true;
+      try {
+        return f();
+      } finally {
+        this.rallying = false;
+        this.curAtk = atk;
+      }
+    }
     const miss = this.rallyMiss.get(who) ?? 0;
     const hit = this.game.rng() < RALLY_CHANCE + RALLY_STEP * miss;
     this.rallyMiss.set(who, hit ? 0 : miss + 1);
@@ -2672,6 +2698,7 @@ export class Field {
       this.boost = was;
       this.rallying = false;
       this.rallyGlow = false;
+      this.curAtk = atk;
     }
   }
 
@@ -3499,6 +3526,7 @@ export class Field {
       ...(art ? { art } : {}),
       ...(this.boost !== 1 ? { boost: this.boost } : {}),
       ...(this.rallyGlow ? { rally: true } : {}),
+      ...(this.curAtk ? { atk: this.curAtk } : {}),
       splash,
       orb: shot && !!this.game.weaponClassOf(shooter, o.mode)?.orb,
       shooter,
@@ -5155,6 +5183,7 @@ export class Field {
     const k = this.game.statusStrength(by);
     dmg *= k;
     if (this.immuneTo(e, dtype)) return;
+    if (this.featsOf(by).status) this.game.prestigeHit(by, 'status', 1, dtype);
     // Extended Effects: everything lasts longer at the same strength per second (so damage over time deals more).
     const ext = this.game.effectDurationMult(by);
     const dot = (cur: Dot | undefined, share: number, duration: number): Dot => {
@@ -5566,11 +5595,14 @@ export class Field {
 
   private bulletHit(b: Bullet, e: Enemy): void {
     const was = this.boost;
+    const atk = this.curAtk;
     this.boost = b.boost ?? 1;
+    this.curAtk = b.atk ?? 0;
     try {
       this.bulletHitAs(b, e);
     } finally {
       this.boost = was;
+      this.curAtk = atk;
     }
   }
 
@@ -5738,6 +5770,22 @@ export class Field {
     this.ghosts.push({ shooter: owner, x: e.x, y: e.y, tx: to.x, ty: to.y, chain: this.chain + 1 });
   }
 
+  /** Item Prestige: a hit's overkill (× the monster's health), and the attack's crowd as it grows. */
+  private featHit(e: Enemy, dmg: number, who: Shooter): void {
+    const f = this.featsOf(who);
+    if (dmg >= f.overkill * e.maxHp) this.game.prestigeHit(who, 'overkill', dmg / e.maxHp);
+    if (!f.crowd.length || !this.curAtk) return;
+    let hit = this.atkHits.get(this.curAtk);
+    if (!hit) {
+      // Only recent attacks are kept (a projectile outliving dozens more attacks is done hitting by then).
+      if (this.atkHits.size > 64) this.atkHits.delete(this.atkHits.keys().next().value!);
+      this.atkHits.set(this.curAtk, (hit = new Set()));
+    }
+    if (hit.has(e.id)) return;
+    hit.add(e.id);
+    if (f.crowd.includes(hit.size)) this.game.prestigeHit(who, 'crowd', hit.size);
+  }
+
   private damage(e: Enemy, dmg: number, crit: boolean, dirX: number, dirY: number, shooter: Shooter = 'main', dtype: DamageType = 'physical'): void {
     if (e.hp <= 0 || e.phased || this.persisting?.e === e) return;
     if (e.mark) dmg *= 1 + e.mark.bonus;
@@ -5747,6 +5795,7 @@ export class Field {
     }
     // The whole hit counts toward the Hunter's damage (their DPS), overkill and all, not just the health it took.
     this.game.noteDealt(shooter, dmg);
+    this.featHit(e, dmg, shooter);
     e.hp -= dmg;
     e.flash = 1;
     if (!e.boss) {

@@ -3767,7 +3767,54 @@ export const TRINKET_TYPES: Record<TrinketType, { name: string; icon: string; de
 // ---- Item Prestige (PRESTIGE, in prestige.ts): one feat a piece of gear asks, and the lasting bonus it gives ----
 
 /** A feat: kills (of these monsters, or any) in an area by the Hunter wearing the piece; or Regressions. */
-export type PrestigeGoal = { area: AreaId; enemies?: EnemyId[]; count: number } | { regressions: number };
+/**
+ * One part of a piece's Item Prestige feat (every part has a `count` to reach). Worn feats count only while a Hunter
+ * wears the piece (each wearer on their own); the rest count whatever is worn. Feats about how a fight goes (overkill,
+ * crowd, status, untouchable, Guardians, gold monsters) count on your battlefield; kills count stationed and away too.
+ *  kills: of the named monsters (any, without `enemies`) in an area · worn
+ *  regressions: Regressions while Item Prestige is open
+ *  minigame: plays, stars (Expert up to 5 a play) or points, of one minigame, any play · not worn
+ *  golden: gold monsters slain in an area · worn
+ *  untouchable: swarms or Guardian fights won in an area without the wearer being stunned · worn
+ *  guardian: an area's Guardian slain, each wearer in the fight counting · worn
+ *  overkill: hits of at least `mult` × the monster's health · worn
+ *  crowd: single attacks hitting at least `targets` monsters · worn
+ *  bane: monsters of an archetype slain · worn
+ *  status: status effects of a damage type set off · worn
+ *  handDown: kills in an area on each of `hunters` different Hunters (`count` each) · worn
+ *  farAfield: hours worn by a Hunter stationed away from you · worn
+ *  set: kills in an area by a Hunter wearing all three pieces of a set (PRESTIGE_SETS) · worn, all three
+ *  perfected: the piece at 5★ with a perfect modifier in every slot
+ *  salvage: pieces of its type salvaged (by hand or automatically)
+ *  hoard: a material gathered
+ *  ages: Regressions with the piece (an Unbound copy) worn · worn
+ */
+export type PrestigeFeat =
+  | { kind: 'kills'; area: AreaId; enemies?: EnemyId[]; count: number }
+  | { kind: 'regressions'; count: number }
+  | { kind: 'minigame'; game: MinigameId; measure: 'plays' | 'stars' | 'score'; count: number }
+  | { kind: 'golden'; area: AreaId; count: number }
+  | { kind: 'untouchable'; area: AreaId; count: number }
+  | { kind: 'guardian'; area: AreaId; count: number }
+  | { kind: 'overkill'; mult: number; count: number }
+  | { kind: 'crowd'; targets: number; count: number }
+  | { kind: 'bane'; archetype: Archetype; count: number }
+  | { kind: 'status'; dtype: DamageType; count: number }
+  | { kind: 'handDown'; area: AreaId; hunters: number; count: number }
+  | { kind: 'farAfield'; count: number }
+  | { kind: 'set'; set: string; area: AreaId; count: number }
+  | { kind: 'perfected'; count: number }
+  | { kind: 'salvage'; type: GearTypeKey; count: number }
+  | { kind: 'hoard'; material: MaterialId; count: number }
+  | { kind: 'ages'; count: number };
+export type PrestigeFeatKind = PrestigeFeat['kind'];
+/** Feats that count only while the piece is worn. */
+export const WORN_FEATS: ReadonlySet<PrestigeFeatKind> = new Set(['kills', 'golden', 'untouchable', 'guardian', 'overkill', 'crowd', 'bane', 'status', 'handDown', 'farAfield', 'set', 'ages']);
+/** A piece's type, for Salvage feats: its weapon class, armor kind, accessory kind or trinket kind. */
+export type GearTypeKey = WeaponClass | ArmorType | AccType | TrinketType | 'other';
+export const gearTypeKey = (d: Pick<GearDef, 'weaponClass' | 'armorType' | 'accType'> & { trinket?: TrinketType }): GearTypeKey => d.weaponClass ?? d.armorType ?? d.accType ?? d.trinket ?? 'other';
+/** The days of an area's materials a Prestige costs once its feat is done, Common to Exalted. */
+export const PRESTIGE_COST_DAYS: Record<Rarity, number> = { common: 3, uncommon: 3.5, rare: 4, veryRare: 4.5, legendary: 5, exotic: 5.5, relic: 6, artifact: 6.5, exalted: 7 };
 /** Bonuses that are mechanics rather than gear stats. */
 export type PrestigeSpecial =
   | 'swingTwice' | 'spearReach' | 'extraStab' | 'shockwave' | 'sweepWidth' | 'pierceOne' | 'extraArrow' | 'pistolReload' | 'extraBolt'
@@ -3786,8 +3833,17 @@ export type PrestigeBonus = { v: number } & (
   | { kind: 'special'; id: PrestigeSpecial }
 );
 export interface PrestigeDef {
-  goal: PrestigeGoal;
+  /** Its feat: every part must be done (1 part to Rare, 2 from Very Rare, 3 for Exalted). */
+  feats: PrestigeFeat[];
   bonus: PrestigeBonus;
+  /** What the Prestige itself costs once the feat is done: days of its area's materials (PRESTIGE_COST_DAYS). */
+  cost?: Partial<Record<MaterialId, number>>;
+}
+/** Full sets: three pieces from one area that share a set feat (kills with all three worn by one Hunter). */
+export interface PrestigeSet {
+  name: string;
+  area: AreaId;
+  pieces: GearId[];
 }
 /** The specials in words ({v}: the value). */
 export const PRESTIGE_SPECIALS: Record<PrestigeSpecial, string> = {
