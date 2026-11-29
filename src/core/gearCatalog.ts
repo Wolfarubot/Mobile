@@ -437,7 +437,7 @@ export const GEAR_CATALOG = [
   ac('sunstoneTalisman', 'Sunstone Talisman', '🔯', 'talisman', ['magicDamage', 'radius'], { skystone: 12, plume: 4 }),
   ac('cloudstriderBoots', 'Cloudstrider Boots', '👢', 'boots', [], { plume: 12, skystone: 4 }),
   ac('pilgrimsHood', "Pilgrim's Hood", '🧙', 'hood', [], { skystone: 12, plume: 4 }),
-  x('griffinTalon', 'Griffin Talon', '🦅', [], { griffinClaw: 10, skystone: 4 }, 'beast'),
+  x('griffinTalon', 'Griffin Tail Charm', '🦅', [], { griffinClaw: 10, skystone: 4 }, 'beast'),
 
   // ---- Cloud Fortress ----
   ...at('fortress'),
