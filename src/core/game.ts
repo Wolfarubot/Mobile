@@ -1529,22 +1529,32 @@ export class Game {
     });
   }
 
-  /** Materials to refine a slot of this piece: some of its recipe, plus golem metals. */
-  refineCostOf(uid: number): Partial<Record<MaterialId, number>> {
-    const item = this.gearItem(uid);
-    return item ? modCost(gearDef(item.base), 'refine') : {};
+  /** A Refine's or Enchant's materials for a piece: some of its recipe, plus golem metals or gems (see modCost). */
+  modCostFor(def: GearDef, kind: 'refine' | 'enchant'): Partial<Record<MaterialId, number>> {
+    return modCost(def, kind);
   }
 
-  /** Materials to enchant a slot of this piece: some of its recipe, plus golem gems. */
+  /** Its gold (see modGold). */
+  modGoldFor(def: GearDef, kind: 'refine' | 'enchant'): number {
+    return modGold(def, kind);
+  }
+
+  /** Materials to refine a slot of this piece. */
+  refineCostOf(uid: number): Partial<Record<MaterialId, number>> {
+    const item = this.gearItem(uid);
+    return item ? this.modCostFor(gearDef(item.base), 'refine') : {};
+  }
+
+  /** Materials to enchant a slot of this piece. */
   enchantCostOf(uid: number): Partial<Record<MaterialId, number>> {
     const item = this.gearItem(uid);
-    return item ? modCost(gearDef(item.base), 'enchant') : {};
+    return item ? this.modCostFor(gearDef(item.base), 'enchant') : {};
   }
 
   /** Gold a Refine or Enchant roll of this piece also costs. */
   modGoldOf(uid: number, kind: 'refine' | 'enchant'): number {
     const item = this.gearItem(uid);
-    return item ? modGold(gearDef(item.base), kind) : Infinity;
+    return item ? this.modGoldFor(gearDef(item.base), kind) : Infinity;
   }
 
   canRefine(uid: number, slot: number): boolean {
@@ -1743,7 +1753,7 @@ export class Game {
       for (const [m, n] of Object.entries(gearCost(gearDef(item.base), l)) as [MaterialId, number][]) out[m] = (out[m] ?? 0) + n;
     // The modifiers it holds now (not ones they replaced: those costs are gone) return what they cost too.
     for (const mod of this.modSlots(uid))
-      if (mod) for (const [m, n] of Object.entries(modCost(gearDef(item.base), mod.kind)) as [MaterialId, number][]) out[m] = (out[m] ?? 0) + n;
+      if (mod) for (const [m, n] of Object.entries(this.modCostFor(gearDef(item.base), mod.kind)) as [MaterialId, number][]) out[m] = (out[m] ?? 0) + n;
     for (const m of Object.keys(out) as MaterialId[]) out[m] = Math.floor(out[m]! * SALVAGE_REFUND);
     return out;
   }
@@ -1752,7 +1762,7 @@ export class Game {
   salvageGold(uid: number): number {
     const item = this.gearItem(uid);
     if (!item) return 0;
-    return Math.floor(this.modSlots(uid).reduce((sum, mod) => sum + (mod ? modGold(gearDef(item.base), mod.kind) : 0), 0) * SALVAGE_REFUND);
+    return Math.floor(this.modSlots(uid).reduce((sum, mod) => sum + (mod ? this.modGoldFor(gearDef(item.base), mod.kind) : 0), 0) * SALVAGE_REFUND);
   }
 
   /** Destroys a piece for some of its materials. Worn gear can't be salvaged: take it off first. */

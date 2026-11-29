@@ -2008,8 +2008,8 @@ describe('Equipment', () => {
     expect(modPerfect(low)).toBe(false);
     // It costs gold, plus some of the bow's recipe and golem metal (Iron Ore, for Very Rare).
     expect(g.state.gold).toBe(gold - g.modGoldOf(bow.uid, 'refine'));
-    expect(g.refineCostOf(bow.uid)).toMatchObject({ ironOre: 4 });
-    expect(g.state.materials.ironOre).toBe(1e6 - 4);
+    expect(g.refineCostOf(bow.uid)).toMatchObject(MOD_METALS.veryRare!);
+    expect(g.state.materials.ironOre).toBe(1e6 - MOD_METALS.veryRare!.ironOre!);
     expect(g.gear('main').rate).toBeCloseTo(before.rate + modRoll(REFINES.rate.range, false, 'veryRare', 0));
     // The top roll is perfect.
     roll = 0.9999;
@@ -2064,9 +2064,9 @@ describe('Equipment', () => {
     expect(g.state.gold).toBe(gold - g.modGoldOf(bow.uid, 'enchant'));
     expect(g.modGoldOf(bow.uid, 'enchant')).toBe(g.modGoldOf(bow.uid, 'refine') * 2);
     // Enchanting costs golem gems (Quartz, for Very Rare) instead of metals, plus the same share of the recipe.
-    expect(g.enchantCostOf(bow.uid)).toMatchObject({ quartz: 4 });
+    expect(g.enchantCostOf(bow.uid)).toMatchObject(MOD_GEMS.veryRare!);
     expect(g.enchantCostOf(bow.uid).ironOre).toBeUndefined();
-    expect(g.state.materials.quartz).toBe(1e6 - 4);
+    expect(g.state.materials.quartz).toBe(1e6 - MOD_GEMS.veryRare!.quartz!);
     expect(g.damageTypesOf('main')).toEqual(['fire', 'frost']);
     // Two rolls: its Frost bonus (power) and its chance to chill (the one that decides Perfect).
     expect(g.typeBonus('main', 'frost')).toBeCloseTo(1 + modRoll(ENCHANTS.infuseFrost.power!, false, 'veryRare', m.p));
@@ -2276,7 +2276,7 @@ describe('Equipment', () => {
     expect((options[0] as { stat: string }).stat).not.toBe((options[1] as { stat: string }).stat);
     expect(g.state.gold).toBe(gold - g.modGoldOf(rifle.uid, 'refine'));
     // A Legendary piece needs rarer metals: Silver Ore and the Venom Caverns' Cobalt Ore.
-    expect(g.refineCostOf(rifle.uid)).toMatchObject({ silverOre: 4, cobaltOre: 3 });
+    expect(g.refineCostOf(rifle.uid)).toMatchObject(MOD_METALS.legendary!);
     // Nothing goes in until you pick, and no second roll meanwhile.
     expect(g.modSlots(rifle.uid)).toEqual([null, null]);
     expect(g.rollMod(rifle.uid, 0, 'refine')).toBeNull();

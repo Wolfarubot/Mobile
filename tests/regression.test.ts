@@ -235,6 +235,20 @@ describe('Regression', () => {
 });
 
 describe('Regression Tree', () => {
+  it('Refine and Enchant cost the same in every run for the original pieces; an Unbound piece’s are ×unboundCostMult, in Unbound metals and gems', () => {
+    const g = new Game(newGame(0));
+    const def = gearDef('mithrilCrossbow');
+    const base = g.modCostFor(def, 'refine');
+    g.state.regression.tree = { keenRecall: 1, teemingWilds: 1, goldenMemory: 1 };
+    expect(g.modCostFor(def, 'refine')).toEqual(base);
+    const u = gearDef('u_mithrilCrossbow');
+    const k = unboundCostMult(u);
+    const uc = g.modCostFor(u, 'enchant');
+    expect(Object.keys(uc).every((m) => m.startsWith('u_'))).toBe(true);
+    for (const [m, n] of Object.entries(g.modCostFor(def, 'enchant'))) expect(uc[`u_${m}` as MaterialId]).toBe(Math.ceil(n! * k.mats));
+    expect(g.modGoldFor(u, 'refine')).toBeCloseTo(Math.ceil(g.modGoldFor(def, 'refine') * k.gold), -30);
+  });
+
   it('Far Afield (where Second Wind stood): stationed Hunters farm ×1.5; a save that bought Second Wind owns it', () => {
     expect(regNode('secondWind')).toBeUndefined();
     expect(regNode('farAfield')!.mult).toEqual({ station: 1.5 });
@@ -257,11 +271,12 @@ describe('Regression Tree', () => {
     expect(g.merchantMaterial('goo')).toBe('u_goo');
   });
 
-  it('an Unbound piece costs its original’s materials and gold, ×the income a player has on reaching its area', () => {
+  it('an Unbound piece costs its original’s materials and gold, ×the income a player has once they own the drop-rate node past its area', () => {
     const u = gearDef('u_slimeSword');
     const k = unboundCostMult(u);
-    // Out to the outer ring: drops ×5 ×15 ×25 and spawns ×2.5 ×3 ×3.
-    expect(k.mats).toBeCloseTo(1875 * 22.5);
+    // Out to the outer ring (drops ×5 ×15 ×25, spawns ×2.5 ×3 ×3), then through the first drop-rate node past the
+    // Unbound Woods (Deep Recall, ×5).
+    expect(k.mats).toBeCloseTo(1875 * 22.5 * 5);
     expect(gearCost(u, 1).u_goo).toBe(Math.ceil(gearCost(gearDef('slimeSword'), 1).goo! * k.mats));
     expect(gearCost(u, 0).u_goo).toBe(Math.ceil(gearDef('slimeSword').recipe.goo! * k.mats));
     // Further round the Unbound ring, more (the nodes before it: Deep Recall, Horde Eternal...).

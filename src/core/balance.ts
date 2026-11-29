@@ -4798,27 +4798,43 @@ export const gearUpgradeGold = (def: GearDef, stars: number): number =>
   def.unboundOf ? Math.ceil(gearUpgradeGold(gearDef(def.unboundOf), stars) * unboundCostMult(def).gold) : Math.ceil(gearAreaGold(def) * UPGRADE_GOLD_KILLS * 2 ** (stars - 1));
 /** Refining also costs this many kills' worth of gold in the piece's area; enchanting twice as much. */
 export const MOD_GOLD_KILLS = 2_000;
-export const modGold = (def: GearDef, kind: 'refine' | 'enchant'): number => Math.ceil(gearAreaGold(def) * MOD_GOLD_KILLS * (kind === 'enchant' ? 2 : 1));
+/** An Unbound piece: its original's, ×unboundCostMult. */
+export const modGold = (def: GearDef, kind: 'refine' | 'enchant'): number =>
+  def.unboundOf ? Math.ceil(modGold(gearDef(def.unboundOf), kind) * unboundCostMult(def).gold) : Math.ceil(gearAreaGold(def) * MOD_GOLD_KILLS * (kind === 'enchant' ? 2 : 1));
+/**
+ * Golem metals for a Refine and gems for an Enchant, by rarity: each a tenth of what every golem that drops it gives in
+ * a day in the first run (so ~10 modifications a day with a team farming golems, fewer without). An Unbound piece's
+ * are ×unboundCostMult, so it's the same once the drop-rate node past its area is owned.
+ */
 export const MOD_METALS: Partial<Record<Rarity, Partial<Record<MaterialId, number>>>> = {
-  veryRare: { ironOre: 4 },
-  legendary: { silverOre: 4, cobaltOre: 3 },
-  exotic: { goldOre: 3, venomite: 2, frostIron: 2 },
-  relic: { frostIron: 4, skysteel: 3 },
-  artifact: { coldsteel: 2, orichalcum: 2, starIron: 3 },
-  exalted: { adamantite: 2, voidsteel: 3 },
+  veryRare: { ironOre: 300 },
+  legendary: { silverOre: 84, cobaltOre: 230 },
+  exotic: { goldOre: 28, venomite: 70, frostIron: 250 },
+  relic: { frostIron: 250, skysteel: 230 },
+  artifact: { coldsteel: 62, orichalcum: 58, starIron: 230 },
+  exalted: { adamantite: 58, voidsteel: 240 },
 };
 export const MOD_GEMS: Partial<Record<Rarity, Partial<Record<MaterialId, number>>>> = {
-  veryRare: { quartz: 4 },
-  legendary: { amethyst: 4 },
-  exotic: { topaz: 3, aquamarine: 2 },
-  relic: { emerald: 2, sapphire: 3 },
-  artifact: { diamond: 1, opal: 3 },
-  exalted: { stormstone: 2, voidPrism: 3 },
+  veryRare: { quartz: 190 },
+  legendary: { amethyst: 75 },
+  exotic: { topaz: 37, aquamarine: 190 },
+  relic: { emerald: 15, sapphire: 47 },
+  artifact: { diamond: 6, opal: 170 },
+  exalted: { stormstone: 44, voidPrism: 240 },
 };
 export function modCost(def: GearDef, kind: 'refine' | 'enchant'): Partial<Record<MaterialId, number>> {
   const out: Partial<Record<MaterialId, number>> = {};
   for (const [m, n] of Object.entries(def.recipe) as [MaterialId, number][]) out[m] = Math.max(1, Math.ceil(n * MOD_RECIPE_SHARE));
-  for (const [m, n] of Object.entries((kind === 'refine' ? MOD_METALS : MOD_GEMS)[def.rarity] ?? {}) as [MaterialId, number][]) out[m] = (out[m] ?? 0) + n;
+  // An Unbound piece takes the Unbound metals and gems (the originals stop dropping once their area is Unbound), all
+  // ×unboundCostMult.
+  for (const [m, n] of Object.entries((kind === 'refine' ? MOD_METALS : MOD_GEMS)[def.rarity] ?? {}) as [MaterialId, number][]) {
+    const id = def.unboundOf ? unboundId(m as BaseMaterialId) : m;
+    out[id] = (out[id] ?? 0) + n;
+  }
+  if (def.unboundOf) {
+    const k = unboundCostMult(def).mats;
+    for (const m of Object.keys(out) as MaterialId[]) out[m] = Math.ceil(out[m]! * k);
+  }
   return out;
 }
 /** Gear stats at each star, as a multiple of 1★ (0★ = not crafted). */
@@ -5985,25 +6001,29 @@ export function starCostArea(def: GearDef): number {
   return a <= STAR_COST_AREA.length ? STAR_COST_AREA[a - 1] : UNBOUND_STAR_COST_BASE * UNBOUND_STAR_COST_STEP ** (a - STAR_COST_AREA.length);
 }
 /**
- * How much more an Unbound piece costs than its original, in materials and in gold, so upgrading it takes about as
- * long as upgrading its original did in the first run: ×the drop and spawn (for gold: gold and spawn) bonuses a player
- * owns on reaching its Unbound area (the Regression Tree out to the outer ring, then the Unbound ring's nodes before that
- * area), and for gold ×how much richer the Unbound area pays than the original.
+ * How much more an Unbound piece costs than its original (crafting, stars, Refine and Enchant), in materials and in
+ * gold, so upgrading and modifying it takes about as long as its original did in the first run once a player owns the
+ * first drop-rate node past its Unbound area: ×the drop and spawn (for gold: gold and spawn) bonuses out to there (the
+ * Regression Tree out to the outer ring, then the Unbound ring through that node), and for gold ×how much richer the
+ * Unbound area pays than the original. Until that node is bought, a newly reached area's gear comes up slowly.
  */
-const unboundCostCache = new Map<number, { mats: number; gold: number }>();
-export function unboundCostMult(def: GearDef): { mats: number; gold: number } {
+const unboundCostCache = new Map<number, { mats: number; gold: number; richer: number }>();
+export function unboundCostMult(def: GearDef): { mats: number; gold: number; richer: number } {
   const orig = def.unboundOf ? gearDef(def.unboundOf) : def;
   const i = Math.max(1, Math.min(UNBOUND_ORDER.length, Math.floor(gearTier(orig)))) - 1;
   let c = unboundCostCache.get(i);
   if (!c) {
     const owned = REGRESSION_TREE.filter((n) => n.ring <= 3);
     const ring = REGRESSION_TREE.filter((n) => n.ring > 3);
+    // Through the first drop-rate node after the area (Deep Recall, or the Rift's Perfect Recall): until it's bought,
+    // a newly reached area's upgrades come slowly; with it, at the first run's pace.
     const at = ring.findIndex((n) => n.id === `unbound-${UNBOUND_ORDER[i]}`);
-    owned.push(...ring.slice(0, at));
+    const next = ring.findIndex((n, k) => k > at && (n.mult?.drops ?? 1) > 1);
+    owned.push(...ring.slice(0, next < 0 ? ring.length : next + 1));
     const prod = (k: RegKind) => owned.reduce((m, n) => m * (n.mult?.[k] ?? 1), 1);
     const area = UNBOUND_ORDER[i];
     const richer = unboundAreaDef(area).gold / areaDef(area).gold;
-    unboundCostCache.set(i, (c = { mats: prod('drops') * prod('spawn'), gold: prod('gold') * prod('spawn') * richer }));
+    unboundCostCache.set(i, (c = { mats: prod('drops') * prod('spawn'), gold: prod('gold') * prod('spawn') * richer, richer }));
   }
   return c;
 }
