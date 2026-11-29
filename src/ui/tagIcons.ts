@@ -60,6 +60,20 @@ export const ACC_TAG_ICONS = {
   talisman: 'ab-cavalier-monk/097',
 } as const;
 
+export const TRINKET_TAG_ICONS = {
+  belt: 'cloaks-belts/002',
+  ring: 'jewelry/001',
+  bracers: 'armor-knight/093',
+  charm: 'jewelry/041',
+  cloak: 'cloaks-belts/076',
+  crown: 'armor7/067',
+  amulet: 'rpg-items/313',
+  helmet: 'armor-rpg/009',
+  eye: 'resources1/030',
+  instrument: 'instruments/038',
+  potion: 'rpg-items/046',
+} as const;
+
 export const EFFECT_TAG_ICONS = {
   thorns: 'ab-gunslinger-druid/062',
   block: 'ab-hunter-warrior/085',

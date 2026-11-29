@@ -51,6 +51,7 @@ import {
   effectBase,
   ARMOR_TYPES,
   ACC_TYPES,
+  TRINKET_TYPES,
   gearStarPower,
   enemyDrops,
   enemyExtraDrops,
@@ -205,7 +206,7 @@ import { GainPops } from './gainPops';
 import { EYE_COLORS, HAIR_COLORS, LOOK_BODIES, LOOK_HEADS, SKIN_TONES, headName, partLevel, partName, type LookPart, type MainLook } from '../core/mainLook';
 import { applyMainLook, buildMainSheet } from '../render/mainSheet';
 import { HUNTER_SHEETS } from '../render/hunterSheets';
-import { ACC_TAG_ICONS, ARCHETYPE_TAG_ICONS, ARMOR_TAG_ICONS, DAMAGE_TAG_ICONS, EFFECT_TAG_ICONS, FEATURE_TAG_ICONS, SPECIAL_TAG_ICON, SUMMON_TAG_ICONS, tagIconHtml } from './tagIcons';
+import { ACC_TAG_ICONS, TRINKET_TAG_ICONS, ARCHETYPE_TAG_ICONS, ARMOR_TAG_ICONS, DAMAGE_TAG_ICONS, EFFECT_TAG_ICONS, FEATURE_TAG_ICONS, SPECIAL_TAG_ICON, SUMMON_TAG_ICONS, tagIconHtml } from './tagIcons';
 
 type Tab = TabId;
 /** The one-time tips (see App.tips), as the envelope keeps them. */
@@ -8113,7 +8114,7 @@ function esc(text: string): string {
 
 /** A piece's kind for display: its weapon class ("Longbow") or its gear kind ("Armor"). */
 const gearKindName = (gd: GearDef): string =>
-  gd.weaponClass ? weaponArchetype(gd)!.name : gd.armorType ? `${ARMOR_TYPES[gd.armorType].icon} ${ARMOR_TYPES[gd.armorType].name}` : gd.accType ? `${ACC_TYPES[gd.accType].icon} ${ACC_TYPES[gd.accType].name}` : GEAR_KINDS[gd.kind].name;
+  gd.weaponClass ? weaponArchetype(gd)!.name : gd.armorType ? `${ARMOR_TYPES[gd.armorType].icon} ${ARMOR_TYPES[gd.armorType].name}` : gd.accType ? `${ACC_TYPES[gd.accType].icon} ${ACC_TYPES[gd.accType].name}` : gd.trinket ? `${TRINKET_TYPES[gd.trinket].icon} ${TRINKET_TYPES[gd.trinket].name}` : GEAR_KINDS[gd.kind].name;
 
 /** How a weapon attacks (for your Hunter), what an armor kind is good at, and any special effect (at `stars`). */
 /** How a weapon differs from the rest of its class (its stabs, a staff's bolts, a focus's wave). */
@@ -8300,6 +8301,7 @@ function featureTags(gd: GearDef, stars = 1, modSlots = false): string {
   if (summonAb && !gd.summon?.dash) tags.push(featTag(FEATURE_TAG_ICONS.ability, summonAb.name, summonAb.desc));
   if (gd.armorType) tags.push(featTag(ARMOR_TAG_ICONS[gd.armorType], ARMOR_TYPES[gd.armorType].name, ARMOR_TYPES[gd.armorType].desc));
   if (gd.accType) tags.push(featTag(ACC_TAG_ICONS[gd.accType], ACC_TYPES[gd.accType].name, ACC_TYPES[gd.accType].desc));
+  if (gd.trinket) tags.push(featTag(TRINKET_TAG_ICONS[gd.trinket], TRINKET_TYPES[gd.trinket].name, TRINKET_TYPES[gd.trinket].desc));
   if (gd.ability) tags.push(featTag(FEATURE_TAG_ICONS.ability, 'Ability', gd.ability));
   for (const ef of [gd.identity, gd.effect])
     if (ef) tags.push(featTag(ef.kind === 'summon' ? SUMMON_TAG_ICONS[ef.type] : EFFECT_TAG_ICONS[ef.kind], ef.kind === 'summon' ? `${ef.name}s` : EFFECT_TAG[ef.kind], advancedTips ? `${describeEffect(ef, stars, gd)}${'base' in ef ? `<br><small>${tx('tip.gear.ownDamage')}</small>` : ''}` : simpleEffect(ef)));

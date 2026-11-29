@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { ARMOR_MIXES, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom } from '../src/core/balance';
+import { ARMOR_MIXES, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -310,6 +310,15 @@ describe('Areas', () => {
     expect(g.challengeGuardian()).toBe(false);
     g.tick(ENERGY_REGEN / 2);
     expect(g.challengeGuardian()).toBe(true);
+  });
+
+  it('every accessory has a type: a role of its own (ACC_TYPES) or a type tag (TRINKET_TYPES), never both', () => {
+    for (const gd of [...GEAR, ...UNBOUND_GEAR].filter((g) => g.kind === 'accessory')) {
+      expect(!!gd.accType !== !!gd.trinket, gd.id).toBe(true);
+      if (gd.trinket) expect(TRINKET_TYPES[gd.trinket], gd.id).toBeDefined();
+    }
+    expect(gearDef('ropeBelt').trinket).toBe('belt');
+    expect(gearDef('u_ropeBelt').trinket).toBe('belt');
   });
 
   it('a new game starts with a Training Sword and Common Garb on, and a Training Bow and Training Wand in the inventory', () => {
