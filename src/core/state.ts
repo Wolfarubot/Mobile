@@ -1,4 +1,5 @@
 import { PRESTIGE } from './prestige';
+import { EXPERT_BUFFS, EXPERT_BUFF_CAP, EXPERT_STAR_PAR } from './balance';
 import { DEFAULT_LOOK, readLook, type MainLook } from './mainLook';
 import {
   ASCENDED_TREES,
@@ -381,6 +382,10 @@ export interface GameState {
   freePlayDay: string;
   /** Minigame buffs: seconds left of a timed one, charges of a charge one. */
   buffs: Partial<Record<MinigameId, number>>;
+  /** Expert buffs (EXPERT_BUFFS): seconds left, the stars of the play that last filled each, and what it's aimed at. */
+  expertBuffs: Partial<Record<MinigameId, { left: number; stars: number }>>;
+  /** What each aimable Expert buff is aimed at (a monster, or an area), kept between plays. */
+  expertTargets: Partial<Record<MinigameId, string>>;
   /** Seconds a timed buff works at double strength (from a Rift Echo play). */
   echo: Partial<Record<MinigameId, number>>;
   regression: RegressionState;
@@ -507,6 +512,8 @@ export function newGame(now = Date.now()): GameState {
     blessings: { refine: 0, enchant: 0 },
     energy: ENERGY_MAX,
     buffs: {},
+    expertBuffs: {},
+    expertTargets: {},
     echo: {},
     gems: 0,
     premium: [],
@@ -935,6 +942,23 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
         if (typeof old.refine === 'number' && old.refine > 0) out.forgeStrike = 1;
         if (typeof old.enchant === 'number' && old.enchant > 0) out.runeMatch = 1;
       }
+      return out;
+    })(),
+    expertBuffs: (() => {
+      const b = (data.expertBuffs ?? {}) as Record<string, { left?: unknown; stars?: unknown } | undefined>;
+      const out: Partial<Record<MinigameId, { left: number; stars: number }>> = {};
+      for (const id of Object.keys(EXPERT_BUFFS) as MinigameId[]) {
+        const v = b[id];
+        const left = typeof v?.left === 'number' && Number.isFinite(v.left) ? Math.min(EXPERT_BUFF_CAP * 4, Math.max(0, v.left)) : 0;
+        const stars = typeof v?.stars === 'number' ? Math.max(1, Math.min(EXPERT_STAR_PAR.length, Math.floor(v.stars))) : 0;
+        if (left > 0 && stars > 0) out[id] = { left, stars };
+      }
+      return out;
+    })(),
+    expertTargets: (() => {
+      const b = (data.expertTargets ?? {}) as Record<string, unknown>;
+      const out: Partial<Record<MinigameId, string>> = {};
+      for (const id of Object.keys(EXPERT_BUFFS) as MinigameId[]) if (typeof b[id] === 'string') out[id] = b[id] as string;
       return out;
     })(),
     echo: (() => {

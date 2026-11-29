@@ -41,6 +41,13 @@ import {
   GOLDEN_GOLD,
   GOLDEN_ODDS,
   GOLDEN_PER_EMPOWER_LEVEL,
+  GOLDEN_MAX_MULT,
+  EXPERT_BUFFS,
+  EXPERT_BUFF_CAP,
+  EXPERT_BUFF_PER,
+  EXPERT_GILDED,
+  EXPERT_HYMN_DOUBLE,
+  EXPERT_QUARRY_BONUS,
   EMPOWER_SESSIONS_PER_LEVEL,
   rollLoot,
   enemyExtraDrops,
@@ -1965,12 +1972,13 @@ export class Game {
   }
 
   /** What a play of a minigame adds to its buff for a score (nothing for a score of 0). */
-  buffGain(mg: MinigameId, id: string, score: number): number {
+  buffGain(mg: MinigameId, id: string, score: number, expert = false): number {
     const b = MINIGAME_BUFFS[mg];
     const def = eventDef(id);
     const par = def.rewards?.par ?? 1;
     if (score <= 0) return 0;
-    const k = Math.max(0.5, Math.min(1.5, score / par));
+    // An Expert play fills more: as a normal play at 1 to 3 stars, then on up to ×3 at 5.
+    const k = expert ? Math.max(0.5, 0.5 * (1 + this.starsFor(id, score, true))) : Math.max(0.5, Math.min(1.5, score / par));
     // The Rift Echo: twice the time, or twice the charges.
     const echo = def.echo ? ECHO_MULT : 1;
     if (b.kind === 'timed') return b.per * k * this.premiumMult('buffTime') * echo;
@@ -1980,8 +1988,8 @@ export class Game {
     return (Math.max(1, Math.round(b.per * k)) + extra) * echo;
   }
 
-  private fillBuff(mg: MinigameId, id: string, score: number): void {
-    const add = this.buffGain(mg, id, score);
+  private fillBuff(mg: MinigameId, id: string, score: number, expert = false): void {
+    const add = this.buffGain(mg, id, score, expert);
     if (add <= 0) return;
     // A Rift Echo play can fill a tank to twice its usual cap, and a timed one works at double strength for its time.
     const echo = eventDef(id).echo;
@@ -2231,6 +2239,7 @@ export class Game {
   /** Kills of `enemy` in `area` by `who`: toward the feats of the pieces they wear (each piece once). */
   prestigeKills(who: Shooter, area: AreaId, enemy: EnemyId, n: number): void {
     if (n <= 0 || !this.prestigeOpen) return;
+    const mult = this.expertKillMult(enemy, area);
     const seen = new Set<string>();
     for (const it of this.state.equipment[who] ?? []) {
       if (it === null) continue;
@@ -2241,7 +2250,7 @@ export class Game {
       seen.add(key);
       const goal = PRESTIGE[key]?.goal;
       if (!goal || 'regressions' in goal || goal.area !== area || (goal.enemies && !goal.enemies.includes(enemy))) continue;
-      this.prestigeAdd(key, n);
+      this.prestigeAdd(key, n * mult);
     }
   }
 
@@ -2866,8 +2875,49 @@ export class Game {
   }
 
   /** Stars (0 to 3) a minigame score earns. */
-  starsFor(id: string, score: number): number {
-    return score > 0 ? minigameStars(eventDef(id)).filter((t) => score >= t).length : 0;
+  starsFor(id: string, score: number, expert = false): number {
+    return score > 0 ? minigameStars(eventDef(id), expert).filter((t) => score >= t).length : 0;
+  }
+
+  // ---- Expert buffs (EXPERT_BUFFS): earned by Expert plays, on top of the minigame's own buff ----
+
+  /** An Expert buff's strength (the stars of the play that last filled it), or 0 while it's empty or off. */
+  expertStars(mg: MinigameId): number {
+    const b = this.state.expertBuffs[mg];
+    return b && b.left > 0 && !this.noBuffs ? b.stars : 0;
+  }
+
+  /** Seconds left of an Expert buff. */
+  expertLeft(mg: MinigameId): number {
+    return this.state.expertBuffs[mg]?.left ?? 0;
+  }
+
+  /** What an aimable Expert buff is aimed at: the monster or area chosen, or (until one is) where you are. */
+  expertTarget(mg: MinigameId): string {
+    const t = this.state.expertTargets[mg];
+    if (t) return t;
+    return EXPERT_BUFFS[mg]?.target === 'monster' ? areaEnemies(this.state.area)[0].id : this.state.area;
+  }
+
+  setExpertTarget(mg: MinigameId, target: string): void {
+    if (EXPERT_BUFFS[mg]?.target) this.state.expertTargets[mg] = target;
+  }
+
+  /** The chance a kill of `enemy` in `area` pays double gold and materials (Marked Quarry, Echoing Hymn). */
+  expertPayChance(enemy: EnemyId, area: AreaId): number {
+    let p = 0;
+    const q = this.expertStars('huntingPractice');
+    if (q && this.expertTarget('huntingPractice') === enemy) p += EXPERT_QUARRY_BONUS * q;
+    const h = this.expertStars('pixieSerenade');
+    if (h && this.expertTarget('pixieSerenade') === area) p += EXPERT_HYMN_DOUBLE * h;
+    return Math.min(1, p);
+  }
+
+  /** How much a kill of `enemy` in `area` counts toward kill feats: ×2 for the Marked Quarry, and Echoing Hymn's chance on average. */
+  expertKillMult(enemy: EnemyId, area: AreaId): number {
+    const q = this.expertStars('huntingPractice');
+    const h = this.expertStars('pixieSerenade');
+    return (q && this.expertTarget('huntingPractice') === enemy ? 2 : 1) * (h && this.expertTarget('pixieSerenade') === area ? 1 + EXPERT_HYMN_DOUBLE * h : 1);
   }
 
   /** Extra quality rolls a minigame score earns (0 to 3), for the ones that bless Refine or Enchant. */
@@ -2907,7 +2957,7 @@ export class Game {
     for (const [m, n] of Object.entries(reward.materials)) this.gainMaterial(m as MaterialId, n!);
     if (score > 0) {
       this.completeEvent(id);
-      this.questEvent(id, this.starsFor(id, score));
+      this.questEvent(id, this.starsFor(id, score, expert));
     }
     // Kargesh's and Marceline's minigames: a blessing on the next Refine / Enchant, by score (the better one stays).
     const def = eventDef(id);
@@ -2915,7 +2965,14 @@ export class Game {
       const tier = this.blessingFor(id, score);
       if (tier > 0) s.blessings[def.blessing.kind] = Math.max(this.blessingCharges(def.blessing.kind) > 0 ? s.blessings[def.blessing.kind] : 0, tier);
     }
-    if (def.minigame) this.fillBuff(def.minigame, id, score);
+    if (def.minigame) this.fillBuff(def.minigame, id, score, expert);
+    // An Expert play also fills its Expert buff, at its stars (the latest play's stars set its strength).
+    const eb = def.minigame && expert ? EXPERT_BUFFS[def.minigame] : undefined;
+    const xs = eb ? this.starsFor(id, score, true) : 0;
+    if (eb && xs > 0) {
+      const mg = def.minigame!;
+      s.expertBuffs[mg] = { left: Math.min(EXPERT_BUFF_CAP, this.expertLeft(mg) + EXPERT_BUFF_PER * xs), stars: xs };
+    }
     const st = s.events[id];
     if (st && expert) st.bestExpert = Math.max(st.bestExpert ?? 0, score);
     else if (st) st.best = Math.max(st.best ?? 0, score);
@@ -3115,6 +3172,10 @@ export class Game {
     this.tickBoosts(dt);
     // Timed minigame buffs run down while you play.
     for (const id of Object.keys(s.buffs) as MinigameId[]) if (MINIGAME_BUFFS[id].kind === 'timed') s.buffs[id] = Math.max(0, s.buffs[id]! - dt);
+    for (const id of Object.keys(s.expertBuffs) as MinigameId[]) {
+      s.expertBuffs[id]!.left -= dt;
+      if (s.expertBuffs[id]!.left <= 0) delete s.expertBuffs[id];
+    }
     for (const id of Object.keys(s.echo) as MinigameId[]) {
       s.echo[id] = Math.min(this.buffLeft(id), s.echo[id]! - dt);
       if (s.echo[id]! <= 0) delete s.echo[id];
@@ -3378,7 +3439,9 @@ export class Game {
     const odds = this.gambleIn(enemyDef(type).area);
     const roll = odds ? this.rng() : 1;
     const luck = odds && roll < odds.double ? 'double' : odds && roll < odds.double + odds.bust ? 'bust' : undefined;
-    const lm = luck === 'double' ? 2 : luck === 'bust' ? 0 : 1;
+    // Marked Quarry and Echoing Hymn (Expert buffs): a chance of double gold and materials.
+    const pay = this.expertPayChance(type, s.area);
+    const lm = (luck === 'double' ? 2 : luck === 'bust' ? 0 : 1) * (pay > 0 && this.rng() < pay ? 2 : 1);
     const gold = e.gold * this.shooterGold(shooter) * lm * (golden ? GOLDEN_GOLD : 1);
     s.gold += gold;
     s.stats.totalGold += gold;
@@ -4065,7 +4128,8 @@ export class Game {
         const d = it && gearDef(it.base);
         if (d?.golden) lens += d.golden * gearStarPower(d, this.effStars(it!, who));
       }
-    return (1 + level * GOLDEN_PER_EMPOWER_LEVEL + lens) / GOLDEN_ODDS;
+    // Gilded Graves (Expert Grave Robbing) multiplies what Empower and Lenses reach.
+    return (Math.min(GOLDEN_MAX_MULT, 1 + level * GOLDEN_PER_EMPOWER_LEVEL + lens) * (1 + EXPERT_GILDED * this.expertStars('graveRobbing'))) / GOLDEN_ODDS;
   }
 
   get helpersHere(): HunterId[] {
@@ -4362,6 +4426,10 @@ export class Game {
     s.boosts = {};
     for (const id of Object.keys(boost0) as BoostId[]) if (boost0[id]!.left - away > 0) s.boosts[id] = { value: boost0[id]!.value, left: boost0[id]!.left - away };
     for (const id of timed) if (left0[id] > 0) s.buffs[id] = Math.max(0, left0[id] - away);
+    for (const id of Object.keys(s.expertBuffs) as MinigameId[]) {
+      s.expertBuffs[id]!.left -= away;
+      if (s.expertBuffs[id]!.left <= 0) delete s.expertBuffs[id];
+    }
     for (const id of Object.keys(echo0) as MinigameId[]) {
       const e = Math.max(0, echo0[id]! - away);
       if (e > 0) s.echo[id] = e;

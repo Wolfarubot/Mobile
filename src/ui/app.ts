@@ -53,6 +53,9 @@ import {
   effectBase,
   ARMOR_TYPES,
   ACC_TYPES,
+  EXPERT_BUFFS,
+  EXPERT_BUFF_CAP,
+  EXPERT_BUFF_PER,
   TRINKET_TYPES,
   gearStarPower,
   enemyDrops,
@@ -5118,7 +5121,7 @@ export class AppUI {
     refreshers.push(() => {
       const b = this.bestScore(ev);
       const be = g.state.events[ev.echo ? homeEvent(ev.minigame!).id : ev.id]?.bestExpert ?? 0;
-      const expertLine = g.expertUnlocked(ev.id) ? `<span>⚡ ${tx('event.expert.best')}</span><b>${be > 0 ? fmt(be) : tx('event.card.notPlayed')}</b>${rankStars(be > 0 ? g.starsFor(ev.id, be) : 0)}<p class="hd-note">${tx('event.expert.note', { mult: EXPERT_MULT })}</p>` : '';
+      const expertLine = g.expertUnlocked(ev.id) ? `<span>⚡ ${tx('event.expert.best')}</span><b>${be > 0 ? fmt(be) : tx('event.card.notPlayed')}</b>${rankStars(be > 0 ? g.starsFor(ev.id, be, true) : 0, 5)}<p class="hd-note">${tx('event.expert.note', { mult: EXPERT_MULT })}</p>` : '';
       best.innerHTML = `<span>${tx('event.detail.best')}</span><b>${b > 0 ? fmt(b) : tx('event.card.notPlayed')}</b>${rankStars(b > 0 ? g.starsFor(ev.id, b) : 0)}${expertLine}`;
     });
 
@@ -5157,6 +5160,37 @@ export class AppUI {
     refreshers.push(() => {
       const html = `<p>${buff.desc}</p><p>${txt(buff.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b> (holds up to ${buff.kind === 'timed' ? span(g.buffCap(mg)) : g.buffCap(mg)})</p><p>${buff.kind === 'timed' ? tx('event.detail.timedNote') : ev.blessing ? tx('event.detail.blessingNote', { what: ev.blessing.kind === 'refine' ? 'Refine' : 'Enchant' }) : tx(mg === 'meteorBounce' ? 'event.detail.stardustNote' : 'event.detail.slayerNote')}</p>`;
       if (bb.innerHTML !== html) bb.innerHTML = html;
+    });
+    // Expert (once open): its five star ranks, and its Expert buff (aimed at a monster or an area, for the ones that are).
+    if (!g.expertUnlocked(ev.id)) return;
+    body.appendChild(sectionTitle('⚡ Expert ranks'));
+    body.appendChild(el('p', 'hd-note', 'Expert plays are rated out of five stars: harder to earn the first, but each star past it fills the buffs more and pays more.'));
+    const xr = el('div', 'card ed-text');
+    xr.innerHTML = `<ul>${minigameStars(ev, true).map((sc, i) => `<li>${rankStars(i + 1, 5)} ${tx('event.detail.points', { score: fmt(sc) })}</li>`).join('')}</ul>`;
+    body.appendChild(xr);
+    const xb = EXPERT_BUFFS[mg];
+    if (!xb) return;
+    body.appendChild(sectionTitle(`⚡ ${xb.name}`));
+    const xc = el('div', 'card ed-text');
+    body.appendChild(xc);
+    let pick: HTMLSelectElement | null = null;
+    if (xb.target) {
+      pick = el('select', 'xb-target') as HTMLSelectElement;
+      const opts = xb.target === 'monster' ? g.unlockedAreas.flatMap((a) => areaEnemies(a).filter((e) => g.isUnlocked(e.id)).map((e) => [e.id, `${e.name} (${areaDef(a).name})`])) : g.unlockedAreas.map((a) => [a, g.areaStats(a).name]);
+      pick.innerHTML = opts.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
+      pick.value = g.expertTarget(mg);
+      pick.addEventListener('change', () => {
+        g.setExpertTarget(mg, pick!.value);
+        this.hooks.save();
+      });
+      const label = el('label', 'xb-label', xb.target === 'monster' ? 'Marked monster: ' : 'Chosen area: ');
+      label.appendChild(pick);
+      body.appendChild(label);
+    }
+    refreshers.push(() => {
+      const n = g.expertStars(mg);
+      const html = `<p>${xb.desc(n || 1)}${n ? '' : ' (at 1★; more with each star)'}</p><p>Time left: <b>${g.expertLeft(mg) > 0 ? `${fmtTime(g.expertLeft(mg))} at ${n}★` : 'Empty'}</b> (each Expert star adds ${span(EXPERT_BUFF_PER)}, up to ${span(EXPERT_BUFF_CAP)})</p>`;
+      if (xc.innerHTML !== html) xc.innerHTML = html;
     });
   }
 
@@ -5205,11 +5239,14 @@ export class AppUI {
         const buff = MINIGAME_BUFFS[ev.minigame!];
         const gained = g.buffLeft(ev.minigame!) - before;
         const buffLine = gained > 0 ? `<p class="mg-bless">${eventGlyph(ev)} ${buff.name} +${buff.kind === 'timed' ? fmtTime(gained) : `${Math.round(gained)} charge${Math.round(gained) > 1 ? 's' : ''}`} (now ${this.buffAmount(ev.minigame!)})</p>` : '';
-        const record = `<p class="mg-stars">${rankStars(g.starsFor(ev.id, score))}</p>${score > best && best > 0 ? `<p class="mg-best">${tx('minigame.screen.newBest')}</p>` : ''}`;
+        const xb = expert ? EXPERT_BUFFS[ev.minigame!] : undefined;
+        const xs = g.starsFor(ev.id, score, expert);
+        const xLine = xb && xs > 0 ? `<p class="mg-bless">⚡ ${xb.name} (${xs}★) now ${fmtTime(g.expertLeft(ev.minigame!))}: ${xb.desc(xs)}</p>` : '';
+        const record = `<p class="mg-stars">${rankStars(xs, expert ? 5 : 3)}</p>${score > best && best > 0 ? `<p class="mg-best">${tx('minigame.screen.newBest')}</p>` : ''}`;
         const tier = g.blessingFor(ev.id, score);
         const held = bless ? g.state.blessings[bless.kind] : 0;
         const blessed = bless && tier > 0 ? `<p class="mg-bless">✨ Blessed: your ${bless.kind === 'refine' ? 'Refines' : 'Enchants'} roll ${held} extra time${held > 1 ? 's' : ''} (${Math.round(g.perfectChance(held) * 100)}% perfect a roll)</p>` : '';
-        return `${record}<p>${score > 0 ? rewardText(r) : tx('minigame.screen.none')}</p>${buffLine}${blessed}`;
+        return `${record}<p>${score > 0 ? rewardText(r) : tx('minigame.screen.none')}</p>${buffLine}${xLine}${blessed}`;
       },
       onClose: () => {
         pinEcho(null);
@@ -8405,8 +8442,8 @@ function span(seconds: number): string {
 }
 
 /** Three stars, the first `n` lit. */
-function rankStars(n: number): string {
-  return `<span class="stars rank-stars">${'★'.repeat(n)}<span class="off">${'★'.repeat(3 - n)}</span></span>`;
+function rankStars(n: number, of = 3): string {
+  return `<span class="stars rank-stars">${'★'.repeat(n)}<span class="off">${'★'.repeat(Math.max(0, of - n))}</span></span>`;
 }
 
 

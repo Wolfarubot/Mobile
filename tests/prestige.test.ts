@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, GEAR, PRESTIGE_SPECIALS, UNBOUND_GEAR, areaEnemies, gearDef, type GearId } from '../src/core/balance';
+import { ENEMIES, EXPERT_BUFF_CAP, EXPERT_BUFF_PER, EXPERT_STAR_PAR, GEAR, PRESTIGE_SPECIALS, UNBOUND_GEAR, areaEnemies, eventDef, gearDef, minigameStars, type GearId } from '../src/core/balance';
 import { Game } from '../src/core/game';
 import { PRESTIGE } from '../src/core/prestige';
 import { prestigeBonusText, prestigeGoalText } from '../src/core/prestigeText';
@@ -117,5 +117,38 @@ describe('Item Prestige', () => {
     for (let i = 0; i < 600; i++) g.tick(1);
     expect(g.prestigeProgress('forestBow').have).toBeGreaterThan(0);
     expect(g.prestigeProgress('slimeSword').have).toBe(0); // your Hunter is in the Fey Grove
+  });
+});
+
+describe('Expert minigames', () => {
+  it('rate out of five stars, from a higher first bar; Expert plays fill the buff more and their own Expert buff', () => {
+    const g = new Game(newGame(0), () => 0.99);
+    const ev = eventDef('huntingPractice');
+    const par = ev.rewards!.par;
+    expect(minigameStars(ev, true)).toEqual(EXPERT_STAR_PAR.map((k) => Math.round(par * k)));
+    expect(minigameStars(ev, true)[0]).toBeGreaterThan(minigameStars(ev)[0]);
+    expect(g.starsFor('huntingPractice', par * 3, true)).toBe(5);
+    expect(g.buffGain('huntingPractice', 'huntingPractice', par * 3, true)).toBeGreaterThan(g.buffGain('huntingPractice', 'huntingPractice', par * 3));
+    g.finishMinigame('huntingPractice', par * 3, true);
+    expect(g.expertStars('huntingPractice')).toBe(5);
+    expect(g.expertLeft('huntingPractice')).toBe(Math.min(EXPERT_BUFF_CAP, EXPERT_BUFF_PER * 5));
+    g.tick(60);
+    expect(g.expertLeft('huntingPractice')).toBeCloseTo(Math.min(EXPERT_BUFF_CAP, EXPERT_BUFF_PER * 5) - 60);
+  });
+
+  it('Marked Quarry: kills of the marked monster count twice toward feats; Echoing Hymn: an area’s kills count a bit more; Gilded Graves: ×2 gold monsters at 5 stars', () => {
+    const g = wearing('slimeSword');
+    g.state.expertBuffs.huntingPractice = { left: 600, stars: 3 };
+    g.setExpertTarget('huntingPractice', 'greenSlime');
+    g.registerKill('greenSlime', false, 'main');
+    expect(g.prestigeProgress('slimeSword').have).toBe(2);
+    expect(g.expertPayChance('greenSlime', 'forest')).toBeCloseTo(0.3);
+    g.state.expertBuffs.pixieSerenade = { left: 600, stars: 4 };
+    g.setExpertTarget('pixieSerenade', 'forest');
+    expect(g.expertKillMult('greenSlime', 'forest')).toBeCloseTo(2 * 1.2);
+    expect(g.expertKillMult('wolf', 'glade')).toBe(1);
+    const base = g.goldenChance('forest', 'wolf');
+    g.state.expertBuffs.graveRobbing = { left: 600, stars: 5 };
+    expect(g.goldenChance('forest', 'wolf')).toBeCloseTo(base * 2);
   });
 });

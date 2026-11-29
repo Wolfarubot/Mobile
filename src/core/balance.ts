@@ -65,8 +65,13 @@ export const GUARDIAN_GOLD_MULT = 50;
 export const GOLDEN_ODDS = 10_000;
 export const GOLDEN_GOLD = 100;
 export const GOLDEN_DROPS = 100;
-/** A monster's gold-monster chance grows this much (a share of it) with each level of Empower (×1.58 at Lv 30). */
-export const GOLDEN_PER_EMPOWER_LEVEL = 0.02;
+/**
+ * A monster's gold-monster chance grows this much (a share of it) with each level of Empower: at Lv 30 (+80%) with a
+ * +20% Lens, 1 in 5,000, which is as far as Empower and Lenses go (GOLDEN_MAX_MULT); the Expert Grave Robbing buff
+ * multiplies what they reach, up to ×2 more.
+ */
+export const GOLDEN_PER_EMPOWER_LEVEL = 0.8 / 29;
+export const GOLDEN_MAX_MULT = 2;
 /** The Lenses that find gold monsters (GearDef.golden): how much more often, at 1★, in the wearer's area. */
 export const GOLDEN_LENSES: Record<string, number> = { eagleEye: 0.1, astrolabe: 0.15, horrorEye: 0.2 };
 /**
@@ -6555,14 +6560,58 @@ export const eventDef = (id: string): EventDef => byId(EVENTS, id);
 export const MINIGAME_STAR_PAR = [0.5, 1, 1.5];
 
 /**
- * The scores that earn 1, 2 and 3 stars in a minigame: its blessing tiers for the ones that bless Refine or Enchant,
- * otherwise a share of par (3 stars is where its timed buff stops growing).
+ * An Expert play's five star ranks, as a share of par (for the blessing games, of their 2-star tier): a harder game
+ * and a higher bar for the first star, but room for five.
  */
-export function minigameStars(def: EventDef): number[] {
+export const EXPERT_STAR_PAR = [0.75, 1.25, 1.75, 2.25, 2.75];
+
+/**
+ * The scores that earn each star in a minigame: its blessing tiers for the ones that bless Refine or Enchant,
+ * otherwise a share of par (3 stars is where its timed buff stops growing); an Expert play, five (EXPERT_STAR_PAR).
+ */
+export function minigameStars(def: EventDef, expert = false): number[] {
+  if (expert) {
+    const par = def.blessing ? def.blessing.tiers[1] : (def.rewards?.par ?? 1);
+    return EXPERT_STAR_PAR.map((k) => Math.max(1, Math.round(par * k)));
+  }
   if (def.blessing) return def.blessing.tiers;
   const par = def.rewards?.par ?? 1;
   return MINIGAME_STAR_PAR.map((k) => Math.max(1, Math.round(par * k)));
 }
+
+/**
+ * Expert buffs: earned by Expert plays on top of the minigame's own buff, each a timed tank (EXPERT_BUFF_PER a star, up
+ * to EXPERT_BUFF_CAP) whose strength is the stars of the play that last filled it. Most help with Item Prestige.
+ *  Hunting Practice (Marked Quarry): one monster you choose: each kill of it counts twice toward kill feats, and has
+ *    EXPERT_QUARRY_BONUS a star of paying double gold and materials.
+ *  Pixie Serenade (Echoing Hymn): an area you choose: every kill there has EXPERT_HYMN_DOUBLE a star of counting twice
+ *    toward kill feats and paying double gold and materials.
+ *  Grave Robbing (Gilded Graves): gold monsters ×(1 + EXPERT_GILDED a star), on top of everything else (×2 at 5 stars).
+ */
+export interface ExpertBuff {
+  name: string;
+  /** What it's aimed at, chosen on the minigame's page. */
+  target?: 'monster' | 'area';
+  desc: (stars: number) => string;
+}
+export const EXPERT_BUFF_PER = 15 * 60;
+export const EXPERT_BUFF_CAP = 2 * 60 * 60;
+export const EXPERT_QUARRY_BONUS = 0.1;
+export const EXPERT_HYMN_DOUBLE = 0.05;
+export const EXPERT_GILDED = 0.2;
+export const EXPERT_BUFFS: Partial<Record<MinigameId, ExpertBuff>> = {
+  huntingPractice: {
+    name: 'Marked Quarry',
+    target: 'monster',
+    desc: (n) => `The monster you mark: each kill counts twice toward Item Prestige kill feats, and has a ${Math.round(EXPERT_QUARRY_BONUS * n * 100)}% chance of double gold and materials.`,
+  },
+  pixieSerenade: {
+    name: 'Echoing Hymn',
+    target: 'area',
+    desc: (n) => `In the area you choose: every kill has a ${Math.round(EXPERT_HYMN_DOUBLE * n * 100)}% chance to count twice toward Item Prestige kill feats and pay double gold and materials.`,
+  },
+  graveRobbing: { name: 'Gilded Graves', desc: (n) => `Gold monsters appear ×${(1 + EXPERT_GILDED * n).toFixed(1)} as often, in every area.` },
+};
 
 /** Your Hunter's sessions from Lv 1 to 100, and from becoming the Slayer to Lv 200. */
 export const MAIN_SESSIONS_TO_ASCEND = sessionsToLevel(MAIN_ASCEND_LEVEL, MAIN_ASCEND_LEVEL);
