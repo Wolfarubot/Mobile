@@ -5000,6 +5000,8 @@ export interface WeaponArchetype {
   simple?: string;
   /** Item names that promise this archetype ("Titan Maul" is a Maul), which take it before the rotation. */
   hint?: RegExp;
+  /** The class's standard form (the class's own numbers). */
+  standard?: boolean;
   damage?: number;
   rate?: number;
   range?: number;
@@ -5032,7 +5034,8 @@ export interface WeaponArchetype {
  */
 export const SCEPTER_ORB = { life: 1.5, radius: 16, share: 0.5 };
 
-const STANDARD = (name: string): WeaponArchetype => ({ name, desc: 'The standard form of its class.' });
+/** A class's standard form: its own name, and where it sits between the class's other two (no changes to its numbers). */
+const STANDARD = (name: string, desc: string): WeaponArchetype => ({ name, desc, standard: true });
 
 /** An archetype's description: with its numbers (Advanced Info) or without. */
 export function archetypeText(a: WeaponArchetype, advanced: boolean): string {
@@ -5043,59 +5046,59 @@ export function archetypeText(a: WeaponArchetype, advanced: boolean): string {
 export const HAMMER_AREA_SHARE = 0.5;
 
 export const WEAPON_ARCHETYPES: Record<WeaponClass, [WeaponArchetype, WeaponArchetype, WeaponArchetype]> = {
-  dagger: [STANDARD('Dagger'),
+  dagger: [STANDARD('Dirk', "A balanced Dagger: 3 stabs at a steady pace, between the Stiletto's fewer, heavier stabs and the Throwing Knife's quick, light bursts."),
     { name: 'Stiletto', desc: 'A slower, harder hitting Dagger with a higher Crit chance. Stabs 2 times instead of 3 in the same amount of time, with +15% Crit chance.', simple: "A slower, harder hitting Dagger with a higher Crit chance. Stabs fewer times in the same amount of time.", thrusts: 2, damage: 1.25, crit: 0.15 },
     { name: 'Throwing Knife', desc: 'A Dagger that attacks in quicker bursts and flies further. Stabs or throws 4 lighter hits instead of 3 in the same amount of time.', simple: "A Dagger that attacks in quicker bursts and flies further, with more, lighter hits in the same amount of time.", thrusts: 4, rate: 1.4, damage: 0.55, range: 1.1 }],
-  sword: [STANDARD('Sword'),
+  sword: [STANDARD('Longsword', "A balanced Sword: a moderate slash at a moderate pace, between the Rapier's quick, narrow, critical cuts and the Greatsword's slow, heavy sweeps."),
     { name: 'Rapier', desc: 'A quicker Sword with a narrower slash. Attacks 50% faster in a tighter arc, with +10% Crit chance.', simple: "A quicker Sword with a narrower slash and a higher Crit chance.", rate: 1.5, damage: 0.72, arc: 0.6, reach: 0.9, crit: 0.1, farm: 0.85 },
     { name: 'Greatsword', desc: 'A slower, heavier Sword with wide slashes that reach further and knock monsters back harder.', rate: 0.65, damage: 1.45, arc: 1.25, reach: 1.2, knock: 1.5, farm: 1.15 }],
-  glaive: [STANDARD('Glaive'),
+  glaive: [STANDARD('War Glaive', "A balanced Glaive: a wide cleave at middling reach, between the Scythe's slow sweep almost all the way round and the Halberd's long, narrow strike."),
     { name: 'Scythe', desc: 'A slower Glaive that sweeps almost all the way around the Hunter.', arc: 1.45, reach: 1.05, rate: 0.8, damage: 1.05, farm: 1.2 },
     { name: 'Halberd', desc: 'A Glaive with a narrower cleave that reaches much further and hits harder.', arc: 0.7, reach: 1.35, damage: 1.25, rate: 0.95, farm: 0.9 }],
-  spear: [STANDARD('Spear'),
+  spear: [STANDARD('Partisan', "A balanced Spear: a straight thrust of middling length and width, between the Pike's long, narrow lunge and the Trident's short, wide one."),
     { name: 'Pike', hint: /\b(pike|lance)\b/i, desc: 'A slower, harder hitting Spear with a much longer, narrower thrust.', reach: 1.4, width: 0.7, rate: 0.75, damage: 1.35 },
     { name: 'Trident', desc: 'A Spear with a shorter thrust that is three times as wide, but hits a little lighter.', simple: "A Spear with a shorter, much wider thrust, but hits a little lighter.", reach: 0.8, width: 1.8, damage: 0.8, farm: 1.2 }],
-  hammer: [STANDARD('Hammer'),
+  hammer: [STANDARD('Warhammer', "A balanced Hammer: a moderate slam at a moderate pace, between the Maul's slow, huge slams and the Mallet's quick, small ones."),
     { name: 'Maul', hint: /\bmaul\b/i, desc: 'An even slower Hammer that slams over a larger area.', rate: 0.65, reach: 1.35, damage: 1.2, knock: 1.3, farm: 1.35 },
     { name: 'Mallet', hint: /\b(mallet|club)\b/i, desc: 'A quicker Hammer that slams over a smaller area.', rate: 1.6, reach: 0.7, damage: 0.75, knock: 0.7, farm: 0.8 }],
-  shortbow: [STANDARD('Shortbow'),
+  shortbow: [STANDARD('Flatbow', "A balanced Shortbow: quick, light shots that never stop, between the Hunting Bow's slower, harder, longer shots and the Quickbow's even faster, lighter ones."),
     { name: 'Hunting Bow', desc: 'A slightly slower Shortbow with harder hitting shots and longer range.', damage: 1.25, range: 1.15, rate: 0.85 },
     { name: 'Quickbow', desc: 'A faster Shortbow with lighter shots. Shoots a third faster, at shorter range.', simple: "A faster Shortbow with lighter shots, at shorter range.", rate: 1.35, damage: 0.75, range: 0.9 }],
-  longbow: [STANDARD('Longbow'),
+  longbow: [STANDARD('Yew Longbow', "A balanced Longbow: heavy arrows at long range, between the Warbow's slow, crushing arrows and the Recurve Bow's quicker, lighter ones."),
     { name: 'Warbow', desc: 'A slower Longbow with very heavy arrows that carry on twice as far through their target.', simple: "A slower Longbow with very heavy arrows that carry on further through their target.", damage: 1.45, rate: 0.65, followThrough: 2, farm: 1.05 },
     { name: 'Recurve Bow', desc: 'A quicker Longbow with lighter arrows and a little less range.', rate: 1.35, damage: 0.75, range: 0.85 }],
-  crossbow: [STANDARD('Crossbow'),
+  crossbow: [STANDARD('Field Crossbow', "A balanced Crossbow: piercing bolts at a steady pace, between the Arbalest's slow, huge bolts and the Hand Crossbow's quick, light ones."),
     { name: 'Arbalest', desc: 'A slow Crossbow with huge bolts that pierce 2 more monsters, from further away.', simple: "A slow Crossbow with huge bolts that pierce more monsters, from further away.", damage: 1.5, rate: 0.6, pierce: 1, range: 1.15, farm: 1.1 },
     { name: 'Hand Crossbow', desc: 'A Crossbow that shoots 50% faster at closer range, with lighter bolts.', simple: "A Crossbow that shoots much faster at closer range, with lighter bolts.", rate: 1.5, damage: 0.68, range: 0.8 }],
-  pistol: [STANDARD('Pistol'),
+  pistol: [STANDARD('Revolver', "A balanced Pistol: a moderate magazine of moderate shots, between the Hand Cannon's few, heavy rounds and the Machine Pistol's many light ones."),
     { name: 'Hand Cannon', desc: 'A Pistol with 4 very heavy shots before reloading, and +5% Crit chance.', simple: "A Pistol with fewer, very heavy shots before reloading, and a higher Crit chance.", damage: 1.6, rate: 0.7, mag: 4, crit: 0.05 },
     { name: 'Machine Pistol', desc: 'A Pistol with 12 rapid, lighter shots before reloading, at shorter range.', simple: "A Pistol with many rapid, lighter shots before reloading, at shorter range.", rate: 1.6, damage: 0.55, mag: 12, range: 0.85 }],
-  rifle: [STANDARD('Rifle'),
+  rifle: [STANDARD('Musket', "A balanced Rifle: hard, far-reaching shots with a few before reloading, between the Carbine's quicker, shorter-ranged shots and the Marksman Rifle's slow, deadly ones."),
     { name: 'Carbine', desc: 'A quicker Rifle with 6 shots before reloading, but shorter range and a little less damage.', simple: "A quicker Rifle with more shots before reloading, but shorter range and a little less damage.", range: 0.8, damage: 0.8, rate: 1.15, mag: 6 },
     { name: 'Marksman Rifle', desc: 'A slower Rifle with much further range, much harder hits, and +25% Crit chance, but only 2 shots before reloading.', simple: "A slower Rifle with much further range, much harder hits, and a much higher Crit chance, but very few shots before reloading.", range: 1.5, damage: 1.65, rate: 0.6, mag: 2, crit: 0.25 }],
-  repeater: [STANDARD('Repeater'),
+  repeater: [STANDARD('Field Repeater', "A balanced Repeater: volleys of bolts in a moderate fan, between the Volley Gun's big, wide volleys and the Chain Repeater's fast, tight ones."),
     { name: 'Volley Gun', desc: 'A Repeater that fires volleys of 5 lighter bolts in a wider fan.', simple: "A Repeater that fires bigger volleys of lighter bolts in a wider fan.", volley: 5, fan: 1.5, damage: 0.6, rate: 0.85 },
     { name: 'Chain Repeater', desc: 'A much faster Repeater that fires volleys of 2 bolts in a tight fan, with 10 volleys before reloading.', simple: "A much faster Repeater that fires small volleys in a tight fan, with more volleys before reloading.", volley: 2, fan: 0.5, rate: 1.6, mag: 10, damage: 0.95 }],
-  wand: [STANDARD('Wand'),
+  wand: [STANDARD('Bolt Wand', "A balanced Wand: steady bolts at middling range, between the Rod's slower, heavier bolts and the Sparkler's fast stream of light ones."),
     { name: 'Rod', desc: 'A slightly slower Wand with heavier bolts that fly further.', damage: 1.3, rate: 0.75, range: 1.15 },
     { name: 'Sparkler', desc: 'A Wand that fires a stream of light bolts 40% faster, at shorter range.', simple: "A Wand that fires a fast stream of light bolts, at shorter range.", rate: 1.4, damage: 0.7, range: 0.85 }],
-  scepter: [STANDARD('Scepter'),
+  scepter: [STANDARD('Arc Scepter', "A balanced Scepter: bolts that bounce on to a few monsters, between the Chain Scepter's many light bounces and the Orb Scepter's single heavy bolt."),
     { name: 'Chain Scepter', desc: 'A Scepter with lighter bolts that bounce on to 4 more monsters.', simple: "A Scepter with lighter bolts that bounce on to more monsters.", bounces: 4, damage: 0.75, rate: 0.9, farm: 1.5 },
     { name: 'Orb Scepter', desc: 'A Scepter whose bolts don\'t bounce, but hit far harder, fly further, and leave a glowing orb where they land that hurts monsters walking into it.', bounces: 0, damage: 1.9, range: 1.1, rate: 0.85, orb: true, farm: 0.68 }],
-  staff: [STANDARD('Staff'),
+  staff: [STANDARD('Spell Staff', "A balanced Staff: bolts with its spell every few casts, between the Battle Staff's fast bolts and rare spells and the Archmage Staff's slow bolts and frequent, bigger spells."),
     { name: 'Battle Staff', desc: 'A Staff with faster bolts that only casts its spell every 8 bolts.', simple: "A Staff with faster bolts that casts its spell less often.", spellEvery: 8, rate: 1.3, damage: 0.8 },
     { name: 'Archmage Staff', desc: 'A Staff with slower bolts that casts its spell every 3 bolts, a quarter wider and stronger.', simple: "A Staff with slower bolts that casts a bigger, stronger spell more often.", spellEvery: 3, spellDamage: 1.2, spellRadius: 1.25, rate: 0.75, farm: 1.2 }],
-  focus: [STANDARD('Focus'),
+  focus: [STANDARD('Burst Focus', "A balanced Focus: bursts of moderate reach at a moderate pace, between the Orb's slow, far-reaching bursts and the Pulse Focus's quick, close ones."),
     { name: 'Orb', desc: 'A slower Focus with bursts that reach 40% further.', simple: "A slower Focus with bursts that reach much further.", reach: 1.4, rate: 0.7, damage: 1.1, farm: 1.3 },
     { name: 'Pulse Focus', desc: 'A quicker Focus with small bursts close around the Hunter.', reach: 0.75, rate: 1.5, damage: 0.82, farm: 0.8 }],
-  tome: [STANDARD('Tome'),
+  tome: [STANDARD('Codex', "A balanced Tome: creatures summoned at a steady pace for a steady time, between the Grimoire's rarer, longer-lasting, harder-hitting creatures and the Primer's frequent, fleeting ones."),
     { name: 'Grimoire', desc: 'A Tome whose creatures stay 60% longer and hit 20% harder, but are summoned less often.', simple: "A Tome whose creatures stay longer and hit harder, but are summoned less often.", summonDuration: 1.6, summonBites: 1.2, rate: 0.52 },
     { name: 'Primer', desc: 'A Tome whose creatures are summoned 50% more often and move faster, but fade sooner.', simple: "A Tome whose creatures are summoned more often and move faster, but fade sooner.", summonDuration: 0.65, summonSpeed: 1.3, rate: 1.5 }],
 };
 
 /** A weapon class as an archetype changes it. */
 export function withArchetype(cls: WeaponClassDef, a: WeaponArchetype | undefined): WeaponClassDef {
-  if (!a || a.desc === STANDARD('').desc) return cls;
+  if (!a || a.standard) return cls;
   const c: WeaponClassDef = {...cls };
   const mul = (v: number | undefined, m: number | undefined) => (v === undefined || m === undefined ? v : v * m);
   c.rate = cls.rate * (a.rate ?? 1);

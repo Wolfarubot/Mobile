@@ -8188,7 +8188,7 @@ function esc(text: string): string {
 
 /** A piece's kind for display: its weapon class ("Longbow") or its gear kind ("Armor"). */
 const gearKindName = (gd: GearDef): string =>
-  gd.weaponClass ? weaponArchetype(gd)!.name : gd.armorType ? `${ARMOR_TYPES[gd.armorType].icon} ${ARMOR_TYPES[gd.armorType].name}` : gd.accType ? `${ACC_TYPES[gd.accType].icon} ${ACC_TYPES[gd.accType].name}` : gd.trinket ? `${TRINKET_TYPES[gd.trinket].icon} ${TRINKET_TYPES[gd.trinket].name}` : GEAR_KINDS[gd.kind].name;
+  gd.weaponClass ? WEAPON_CLASSES[gd.weaponClass].name : gd.armorType ? `${ARMOR_TYPES[gd.armorType].icon} ${ARMOR_TYPES[gd.armorType].name}` : gd.accType ? `${ACC_TYPES[gd.accType].icon} ${ACC_TYPES[gd.accType].name}` : gd.trinket ? `${TRINKET_TYPES[gd.trinket].icon} ${TRINKET_TYPES[gd.trinket].name}` : GEAR_KINDS[gd.kind].name;
 
 /** How a weapon attacks (for your Hunter), what an armor kind is good at, and any special effect (at `stars`). */
 /** How a weapon differs from the rest of its class (its stabs, a staff's bolts, a focus's wave). */
@@ -8352,13 +8352,13 @@ function featureTags(gd: GearDef, stars = 1, modSlots = false): string {
     const pct = Math.round(gd.typeBonus.bonus * gearStarPower(gd, stars) * 100);
     tags.push(featTag(DAMAGE_TAG_ICONS[gd.typeBonus.type], `+${pct}% ${d.name}`, tx(advancedTips ? 'tip.gear.typeBonus' : 'tip.gear.typeBonusSimple', { pct, type: d.name }), d.color));
   }
-  // Its weapon type, or, when it isn't the standard take on its class, just its archetype (what this take trades,
-  // with the class's own description after).
-  if (gd.weaponClass && gd.archetype) {
+  // Its archetype, always (the standard one too, with its own name): what this take on its class is, then the class's
+  // own description. (The class itself is beside its rarity.)
+  if (gd.weaponClass) {
     const a = weaponArchetype(gd)!;
     const cls = WEAPON_CLASSES[gd.weaponClass];
     tags.push(featTag(FEATURE_TAG_ICONS.archetype, a.name, `${tx('tip.gear.archetype', { name: a.name, weapon: cls.name.toLowerCase(), desc: archetypeText(a, advancedTips) })}<br>${advancedTips ? cls.describe : cls.simple}`));
-  } else if (gd.weaponClass) tags.push(featTag(FEATURE_TAG_ICONS.weapon, WEAPON_CLASSES[gd.weaponClass].name, advancedTips ? WEAPON_CLASSES[gd.weaponClass].describe : WEAPON_CLASSES[gd.weaponClass].simple));
+  }
   // Built-in effects: always on the piece, at fixed rolls (a unique one on Artifact and Exalted gear).
   for (const bi of gd.builtIn ?? []) {
     const en = ENCHANTS[bi.id];
