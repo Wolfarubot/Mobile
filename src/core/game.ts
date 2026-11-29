@@ -47,7 +47,13 @@ import {
   EXPERT_BUFF_PER,
   EXPERT_GILDED,
   EXPERT_HYMN_DOUBLE,
-  EXPERT_QUARRY_BONUS,
+  EXPERT_CHARGES,
+  EXPERT_CURTAIN,
+  EXPERT_GIANT_MULT,
+  EXPERT_LUCKY_CHARGES,
+  EXPERT_LUCKY_FREE,
+  EXPERT_TUNING,
+  STARDUST_HOUR,
   EMPOWER_SESSIONS_PER_LEVEL,
   rollLoot,
   enemyExtraDrops,
@@ -1620,8 +1626,11 @@ export class Game {
     if (!item || item.pending || !(kind === 'refine' ? this.canRefine(uid, slot) : this.canEnchant(uid, slot))) return null;
     const options: GearMod[] = [];
     // A blessing from Kargesh's or Marceline's minigame: this roll's qualities get extra tries (a charge used up now).
-    const extra = this.blessingCharges(kind) > 0 ? this.state.blessings[kind] : 0;
-    if (extra) this.spendBuff(kind === 'refine' ? 'forgeStrike' : 'runeMatch');
+    const bm: MinigameId = kind === 'refine' ? 'forgeStrike' : 'runeMatch';
+    let extra = this.blessingCharges(kind) > 0 ? this.state.blessings[kind] : 0;
+    // An Immaculate charge (the Expert play's): one more try.
+    if (extra && this.spendExpert(bm)) extra++;
+    if (extra) this.spendBuff(bm);
     if (kind === 'refine') {
       let pool = this.refinesFor(uid);
       for (let i = 0; i < this.modChoices; i++) {
@@ -1647,7 +1656,9 @@ export class Game {
     }
     // Enhanced Forging: every other roll is free (a paid roll earns the next).
     if (this.freeRollFor(uid)) item.freeRoll = undefined;
-    else {
+    else if (this.luckyFree()) {
+      // Lucky Streak: this one cost nothing.
+    } else {
       const mats = kind === 'refine' ? this.refineCostOf(uid) : this.enchantCostOf(uid);
       const gold = this.modGoldOf(uid, kind);
       this.spend(mats);
@@ -1724,13 +1735,16 @@ export class Game {
     // Pieces with no stats (Common Clothes) have nothing to improve.
     const def = item ? gearDef(item.base) : null;
     if (!item || !def || item.stars >= MAX_STARS || (!Object.keys(def.stats).length && !def.weaponClass && !def.effect)) return null;
-    return gearCost(gearDef(item.base), item.stars);
+    const cost = gearCost(gearDef(item.base), item.stars);
+    // Fine Tuning (Reginald's Expert buff): a charge halves the next star.
+    if (this.expertCharges('clockworkTower') > 0) for (const m of Object.keys(cost) as MaterialId[]) cost[m] = Math.ceil(cost[m]! * EXPERT_TUNING);
+    return cost;
   }
 
   /** Gold to upgrade a piece to its next star (null when it can't be upgraded). */
   gearUpgradeGold(uid: number): number | null {
     const item = this.gearItem(uid);
-    return item && this.gearUpgradeCost(uid) ? gearUpgradeGold(gearDef(item.base), item.stars) : null;
+    return item && this.gearUpgradeCost(uid) ? gearUpgradeGold(gearDef(item.base), item.stars) * (this.expertCharges('clockworkTower') > 0 ? EXPERT_TUNING : 1) : null;
   }
 
   /** Upgrading costs materials and gold. */
@@ -1741,12 +1755,15 @@ export class Game {
 
   upgradeGear(uid: number): boolean {
     if (!this.canUpgradeGear(uid)) return false;
-    const gold = this.gearUpgradeGold(uid)!;
-    const mats = this.gearUpgradeCost(uid)!;
-    this.state.gold -= gold;
-    this.spend(mats);
     const item = this.gearItem(uid)!;
-    invest(item, gold, mats);
+    if (!this.luckyFree()) {
+      const gold = this.gearUpgradeGold(uid)!;
+      const mats = this.gearUpgradeCost(uid)!;
+      this.state.gold -= gold;
+      this.spend(mats);
+      invest(item, gold, mats);
+    }
+    this.spendExpert('clockworkTower');
     item.stars++;
     this.state.stats.starsAdded++;
     this.changedWorn(uid);
@@ -2501,6 +2518,7 @@ export class Game {
       delete this.state.buffs[id];
       if (id === 'forgeStrike') this.state.blessings.refine = 0;
       if (id === 'runeMatch') this.state.blessings.enchant = 0;
+      delete this.state.expertBuffs[id];
     }
     return true;
   }
@@ -2881,10 +2899,49 @@ export class Game {
 
   // ---- Expert buffs (EXPERT_BUFFS): earned by Expert plays, on top of the minigame's own buff ----
 
-  /** An Expert buff's strength (the stars of the play that last filled it), or 0 while it's empty or off. */
+  /** A timed Expert buff's strength (the stars of the play that last filled it), or 0 while it's empty or off. */
   expertStars(mg: MinigameId): number {
     const b = this.state.expertBuffs[mg];
-    return b && b.left > 0 && !this.noBuffs ? b.stars : 0;
+    return b && b.left > 0 && !this.noBuffs && EXPERT_BUFFS[mg]?.kind === 'timed' ? b.stars : 0;
+  }
+
+  /** Charges left of a charge Expert buff (Immaculate Blessings: how many of the blessing's charges are Immaculate). */
+  expertCharges(mg: MinigameId): number {
+    if (EXPERT_BUFFS[mg]?.kind !== 'charges') return 0;
+    const n = Math.floor(this.state.expertBuffs[mg]?.left ?? 0);
+    if (mg === 'forgeStrike' || mg === 'runeMatch') return Math.min(n, this.buffLeft(mg));
+    return n;
+  }
+
+  /** The most charges a charge Expert buff holds (an Immaculate Blessing: as many as the blessing holds). */
+  expertCap(mg: MinigameId): number {
+    const b = EXPERT_BUFFS[mg];
+    return b?.cap ?? this.buffCap(mg);
+  }
+
+  /** Spends a charge of a charge Expert buff; false if there was none. */
+  private spendExpert(mg: MinigameId): boolean {
+    const n = this.expertCharges(mg);
+    if (n < 1) return false;
+    if (n - 1 <= 0) delete this.state.expertBuffs[mg];
+    else this.state.expertBuffs[mg] = { left: n - 1, stars: 1 };
+    return true;
+  }
+
+  private addExpertCharges(mg: MinigameId, n: number): void {
+    if (n <= 0) return;
+    this.state.expertBuffs[mg] = { left: Math.min(this.expertCap(mg), this.expertCharges(mg) + n), stars: 1 };
+  }
+
+  /** Lucky Streak (Ted's Expert buff): an upgrade or modification spends a charge, with a chance it's free. */
+  private luckyFree(): boolean {
+    return this.spendExpert('highOrLow') && this.rng() < EXPERT_LUCKY_FREE;
+  }
+
+  /** The Guardians Wilhelm's Hunt can slay: those you've beaten (their areas). */
+  get huntableGuardians(): AreaId[] {
+    const won = this.state.stats.guardiansWon ?? [];
+    return AREAS.map((a) => a.id).filter((a) => won.includes(a) || won.includes(`u-${a}`));
   }
 
   /** Seconds left of an Expert buff. */
@@ -2896,21 +2953,22 @@ export class Game {
   expertTarget(mg: MinigameId): string {
     const t = this.state.expertTargets[mg];
     if (t) return t;
-    return EXPERT_BUFFS[mg]?.target === 'monster' ? areaEnemies(this.state.area)[0].id : this.state.area;
+    const kind = EXPERT_BUFFS[mg]?.target;
+    if (kind === 'guardian') {
+      const h = this.huntableGuardians;
+      return h.includes(this.state.area) ? this.state.area : (h[h.length - 1] ?? this.state.area);
+    }
+    return kind === 'monster' ? areaEnemies(this.state.area)[0].id : this.state.area;
   }
 
   setExpertTarget(mg: MinigameId, target: string): void {
     if (EXPERT_BUFFS[mg]?.target) this.state.expertTargets[mg] = target;
   }
 
-  /** The chance a kill of `enemy` in `area` pays double gold and materials (Marked Quarry, Echoing Hymn). */
-  expertPayChance(enemy: EnemyId, area: AreaId): number {
-    let p = 0;
-    const q = this.expertStars('huntingPractice');
-    if (q && this.expertTarget('huntingPractice') === enemy) p += EXPERT_QUARRY_BONUS * q;
-    const h = this.expertStars('pixieSerenade');
-    if (h && this.expertTarget('pixieSerenade') === area) p += EXPERT_HYMN_DOUBLE * h;
-    return Math.min(1, p);
+  /** The chance a kill of `enemy` pays double gold and materials (Curtain Call, Puppet Show's Expert buff). */
+  expertPayChance(enemy: EnemyId): number {
+    const c = this.expertStars('puppetShow');
+    return c && this.expertTarget('puppetShow') === enemy ? Math.min(1, EXPERT_CURTAIN * c) : 0;
   }
 
   /** How much a kill of `enemy` in `area` counts toward kill feats: ×2 for the Marked Quarry, and Echoing Hymn's chance on average. */
@@ -2965,13 +3023,18 @@ export class Game {
       const tier = this.blessingFor(id, score);
       if (tier > 0) s.blessings[def.blessing.kind] = Math.max(this.blessingCharges(def.blessing.kind) > 0 ? s.blessings[def.blessing.kind] : 0, tier);
     }
+    const blessed = def.minigame ? this.buffLeft(def.minigame) : 0;
     if (def.minigame) this.fillBuff(def.minigame, id, score, expert);
-    // An Expert play also fills its Expert buff, at its stars (the latest play's stars set its strength).
+    // An Expert play also earns its Expert buff, by its stars (a timed one: the latest play's stars set its strength).
     const eb = def.minigame && expert ? EXPERT_BUFFS[def.minigame] : undefined;
     const xs = eb ? this.starsFor(id, score, true) : 0;
     if (eb && xs > 0) {
       const mg = def.minigame!;
-      s.expertBuffs[mg] = { left: Math.min(EXPERT_BUFF_CAP, this.expertLeft(mg) + EXPERT_BUFF_PER * xs), stars: xs };
+      if (eb.kind === 'timed') s.expertBuffs[mg] = { left: Math.min(EXPERT_BUFF_CAP, this.expertLeft(mg) + EXPERT_BUFF_PER * xs), stars: xs };
+      else if (eb.kind === 'instant') this.wilhelmHunt(this.expertTarget(mg) as AreaId);
+      // Immaculate Blessings: as many of the blessing's charges as the play earned.
+      else if (def.blessing) this.addExpertCharges(mg, Math.max(this.buffGain(mg, id, score, expert), this.buffLeft(mg) - blessed));
+      else this.addExpertCharges(mg, mg === 'highOrLow' ? EXPERT_LUCKY_CHARGES * xs : EXPERT_CHARGES[xs]);
     }
     const st = s.events[id];
     if (st && expert) st.bestExpert = Math.max(st.bestExpert ?? 0, score);
@@ -3173,6 +3236,7 @@ export class Game {
     // Timed minigame buffs run down while you play.
     for (const id of Object.keys(s.buffs) as MinigameId[]) if (MINIGAME_BUFFS[id].kind === 'timed') s.buffs[id] = Math.max(0, s.buffs[id]! - dt);
     for (const id of Object.keys(s.expertBuffs) as MinigameId[]) {
+      if (EXPERT_BUFFS[id]?.kind !== 'timed') continue;
       s.expertBuffs[id]!.left -= dt;
       if (s.expertBuffs[id]!.left <= 0) delete s.expertBuffs[id];
     }
@@ -3407,15 +3471,11 @@ export class Game {
     };
     s.stats.totalKills++;
     s.stats.hunterKills[shooter] = (s.stats.hunterKills[shooter] ?? 0) + 1;
-    this.prestigeKills(shooter, s.area, type, 1);
+    // Giant's Bane (Lilith's Expert buff): a charge makes this Guardian kill count ×EXPERT_GIANT_MULT.
+    const bane = boss && this.spendExpert('icebreaker') ? EXPERT_GIANT_MULT : 1;
+    this.prestigeKills(shooter, s.area, type, bane);
     if (boss) {
-      const doom = GUARDIAN_ENEMY[s.area] === 'timeEater' ? 1 : this.doomMult;
-      const gold = this.areaStats(s.area).gold * GUARDIAN_GOLD_MULT * this.regMult('gold') * doom;
-      s.gold += gold;
-      s.stats.totalGold += gold;
-      s.areas[s.area].gold += gold;
-      gain(e.material, BOSS_MATERIAL_DROP * doom);
-      s.stats.guardians++;
+      const { gold, amount } = this.guardianSpoils(s.area, bane, gain);
       // Beaten: it loses its hyper armor for good (GUARDIAN_ARMOR).
       const won = (s.stats.guardiansWon ??= []);
       if (!won.includes(this.guardianKey(s.area))) won.push(this.guardianKey(s.area));
@@ -3433,14 +3493,14 @@ export class Game {
         // Release, which opens Regression.
         this.emit({ type: 'finalGuardian', slain: this.timeEaterMortal });
       }
-      return { gold, material: e.material, amount: BOSS_MATERIAL_DROP * doom };
+      return { gold, material: e.material, amount };
     }
     // Double or Nothing (Ted in this area): the kill pays twice, or nothing at all.
     const odds = this.gambleIn(enemyDef(type).area);
     const roll = odds ? this.rng() : 1;
     const luck = odds && roll < odds.double ? 'double' : odds && roll < odds.double + odds.bust ? 'bust' : undefined;
-    // Marked Quarry and Echoing Hymn (Expert buffs): a chance of double gold and materials.
-    const pay = this.expertPayChance(type, s.area);
+    // Curtain Call (Puppet Show's Expert buff): a chance of double gold and materials.
+    const pay = this.expertPayChance(type);
     const lm = (luck === 'double' ? 2 : luck === 'bust' ? 0 : 1) * (pay > 0 && this.rng() < pay ? 2 : 1);
     const gold = e.gold * this.shooterGold(shooter) * lm * (golden ? GOLDEN_GOLD : 1);
     s.gold += gold;
@@ -3467,6 +3527,44 @@ export class Game {
     const loot = (lootChance(type) + this.evo(type).loot) * this.areaPerk(enemyDef(type).area).loot;
     if (loot > 0 && this.rng() < loot) this.dropLoot(enemyDef(type).area);
     return { gold, material: amount > 0 ? e.material : null, amount, luck };
+  }
+
+  /** A Guardian's bounty, `mult` times over: its gold and materials, and its count among Guardians slain. */
+  private guardianSpoils(area: AreaId, mult: number, gain: (m: MaterialId, n: number) => void): { gold: number; amount: number } {
+    const s = this.state;
+    const doom = GUARDIAN_ENEMY[area] === 'timeEater' ? 1 : this.doomMult;
+    const gold = this.areaStats(area).gold * GUARDIAN_GOLD_MULT * this.regMult('gold') * doom * mult;
+    s.gold += gold;
+    s.stats.totalGold += gold;
+    s.areas[area].gold += gold;
+    const amount = BOSS_MATERIAL_DROP * doom * mult;
+    gain(this.enemyStats(GUARDIAN_ENEMY[area]).material, amount);
+    s.stats.guardians += mult;
+    return { gold, amount };
+  }
+
+  /**
+   * Wilhelm's Hunt (the Shooting Gallery's Expert buff): Wilhelm slays a Guardian you've beaten, on his own. Its
+   * bounty and piece drop at once, and it counts toward every Item Prestige feat that asks for that Guardian (worn or not).
+   */
+  wilhelmHunt(area: AreaId): boolean {
+    if (!this.huntableGuardians.includes(area)) return false;
+    const got: Partial<Record<MaterialId, number>> = {};
+    this.guardianSpoils(area, 1, (m, n) => {
+      if (n <= 0) return;
+      this.gainMaterial(m, n);
+      got[m] = (got[m] ?? 0) + n;
+    });
+    this.dropLoot(area);
+    if (Object.keys(got).length) this.emit({ type: 'gains', materials: got });
+    if (this.prestigeOpen) {
+      const boss = GUARDIAN_ENEMY[area];
+      for (const [key, def] of Object.entries(PRESTIGE)) {
+        const goal = def.goal;
+        if (!('regressions' in goal) && goal.area === area && goal.enemies?.includes(boss)) this.prestigeAdd(key, 1);
+      }
+    }
+    return true;
   }
 
   /** Field calls this when a fleeing enemy leaves the screen with its loot. */
@@ -4427,6 +4525,7 @@ export class Game {
     for (const id of Object.keys(boost0) as BoostId[]) if (boost0[id]!.left - away > 0) s.boosts[id] = { value: boost0[id]!.value, left: boost0[id]!.left - away };
     for (const id of timed) if (left0[id] > 0) s.buffs[id] = Math.max(0, left0[id] - away);
     for (const id of Object.keys(s.expertBuffs) as MinigameId[]) {
+      if (EXPERT_BUFFS[id]?.kind !== 'timed') continue;
       s.expertBuffs[id]!.left -= away;
       if (s.expertBuffs[id]!.left <= 0) delete s.expertBuffs[id];
     }
@@ -4436,15 +4535,31 @@ export class Game {
       else delete s.echo[id];
     }
     s.lastSeen = now;
-    // Stardust (Norm's Meteor Bounce): a charge doubles what a long enough time away brought in.
-    if (seconds >= STARDUST_MIN_AWAY && (result.gold > 0 || Object.keys(result.materials).length) && this.spendBuff('meteorBounce')) {
-      result.stardust = true;
-      result.gold *= 2;
-      s.gold += result.gold / 2;
-      s.stats.totalGold += result.gold / 2;
-      for (const [m, n] of Object.entries(result.materials) as [MaterialId, number][]) {
-        this.gainMaterial(m, n);
-        result.materials[m] = n * 2;
+    // Stardust (Norm's Meteor Bounce): after a long enough time away, each charge doubles an hour of it (a part hour
+    // uses a whole one). Starfall charges (its Expert buff) go first, each tripling an hour.
+    if (seconds >= STARDUST_MIN_AWAY && (result.gold > 0 || Object.keys(result.materials).length)) {
+      let rest = seconds;
+      let extra = 0;
+      while (rest > 0 && this.spendExpert('meteorBounce')) {
+        extra += 2 * Math.min(STARDUST_HOUR, rest);
+        rest -= STARDUST_HOUR;
+      }
+      while (rest > 0 && this.spendBuff('meteorBounce')) {
+        extra += Math.min(STARDUST_HOUR, rest);
+        rest -= STARDUST_HOUR;
+      }
+      const k = extra / seconds;
+      if (k > 0) {
+        result.stardust = true;
+        const more = result.gold * k;
+        result.gold += more;
+        s.gold += more;
+        s.stats.totalGold += more;
+        for (const [m, n] of Object.entries(result.materials) as [MaterialId, number][]) {
+          const add = Math.floor(n * k);
+          this.gainMaterial(m, add);
+          result.materials[m] = n + add;
+        }
       }
     }
     // With ads removed, the gold and materials come doubled (what watching the ad would do).

@@ -6288,7 +6288,7 @@ export const MINIGAME_BUFFS: Record<MinigameId, MinigameBuff> = {
   icebreaker: { name: 'Giant Slayer', kind: 'charges', per: 1, cap: 3, desc: 'Each charge pays for your next Guardian Challenge: it costs no energy.' },
   clockworkTower: { name: 'Overclock',...TIMED, desc: 'Every Hunter uses their gear as if it had one more star (gear at 5★ gets what a 6th would give).' },
   highOrLow: { name: 'Loaded Dice',...TIMED, desc: `Loot drops twice as often, and ${BUFF_LOOT_TWO_STAR * 100}% more of it comes as 2★.` },
-  meteorBounce: { name: 'Stardust', kind: 'charges', per: 1, cap: 3, desc: 'Each charge doubles the gold and materials of your next time away (of 15 minutes or more).' },
+  meteorBounce: { name: 'Stardust', kind: 'charges', per: 1, cap: 3, desc: 'Each charge doubles the gold and materials of an hour of your next time away (of 15 minutes or more).' },
 };
 const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'unlockKills' | 'duration'>>> = {
   forest: {
@@ -6583,37 +6583,49 @@ export function minigameStars(def: EventDef, expert = false): number[] {
 }
 
 /**
- * Expert buffs: earned by Expert plays on top of the minigame's own buff, each a timed tank (EXPERT_BUFF_PER a star, up
- * to EXPERT_BUFF_CAP) whose strength is the stars of the play that last filled it. Most help with Item Prestige.
- *  Hunting Practice (Marked Quarry): one monster you choose: each kill of it counts twice toward kill feats, and has
- *    EXPERT_QUARRY_BONUS a star of paying double gold and materials.
- *  Pixie Serenade (Echoing Hymn): an area you choose: every kill there has EXPERT_HYMN_DOUBLE a star of counting twice
- *    toward kill feats and paying double gold and materials.
- *  Grave Robbing (Gilded Graves): gold monsters ×(1 + EXPERT_GILDED a star), on top of everything else (×2 at 5 stars).
+ * Expert buffs: earned by Expert plays on top of the minigame's own buff (most help with Item Prestige).
+ *  timed: a tank (EXPERT_BUFF_PER a star, up to EXPERT_BUFF_CAP), as strong as the stars of the play that last filled it.
+ *  charges: EXPERT_CHARGES[stars] a play (Ted's Lucky Streak: EXPERT_LUCKY_CHARGES a star), up to `cap`, each spent on
+ *    the next thing it helps (Forge Strike's and Rune Match's: their blessing charges come Immaculate).
+ *  instant: done at the end of the play (Wilhelm slays a Guardian you've beaten).
+ * Aimed ones (`target`) aim at what's chosen on the minigame's page.
  */
 export interface ExpertBuff {
   name: string;
-  /** What it's aimed at, chosen on the minigame's page. */
-  target?: 'monster' | 'area';
+  kind: 'timed' | 'charges' | 'instant';
+  cap?: number;
+  target?: 'monster' | 'area' | 'guardian';
   desc: (stars: number) => string;
 }
 export const EXPERT_BUFF_PER = 15 * 60;
 export const EXPERT_BUFF_CAP = 2 * 60 * 60;
-export const EXPERT_QUARRY_BONUS = 0.1;
+/** Charges an Expert play earns, by its stars. */
+export const EXPERT_CHARGES = [0, 1, 1, 2, 2, 3];
+export const EXPERT_LUCKY_CHARGES = 2;
+/** Curtain Call: the chance a star of double gold and materials from the chosen monster. */
+export const EXPERT_CURTAIN = 0.1;
 export const EXPERT_HYMN_DOUBLE = 0.05;
 export const EXPERT_GILDED = 0.2;
+/** Giant's Bane: what the next Guardian kill counts as. */
+export const EXPERT_GIANT_MULT = 3;
+/** Fine Tuning: the next star upgrade's cost. */
+export const EXPERT_TUNING = 0.5;
+/** Lucky Streak: the chance an upgrade or modification is free (the charge is spent either way). */
+export const EXPERT_LUCKY_FREE = 0.2;
+/** Stardust: a charge doubles an hour away; a Starfall charge (Expert) triples one. */
+export const STARDUST_HOUR = 60 * 60;
 export const EXPERT_BUFFS: Partial<Record<MinigameId, ExpertBuff>> = {
-  huntingPractice: {
-    name: 'Marked Quarry',
-    target: 'monster',
-    desc: (n) => `The monster you mark: each kill counts twice toward Item Prestige kill feats, and has a ${Math.round(EXPERT_QUARRY_BONUS * n * 100)}% chance of double gold and materials.`,
-  },
-  pixieSerenade: {
-    name: 'Echoing Hymn',
-    target: 'area',
-    desc: (n) => `In the area you choose: every kill has a ${Math.round(EXPERT_HYMN_DOUBLE * n * 100)}% chance to count twice toward Item Prestige kill feats and pay double gold and materials.`,
-  },
-  graveRobbing: { name: 'Gilded Graves', desc: (n) => `Gold monsters appear ×${(1 + EXPERT_GILDED * n).toFixed(1)} as often, in every area.` },
+  huntingPractice: { name: 'Marked Quarry', kind: 'timed', target: 'monster', desc: () => 'The monster you mark: each kill counts twice toward Item Prestige kill feats.' },
+  pixieSerenade: { name: 'Echoing Hymn', kind: 'timed', target: 'area', desc: (n) => `In the area you choose: every kill has a ${Math.round(EXPERT_HYMN_DOUBLE * n * 100)}% chance to count twice toward Item Prestige kill feats.` },
+  graveRobbing: { name: 'Gilded Graves', kind: 'timed', desc: (n) => `Gold monsters appear ×${(1 + EXPERT_GILDED * n).toFixed(1)} as often, in every area.` },
+  puppetShow: { name: 'Curtain Call', kind: 'timed', target: 'monster', desc: (n) => `The monster you choose: each kill has a ${Math.round(EXPERT_CURTAIN * n * 100)}% chance of double gold and materials.` },
+  shootingGallery: { name: "Wilhelm's Hunt", kind: 'instant', target: 'guardian', desc: () => 'Wilhelm slays a Guardian you have beaten (the one you choose) on his own: its gold, materials and piece drop at once, and it counts toward every Item Prestige feat that asks for that Guardian, worn or not.' },
+  forgeStrike: { name: 'Immaculate Blessing', kind: 'charges', desc: () => 'The Forge Blessing charges this play earns are Immaculate (gold on the bar): each rolls one more time for a perfect Refine.' },
+  runeMatch: { name: 'Immaculate Blessing', kind: 'charges', desc: () => 'The Rune Blessing charges this play earns are Immaculate (gold on the bar): each rolls one more time for a perfect Enchant.' },
+  icebreaker: { name: "Giant's Bane", kind: 'charges', cap: 3, desc: () => `Each charge: your next Guardian kill counts ×${EXPERT_GIANT_MULT}, in gold, materials and kills.` },
+  clockworkTower: { name: 'Fine Tuning', kind: 'charges', cap: 3, desc: () => `Each charge: your next star upgrade costs ${Math.round(EXPERT_TUNING * 100)}% (gold and materials).` },
+  highOrLow: { name: 'Lucky Streak', kind: 'charges', cap: 10, desc: () => `Each upgrade or modification spends a charge, with a ${Math.round(EXPERT_LUCKY_FREE * 100)}% chance it costs nothing.` },
+  meteorBounce: { name: 'Starfall', kind: 'charges', cap: 3, desc: () => 'Each charge triples the gold and materials of an hour of your next time away (before Stardust doubles the next).' },
 };
 
 /** Your Hunter's sessions from Lv 1 to 100, and from becoming the Slayer to Lv 200. */

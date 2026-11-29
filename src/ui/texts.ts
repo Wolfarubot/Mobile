@@ -840,7 +840,7 @@ section(
     timedNote: "It keeps working while you're away (your Hunters' gains while you're gone count it), and runs down as it does.",
     blessingNote: 'Each {what} you roll uses one charge.',
     slayerNote: 'Starting a Guardian Challenge uses one charge, instead of energy.',
-    stardustNote: 'Coming back after 15 minutes or more away uses one charge.',
+    stardustNote: 'Coming back after 15 minutes or more away uses a charge for each hour you were gone (part of an hour uses a whole one).',
   },
   {
     note: "An event's Details page.",

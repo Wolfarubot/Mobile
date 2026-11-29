@@ -7178,7 +7178,7 @@ describe('Late minigames and the Rift Echo', () => {
     two.state.settings.autoSalvage = [];
     two.dropLoot('forest', true);
     expect(two.state.inventory[two.state.inventory.length - 1].stars).toBe(2);
-    // Stardust: a charge doubles a long time away; a short one leaves it.
+    // Stardust: a charge doubles an hour of a long time away (here 2 of 4 hours: ×1.5); a short one leaves it.
     const a = new Game(newGame(0), noCrit);
     const b = new Game(newGame(0), noCrit);
     b.state.buffs.meteorBounce = 2;
@@ -7187,9 +7187,10 @@ describe('Late minigames and the Rift Echo', () => {
     const goldB = b.state.gold;
     const rb = b.applyOffline(4 * 3600 * 1000);
     expect(rb.stardust).toBe(true);
-    expect(rb.gold).toBeCloseTo(ra.gold * 2);
-    expect(b.state.gold - goldB).toBeCloseTo(ra.gold * 2);
-    expect(b.buffLeft('meteorBounce')).toBe(1);
+    expect(rb.gold).toBeCloseTo(ra.gold * 1.5);
+    expect(b.state.gold - goldB).toBeCloseTo(ra.gold * 1.5);
+    expect(b.buffLeft('meteorBounce')).toBe(0);
+    b.state.buffs.meteorBounce = 1;
     b.applyOffline(4 * 3600 * 1000 + 5 * 60 * 1000); // five minutes more
     expect(b.buffLeft('meteorBounce')).toBe(1);
   });

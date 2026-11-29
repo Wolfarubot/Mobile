@@ -56,6 +56,8 @@ import {
   EXPERT_BUFFS,
   EXPERT_BUFF_CAP,
   EXPERT_BUFF_PER,
+  EXPERT_CHARGES,
+  EXPERT_LUCKY_CHARGES,
   TRINKET_TYPES,
   gearStarPower,
   enemyDrops,
@@ -4743,7 +4745,8 @@ export class AppUI {
     if (b.kind === 'timed') return left > 0 ? fmtTime(left) : 'Empty';
     const n = Math.floor(left);
     const cap = this.game.buffCap(mg);
-    return `${n} / ${cap} charge${cap === 1 ? '' : 's'}`;
+    const imm = this.game.expertCharges(mg);
+    return `${n} / ${cap} charge${cap === 1 ? '' : 's'}${imm > 0 ? ` (${imm} Immaculate)` : ''}`;
   }
 
   /**
@@ -4769,7 +4772,9 @@ export class AppUI {
       const w = Math.max(40, Math.round(bw / 2));
       const cap = g.buffCap(mg);
       const frac = Math.min(1, left / cap);
-      const key = `${w}:${Math.round(frac * w)}:${cap}`;
+      // Immaculate Blessings (an Expert Forge Strike or Rune Match): their charges framed in gold.
+      const imm = g.expertCharges(mg);
+      const key = `${w}:${Math.round(frac * w)}:${cap}:${imm}`;
       if (key === drawn) return;
       if (cv.width !== w || cv.height !== 12) {
         cv.width = w;
@@ -4785,7 +4790,7 @@ export class AppUI {
         const px = 1 / Math.max(1, w - 12);
         for (let i = 1; i < cap; i++) segs.push([i / cap - px, i / cap + px * 0.5, '#2e2a20']);
       }
-      if (drawFramedSegments(cg, 0, 0, 1, w, 12, segs)) drawn = key;
+      if (drawFramedSegments(cg, 0, 0, 1, w, 12, segs, imm > 0 ? [[0, imm / cap, '#ffcf40']] : undefined)) drawn = key;
     };
     this.refreshers.push(draw);
     return bar;
@@ -5176,20 +5181,32 @@ export class AppUI {
     let pick: HTMLSelectElement | null = null;
     if (xb.target) {
       pick = el('select', 'xb-target') as HTMLSelectElement;
-      const opts = xb.target === 'monster' ? g.unlockedAreas.flatMap((a) => areaEnemies(a).filter((e) => g.isUnlocked(e.id)).map((e) => [e.id, `${e.name} (${areaDef(a).name})`])) : g.unlockedAreas.map((a) => [a, g.areaStats(a).name]);
+      const opts =
+        xb.target === 'monster'
+          ? g.unlockedAreas.flatMap((a) => areaEnemies(a).filter((e) => g.isUnlocked(e.id)).map((e) => [e.id, `${e.name} (${areaDef(a).name})`]))
+          : xb.target === 'guardian'
+            ? g.huntableGuardians.map((a) => [a, `${enemyDef(GUARDIAN_ENEMY[a]).name} (${areaDef(a).name})`])
+            : g.unlockedAreas.map((a) => [a, g.areaStats(a).name]);
+      if (!opts.length) opts.push(['', 'No Guardian beaten yet']);
       pick.innerHTML = opts.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
       pick.value = g.expertTarget(mg);
       pick.addEventListener('change', () => {
         g.setExpertTarget(mg, pick!.value);
         this.hooks.save();
       });
-      const label = el('label', 'xb-label', xb.target === 'monster' ? 'Marked monster: ' : 'Chosen area: ');
+      const label = el('label', 'xb-label', xb.target === 'monster' ? 'Marked monster: ' : xb.target === 'guardian' ? 'Guardian to hunt: ' : 'Chosen area: ');
       label.appendChild(pick);
       body.appendChild(label);
     }
     refreshers.push(() => {
       const n = g.expertStars(mg);
-      const html = `<p>${xb.desc(n || 1)}${n ? '' : ' (at 1★; more with each star)'}</p><p>Time left: <b>${g.expertLeft(mg) > 0 ? `${fmtTime(g.expertLeft(mg))} at ${n}★` : 'Empty'}</b> (each Expert star adds ${span(EXPERT_BUFF_PER)}, up to ${span(EXPERT_BUFF_CAP)})</p>`;
+      let html: string;
+      if (xb.kind === 'timed') html = `<p>${xb.desc(n || 1)}${n ? '' : ' (at 1★; more with each star)'}</p><p>Time left: <b>${g.expertLeft(mg) > 0 ? `${fmtTime(g.expertLeft(mg))} at ${n}★` : 'Empty'}</b> (each Expert star adds ${span(EXPERT_BUFF_PER)}, up to ${span(EXPERT_BUFF_CAP)})</p>`;
+      else if (xb.kind === 'instant') html = `<p>${xb.desc(1)}</p><p>Every Expert play of 1★ or more.</p>`;
+      else {
+        const earn = ev.blessing ? 'as many as the play earns of the blessing' : mg === 'highOrLow' ? `${EXPERT_LUCKY_CHARGES} a star` : `${EXPERT_CHARGES.slice(1).join(' / ')} at 1★ to 5★`;
+        html = `<p>${xb.desc(1)}</p><p>Charges: <b>${g.expertCharges(mg)} / ${g.expertCap(mg)}</b> (an Expert play earns ${earn})</p>`;
+      }
       if (xc.innerHTML !== html) xc.innerHTML = html;
     });
   }
@@ -5241,7 +5258,8 @@ export class AppUI {
         const buffLine = gained > 0 ? `<p class="mg-bless">${eventGlyph(ev)} ${buff.name} +${buff.kind === 'timed' ? fmtTime(gained) : `${Math.round(gained)} charge${Math.round(gained) > 1 ? 's' : ''}`} (now ${this.buffAmount(ev.minigame!)})</p>` : '';
         const xb = expert ? EXPERT_BUFFS[ev.minigame!] : undefined;
         const xs = g.starsFor(ev.id, score, expert);
-        const xLine = xb && xs > 0 ? `<p class="mg-bless">⚡ ${xb.name} (${xs}★) now ${fmtTime(g.expertLeft(ev.minigame!))}: ${xb.desc(xs)}</p>` : '';
+        const xNow = !xb ? '' : xb.kind === 'timed' ? ` (${xs}★) now ${fmtTime(g.expertLeft(ev.minigame!))}` : xb.kind === 'charges' ? `: ${g.expertCharges(ev.minigame!)} charge${g.expertCharges(ev.minigame!) === 1 ? '' : 's'}` : '';
+        const xLine = xb && xs > 0 ? `<p class="mg-bless">⚡ ${xb.name}${xNow}: ${xb.desc(xs)}</p>` : '';
         const record = `<p class="mg-stars">${rankStars(xs, expert ? 5 : 3)}</p>${score > best && best > 0 ? `<p class="mg-best">${tx('minigame.screen.newBest')}</p>` : ''}`;
         const tier = g.blessingFor(ev.id, score);
         const held = bless ? g.state.blessings[bless.kind] : 0;
