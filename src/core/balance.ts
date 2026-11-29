@@ -3773,7 +3773,7 @@ export type PrestigeSpecial =
   | 'swingTwice' | 'spearReach' | 'extraStab' | 'shockwave' | 'sweepWidth' | 'pierceOne' | 'extraArrow' | 'pistolReload' | 'extraBolt'
   | 'wandBolt' | 'spellArea' | 'creatureTime' | 'waveReach' | 'keepCharge' | 'dodge' | 'doubleMats' | 'attackTwice' | 'baneStrength'
   | 'baneDrops' | 'guardianDamage' | 'range' | 'goldMonsters' | 'creatureDamage' | 'potionCooldown' | 'potionTime' | 'blockBurst'
-  | 'gunReload' | 'meleeExtra' | 'rangedExtra' | 'magicExtra';
+  | 'gunReload' | 'meleeExtra' | 'rangedExtra' | 'magicExtra' | 'thornsTwice' | 'flurryTwice';
 /**
  * A bonus (v: a share, e.g. 0.05 = 5%; flat for range): more damage with one weapon class; gear stats for every
  * Hunter (only with that weapon class or group, or in that armor, if given); more of every stat from one type's
@@ -3821,6 +3821,8 @@ export const PRESTIGE_SPECIALS: Record<PrestigeSpecial, string> = {
   meleeExtra: '+{v} chance for melee weapons to attack an extra time',
   rangedExtra: '+{v} chance for ranged weapons to fire an extra projectile',
   magicExtra: '+{v} chance for magic weapons to fire an extra projectile',
+  thornsTwice: "+{v} chance for heavy armor's thorns to strike twice",
+  flurryTwice: "+{v} chance for light armor's Flurry to go off twice",
 };
 
 /** The weapon group a class belongs to, for Quivers, Ammo Pouches, Gauntlets and Talismans. */
