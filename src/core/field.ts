@@ -87,6 +87,8 @@ import {
   type TreeStat,
   FIREBURST_MAX_GROW,
   THUNDER_ARC_REACH,
+  weaponHitsPerAttack,
+  weaponUptime,
 } from './balance';
 import type { Game, GearMode, KillReward, Shooter } from './game';
 import { COUNTER_ART, DASH_ART, gearCooldownArt, specialTint, TAP_ART, WALL_ART, type CooldownTint } from './cooldownArt';
@@ -5303,8 +5305,10 @@ export class Field {
           }
           p.fireAcc -= 1;
           p.aim = Math.atan2(target.y - p.y, target.x - p.x);
-          // A shot like any ranged weapon's: it splashes onto the monsters packed around what it hits.
-          this.shoot(p.by, 'bolt', p.x, p.y, p.aim, BULLET_SPEED, reach + 20, { dmg: 1 });
+          // A shot like any ranged weapon's: it splashes onto the monsters packed around what it hits. It never
+          // reloads and fires one bolt, so each carries his weapon's reloads and volleys (as his DPS counts it).
+          const cls = g.weaponClassOf(p.by, 'long');
+          this.shoot(p.by, 'bolt', p.x, p.y, p.aim, BULLET_SPEED, reach + 20, { dmg: weaponUptime(cls) * weaponHitsPerAttack(cls) });
         }
         continue;
       }

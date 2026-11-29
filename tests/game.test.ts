@@ -363,6 +363,19 @@ describe('Areas', () => {
     expect(events).toContain('finalGuardian');
   });
 
+  it("a special strikes at its weapon's pace (as a tap does): a heavy, slow weapon's huge hit doesn't make it several times stronger", () => {
+    const g = new Game(newGame(0), () => 0.5);
+    const pace = (cls: string) => { (g as unknown as { weaponClassOf: () => unknown }).weaponClassOf = () => WEAPON_CLASSES[cls as keyof typeof WEAPON_CLASSES]; return g.weaponPace('druid'); };
+    const perSecond = (cls: string) => WEAPON_CLASSES[cls as keyof typeof WEAPON_CLASSES].damage * pace(cls);
+    // A rifle hits 3.2 times as hard as a shortbow, but its special per second is within a quarter of the bow's.
+    expect(WEAPON_CLASSES.rifle.damage / WEAPON_CLASSES.shortbow.damage).toBeGreaterThan(3);
+    expect(perSecond('rifle') / perSecond('shortbow')).toBeGreaterThan(0.8);
+    expect(perSecond('rifle') / perSecond('shortbow')).toBeLessThan(1.25);
+    const rifle = pace('rifle');
+    expect(g.specialDamageMult('druid')).toBeCloseTo(hunterDef('druid').special!.damage * rifle * (1 + g.abilityPower('druid')), 6);
+    expect(g.tapPace).toBe(g.weaponPace('main'));
+  });
+
   it("a summon's lifetime doesn't take Ability power (it already hits harder; lasting longer too piled the calls up), and creatures strike a Guardian at most every SUMMON_RUN.bossRehit seconds", () => {
     const g = new Game(newGame(0), () => 0.5);
     const base = g.summonDurationMult('main');
@@ -1781,7 +1794,8 @@ describe('Equipment', () => {
     const dps = g.dpsOf('glimmer');
     const staff = g.craftGear('soulfireStaff')!; // its base damage, +15% rate
     g.equip('glimmer', 0, staff.uid);
-    expect(g.shotDamage('glimmer') * g.specialDamageMult('glimmer')).toBeCloseTo(dmg * weaponHit(gearDef('soulfireStaff'), 1));
+    // (Unarmed she strikes once a second at pace 1; a staff's special takes its pace.)
+    expect(g.shotDamage('glimmer') * g.specialDamageMult('glimmer')).toBeCloseTo(dmg * weaponHit(gearDef('soulfireStaff'), 1) * g.weaponPace('glimmer'));
     expect(g.specialRadius('glimmer')).toBeCloseTo(r);
     expect(g.dpsOf('glimmer')).toBeGreaterThan(dps * 1.5);
     // Area gear widens it, and Hunters without a special have none.

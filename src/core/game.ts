@@ -659,7 +659,17 @@ export class Game {
    * damage a second, so a slow, heavy hammer or rifle no longer taps several times harder than a quick repeater.
    */
   get tapPace(): number {
-    const cls = this.weaponClassOf('main');
+    return this.weaponPace('main');
+  }
+
+  /**
+   * A weapon's pace: how many hits its class lands a second (its rate, reloads and volleys; not attack speed
+   * bonuses), against TAP_PACE_REF. Anything that runs on its own timer but strikes for the weapon's hit (a tap, a
+   * Guild Hunter's special, Reginald's turret) takes it, so a slow, heavy weapon (a hammer, a rifle) whose every hit
+   * is huge doesn't make it hit several times harder than a quick one: every class deals about the same a second.
+   */
+  weaponPace(who: Shooter, mode?: GearMode): number {
+    const cls = this.weaponClassOf(who, mode);
     return cls ? (cls.rate * weaponUptime(cls) * weaponHitsPerAttack(cls)) / TAP_PACE_REF : 1;
   }
 
@@ -1114,8 +1124,9 @@ export class Game {
   /** Multiplier on shot damage for each hit of the special: its base × (1 + weapon damage). */
   specialDamageMult(shooter: Shooter): number {
     const sp = shooter === 'main' ? undefined : hunterDef(shooter).special;
-    // The weapon powers it through the shot it multiplies (every hit starts from the weapon's damage); Ability power on top.
-    return sp ? sp.damage * (1 + this.abilityPower(shooter)) : 0;
+    // The weapon powers it through the shot it multiplies (every hit starts from the weapon's damage), at the
+    // weapon's pace (it strikes on its own timer, not the weapon's); Ability power on top.
+    return sp ? sp.damage * this.weaponPace(shooter) * (1 + this.abilityPower(shooter)) : 0;
   }
 
   /** Radius of the special: its base × area bonuses (skills, gear, level); a weapon's attack speed doesn't widen it. */
