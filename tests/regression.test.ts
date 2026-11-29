@@ -235,6 +235,21 @@ describe('Regression', () => {
 });
 
 describe('Regression Tree', () => {
+  it('Item Prestige stands where Master Trainer did, beside the Unbound Woods, which need it; Apex Memory took its training ÷30', () => {
+    const ip = regNode('itemPrestige')!;
+    expect(ip).toMatchObject({ ring: 3, flag: 'itemPrestige' });
+    expect(regNode('masterTrainer')).toBeUndefined();
+    expect(regNode('unbound-forest')!.needs).toBe('itemPrestige');
+    expect(REGRESSION_LINKS.some(([a, b]) => (a === 'itemPrestige' && b === 'unbound-forest') || (b === 'itemPrestige' && a === 'unbound-forest'))).toBe(true);
+    expect(regNode('apexMemory')!.mult).toEqual({ damage: 5, trainCost: 1 / 30 });
+    // A save that bought Master Trainer owns Item Prestige; one past the Unbound Woods does too.
+    const old = JSON.parse(serialize(newGame(0)));
+    old.regression.tree = { stabilize: 1, masterTrainer: 1 };
+    expect(deserialize(JSON.stringify(old))!.regression.tree).toEqual({ stabilize: 1, itemPrestige: 1 });
+    old.regression.tree = { 'unbound-forest': 1 };
+    expect(deserialize(JSON.stringify(old))!.regression.tree.itemPrestige).toBe(1);
+  });
+
   const withShards = (n: number) => {
     const s = midRun();
     s.regression.unlocked = true;
@@ -404,7 +419,7 @@ describe('Regression Tree', () => {
     const nodes = order.map((a) => regNode(`unbound-${a}`)!);
     nodes.forEach((n, i) => {
       expect(n.area).toBe(order[i]);
-      expect(n.needs).toBe(i ? `unbound-${order[i - 1]}` : undefined);
+      expect(n.needs).toBe(i ? `unbound-${order[i - 1]}` : 'itemPrestige');
       if (i) expect(n.cost).toBeGreaterThan(nodes[i - 1].cost);
     });
     // Each one is reachable through the web from the Woods.

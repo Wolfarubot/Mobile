@@ -973,6 +973,10 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
       const tree: Record<string, number> = {};
       if (r.tree && typeof r.tree === 'object') for (const [k, v] of Object.entries(r.tree)) if (num(v) > 0) tree[k] = num(v);
+      // Master Trainer's place went to Item Prestige (its training ÷30 to Apex Memory): bought, it's Item Prestige
+      // now; and with the Unbound Woods (which need it) open, you're past it.
+      if (tree.masterTrainer || tree['unbound-forest']) tree.itemPrestige = 1;
+      delete tree.masterTrainer;
       const autoShare = (AUTO_EMPOWER_SHARES as readonly unknown[]).includes(r.autoShare) ? (r.autoShare as number) : AUTO_EMPOWER_SHARES[0];
       // (Gold can run past whole-number precision, so this one isn't floored.) A save from before it was kept: the first
       // run began at 0; a later run, which can't be told, counts only the gold on hand (as runs were counted then).

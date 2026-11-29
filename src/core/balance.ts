@@ -1854,7 +1854,7 @@ export interface RegNode {
   /** Gold you start each run with. */
   startGold?: number;
   /** A switch rather than a number. */
-  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls';
+  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige';
   /** Shown but not for sale yet. */
   soon?: boolean;
 }
@@ -2013,7 +2013,8 @@ function unboundRing(): RegNode[] {
       angle,
       cost: unboundCost(i * (UNBOUND_BETWEEN + 1)),
       area,
-      needs: i > 0 ? `unbound-${UNBOUND_ORDER[i - 1]}` : undefined,
+      // The Woods need Item Prestige (beside them on the outer ring); each area after, the one before it.
+      needs: i > 0 ? `unbound-${UNBOUND_ORDER[i - 1]}` : 'itemPrestige',
     });
     if (i === UNBOUND_ORDER.length - 1) {
       // Past the Void Rift, closing the gap round to the Woods: the ring's final nodes, the strongest of them all.
@@ -2089,11 +2090,13 @@ export const REGRESSION_TREE: RegNode[] = [
   // The outer ring: the strongest of each spoke, joined all the way round. Priced to take a few Regressions to fill
   // (Golden Age, whose shard bonus pays toward the rest, comes first and cheaper).
   spoke(0, 3, 'goldenAge', 'Golden Age', 'things/009', 'Gold from monsters ×10,000, and Memory Shards ×2.', OUTER_GATE_COST, { gold: 10000, shards: 2 }),
-  spoke(1, 3, 'masterTrainer', 'Master Trainer', 'rpg-items/003', 'Training costs ÷30.', OUTER_COST, { trainCost: 1 / 30 }),
+  // Beside the Unbound Woods, which needs it: gear earns lasting bonuses from here on (Master Trainer stood here; its
+  // training ÷30 is Apex Memory's now).
+  { id: 'itemPrestige', name: 'Item Prestige', icon: 'rpg-items/317', desc: 'Your gear can be Prestiged: each piece has a feat to achieve with it (its card shows which), and Prestiging it earns a bonus that lasts through every Regression.', ring: 3, angle: SPOKES[1], cost: OUTER_COST, flag: 'itemPrestige', soon: true },
   spoke(2, 3, 'eternalSleep', 'Eternal Sleep', 'wands-books/054', 'Offline gains ×60.', OUTER_COST, { offline: 60 }),
   spoke(3, 3, 'endlessHorde', 'Endless Horde', 'resources1/099', 'Monsters spawn ×3 as often.', OUTER_COST, { spawn: 3 }),
   spoke(4, 3, 'treasureSense', 'Treasure Sense', 'things/007', 'Material drop chance ×25.', OUTER_COST, { drops: 25 }),
-  spoke(5, 3, 'apexMemory', 'Apex Memory', 'rpg-items/319', 'Damage for every Hunter ×5.', OUTER_COST, { damage: 5 }),
+  spoke(5, 3, 'apexMemory', 'Apex Memory', 'rpg-items/319', 'Damage for every Hunter ×5, and training costs ÷30.', OUTER_COST, { damage: 5, trainCost: 1 / 30 }),
   // Round it all: the Unbound timeline (unboundRing).
  ...unboundRing(),
 ];
