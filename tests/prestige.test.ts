@@ -22,7 +22,7 @@ describe('Item Prestige', () => {
     for (const gd of GEAR) {
       const def = PRESTIGE[gd.id];
       expect(def, gd.id).toBeDefined();
-      const goal = prestigeGoalText(def.goal);
+      const goal = prestigeGoalText(def.goal, gd.name);
       const bonus = prestigeBonusText(def.bonus);
       expect(goal, gd.id).not.toMatch(/undefined|NaN/);
       expect(bonus, gd.id).not.toMatch(/undefined|NaN|\{v\}/);
@@ -32,7 +32,8 @@ describe('Item Prestige', () => {
       }
     }
     expect(Object.keys(PRESTIGE)).toHaveLength(GEAR.length);
-    expect(prestigeGoalText(PRESTIGE.slimeSword.goal)).toBe('Defeat 10 million Green Slimes in the Wandering Woods while wearing it');
+    expect(prestigeGoalText(PRESTIGE.slimeSword.goal, 'Sword')).toBe('Defeat 10 million Green Slimes in the Wandering Woods with the Sword equipped');
+    expect(prestigeGoalText(PRESTIGE.ropeBelt.goal, 'Belt')).toBe('Defeat 7.5 million Goblins in the Wandering Woods with the Belt equipped');
     expect(prestigeBonusText(PRESTIGE.slimeSword.bonus)).toBe('Swords deal +3.3% damage');
     expect(prestigeBonusText(PRESTIGE.shortSword.bonus)).toBe(PRESTIGE_SPECIALS.meleeExtra.replace('{v}', '1%'));
     expect(ENEMIES.length).toBeGreaterThan(0);

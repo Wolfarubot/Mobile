@@ -14,11 +14,11 @@ function pluralOf(name: string): string {
   return `${name}s`;
 }
 export const bigText = (n: number): string => (n >= 1e6 ? `${Number((n / 1e6).toFixed(1))} million` : Math.round(n).toLocaleString('en-US'));
-/** A piece's feat ("Defeat 10 million Green Slimes in the Wandering Woods while wearing it"). */
-export function prestigeGoalText(goal: PrestigeGoal): string {
+/** A piece's feat, naming the piece ("Defeat 7.5 million Goblins in the Wandering Woods with the Belt equipped"). */
+export function prestigeGoalText(goal: PrestigeGoal, item: string): string {
   if ('regressions' in goal) return `Regress ${goal.regressions} times while Item Prestige is open`;
   const who = !goal.enemies ? 'monsters' : goal.enemies.every((e) => /olem$/.test(e)) && goal.enemies.length > 1 ? 'golems' : goal.enemies.map((e) => pluralOf(enemyDef(e).name)).join(' or ');
-  return `Defeat ${bigText(goal.count)} ${who} in the ${areaDef(goal.area).name} while wearing it`;
+  return `Defeat ${bigText(goal.count)} ${who} in the ${areaDef(goal.area).name} with ${/^the /i.test(item) ? '' : 'the '}${item} equipped`;
 }
 const STAT_WORDS: Partial<Record<GearStat, string>> = { gold: 'gold', crit: 'crit chance', critDamage: 'crit damage', rate: 'attack speed', radius: 'area size', damage: 'damage', abilityPower: 'ability power', duration: 'effect duration', cooldown: 'cooldown speed', knockback: 'knockback', statusChance: 'status effect chance', meleeDamage: 'melee damage', bowDamage: 'bow and crossbow damage', gunDamage: 'gun damage', magicDamage: 'magic damage' };
 const GROUP_WORDS: Record<WeaponGroup, string> = { bow: 'bows and crossbows', gun: 'guns', melee: 'melee weapons', magic: 'magic weapons' };

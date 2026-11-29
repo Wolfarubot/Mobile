@@ -8744,7 +8744,7 @@ function prestigeHtml(g: Game, gd: GearDef): string {
   const { have, need } = g.prestigeProgress(gd.id);
   const pct = need ? Math.min(100, (have / need) * 100) : 0;
   return `<div class="fc-label">Prestige${done ? ' ✓' : ''}</div><div class="prestige-box${done ? ' done' : ''}">
-    <p>${done ? 'Prestiged.' : `${prestigeGoalText(def.goal)}.`}</p>
+    <p>${done ? 'Prestiged.' : `${prestigeGoalText(def.goal, gearDef(gd.unboundOf ?? gd.id).name)}.`}</p>
     ${done ? '' : `<div class="prest-bar"><i style="width:${pct.toFixed(1)}%"></i></div><small>${bigText(Math.floor(have))} / ${bigText(need)}</small>`}
     <p class="prest-bonus">${done ? 'Bonus: ' : 'Prestige bonus: '}${prestigeBonusText(def.bonus)}${gd.unboundOf ? ' (shared with its original)' : ''}</p>
   </div>`;
