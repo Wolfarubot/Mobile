@@ -39,6 +39,9 @@ import {
   dropsFrom,
   GOLDEN_DROPS,
   GOLDEN_GOLD,
+  GOLDEN_ODDS,
+  GOLDEN_PER_EMPOWER_LEVEL,
+  EMPOWER_SESSIONS_PER_LEVEL,
   rollLoot,
   enemyExtraDrops,
   lootChance,
@@ -4049,6 +4052,22 @@ export class Game {
   }
 
   /** Recruited Hunters fighting next to you in the current area. */
+  /**
+   * The chance a monster of this kind spawns as a gold monster in an area: 1 in GOLDEN_ODDS, ×(1 + its Empower levels ×
+   * GOLDEN_PER_EMPOWER_LEVEL + the gold-finding Lenses worn by Hunters in that area).
+   */
+  goldenChance(area: AreaId, enemy: EnemyId): number {
+    const level = Math.floor(Math.min(this.state.bestiary[enemy]?.empower ?? 0, MAX_EMPOWER_SESSIONS) / EMPOWER_SESSIONS_PER_LEVEL);
+    let lens = 0;
+    const here: Shooter[] = area === this.state.area ? ['main', ...this.helpersHere] : this.stationedIn(area);
+    for (const who of here)
+      for (const it of this.equipped(who)) {
+        const d = it && gearDef(it.base);
+        if (d?.golden) lens += d.golden * gearStarPower(d, this.effStars(it!, who));
+      }
+    return (1 + level * GOLDEN_PER_EMPOWER_LEVEL + lens) / GOLDEN_ODDS;
+  }
+
   get helpersHere(): HunterId[] {
     return this.stationedIn(this.state.area);
   }

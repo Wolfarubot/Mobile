@@ -65,6 +65,10 @@ export const GUARDIAN_GOLD_MULT = 50;
 export const GOLDEN_ODDS = 10_000;
 export const GOLDEN_GOLD = 100;
 export const GOLDEN_DROPS = 100;
+/** A monster's gold-monster chance grows this much (a share of it) with each level of Empower (×1.58 at Lv 30). */
+export const GOLDEN_PER_EMPOWER_LEVEL = 0.02;
+/** The Lenses that find gold monsters (GearDef.golden): how much more often, at 1★, in the wearer's area. */
+export const GOLDEN_LENSES: Record<string, number> = { eagleEye: 0.1, astrolabe: 0.15, horrorEye: 0.2 };
 /**
  * How big a monster is drawn, for some variety among the same monsters: 0.5× to 1.5×, mostly near 1× (the mean of
  * three rolls, so the extremes are rare). Only its art changes, not its hit size.
@@ -3740,7 +3744,7 @@ export const ACC_TYPES: Record<AccType, { name: string; icon: string; desc: stri
  * The other accessories' types (which piece is which: TRINKETS). Only a tag naming what the type leans toward: unlike
  * ACC_TYPES, a type changes no stats.
  */
-export type TrinketType = 'belt' | 'ring' | 'bracers' | 'charm' | 'cloak' | 'crown' | 'amulet' | 'helmet' | 'eye' | 'instrument' | 'potion';
+export type TrinketType = 'belt' | 'ring' | 'bracers' | 'charm' | 'cloak' | 'crown' | 'amulet' | 'helmet' | 'lens' | 'instrument' | 'potion';
 export const TRINKET_TYPES: Record<TrinketType, { name: string; icon: string; desc: string }> = {
   belt: { name: 'Belt', icon: '🪢', desc: 'Belts are for treasure hunting: more gold and material drops, and a little damage on some.' },
   ring: { name: 'Ring', icon: '💍', desc: 'Rings sharpen every strike: crit chance, crit damage and status effects.' },
@@ -3750,7 +3754,7 @@ export const TRINKET_TYPES: Record<TrinketType, { name: string; icon: string; de
   crown: { name: 'Crown', icon: '👑', desc: 'Crowns bring raw power: damage and crit damage.' },
   amulet: { name: 'Amulet', icon: '📿', desc: 'Amulets feed abilities: ability power, quicker cooldowns and longer effects.' },
   helmet: { name: 'Helmet', icon: '⛑️', desc: 'Helmets keep your head clear: shorter stuns, and knockback on the heavier ones.' },
-  eye: { name: 'Eye', icon: '👁️', desc: 'Eyes see further: more range.' },
+  lens: { name: 'Lens', icon: '🔭', desc: 'Lenses see further: more range.' },
   instrument: { name: 'Instrument', icon: '🎺', desc: 'Instruments call creatures to fight beside you, with one stat of their own.' },
   potion: { name: 'Potion', icon: '🧪', desc: 'Potions are drunk on their own every so often: a short, strong burst of one stat.' },
 };
@@ -4113,6 +4117,8 @@ export interface GearDef {
   identity?: GearEffect;
   /** Extra damage against one archetype (+bonus at 1★, ×GEAR_STAR_POWER for stars), e.g. the Fang Charm vs Beasts. */
   bane?: { archetype: Archetype; bonus: number };
+  /** Gold monsters appear this much more often (a share, ×gearStarPower) in the area of the Hunter wearing it (some Lenses). */
+  golden?: number;
   /** From `stars`★: the wearer's kills of `archetype` have `chance` to also drop one `material` (the Slime Charm's Royal Slime). */
   findDrop?: { archetype: Archetype; material: MaterialId; chance: number; stars: number };
   /** Chance each hit triggers its damage type's status effect (0 or missing: never). */
@@ -5382,7 +5388,7 @@ export const GEAR: GearDef[] = [
   { id: 'goldTooth', name: 'Gilded Belt', icon: '🦷', kind: 'accessory', rarity: 'uncommon', stats: { gold: 0.15 }, recipe: { scrap: 8, bone: 6 } },
   { id: 'satchel', name: "Scavenger's Belt", icon: '👜', kind: 'accessory', rarity: 'uncommon', stats: { drops: 0.15 }, recipe: { robePiece: 6, flesh: 8 } },
   { id: 'emberOrb', name: 'Ember Cloak', icon: '🔮', kind: 'accessory', rarity: 'veryRare', stats: { radius: 0.12, damage: 0.08 }, recipe: { ember: 8, magma: 4 } },
-  { id: 'hawkeyeLens', name: 'Hawk Eye', icon: '🔭', kind: 'accessory', rarity: 'rare', stats: { range: 20 }, recipe: { chitin: 8, umbralEye: 4 } },
+  { id: 'hawkeyeLens', name: 'Hawkeye Lens', icon: '🔭', kind: 'accessory', rarity: 'rare', stats: { range: 20 }, recipe: { chitin: 8, umbralEye: 4 } },
   { id: 'soulRing', name: 'Soul Ring', icon: '💍', kind: 'accessory', rarity: 'relic', stats: { damage: 0.25, crit: 0.02 }, recipe: { soul: 6, ecto: 6 } },
   // Accessories with abilities of their own (found on nothing else)
   { id: 'puppetDoll', name: "Puppeteer's Fiddle", icon: '🪆', kind: 'accessory', rarity: 'rare', tier: 4, stats: { stun: 0.03 }, recipe: { string: 10, wrap: 5 }, effect: { kind: 'summon', base: 8, damageType: 'physical', look: 'puppet', type: 'construct', name: 'puppet', count: 2, duration: 6, cooldown: 8, bites: 1.5, speed: 170 } },
@@ -5646,6 +5652,7 @@ function assignVariants(): void {
 }
 assignVariants();
 for (const [t, ids] of Object.entries(TRINKETS) as Array<[TrinketType, string[]]>) for (const id of ids) byId(GEAR, id).trinket = t;
+for (const [id, v] of Object.entries(GOLDEN_LENSES)) byId(GEAR, id).golden = v;
 
 // ---- Armor and accessory stats: one table for every area ----
 /**

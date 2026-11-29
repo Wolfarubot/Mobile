@@ -69,7 +69,7 @@ export const TRINKET_TAG_ICONS = {
   crown: 'armor7/067',
   amulet: 'rpg-items/313',
   helmet: 'armor-rpg/009',
-  eye: 'resources1/030',
+  lens: 'resources1/030',
   instrument: 'instruments/038',
   potion: 'rpg-items/046',
 } as const;

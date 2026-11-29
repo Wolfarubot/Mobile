@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { ARMOR_MIXES, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR } from '../src/core/balance';
+import { ARMOR_MIXES, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -1625,6 +1625,18 @@ describe('Shops', () => {
     expect(back('spore')).toBe(500_000);
     expect(back('topaz')).toBe(120 * IDOL_ORE_STEPS[0]);
     expect('forestIdol' in s2.items).toBe(false);
+  });
+
+  it("gold monsters: 1 in 10,000, more with each level of the monster's Empower and with gold-finding Lenses worn in the area", () => {
+    const g = new Game(newGame(0), noCrit);
+    expect(g.goldenChance('forest', 'greenSlime')).toBeCloseTo(1 / GOLDEN_ODDS);
+    g.state.bestiary.greenSlime.empower = 10 * EMPOWER_SESSIONS_PER_LEVEL;
+    expect(g.goldenChance('forest', 'greenSlime')).toBeCloseTo((1 + 10 * GOLDEN_PER_EMPOWER_LEVEL) / GOLDEN_ODDS);
+    expect(g.goldenChance('forest', 'wolf')).toBeCloseTo(1 / GOLDEN_ODDS); // only that monster
+    g.state.inventory.push({ uid: 77, base: 'eagleEye', stars: 1, invested: { gold: 0, mats: {} } } as never);
+    (g.state.equipment.main ??= [null, null, null])[2] = 77;
+    expect(g.goldenChance('forest', 'wolf')).toBeCloseTo((1 + gearDef('eagleEye').golden!) / GOLDEN_ODDS);
+    expect(g.goldenChance('glade', 'pixie')).toBeCloseTo(1 / GOLDEN_ODDS); // not where the wearer is
   });
 
   it('golems are rare: each spawns far less often than its area\'s first monster', () => {

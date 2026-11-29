@@ -44,7 +44,7 @@ export const TRINKETS: Record<TrinketType, string[]> = {
     'leatherCap', 'hornedHelm', 'boneHelm', 'cryptHelm', 'shadowVisor', 'demonHelm', 'cobaltHelm', 'snowflakeBrooch',
     'furHood', 'plumedHelm', 'stormHelm', 'starHelm', 'voidHelm', 'timeEaterCrown',
   ],
-  eye: [
+  lens: [
     'hawkeyeLens', 'eyeAmulet', 'eagleEye', 'lightningRod', 'astrolabe', 'riftCompass', 'horrorEye',
   ],
   instrument: [

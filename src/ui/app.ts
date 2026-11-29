@@ -8346,6 +8346,7 @@ function featureTags(gd: GearDef, stars = 1, modSlots = false): string {
     const a = ARCHETYPES[gd.bane.archetype];
     tags.push(featTag(ARCHETYPE_TAG_ICONS[gd.bane.archetype], `${a.name} Bane`, tx(advancedTips ? 'tip.gear.bane' : 'tip.gear.baneSimple', { pct: Math.round(gd.bane.bonus * gearStarPower(gd, stars) * 100), kind: a.name })));
   }
+  if (gd.golden) tags.push(featTag(FEATURE_TAG_ICONS.ability, 'Gold Finder', `Gold monsters appear ${Math.round(gd.golden * gearStarPower(gd, stars) * 100)}% more often in the wearer's area.`));
   if (gd.findDrop) {
     const f = gd.findDrop;
     const fv = { stars: f.stars, kind: ARCHETYPES[f.archetype].name.toLowerCase(), pct: f.chance * 100, material: materialDef(f.material).name };

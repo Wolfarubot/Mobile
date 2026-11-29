@@ -1926,6 +1926,39 @@ export class BattleView {
     this.anims.push({ key, x, y, size, anchor, fps, t: 0, start, alpha, color, ...(angle ? { angle } : {}), ...(fade ? { fade } : {}) });
   }
 
+  /** Where each gold monster has been lately (by enemy id): its sparkle trail. */
+  private goldTrails = new Map<number, Array<{ x: number; y: number; t: number }>>();
+  private goldTrailsSwept = 0;
+  private drawGoldTrail(g: CanvasRenderingContext2D, e: Enemy): void {
+    const now = this.time;
+    let trail = this.goldTrails.get(e.id);
+    if (!trail) this.goldTrails.set(e.id, (trail = []));
+    const last = trail[trail.length - 1];
+    if (!last || now - last.t > GOLD_TRAIL_EVERY || Math.hypot(e.x - last.x, e.y - last.y) > 12) trail.push({ x: e.x, y: e.y, t: now });
+    while (trail.length && now - trail[0].t > GOLD_TRAIL_LIFE) trail.shift();
+    // Trails of gold monsters that are gone fade out with them (swept now and then).
+    if (now - this.goldTrailsSwept > 2) {
+      this.goldTrailsSwept = now;
+      for (const [id, tr] of this.goldTrails) if (!tr.length || now - tr[tr.length - 1].t > GOLD_TRAIL_LIFE) this.goldTrails.delete(id);
+    }
+    g.save();
+    for (let i = 0; i < trail.length; i++) {
+      const p = trail[i];
+      const k = 1 - (now - p.t) / GOLD_TRAIL_LIFE;
+      if (k <= 0) continue;
+      // Each point twinkles on its own beat, drifting up a little as it fades.
+      const tw = 0.6 + 0.4 * Math.sin(now * 9 + i * 1.9);
+      const sz = (2 + 3 * k) * tw;
+      const x = p.x + Math.sin(i * 2.3) * 6;
+      const y = p.y + Math.cos(i * 1.7) * 5 - (1 - k) * 10;
+      g.globalAlpha = k;
+      g.fillStyle = i % 3 ? '#ffe680' : '#fffbe0';
+      g.fillRect(x - sz, y - 0.9, sz * 2, 1.8);
+      g.fillRect(x - 0.9, y - sz, 1.8, sz * 2);
+    }
+    g.restore();
+  }
+
   private drawEnemy(g: CanvasRenderingContext2D, e: Enemy, dying?: number): void {
     const def = enemyDef(e.type);
     const r = e.r;
@@ -1936,9 +1969,13 @@ export class BattleView {
     // Walking away from the Hunter while fleeing, toward them otherwise.
     const dirX = e.fleeing ? e.x : -e.x;
     let crownAt: { x: number; y: number } | null = null;
+    // A gold monster: a trail of sparkles where it's been (drawn under it), so one can't slip by unseen.
+    if (e.golden && dying === undefined) this.drawGoldTrail(g, e);
     g.save();
     g.translate(e.x, e.y);
     if (e.fleeing) g.globalAlpha = 0.8;
+    // ...and a big pulsing golden glow with a bright ring round it.
+    if (e.golden) drawGoldGlow(g, ra, this.time + e.phase);
 
     const sheetKey = e.art ?? MONSTER_SHEETS[e.type];
     const sheet = sheetKey ? monsterSheetImage(sheetKey) : null;
@@ -4511,11 +4548,34 @@ function goldTint(img: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement 
 }
 
 /** Glints winking on and off round a gold monster. */
+/** How often (seconds) a gold monster drops a trail sparkle, and how long each lasts. */
+const GOLD_TRAIL_EVERY = 0.06;
+const GOLD_TRAIL_LIFE = 1.4;
+
+/** A gold monster's glow: a big soft golden light behind it, pulsing, with a bright ring at its edge. */
+function drawGoldGlow(g: CanvasRenderingContext2D, r: number, t: number): void {
+  const pulse = 0.75 + 0.25 * Math.sin(t * 5);
+  const R = r * 2.6;
+  const grad = g.createRadialGradient(0, 0, r * 0.4, 0, 0, R);
+  grad.addColorStop(0, `rgba(255,236,140,${0.7 * pulse})`);
+  grad.addColorStop(0.55, `rgba(255,200,60,${0.38 * pulse})`);
+  grad.addColorStop(1, 'rgba(255,190,40,0)');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.arc(0, 0, R, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = `rgba(255,240,170,${0.6 + 0.4 * pulse})`;
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.arc(0, 0, r * (1.45 + 0.08 * pulse), 0, Math.PI * 2);
+  g.stroke();
+}
+
 function drawGoldSparkle(g: CanvasRenderingContext2D, r: number, t: number): void {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 7; i++) {
     const a = i * 1.7 + t * 0.6;
     const life = (t * 1.6 + i * 0.37) % 1;
-    const s = Math.sin(Math.PI * life) * 3;
+    const s = Math.sin(Math.PI * life) * 4.5;
     if (s < 0.4) continue;
     const x = Math.cos(a) * r * 0.9;
     const y = Math.sin(a) * r * 0.8 - r * 0.2;
