@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaDef, GEAR, weaponHit, UNBOUND_GEAR, UNBOUND_GEAR_TIERS, gearTier, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, MATERIAL_WORTH, MATERIALS, regNode, REGRESSION_LINKS, REGRESSION_TREE, shardsFor, SHARD_POWER, TIME_EATER_GROWTH, timeEaterGrowth, type MaterialId } from '../src/core/balance';
+import { areaDef, GEAR, unboundCostMult, weaponHit, UNBOUND_GEAR, UNBOUND_GEAR_TIERS, gearTier, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, MATERIAL_WORTH, MATERIALS, regNode, REGRESSION_LINKS, REGRESSION_TREE, shardsFor, SHARD_POWER, TIME_EATER_GROWTH, timeEaterGrowth, type MaterialId } from '../src/core/balance';
 import { Game } from '../src/core/game';
 import { Field, PERSIST, PERSIST_TIME } from '../src/core/field';
 import { estimateInvested, gearInvested, regress, runWorth } from '../src/core/regression';
@@ -235,6 +235,39 @@ describe('Regression', () => {
 });
 
 describe('Regression Tree', () => {
+  it('Far Afield (where Second Wind stood): stationed Hunters farm ×1.5; a save that bought Second Wind owns it', () => {
+    expect(regNode('secondWind')).toBeUndefined();
+    expect(regNode('farAfield')!.mult).toEqual({ station: 1.5 });
+    const g = new Game(newGame(0));
+    const before = g.stationEfficiency;
+    g.state.regression.tree = { farAfield: 1 };
+    expect(g.stationEfficiency).toBeCloseTo(before * 1.5);
+    const old = JSON.parse(serialize(newGame(0)));
+    old.regression.tree = { secondWind: 1 };
+    expect(deserialize(JSON.stringify(old))!.regression.tree).toEqual({ farAfield: 1 });
+  });
+
+  it("the Monster Merchant asks more with your tree's drop and spawn bonuses, and for an Unbound area's Unbound materials", () => {
+    const g = new Game(newGame(0));
+    expect(g.merchantAmount).toBe(10_000_000);
+    g.state.regression.tree = { keenRecall: 1, teemingWilds: 1 }; // drops ×5, spawns ×2.5
+    expect(g.merchantAmount).toBe(130_000_000); // 125M, at two significant figures
+    expect(g.merchantMaterial('goo')).toBe('goo');
+    g.state.regression.tree['unbound-forest'] = 1;
+    expect(g.merchantMaterial('goo')).toBe('u_goo');
+  });
+
+  it('an Unbound piece costs its original’s materials and gold, ×the income a player has on reaching its area', () => {
+    const u = gearDef('u_slimeSword');
+    const k = unboundCostMult(u);
+    // Out to the outer ring: drops ×5 ×15 ×25 and spawns ×2.5 ×3 ×3.
+    expect(k.mats).toBeCloseTo(1875 * 22.5);
+    expect(gearCost(u, 1).u_goo).toBe(Math.ceil(gearCost(gearDef('slimeSword'), 1).goo! * k.mats));
+    expect(gearCost(u, 0).u_goo).toBe(Math.ceil(gearDef('slimeSword').recipe.goo! * k.mats));
+    // Further round the Unbound ring, more (the nodes before it: Deep Recall, Horde Eternal...).
+    expect(unboundCostMult(gearDef('u_elementalCataclysm')).mats).toBeGreaterThan(k.mats * 1e4);
+  });
+
   it('Item Prestige stands where Master Trainer did, beside the Unbound Woods, which need it; Apex Memory took its training ÷30', () => {
     const ip = regNode('itemPrestige')!;
     expect(ip).toMatchObject({ ring: 3, flag: 'itemPrestige' });

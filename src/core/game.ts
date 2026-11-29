@@ -56,6 +56,7 @@ import {
   SESSIONS_TO_ASCEND,
   type Rarity,
   ENEMIES,
+  enemyDrops,
   AUTO_EMPOWER_SHARES,
   REGRESSION_LINKS,
   regTreeMult,
@@ -154,7 +155,6 @@ import {
   EVENTS,
   enemyUnlockCost,
   MAX_STARS,
-  itemLevel,
   itemMaxStars,
   GEAR_STUN_CAP,
   gearCost,
@@ -200,7 +200,6 @@ import {
   HUNTERS,
   itemCost,
   itemDef,
-  ITEMS,
   rowGates,
   isGolem,
   GOLEM_DROPS,
@@ -463,17 +462,6 @@ export class Game {
     for (const fn of this.listeners) fn(e);
   }
 
-  /** What crafted area Upgrades (the Idols) do to an area's monsters: their spawn rate (golems excepted). */
-  areaUpgrades(area: AreaId): { spawn: number } {
-    const out = { spawn: 1 };
-    for (const it of ITEMS) if (it.area?.id === area && this.state.items[it.id] > 0) out.spawn *= it.area.spawn(this.item(it.id));
-    return out;
-  }
-
-  /** An Upgrade's strength (in steps) at its current stars. */
-  private item(id: ItemId): number {
-    return itemLevel(itemDef(id), this.state.items[id]);
-  }
 
   /** Seconds away that count toward offline progress: 4 hours, plus 2 for each Energy Potion crafted. */
   offlineCapSec(): number {
@@ -2104,15 +2092,31 @@ export class Game {
     return this.state.merchant.offers;
   }
 
-  /** Whether today's offer for a material is open and you have MERCHANT_AMOUNT of it. */
-  canTrade(m: MaterialId): boolean {
-    return this.merchantOffers.includes(m) && !this.state.merchant.traded.includes(m) && this.state.materials[m] >= MERCHANT_AMOUNT;
+  /**
+   * What the Monster Merchant asks of a material: MERCHANT_AMOUNT, ×your Regression Tree's drop and spawn bonuses (so a
+   * trade always takes about as much farming as in the first run), at two significant figures.
+   */
+  get merchantAmount(): number {
+    const raw = MERCHANT_AMOUNT * this.regMult('drops') * this.regMult('spawn');
+    const e = 10 ** Math.max(0, Math.floor(Math.log10(raw)) - 1);
+    return Math.round(raw / e) * e;
   }
 
-  /** Trades MERCHANT_AMOUNT of a material to the Monster Merchant for MERCHANT_GEMS gems (once a day each). */
+  /** The material a day's offer stands for: once its area is Unbound (the original no longer drops), its Unbound copy. */
+  merchantMaterial(m: MaterialId): MaterialId {
+    const source = ENEMIES.find((e) => enemyDrops(e).includes(m));
+    return source && this.isUnbound(source.area) && !isUnboundId(m) ? (unboundId(m as BaseMaterialId) as MaterialId) : m;
+  }
+
+  /** Whether today's offer for a material is open and you have the amount he asks. */
+  canTrade(m: MaterialId): boolean {
+    return this.merchantOffers.includes(m) && !this.state.merchant.traded.includes(m) && this.state.materials[this.merchantMaterial(m)] >= this.merchantAmount;
+  }
+
+  /** Trades the amount he asks of a material (or its Unbound copy) for MERCHANT_GEMS gems (once a day each). */
   tradeMaterial(m: MaterialId): boolean {
     if (!this.canTrade(m)) return false;
-    this.state.materials[m] -= MERCHANT_AMOUNT;
+    this.state.materials[this.merchantMaterial(m)] -= this.merchantAmount;
     this.state.merchant.traded.push(m);
     this.state.gems += MERCHANT_GEMS;
     return true;
@@ -2362,7 +2366,8 @@ export class Game {
 
   /** How well Hunters stationed away from you farm (their full strength; offline time has its own cut). */
   get stationEfficiency(): number {
-    return STATION_EFFICIENCY;
+    // Far Afield (Regression Tree): ×1.5.
+    return STATION_EFFICIENCY * this.regMult('station');
   }
 
   /** Second Station: a Hunter stationed away from you hits harder. */
@@ -2987,14 +2992,13 @@ export class Game {
     const swarm = ev?.kind === 'swarm' ? (def.archetype === ev.archetype ? { spawn: ev.spawnMult ?? 1, speed: ev.speedMult ?? 1 } : { spawn: 0, speed: 1 }) : { spawn: 1, speed: 1 };
     const evo = this.evo(id);
     const emp = (stat: 'hp' | 'gold' | 'drops' | 'spawn' | 'speed') => empowerMult(stat, Math.min(b.empower, MAX_EMPOWER_SESSIONS));
-    const idol = this.areaUpgrades(def.area);
     return {
       id,
       archetype: def.archetype,
       hp: area.hp * def.hp * emp('hp') * (1 + evo.hp) * this.regMult('enemyHp'),
       speed: area.speed * areaWalkMult(def.area) * def.speed * emp('speed') * (1 + evo.speed) * swarm.speed,
       gold: area.gold * def.gold * emp('gold') * (1 + evo.gold) * this.areaPerk(def.area).gold * (1 + BUFF_GOLD * this.buffPower('graveRobbing')) * this.premiumMult('gold') * this.regMult('gold'),
-      spawnRate: b.unlocked ? Math.max(def.spawn * emp('spawn') * (1 + evo.spawn) * (isGolem(def) ? GOLEM_SPAWN : idol.spawn) * swarm.spawn * this.regMult('spawn') * (this.noHymn ? 1 : 1 + BUFF_ALLURE * this.buffPower('pixieSerenade')), swarm.spawn ? (ev?.minSpawn?.[id] ?? 0) : 0) : 0,
+      spawnRate: b.unlocked ? Math.max(def.spawn * emp('spawn') * (1 + evo.spawn) * (isGolem(def) ? GOLEM_SPAWN : 1) * swarm.spawn * this.regMult('spawn') * (this.noHymn ? 1 : 1 + BUFF_ALLURE * this.buffPower('pixieSerenade')), swarm.spawn ? (ev?.minSpawn?.[id] ?? 0) : 0) : 0,
       dropChance: BASE_DROP_CHANCE * (isGolem(def) ? GOLEM_DROPS : 1) * emp('drops') * (1 + evo.drops) * (1 + BUFF_KEEN_EYE * this.buffPower('huntingPractice')) * this.premiumMult('drops') * this.regMult('drops'),
       material: this.dropIn(def.material, def.area),
       split: Math.min(1, evo.split),

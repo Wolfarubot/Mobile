@@ -36,6 +36,7 @@ import {
   starsFromLevel,
   HUNTERS,
   ITEMS,
+  REMOVED_IDOLS,
   MATERIALS,
   UNBOUND_MATERIALS,
   UNBOUND_GEAR,
@@ -661,7 +662,7 @@ function convertItems(state: GameState, oldLevels: boolean): void {
  * Upgrades since removed (they boosted every Hunter's combat stats; gear, skills and abilities do that now), as
  * they were: a save that crafted one gets back every material it cost.
  */
-const REMOVED_UPGRADES: Record<string, Pick<ItemDef, 'maxLevel' | 'recipe' | 'growth'>> = {
+const REMOVED_UPGRADES: Record<string, Pick<ItemDef, 'maxLevel' | 'recipe' | 'growth' | 'starCosts'>> = {
   whetstone: { maxLevel: 15, recipe: { goo: 4 }, growth: 1.45 },
   gloves: { maxLevel: 15, recipe: { goo: 6, pelt: 2 }, growth: 1.5 },
   bonemail: { maxLevel: 10, recipe: { bone: 8, flesh: 4 }, growth: 1.6 },
@@ -675,6 +676,8 @@ const REMOVED_UPGRADES: Record<string, Pick<ItemDef, 'maxLevel' | 'recipe' | 'gr
   lure: { maxLevel: 15, recipe: { beastBone: 5, pelt: 3 }, growth: 1.6 },
   pouch: { maxLevel: 15, recipe: { pelt: 6, scrap: 3 }, growth: 1.5 },
   idol: { maxLevel: 30, recipe: { ember: 6, magma: 3 }, growth: 1.5 },
+  // The area Idols (by then in stars).
+  ...REMOVED_IDOLS,
 };
 
 /** Refunds the removed Upgrades a save holds (old saves hold levels, newer ones stars). */
@@ -980,6 +983,9 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       // now; and with the Unbound Woods (which need it) open, you're past it.
       if (tree.masterTrainer || tree['unbound-forest']) tree.itemPrestige = 1;
       delete tree.masterTrainer;
+      // Second Wind's place went to Far Afield (stationed Hunters farm better): bought, it's Far Afield now.
+      if (tree.secondWind) tree.farAfield = 1;
+      delete tree.secondWind;
       const autoShare = (AUTO_EMPOWER_SHARES as readonly unknown[]).includes(r.autoShare) ? (r.autoShare as number) : AUTO_EMPOWER_SHARES[0];
       // (Gold can run past whole-number precision, so this one isn't floored.) A save from before it was kept: the first
       // run began at 0; a later run, which can't be told, counts only the gold on hand (as runs were counted then).

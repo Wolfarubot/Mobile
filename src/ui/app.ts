@@ -130,7 +130,6 @@ import {
   type RegNode,
   GEAR_WORTH_WEIGHT,
   AUTO_EMPOWER_SHARES,
-  MERCHANT_AMOUNT,
   MERCHANT_GEMS,
   type Quest,
   MINIGAME_BUFFS,
@@ -360,7 +359,7 @@ const SALVAGE_ASK_STARS = 2;
 /** Seconds after the Time Eater is beaten (persisting) before its pop-up: once it has faded away on the field. */
 const PERSISTS_POPUP_DELAY = 2000;
 
-const upgradeReach = (it: ItemDef): string => (it.area ? `affects the ${areaDef(it.area.id).name}` : it.once ? 'crafted once' : 'works in every area');
+const upgradeReach = (it: ItemDef): string => (it.once ? 'crafted once' : 'works in every area');
 
 /** A star rank for inside a `.stars` element: filled stars, then the rest dimmed. */
 /** A piece's stars: the drawn star (public/ui/star.png), gold for each it has, grey for the rest up to MAX_STARS. */
@@ -5365,7 +5364,7 @@ export class AppUI {
     const g = this.game;
     const gear = GEAR.find((gd) => this.gearKnown(gd) && g.canCraftGear(gd.id));
     if (gear) return gear.name;
-    return ITEMS.find((it) => !it.area && g.canCraft(it.id))?.name ?? null;
+    return ITEMS.find((it) => g.canCraft(it.id))?.name ?? null;
   }
 
   /** Shown once, when you first have the materials to craft something. */
@@ -6203,14 +6202,18 @@ export class AppUI {
     {
       // The Monster Merchant: today's materials, a huge pile of one for a few gems.
       body.appendChild(stockTitle(txt('menu.shop.merchant')));
-      body.appendChild(el('p', 'hd-note', txt('menu.shop.merchantNote', { amount: fmt(MERCHANT_AMOUNT), gems: MERCHANT_GEMS })));
+      const note = el('p', 'hd-note', txt('menu.shop.merchantNote', { amount: fmt(g.merchantAmount), gems: MERCHANT_GEMS }));
+      body.appendChild(note);
+      refreshers.push(() => setHtml(note, esc(txt('menu.shop.merchantNote', { amount: fmt(g.merchantAmount), gems: MERCHANT_GEMS }))));
       const grid = el('div', 'shop-grid merchant-grid');
       body.appendChild(grid);
       for (const m of g.merchantOffers) {
-        // As the Shop's wares: the material framed and lit in its own colour, the trade on a button below.
-        const cell = el('div', 'shop-cell ware merchant-ware');
-        cell.style.setProperty('--rc', materialDef(m).color);
-        cell.innerHTML = `<div class="shop-tile"><i class="mc-icon">${gemHtml(m, 'big')}</i><b class="st-owned">✓</b></div><span class="st-name">${materialDef(m).name}</span><small class="st-what mc-have"></small><div class="mc-bar"><i></i></div><button class="buy st-buy mc-trade"></button>`;
+        // As the Shop's wares: the material framed and lit in its own colour, the trade on a button below. (Its Unbound
+        // copy, once its area is Unbound.)
+        const mat = g.merchantMaterial(m);
+        const cell = el('div', `shop-cell ware merchant-ware${isUnboundId(mat) ? ' ub' : ''}`);
+        cell.style.setProperty('--rc', materialDef(mat).color);
+        cell.innerHTML = `<div class="shop-tile"><i class="mc-icon">${gemHtml(mat, 'big')}</i><b class="st-owned">✓</b></div><span class="st-name">${materialDef(mat).name}</span><small class="st-what mc-have"></small><div class="mc-bar"><i></i></div><button class="buy st-buy mc-trade"></button>`;
         const have = $('.mc-have', cell);
         const fill = $('.mc-bar i', cell);
         const trade = $<HTMLButtonElement>('.mc-trade', cell);
@@ -6222,9 +6225,10 @@ export class AppUI {
         });
         refreshers.push(() => {
           const done = g.state.merchant.traded.includes(m);
-          const n = g.state.materials[m];
-          have.innerHTML = `<b class="${n >= MERCHANT_AMOUNT ? 'mc-ok' : 'mc-short'}">${fmt(n)}</b> / ${fmt(MERCHANT_AMOUNT)}`;
-          fill.style.width = `${Math.min(1, n / MERCHANT_AMOUNT) * 100}%`;
+          const n = g.state.materials[mat];
+          const ask = g.merchantAmount;
+          have.innerHTML = `<b class="${n >= ask ? 'mc-ok' : 'mc-short'}">${fmt(n)}</b> / ${fmt(ask)}`;
+          fill.style.width = `${Math.min(1, n / ask) * 100}%`;
           cell.classList.toggle('mc-ready', !done && g.canTrade(m));
           cell.classList.toggle('mc-done', done);
           cell.classList.toggle('sold', done);

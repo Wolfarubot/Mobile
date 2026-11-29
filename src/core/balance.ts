@@ -1289,7 +1289,7 @@ export const RARE_MATERIALS: ReadonlySet<MaterialId> = new Set<MaterialId>([
   'voidPrism', 'ore',
 ]);
 
-/** A golem: a construct dropping ores and gems. They spawn rarely, and an area's Idol doesn't bring more of them. */
+/** A golem: a construct dropping ores and gems. They spawn rarely. */
 export const isGolem = (e: { archetype: string; material: string }): boolean => e.archetype === 'construct' && RARE_MATERIALS.has(e.material as MaterialId);
 /** Golems spawn this many times as often as their `spawn` says, so the ores and gems Refines and Enchants need keep coming. */
 export const GOLEM_SPAWN = 2;
@@ -1613,7 +1613,7 @@ export interface EnemyDef {
   hp: number;
   speed: number;
   gold: number;
-  /** Enemies per second once unlocked (before Idols and Swarms). */
+  /** Enemies per second once unlocked (before Swarms). */
   spawn: number;
   /** Pack size range [min, max]. */
   pack: [number, number];
@@ -1830,7 +1830,7 @@ export const GEAR_WORTH_WEIGHT = 25;
 export const SHARD_ICON = 'resources3/097';
 
 /** What Regression Tree nodes multiply. Costs below 1 make things cheaper. */
-export type RegKind = 'gold' | 'trainCost' | 'enemyHp' | 'offline' | 'spawn' | 'drops' | 'damage' | 'energy' | 'recruitCost' | 'empowerCost' | 'shards';
+export type RegKind = 'gold' | 'trainCost' | 'enemyHp' | 'offline' | 'spawn' | 'drops' | 'damage' | 'energy' | 'recruitCost' | 'empowerCost' | 'shards' | 'station';
 
 /** A Regression Tree node: bought once, for one big leap. */
 export interface RegNode {
@@ -2083,7 +2083,8 @@ export const REGRESSION_TREE: RegNode[] = [
   // ...and threads join neighbouring spokes.
   { id: 'inheritance', name: 'Inheritance', icon: 'things/010', desc: 'Start every run with 1 trillion gold.', ring: 2, angle: -60, cost: THREAD2_LATE, startGold: 1e12 },
   { id: 'oldFriends', name: 'Old Friends', icon: 'rpg-items/300', desc: 'Recruiting a Guild Hunter costs ÷50.', ring: 2, angle: 0, cost: THREAD2_LATE, mult: { recruitCost: 0.02 } },
-  { id: 'secondWind', name: 'Second Wind', icon: 'custom/012', desc: 'Energy refills twice as fast.', ring: 2, angle: 60, cost: THREAD2_LATE, mult: { energy: 2 } },
+  // (Second Wind stood here, until energy became the Exalted Gems' business.)
+  { id: 'farAfield', name: 'Far Afield', icon: 'rpg-items/298', desc: 'Hunters stationed away from you farm 50% better: more kills, gold and materials.', ring: 2, angle: 60, cost: THREAD2_LATE, mult: { station: 1.5 } },
   { id: 'autoEmpower', name: 'Perpetual Growth', icon: 'rpg-items/264', desc: "Empowers monsters and buys their evolutions by itself, cheapest first, whenever one costs at most your chosen share of your gold (5%, 10%, 20%, or 50%). Tap the node to change it. Unbound monsters are left to you.", ring: 2, angle: 120, cost: AUTO_EMPOWER_COST, flag: 'autoEmpower' },
   { id: 'bestialMemory', name: 'Bestial Memory', icon: 'resources1/042', desc: 'Empowering monsters costs ÷30.', ring: 2, angle: 180, cost: 300, mult: { empowerCost: 1 / 30 } },
   { id: 'echoingMemories', name: 'Echoing Memories', icon: SHARD_ICON, desc: 'Memory Shards from every Regression ×5.', ring: 2, angle: 240, cost: 500, mult: { shards: 5 } },
@@ -4792,7 +4793,9 @@ function costArea(def: GearDef): number {
 }
 /** Upgrading also costs gold: this many kills' worth in the piece's area for 1★ → 2★, doubling each star. */
 export const UPGRADE_GOLD_KILLS = 300;
-export const gearUpgradeGold = (def: GearDef, stars: number): number => Math.ceil(gearAreaGold(def) * UPGRADE_GOLD_KILLS * 2 ** (stars - 1));
+/** Gold for a star (an Unbound piece: its original's, ×unboundCostMult). */
+export const gearUpgradeGold = (def: GearDef, stars: number): number =>
+  def.unboundOf ? Math.ceil(gearUpgradeGold(gearDef(def.unboundOf), stars) * unboundCostMult(def).gold) : Math.ceil(gearAreaGold(def) * UPGRADE_GOLD_KILLS * 2 ** (stars - 1));
 /** Refining also costs this many kills' worth of gold in the piece's area; enchanting twice as much. */
 export const MOD_GOLD_KILLS = 2_000;
 export const modGold = (def: GearDef, kind: 'refine' | 'enchant'): number => Math.ceil(gearAreaGold(def) * MOD_GOLD_KILLS * (kind === 'enchant' ? 2 : 1));
@@ -5981,8 +5984,38 @@ export function starCostArea(def: GearDef): number {
   const a = costArea(def);
   return a <= STAR_COST_AREA.length ? STAR_COST_AREA[a - 1] : UNBOUND_STAR_COST_BASE * UNBOUND_STAR_COST_STEP ** (a - STAR_COST_AREA.length);
 }
-/** Materials to go from `stars` to `stars + 1` (0 = crafting it). */
+/**
+ * How much more an Unbound piece costs than its original, in materials and in gold, so upgrading it takes about as
+ * long as upgrading its original did in the first run: ×the drop and spawn (for gold: gold and spawn) bonuses a player
+ * owns on reaching its Unbound area (the Regression Tree out to the outer ring, then the Unbound ring's nodes before that
+ * area), and for gold ×how much richer the Unbound area pays than the original.
+ */
+const unboundCostCache = new Map<number, { mats: number; gold: number }>();
+export function unboundCostMult(def: GearDef): { mats: number; gold: number } {
+  const orig = def.unboundOf ? gearDef(def.unboundOf) : def;
+  const i = Math.max(1, Math.min(UNBOUND_ORDER.length, Math.floor(gearTier(orig)))) - 1;
+  let c = unboundCostCache.get(i);
+  if (!c) {
+    const owned = REGRESSION_TREE.filter((n) => n.ring <= 3);
+    const ring = REGRESSION_TREE.filter((n) => n.ring > 3);
+    const at = ring.findIndex((n) => n.id === `unbound-${UNBOUND_ORDER[i]}`);
+    owned.push(...ring.slice(0, at));
+    const prod = (k: RegKind) => owned.reduce((m, n) => m * (n.mult?.[k] ?? 1), 1);
+    const area = UNBOUND_ORDER[i];
+    const richer = unboundAreaDef(area).gold / areaDef(area).gold;
+    unboundCostCache.set(i, (c = { mats: prod('drops') * prod('spawn'), gold: prod('gold') * prod('spawn') * richer }));
+  }
+  return c;
+}
+
+/** Materials to go from `stars` to `stars + 1` (0 = crafting it). An Unbound piece: its original's, ×unboundCostMult. */
 export function gearCost(def: GearDef, stars: number): Partial<Record<MaterialId, number>> {
+  if (def.unboundOf) {
+    const k = unboundCostMult(def).mats;
+    const out: Partial<Record<MaterialId, number>> = {};
+    for (const [m, n] of Object.entries(gearCost(gearDef(def.unboundOf), stars)) as [MaterialId, number][]) out[isUnboundId(m) ? m : unboundId(m as BaseMaterialId)] = Math.ceil(n * k);
+    return out;
+  }
   if (stars <= 0) return { ...def.recipe };
   const step = STAR_STEPS[Math.min(STAR_STEPS.length, stars) - 1];
   const area = starCostArea(def);
@@ -6007,17 +6040,6 @@ export function stepsCost(recipe: Partial<Record<MaterialId, number>>, growth: n
 
 // ---- Upgrades: crafted from materials, permanent, for the whole camp (spawns, drops, gold, an area, offline time) ----
 export type ItemId =
-  | 'forestIdol'
-  | 'groveIdol'
-  | 'graveIdol'
-  | 'cryptIdol'
-  | 'depthsIdol'
-  | 'emberIdol'
-  | 'venomIdol'
-  | 'frostIdol'
-  | 'skyIdol'
-  | 'cloudIdol'
-  | 'starIdol'
   | 'pixiePotion'
   | 'bonePotion'
   | 'lichPotion'
@@ -6037,8 +6059,6 @@ export interface ItemDef {
   name: string;
   icon: string;
   rarity: Rarity;
-  /** Area Upgrades (Idols) change one area: its monsters' spawn rate at a strength, in steps. */
-  area?: { id: AreaId; spawn: (level: number) => number };
   /**
    * Its strength at 5★, in steps (1★ is 1 step). Uncommon Upgrades stop at 15, since rarer gear
    * and Upgrades take over from there. The stars between are spread out geometrically.
@@ -6059,47 +6079,36 @@ export interface ItemDef {
   describe: (level: number) => string;
 }
 
-/** An area Idol's spawn rate multiplier per star (golems excepted): ×2 at 1★ up to ×10 at 5★. */
-export const IDOL_SPAWN_PER_STAR = 2;
 /** How many times its 1★ cost each star of an Idol takes: drastically more of the area's drops, a few more ores. */
 export const IDOL_DROP_STEPS = [1, 4, 12, 30, 80];
 export const IDOL_ORE_STEPS = [1, 2, 3, 4, 5];
 
-/**
- * An area Idol: that area's monsters (all but its golems) spawn ×2 as fast at 1★, up to ×10 at 5★. Each star costs
- * far more of the area's own drops (`drops`), and a little more of the ores and gems (`ores`) from further on.
- */
-function areaIdol(id: ItemId, name: string, area: AreaId, rarity: Rarity, drops: Partial<Record<MaterialId, number>>, ores: Partial<Record<MaterialId, number>> = {}): ItemDef {
-  const areaName = AREAS.find((a) => a.id === area)!.name;
+/** An area Idol's star costs: far more of the area's own drops (`drops`) each star, a few more ores and gems (`ores`). */
+function areaIdol(drops: Partial<Record<MaterialId, number>>, ores: Partial<Record<MaterialId, number>> = {}): Pick<ItemDef, 'maxLevel' | 'recipe' | 'growth' | 'starCosts'> {
   const scale = (r: Partial<Record<MaterialId, number>>, k: number) => Object.fromEntries(Object.entries(r).map(([m, n]) => [m, n! * k]));
   const starCosts = IDOL_DROP_STEPS.map((k, i) => ({...scale(drops, k),...scale(ores, IDOL_ORE_STEPS[i]) }));
-  return {
-    id,
-    name,
-    icon: AREAS.find((a) => a.id === area)!.icon,
-    rarity,
-    area: { id: area, spawn: (l) => IDOL_SPAWN_PER_STAR * l },
-    maxLevel: 5,
-    recipe: starCosts[0],
-    starCosts,
-    growth: 1,
-    describe: (l) => `${areaName} monsters spawn ×${IDOL_SPAWN_PER_STAR * l}`,
-  };
+  return { maxLevel: 5, recipe: starCosts[0], starCosts, growth: 1 };
 }
 
+/**
+ * The area Idols, since removed (more spawns did little early on; the minigames will bring the Unbound areas' boosts):
+ * what each star cost, so a save that crafted one gets it all back.
+ */
+export const REMOVED_IDOLS: Record<string, Pick<ItemDef, 'maxLevel' | 'recipe' | 'growth' | 'starCosts'>> = {
+  forestIdol: areaIdol({ goo: 10_000, twig: 5_000, bearClaw: 1_000 }),
+  groveIdol: areaIdol({ spore: 500_000, dust: 150_000 }, { goldOre: 400, topaz: 120 }),
+  graveIdol: areaIdol({ bone: 1_500_000, flesh: 800_000 }, { silverOre: 1_000, amethyst: 400 }),
+  cryptIdol: areaIdol({ undeadFeather: 4_000_000, string: 800_000 }, { cobaltOre: 2_500, venomite: 750 }),
+  depthsIdol: areaIdol({ darkClaw: 5_000_000, gloom: 3_000_000 }, { frostIron: 2_000, aquamarine: 1_200 }),
+  emberIdol: areaIdol({ demonBone: 5_000_000, chitin: 2_000_000 }, { coldsteel: 400, sapphire: 250 }),
+  venomIdol: areaIdol({ ore: 6_000_000, scale: 300_000, broodSac: 300_000 }, { skysteel: 2_000, orichalcum: 400 }),
+  frostIdol: areaIdol({ fur: 4_000_000, frost: 1_000_000 }, { opal: 2_000, stormstone: 400 }),
+  skyIdol: areaIdol({ plume: 4_000_000, skystone: 1_000_000 }, { starIron: 2_000, adamantite: 400 }),
+  cloudIdol: areaIdol({ feather: 5_000_000, thunder: 1_500_000 }, { voidsteel: 1_500, voidPrism: 250 }),
+  starIdol: areaIdol({ stardust: 5_000_000, meteor: 2_000_000 }, { voidPrism: 500, diamond: 100 }),
+};
+
 export const ITEMS: ItemDef[] = [
-  areaIdol('forestIdol', 'Forest Idol', 'forest', 'uncommon', { goo: 10_000, twig: 5_000, bearClaw: 1_000 }),
-  // The other areas' Idols: huge amounts of the area's own drops, plus ores and gems from a golem a few areas on.
-  areaIdol('groveIdol', 'Fey Grove Idol', 'glade', 'veryRare', { spore: 500_000, dust: 150_000 }, { goldOre: 400, topaz: 120 }),
-  areaIdol('graveIdol', 'Graveyard Idol', 'graveyard', 'veryRare', { bone: 1_500_000, flesh: 800_000 }, { silverOre: 1_000, amethyst: 400 }),
-  areaIdol('cryptIdol', 'Crypt Idol', 'crypt', 'legendary', { undeadFeather: 4_000_000, string: 800_000 }, { cobaltOre: 2_500, venomite: 750 }),
-  areaIdol('depthsIdol', 'Shadowy Depths Idol', 'depths', 'legendary', { darkClaw: 5_000_000, gloom: 3_000_000 }, { frostIron: 2_000, aquamarine: 1_200 }),
-  areaIdol('emberIdol', 'Ember Mines Idol', 'caves', 'legendary', { demonBone: 5_000_000, chitin: 2_000_000 }, { coldsteel: 400, sapphire: 250 }),
-  areaIdol('venomIdol', 'Venom Caverns Idol', 'mines', 'exotic', { ore: 6_000_000, scale: 300_000, broodSac: 300_000 }, { skysteel: 2_000, orichalcum: 400 }),
-  areaIdol('frostIdol', 'Frost Peaks Idol', 'peaks', 'relic', { fur: 4_000_000, frost: 1_000_000 }, { opal: 2_000, stormstone: 400 }),
-  areaIdol('skyIdol', 'Ascendant Steps Idol', 'cliffs', 'artifact', { plume: 4_000_000, skystone: 1_000_000 }, { starIron: 2_000, adamantite: 400 }),
-  areaIdol('cloudIdol', 'Cloud Fortress Idol', 'fortress', 'exalted', { feather: 5_000_000, thunder: 1_500_000 }, { voidsteel: 1_500, voidPrism: 250 }),
-  areaIdol('starIdol', 'Meteor Field Idol', 'meteors', 'exalted', { stardust: 5_000_000, meteor: 2_000_000 }, { voidPrism: 500, diamond: 100 }),
   // Energy Potions: crafted once each, 2 more hours of offline time apiece (4 hours to start, 24 with all ten).
   // One an area from the Fey Grove to the Meteor Field (not the Woods or the Rift): a Guardian's spoils early on, rare
   // ores and gems later (Guardian spoils to come for the later areas once they have their own Guardians); each costs
@@ -6108,7 +6117,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'bonePotion', name: 'Bone Energy Potion', icon: '🧪', sprite: 'rpg-items/110', rarity: 'rare', once: true, maxLevel: 1, recipe: { calciumCrystal: 4, bone: 50_000, sacredText: 5_000 }, growth: 1, describe: () => '+2h offline time' },
   { id: 'lichPotion', name: 'Lich Energy Potion', icon: '🧪', sprite: 'rpg-items/170', rarity: 'rare', once: true, maxLevel: 1, recipe: { eldritchText: 4, grave: 4_000, enchantedBone: 25_000 }, growth: 1, describe: () => '+2h offline time' },
   { id: 'watcherPotion', name: 'Watcher Energy Potion', icon: '🧪', sprite: 'rpg-items/190', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { everwatchingEye: 8, umbra: 6_000, umbralEye: 12_000 }, growth: 1, describe: () => '+2h offline time' },
-  { id: 'demonPotion', name: 'Demon Energy Potion', icon: '🧪', sprite: 'rpg-items/130', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { forsakenSoul: 8, goldOre: 75, topaz: 75 }, growth: 1, describe: () => '+2h offline time' },
+  { id: 'demonPotion', name: 'Demon Energy Potion', icon: '🧪', sprite: 'rpg-items/130', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { forsakenSoul: 8, goldOre: 75, topaz: 75, amethyst: 150 }, growth: 1, describe: () => '+2h offline time' },
   { id: 'venomPotion', name: 'Venom Energy Potion', icon: '🧪', sprite: 'rpg-items/050', rarity: 'legendary', once: true, maxLevel: 1, recipe: { cobaltOre: 600, ore: 150_000, emerald: 40, crownShards: 8 }, growth: 1, describe: () => '+2h offline time' },
   { id: 'glacialPotion', name: 'Glacial Energy Potion', icon: '🧪', sprite: 'rpg-items/030', rarity: 'exotic', once: true, maxLevel: 1, recipe: { coldsteel: 400, sapphire: 200, diamond: 15, gargoyleHeart: 8 }, growth: 1, describe: () => '+2h offline time' },
   { id: 'skyPotion', name: 'Sky Energy Potion', icon: '🧪', sprite: 'rpg-items/250', rarity: 'exotic', once: true, maxLevel: 1, recipe: { orichalcum: 225, skysteel: 1_000, skystone: 12_000 }, growth: 1, describe: () => '+2h offline time' },

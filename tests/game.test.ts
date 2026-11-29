@@ -1613,50 +1613,18 @@ describe('Shops', () => {
     expect(g.skill('main', 'speed')).toBe(5);
   });
 
-  it('Upgrades have rarities; the Forest Idol speeds up Wandering Woods spawns (×2 at 1★ to ×10 at 5★), and nowhere else', () => {
+  it('Upgrades have rarities; the area Idols are gone, and a save that crafted one gets back every star it cost', () => {
     for (const it of ITEMS) expect(Object.keys(RARITIES)).toContain(it.rarity);
-    const g = rich();
-    for (const b of Object.values(g.state.bestiary)) b.unlocked = true;
-    const before = g.enemyStats('greenSlime');
-    const elsewhere = g.enemyStats('skeleton');
-    for (const [m, n] of Object.entries(itemCost(itemDef('forestIdol'), 0))) g.state.materials[m as keyof typeof g.state.materials] = n!;
-    expect(g.craft('forestIdol')).toBe(true);
-    expect(g.enemyStats('greenSlime').spawnRate / before.spawnRate).toBeCloseTo(2);
-    expect(g.enemyStats('greenSlime').hp).toBeCloseTo(before.hp);
-    expect(g.enemyStats('greenSlime').gold).toBeCloseTo(before.gold);
-    expect(g.enemyStats('skeleton').spawnRate).toBeCloseTo(elsewhere.spawnRate);
-    g.state.items.forestIdol = MAX_STARS;
-    expect(g.enemyStats('greenSlime').spawnRate / before.spawnRate).toBeCloseTo(10);
-  });
-
-  it('every area from the Woods to the Meteor Field has an Idol: its own drops in bulk, plus ores and gems from further on', () => {
-    const idols = ITEMS.filter((it) => it.area);
-    expect(idols.map((it) => it.area!.id)).toEqual(AREAS.filter((a) => a.id !== 'rift').map((a) => a.id));
-    for (const idol of idols) {
-      // Each star takes drastically more of the area's drops, while the ores only climb a little.
-      const area = idol.area!.id;
-      const mats = Object.keys(idol.recipe) as MaterialId[];
-      const isDrop = (m: MaterialId) => ENEMIES.some((e) => e.area === area && !isGolem(e) && e.material === m);
-      const drop = mats.find(isDrop)!;
-      expect(itemCost(idol, MAX_STARS - 1)[drop]).toBe(idol.recipe[drop]! * IDOL_DROP_STEPS[MAX_STARS - 1]);
-      if (idol.id === 'forestIdol') continue;
-      const ore = mats.find((m) => !isDrop(m))!;
-      expect(RARE_MATERIALS.has(ore)).toBe(true);
-      expect(itemCost(idol, MAX_STARS - 1)[ore]).toBe(idol.recipe[ore]! * IDOL_ORE_STEPS[MAX_STARS - 1]);
-      const g = rich();
-      for (const b of Object.values(g.state.bestiary)) b.unlocked = true;
-      const mob = ENEMIES.find((e) => e.area === area && e.unlock === 0)!;
-      const golem = ENEMIES.find((e) => e.area === area && isGolem(e));
-      const other = ENEMIES.find((e) => e.area !== area && e.unlock === 0)!;
-      const before = g.enemyStats(mob.id).spawnRate;
-      const golemBefore = golem && g.enemyStats(golem.id).spawnRate;
-      const elsewhere = g.enemyStats(other.id).spawnRate;
-      for (const [m, n] of Object.entries(itemCost(idol, 0))) g.state.materials[m as MaterialId] = n!;
-      expect(g.craft(idol.id)).toBe(true);
-      expect(g.enemyStats(mob.id).spawnRate / before).toBeCloseTo(2);
-      if (golem) expect(g.enemyStats(golem.id).spawnRate).toBeCloseTo(golemBefore!); // golems stay rare
-      expect(g.enemyStats(other.id).spawnRate).toBeCloseTo(elsewhere);
-    }
+    expect(ITEMS.some((it) => /Idol$/.test(it.id))).toBe(false);
+    const old = JSON.parse(serialize(newGame(0)));
+    old.items.forestIdol = 2;
+    old.items.groveIdol = 1;
+    const s2 = deserialize(JSON.stringify(old))!;
+    const back = (m: MaterialId) => s2.materials[m] - (newGame(0).materials[m] ?? 0);
+    expect(back('goo')).toBe(10_000 * (IDOL_DROP_STEPS[0] + IDOL_DROP_STEPS[1]));
+    expect(back('spore')).toBe(500_000);
+    expect(back('topaz')).toBe(120 * IDOL_ORE_STEPS[0]);
+    expect('forestIdol' in s2.items).toBe(false);
   });
 
   it('golems are rare: each spawns far less often than its area\'s first monster', () => {
@@ -1685,21 +1653,19 @@ describe('Shops', () => {
     expect(g.state.hunters.alchemist.station).toBe('graveyard');
   });
 
-  it('crafting spends materials; the only Upgrades are area Idols and Energy Potions, never Hunters\' stats', () => {
+  it("crafting spends materials; the Upgrades are crafted once (Energy Potions and the like), never Hunters' stats", () => {
     const g = rich();
     g.recruit('alchemist');
-    const cost = itemCost(itemDef('forestIdol'), 0);
+    const cost = itemCost(itemDef('pixiePotion'), 0);
     for (const [m, n] of Object.entries(cost)) g.state.materials[m as keyof typeof g.state.materials] = n!;
     const helperDmg = g.shotDamage('alchemist');
     const rate = g.shooterRate('alchemist');
-    const spawn = g.enemyStats('greenSlime').spawnRate;
-    expect(g.craft('forestIdol')).toBe(true);
-    expect(g.state.materials.goo).toBe(0);
-    expect(g.enemyStats('greenSlime').spawnRate).toBeGreaterThan(spawn);
+    expect(g.craft('pixiePotion')).toBe(true);
+    expect(g.state.materials.dust).toBe(0);
     expect(g.shotDamage('alchemist')).toBe(helperDmg);
     expect(g.shooterRate('alchemist')).toBe(rate);
-    expect(ITEMS.every((it) => it.area || it.once)).toBe(true);
-    for (const id of ['whetstone', 'gloves', 'splitbow', 'bonemail', 'lance', 'lantern', 'graveWhetstone', 'batwingGloves', 'engine', 'lure', 'pouch', 'idol'])
+    expect(ITEMS.every((it) => it.once)).toBe(true);
+    for (const id of ['whetstone', 'gloves', 'splitbow', 'bonemail', 'lance', 'lantern', 'graveWhetstone', 'batwingGloves', 'engine', 'lure', 'pouch', 'idol', 'forestIdol'])
       expect(ITEMS.some((it) => it.id === id)).toBe(false);
   });
 
@@ -6730,13 +6696,13 @@ describe('Saves', () => {
   it('round-trips and tolerates garbage', () => {
     const s = newGame(0);
     s.gold = 42;
-    s.items.forestIdol = 3;
+    s.items.pixiePotion = 1;
     (s.items as Record<string, number>).whetstone = 2; // a removed Upgrade: refunded
     s.hunters.ranger = { recruited: true, trains: 4, skills: { root: 1, power: 1 }, station: 'forest' };
     s.main = { trains: 9, skills: { root: 1, power: 2, nope: 3 } };
     const back = deserialize(serialize(s));
     expect(back?.gold).toBe(42);
-    expect(back?.items.forestIdol).toBe(3);
+    expect(back?.items.pixiePotion).toBe(1);
     expect('whetstone' in back!.items).toBe(false);
     expect(back?.materials.goo).toBe(s.materials.goo + 4 + Math.ceil(4 * 1.45)); // its 1★ and 2★
     expect(back?.hunters.ranger).toEqual({ recruited: true, trains: 4, skills: { root: 1, power: 1 }, station: 'forest' });
@@ -6951,12 +6917,7 @@ describe('Saves', () => {
     const bow = gearDef('forestBow'); // a weapon's base damage grows with its stars too
     expect(weaponHit(bow, MAX_STARS)).toBeCloseTo(weaponHit(bow, 1) * WEAPON_HIT_POWER[MAX_STARS]);
     // A level-based Upgrade's stars: 1★ = Lv 1 and 5★ its max, geometric between.
-    expect(itemLevels({ ...itemDef('forestIdol'), id: 'testLevels' as never, maxLevel: 15 })).toEqual([0, 1, 2, 4, 8, 15]);
-    const g = rich();
-    for (const m of Object.keys(itemCost(itemDef('forestIdol'), MAX_STARS - 1))) g.state.materials[m as keyof typeof g.state.materials] = 1e12;
-    for (let i = 0; i < MAX_STARS; i++) expect(g.craft('forestIdol')).toBe(true);
-    expect(g.craft('forestIdol')).toBe(false);
-    expect(g.state.items.forestIdol).toBe(MAX_STARS);
+    expect(itemLevels({ ...itemDef('pixiePotion'), id: 'testLevels' as never, once: false, maxLevel: 15 })).toEqual([0, 1, 2, 4, 8, 15]);
     // An old save: a Lv 5 bow becomes 3★ (Lv 4) + a refund; a Lv 10 one is 5★.
     const old = JSON.parse(serialize(newGame(0)));
     old.version = 12;
