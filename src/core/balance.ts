@@ -5293,7 +5293,7 @@ export const GEAR: GearDef[] = [
   { id: 'shortSword', name: 'Training Sword', icon: '🗡️', kind: 'melee', rarity: 'common', weaponClass: 'sword', damageType: 'physical', hit: 1, stats: {}, recipe: { goo: 6 }, starter: true },
   { id: 'shortBow', name: 'Training Bow', icon: '🏹', kind: 'weapon', rarity: 'common', weaponClass: 'shortbow', damageType: 'physical', hit: 1, stats: {}, recipe: { goo: 6 }, starter: true },
   { id: 'trainingWand', name: 'Training Wand', icon: '🪄', kind: 'magic', rarity: 'common', weaponClass: 'wand', archetype: 0, damageType: 'physical', hit: 1, stats: {}, recipe: { goo: 6 }, starter: true },
-  { id: 'commonClothes', name: 'Common Garb', icon: '👕', kind: 'armor', rarity: 'common', stats: {}, recipe: { goo: 4 }, starter: true },
+  { id: 'commonClothes', name: 'Common Garb', icon: '👕', kind: 'armor', armorType: 'light', rarity: 'common', stats: {}, recipe: { goo: 4 }, starter: true },
   // Weapons
   // Wandering Woods: tiers (and damage) come from how deep into the Woods each recipe's materials are
   { id: 'slimeSword', name: 'Sword', icon: '⚔️', kind: 'melee', rarity: 'common', weaponClass: 'sword', damageType: 'physical', stats: {}, recipe: { goo: 8 } },
