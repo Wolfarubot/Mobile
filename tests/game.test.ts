@@ -47,6 +47,8 @@ import {
   GEAR,
   MATERIALS,
   GUARDIAN_TIME,
+  GUARDIAN_ARMOR,
+  GUARDIAN_ENEMY,
   GUARDIAN_GOLD_MULT,
   hunterDef,
   HUNTERS,
@@ -340,6 +342,39 @@ describe('Areas', () => {
     expect(g.state.events['guardian-rift'].completed).toBe(1);
   });
 
+  it('a never-beaten Guardian fights in hyper armor: an overwhelming team still takes about 30 seconds, a weak one is not slowed, and once beaten it is gone', () => {
+    const setup = () => {
+      const g = new Game(newGame(0), noCrit);
+      g.state.areas.forest.kills = AREAS[0].mastery;
+      (g as unknown as { eventUnlocked: () => boolean }).eventUnlocked = () => true;
+      expect(g.challengeGuardian()).toBe(true);
+      g.bossSpawned();
+      const f = new Field(g);
+      const max = 1e6;
+      const boss = enemy({ id: 1, type: GUARDIAN_ENEMY.forest, boss: true, x: 0, y: -100, hp: max, maxHp: max, r: 30 });
+      if (g.guardianArmored()) boss.armor = { dealt: 0, k: 1, set: false };
+      f.enemies.push(boss);
+      const hit = (dmg: number) => (f as unknown as { damage: (e: unknown, d: number, c: boolean, x: number, y: number) => void }).damage(boss, dmg, false, 0, 0);
+      const clock = (t: number) => { (g as unknown as { bossTimer: number }).bossTimer = GUARDIAN_TIME - t; };
+      return { g, boss, hit, clock, max };
+    };
+    // Overwhelming: a fifth of its health every tenth of a second (it would fall in half a second).
+    const a = setup();
+    expect(a.g.guardianArmored()).toBe(true);
+    let fell = Infinity;
+    for (let t = 0; t < 40 && fell === Infinity; t += 0.1) { a.clock(t); a.hit(a.max * 0.2); if (a.boss.hp <= 0) fell = t; }
+    expect(fell).toBeGreaterThan(GUARDIAN_ARMOR.beatIn - 1);
+    expect(fell).toBeLessThan(GUARDIAN_ARMOR.beatIn + 1);
+    // Weak: it would take 40 seconds; after 10 it has lost a quarter, as it would without the armor.
+    const b = setup();
+    for (let t = 0; t < 10; t += 0.1) { b.clock(t); b.hit(b.max / 400); }
+    expect(b.boss.hp / b.max).toBeCloseTo(0.75, 2);
+    // Beaten once (a lifetime record): the next fight has no armor.
+    a.g.registerKill(GUARDIAN_ENEMY.forest, true);
+    expect(a.g.state.stats.guardiansWon).toContain('forest');
+    expect(a.g.guardianArmored('forest')).toBe(false);
+  });
+
   it('the Time Eater is beaten once its HP falls to half', () => {
     const g = new Game(newGame(0), noCrit);
     for (const a of AREAS) g.state.areas[a.id].unlocked = true;
@@ -432,6 +467,7 @@ describe('Areas', () => {
     const g = new Game(newGame(0), noCrit);
     g.state.areas.forest.kills = AREAS[0].mastery;
     g.state.events.slimeSwarm.completed = 1;
+    g.state.stats.guardiansWon = ['forest']; // already beaten: no hyper armor to get in the way
     g.challengeGuardian();
     const f = new Field(g);
     f.setView(390, 420);

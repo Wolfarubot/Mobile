@@ -2830,6 +2830,21 @@ export class Game {
   }
 
   /** Field calls this when it puts the Guardian on the field. */
+  /** A Guardian's key in stats.guardiansWon: its area's id, `u-<area>` once the area is Unbound (a Guardian of its own). */
+  guardianKey(area: AreaId = this.state.area): string {
+    return `${this.isUnbound(area) ? 'u-' : ''}${area}`;
+  }
+
+  /** Does this area's Guardian still fight in hyper armor (never beaten)? */
+  guardianArmored(area: AreaId = this.state.area): boolean {
+    return !(this.state.stats.guardiansWon ?? []).includes(this.guardianKey(area));
+  }
+
+  /** Seconds since the Guardian appeared (its fight's clock). */
+  get guardianElapsed(): number {
+    return GUARDIAN_TIME - this.bossTimer;
+  }
+
   bossSpawned(): void {
     this.bossAlive = true;
     this.bossTimer = GUARDIAN_TIME;
@@ -3212,6 +3227,9 @@ export class Game {
       s.areas[s.area].gold += gold;
       gain(e.material, BOSS_MATERIAL_DROP * doom);
       s.stats.guardians++;
+      // Beaten: it loses its hyper armor for good (GUARDIAN_ARMOR).
+      const won = (s.stats.guardiansWon ??= []);
+      if (!won.includes(this.guardianKey(s.area))) won.push(this.guardianKey(s.area));
       const next = this.lockedNext;
       this.endGuardian();
       // Every Guardian carries a piece: dropped once the fight's over, so its pop-up shows (loot's are hidden during it).

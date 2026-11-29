@@ -435,6 +435,8 @@ export interface GameState {
     /** The fastest run that ended in a Regression (seconds; 0 before the first) and the most shards one paid. */
     fastestRun: number;
     mostShards: number;
+    /** Guardians ever beaten (area ids; `u-<area>` for an Unbound area's): they've lost their hyper armor. */
+    guardiansWon?: string[];
   };
 }
 
@@ -518,7 +520,7 @@ export function newGame(now = Date.now()): GameState {
     stats: {
       totalKills: 0, totalGold: 0, taps: 0, escaped: 0, guardians: 0, hunterKills: {}, matGained: {},
       started: now, played: 0, away: 0, gearCrafted: 0, starsAdded: 0, salvaged: 0, upgrades: 0, refines: 0, enchants: 0, rerolls: 0,
-      recruits: 0, empowers: 0, evolves: 0, swarms: 0, minigames: 0, dailies: 0, weeklies: 0, bestDps: 0, bestGps: 0, fastestRun: 0, mostShards: 0,
+      recruits: 0, empowers: 0, evolves: 0, swarms: 0, minigames: 0, dailies: 0, weeklies: 0, bestDps: 0, bestGps: 0, fastestRun: 0, mostShards: 0, guardiansWon: [],
     },
   };
 }
@@ -763,6 +765,21 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     if (typeof rs === 'number' && Number.isFinite(rs) && rs > 0 && rs < now) stats.started = rs;
   }
   for (const k of ['deaths', 'prestiges', 'best']) delete (stats as Record<string, unknown>)[k];
+  // Guardians ever beaten (their hyper armor is gone): kept as saved; older saves count those this run has beaten.
+  {
+    const saved = (stats as { guardiansWon?: unknown }).guardiansWon;
+    const won = new Set(Array.isArray(saved) ? saved.filter((x): x is string => typeof x === 'string') : []);
+    if (!Array.isArray(saved)) {
+      const tree = ((data.regression as { tree?: Record<string, unknown> } | undefined)?.tree ?? {}) as Record<string, unknown>;
+      const areasSaved = (data.areas as Record<string, { unlocked?: unknown }> | undefined) ?? {};
+      const evs = (data.events as Record<string, { completed?: unknown }> | undefined) ?? {};
+      AREAS.forEach((a, i) => {
+        const done = (typeof evs[`guardian-${a.id}`]?.completed === 'number' && (evs[`guardian-${a.id}`].completed as number) > 0) || AREAS.some((b, j) => j > i && areasSaved[b.id]?.unlocked === true);
+        if (done) won.add(typeof tree[`unbound-${a.id}`] === 'number' && (tree[`unbound-${a.id}`] as number) > 0 ? `u-${a.id}` : a.id);
+      });
+    }
+    (stats as { guardiansWon?: string[] }).guardiansWon = [...won];
+  }
   // Per-Hunter kills arrived after v5; older saves start them at 0.
   stats.hunterKills = Object.fromEntries(
     Object.entries(stats.hunterKills && typeof stats.hunterKills === 'object' ? stats.hunterKills : {}).filter(

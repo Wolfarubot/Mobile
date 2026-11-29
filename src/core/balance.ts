@@ -42,6 +42,14 @@ export const BOSS_MATERIAL_DROP = 10;
 /** Seconds to defeat an area's Guardian once challenged. */
 export const GUARDIAN_TIME = 45;
 /**
+ * A Guardian you've never beaten fights in hyper armor: for its first `measure` seconds it takes your full damage
+ * (it can't be wiped, though: its health never falls below a straight line from full to beaten over `beatIn`
+ * seconds), then every hit on it is scaled so the rest takes the rest of `beatIn` at that pace. A team too weak to
+ * beat it in `beatIn` isn't slowed at all. Once beaten (a lifetime record, kept through Regression; each Unbound
+ * Guardian counts on its own), it fights without it.
+ */
+export const GUARDIAN_ARMOR = { measure: 2, beatIn: 30 };
+/**
  * The Time Eater can't be killed, only driven back, and every timeline it swallows feeds it: its health is
  * ×TIME_EATER_GROWTH for each Regression so far (×20, ×40, ×60...), so it stays a close fight run after run. Paced, the
  * team at its first challenge comes 75-100% of the way on the second run (×20) and the third (×40); a player can

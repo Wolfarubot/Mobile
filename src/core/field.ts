@@ -87,6 +87,7 @@ import {
   type TreeStat,
   FIREBURST_MAX_GROW,
   THUNDER_ARC_REACH,
+  GUARDIAN_ARMOR,
   weaponHitsPerAttack,
   weaponUptime,
 } from './balance';
@@ -228,6 +229,8 @@ const BLOOD_BOLT_RANGE = 220;
 const LASER_LENGTH = 3000;
 
 export interface Enemy {
+  /** A never-beaten Guardian's hyper armor (GUARDIAN_ARMOR): full damage it took while being measured, and the scale on every hit after. */
+  armor?: { dealt: number; k: number; set: boolean };
   id: number;
   type: EnemyId;
   x: number;
@@ -1495,6 +1498,10 @@ export class Field {
         this.bossFrom = null;
       }
       g.bossSpawned();
+      if (g.guardianArmored()) {
+        const boss = this.enemies.find((e) => e.boss);
+        if (boss) boss.armor = { dealt: 0, k: 1, set: false };
+      }
       this.events.push({ type: 'boss' });
     }
     this.spawnAcc += dt * this.slowly('spawn', () => g.spawnRate);
@@ -5684,6 +5691,10 @@ export class Field {
   private damage(e: Enemy, dmg: number, crit: boolean, dirX: number, dirY: number, shooter: Shooter = 'main', dtype: DamageType = 'physical'): void {
     if (e.hp <= 0 || e.phased || this.persisting?.e === e) return;
     if (e.mark) dmg *= 1 + e.mark.bonus;
+    if (e.armor) {
+      dmg = this.throughArmor(e, dmg);
+      if (dmg <= 0) return;
+    }
     // The whole hit counts toward the Hunter's damage (their DPS), overkill and all, not just the health it took.
     this.game.noteDealt(shooter, dmg);
     e.hp -= dmg;
@@ -5849,6 +5860,30 @@ export class Field {
     const amount = base * this.typeMultOn(dtype, e) * g.typeBonus('main', dtype) * (e.boss ? this.guardianTap() : 1) * (crit ? g.critMultOf('main') : 1);
     this.damage(e, amount, crit, 0, 0, 'main', dtype);
     if (status && e.hp > 0) this.applyStatus(e, dtype, amount, 'main', g.procRarity('main'));
+  }
+
+  /**
+   * A never-beaten Guardian's hyper armor (GUARDIAN_ARMOR): what a hit really takes. Measured at full strength for
+   * its first seconds, then scaled so the rest of its health takes the rest of `beatIn` seconds at that pace; and
+   * never below a straight line from full to beaten over `beatIn` (so it can't be wiped, even by damage that grows).
+   */
+  private throughArmor(e: Enemy, dmg: number): number {
+    const a = e.armor!;
+    const { measure, beatIn } = GUARDIAN_ARMOR;
+    const t = this.game.guardianElapsed;
+    const winHp = e.maxHp * (enemyDef(e.type).winAt ?? 0);
+    if (t < measure) a.dealt += dmg;
+    else {
+      if (!a.set) {
+        a.set = true;
+        const pace = a.dealt / measure;
+        const need = Math.max(0, e.hp - winHp) / Math.max(1, beatIn - t);
+        a.k = pace > 0 ? Math.min(1, need / pace) : 1;
+      }
+      dmg *= a.k;
+    }
+    const floor = winHp + (e.maxHp - winHp) * Math.max(0, 1 - t / beatIn);
+    return Math.min(dmg, Math.max(0, e.hp - floor));
   }
 
   /** The newer tap abilities' effects, where the tap landed (TAP_EFFECTS). */

@@ -500,6 +500,7 @@ describe('The Time Eater', () => {
     const s = newGame(0);
     s.area = 'rift';
     s.areas.rift.unlocked = true;
+    s.stats.guardiansWon = ['rift']; // already beaten: no hyper armor to get in the way
     const g = new Game(s, noCrit);
     const f = new Field(g);
     f.setView(390, 420);
@@ -569,6 +570,7 @@ describe('The Time Eater', () => {
       s.area = 'rift';
       s.areas.rift.unlocked = true;
       if (mortal) s.regression.tree['unbound-rift'] = 1;
+      s.stats.guardiansWon = [mortal ? 'u-rift' : 'rift']; // already beaten: no hyper armor to get in the way
       const g = new Game(s, noCrit);
       const f = new Field(g);
       f.setView(390, 420);
