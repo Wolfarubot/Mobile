@@ -620,6 +620,7 @@ export class AppUI {
     // Materials picked up on the battlefield pop up in its bottom left.
     const pops = new GainPops($('#gainPops'), (m) => gemHtml(m), fmt);
     let lastLoot = -Infinity;
+    let lootRefresh: ReturnType<typeof setTimeout> | 0 = 0;
     this.quietLoot();
     /** When recent loot dropped: past LOOT_SOUND_MAX pieces in LOOT_SOUND_WINDOW, the drop sound stays quiet. */
     const lootTimes: number[] = [];
@@ -663,8 +664,13 @@ export class AppUI {
             this.toast(e.salvaged ? txt('toast.gear.salvaged', { item: `${pieceIcon} ${d.name}` }) : txt('toast.gear.loot', { item: `${pieceIcon} ${d.name}${e.stars > 1 ? ` ${e.stars}★` : ''}` }), true);
           else if (game.state.settings.pickups) pops.addLoot(`${emojiImg('🎒', 'gem-ic')}${pieceIcon}`);
         }
-        // The open Inventory updates in place (its lists follow the loot), keeping where you've scrolled to.
-        if (this.tab === 'inventory') this.refresh();
+        // The open Inventory updates in place (its lists follow the loot), keeping where you've scrolled to: once
+        // for a burst of loot (a horde can drop several pieces a frame), not once a piece.
+        if (this.tab === 'inventory' && !lootRefresh)
+          lootRefresh = setTimeout(() => {
+            lootRefresh = 0;
+            if (this.tab === 'inventory') this.refresh();
+          }, LOOT_REFRESH_MS);
       }
     });
     this.setTab('hunters');
@@ -3833,6 +3839,10 @@ export class AppUI {
     $('.sv-go', svBar).addEventListener('click', () => this.confirmMassSalvage());
     let invKey: string | null = null;
     let invPager: IntersectionObserver | null = null;
+    // How many tiles the list has drawn (more as you scroll).
+    let invDrawn = 0;
+    // The newest piece the list was drawn with (loot after it waits while you're scrolled on).
+    let invUpTo = 0;
     this.refreshers.push(() => {
       const f = this.invFilter;
       const lv = LEVEL_FILTERS.find((l) => l.id === f.level)!;
@@ -3841,8 +3851,15 @@ export class AppUI {
       modBtn?.classList.toggle('on', refining);
       svBar.classList.toggle('hidden', !salvaging);
       const rank = (it: GearItem) => RARITY_ORDER.indexOf(gearDef(it.base).rarity);
+      // Scrolled on past the first page? Then loot that has dropped since the list was drawn stays out of it (it's in
+      // the inventory, and in the count above) until the list is next drawn afresh: a new filter or view, or opening
+      // the tab again. Redrawing hundreds of tiles for every drop is what slowed a late game down.
+      const view = [JSON.stringify(f), refining, this.invEquipped && !refining && !salvaging, salvaging].join('/');
+      const scrolledOn = invKey !== null && invKey.startsWith(view + '/') && invDrawn > INV_FIRST;
+      const upTo = scrolledOn ? invUpTo : Infinity;
       const gear = g.state.inventory
         .filter((it) => {
+          if (it.uid > upTo) return false;
           if (refining && !g.modifiable(it.uid)) return false;
           return gearMatches(gearDef(it.base), f) && it.stars >= lv.min && it.stars <= lv.max;
         })
@@ -3868,22 +3885,6 @@ export class AppUI {
         if (v === undefined) affordMemo.set(key, (v = g.canUpgradeGear(it.uid)));
         return v;
       };
-      const k = [
-        JSON.stringify(f),
-        refining,
-        equippedView,
-        salvaging,
-        gear.map((it) => `${it.uid}:${it.stars}:${wornBy.get(it.uid) ?? ''}:${it.mods ? it.mods.filter(Boolean).length : 0}:${affordable(it) ? 1 : 0}`).join('|'),
-        upgrades.map((it) => `${it.id}:${g.state.items[it.id]}`).join('|'),
-      ].join('/');
-      if (k === invKey) return;
-      // The same list with a piece more or less (loot, salvage): keep the scroll and draw as far as before, so
-      // the list doesn't jump back to the top. A new filter or view starts from the top.
-      const view = [JSON.stringify(f), refining, equippedView, salvaging].join('/');
-      const sameView = invKey !== null && invKey.startsWith(view + '/');
-      const keepTop = sameView ? this.panel.scrollTop : 0;
-      const keepDrawn = sameView ? inv.children.length : 0;
-      invKey = k;
       const total = g.state.inventory.length + ITEMS.filter((it) => g.state.items[it.id] > 0).length;
       const shown = gear.length + upgrades.length;
       const on = filtering(f);
@@ -3893,6 +3894,7 @@ export class AppUI {
       const byUid = new Map(gear.map((it) => [it.uid, it]));
       const worn = wearers.map((w) => ({ w, items: (g.state.equipment[w] ?? []).slice(0, g.slotsOf(w).length).flatMap((u) => (u !== null && byUid.has(u) ? [byUid.get(u)!] : [])) }));
       const wornCount = worn.reduce((a, x) => a + x.items.length, 0);
+      // The title (with the count) follows every piece, drawn or not.
       invTitle.classList.toggle('on', equippedView);
       invTitle.innerHTML = salvaging
         ? `<span>Mass Salvage</span><span>Tap to pick</span>`
@@ -3902,17 +3904,6 @@ export class AppUI {
           ? `<span>Equipped ›</span><span>${wornCount} item${wornCount === 1 ? '' : 's'}</span>`
           : `<span>Equipment ›</span><span>${on ? `${shown} of ${total}` : total} item${total === 1 ? '' : 's'}</span>`;
       invFilterBtn(pane).classList.toggle('on', on);
-      filterChips($('.filter-chips', bar), f, () => {
-        this.invFilter = { ...NO_FILTER, type: this.invFilter.type };
-        this.refresh();
-      });
-      inv.innerHTML = '';
-      if (equippedView && !wornCount) inv.innerHTML = `<p class="empty-inv">${on ? 'No worn gear matches these filters.' : "Nothing equipped yet. Equip gear from a Hunter's card."}</p>`;
-      else if (!total) inv.innerHTML = '<p class="empty-inv">Empty. Craft equipment in Crafting, then equip it from a Hunter\'s card.</p>';
-      else if (!shown)
-        inv.innerHTML = refining
-          ? '<p class="empty-inv">Nothing to modify yet: Very Rare and rarer gear has modifier slots.</p>'
-          : '<p class="empty-inv">Nothing matches these filters.</p>';
       const gearTile = (it: GearItem, stack: GearItem[] = [it]): HTMLElement => {
         const gd = gearDef(it.base);
         const worn = wornBy.has(it.uid) ? { who: wornBy.get(it.uid)! } : null;
@@ -3947,6 +3938,8 @@ export class AppUI {
           });
         return tile;
       };
+      const tileKey = (it: GearItem, stack: GearItem[]) =>
+        `${it.uid}:${stack.length}:${it.stars}:${wornBy.get(it.uid) ?? ''}:${it.mods ? it.mods.filter(Boolean).length : 0}:${affordable(it) ? 1 : 0}:${stack.some((x) => x.uid > g.state.seen.gearUid) ? 1 : 0}`;
       // Identical spare pieces share one tile with a count: the same gear at the same stars, unworn and untouched (no
       // modifiers, no roll waiting, no free roll). Equipping, upgrading or modifying one moves it out of its stack
       // (into the stack for its new stars, if it's still untouched). A stack keeps the spot it first took (where its
@@ -4006,6 +3999,32 @@ export class AppUI {
               return tile;
             }),
           ];
+      // What each tile shows, for the tiles that are drawn (or would be): the list is redrawn only when one of those
+      // changes. Loot that lands further down (a late game holds thousands of pieces) only changes the count above.
+      const keyed: Array<() => string> = equippedView
+        ? worn.filter((x) => x.items.length).flatMap((x) => [() => `${x.w}:${x.items.length}`, ...x.items.map((it) => () => tileKey(it, [it]))])
+        : [...stacks.map((st) => () => tileKey(st[0], st)), ...upgrades.map((it) => () => `${it.id}:${g.state.items[it.id]}`)];
+      const keyFor = (n: number) => [view, total > 0, shown > 0, keyed.slice(0, n).map((kf) => kf()).join('|'), keyed.length > n].join('/');
+      const sameView = invKey !== null && invKey.startsWith(view + '/');
+      const limit = Math.max(INV_FIRST, sameView ? invDrawn : 0);
+      const k = keyFor(limit);
+      if (k === invKey) return;
+      // The same list with a piece more or less (loot, salvage): keep the scroll and draw as far as before, so
+      // the list doesn't jump back to the top. A new filter or view starts from the top.
+      const keepTop = sameView ? this.panel.scrollTop : 0;
+      invKey = k;
+      invUpTo = scrolledOn ? invUpTo : g.state.nextGearUid - 1;
+      filterChips($('.filter-chips', bar), f, () => {
+        this.invFilter = { ...NO_FILTER, type: this.invFilter.type };
+        this.refresh();
+      });
+      inv.innerHTML = '';
+      if (equippedView && !wornCount) inv.innerHTML = `<p class="empty-inv">${on ? 'No worn gear matches these filters.' : "Nothing equipped yet. Equip gear from a Hunter's card."}</p>`;
+      else if (!total) inv.innerHTML = '<p class="empty-inv">Empty. Craft equipment in Crafting, then equip it from a Hunter\'s card.</p>';
+      else if (!shown)
+        inv.innerHTML = refining
+          ? '<p class="empty-inv">Nothing to modify yet: Very Rare and rarer gear has modifier slots.</p>'
+          : '<p class="empty-inv">Nothing matches these filters.</p>';
       // Late games hold thousands of pieces: draw a page of tiles now and the next page as you scroll near the
       // end, so opening the tab never builds them all at once.
       invPager?.disconnect();
@@ -4015,20 +4034,22 @@ export class AppUI {
         const frag = document.createDocumentFragment();
         for (const end = Math.min(makers.length, next + INV_PAGE); next < end; next++) frag.appendChild(makers[next]());
         inv.insertBefore(frag, sentinel);
+        invDrawn = next;
         if (next >= makers.length) {
           invPager?.disconnect();
           sentinel.remove();
         }
       };
       inv.appendChild(sentinel);
-      page();
-      while (next < makers.length && next < keepDrawn) page();
+      while (next < makers.length && next < limit) page();
       if (keepTop) this.panel.scrollTop = keepTop;
       if (next < makers.length) {
         const pager = new IntersectionObserver(
           (es) => {
             if (!es.some((e) => e.isIntersecting)) return;
             page();
+            // What's drawn now is what the next refresh compares against (so scrolling doesn't redraw the list).
+            invKey = keyFor(invDrawn);
             // Still in range after a page (a short page, or scrolled right to the end)? Observing it afresh
             // reports it again, so the next page follows.
             if (next < makers.length) {
@@ -7774,7 +7795,11 @@ export class AppUI {
 }
 
 /** Equipment tiles drawn at a time (more follow as you scroll). */
+/** While the Inventory is open, loot refreshes it at most this often (a burst of drops refreshes it once). */
+const LOOT_REFRESH_MS = 300;
 const INV_PAGE = 48;
+/** The Equipment list draws this many tiles at first (four pages, and redraws only these when loot arrives); more as you scroll. */
+const INV_FIRST = 4 * INV_PAGE;
 
 /** "≈ 🪙 1.2K/min · <gem>3 /min" for a stationed Hunter. */
 function yieldHtml(r: FarmRates, where: string): string {
