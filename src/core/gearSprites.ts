@@ -1,15 +1,17 @@
 /**
  * Pixel-art icons for gear, by gear id: keys into public/icons/<pack>/<NNN>.png (see public/icons/packs.json).
  * Gear without one shows its emoji. Edit freely: the Item Forge's icon picker lists every icon by the same keys.
+ * Icons under gear/ are copies recoloured in the Item Forge (a hue, saturation and brightness shift baked into the PNG).
  */
 export const GEAR_SPRITES: Record<string, string> = {
   shortSword: 'weapons/011',
+  trainingWand: 'wands-books/001',
   shortBow: 'weapons/031',
   commonClothes: 'armor7/011',
   slimeSword: 'weapons-free/064',
   forestBow: 'weapons/033',
-  furCoat: 'cloaks-belts/076',
-  boneArmor: 'armor6/020',
+  furCoat: 'armor7/020',
+  boneArmor: 'gear/boneArmor',
   boneSpear: 'weapons2/032',
   forestLongbow: 'weapons-medieval/012',
   forestGlaive: 'weapons2/041',

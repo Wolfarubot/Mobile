@@ -312,10 +312,13 @@ describe('Areas', () => {
     expect(g.challengeGuardian()).toBe(true);
   });
 
-  it('a new game starts with a Short Sword and Common Clothes on, and a Short Bow in the inventory', () => {
+  it('a new game starts with a Training Sword and Common Garb on, and a Training Bow and Training Wand in the inventory', () => {
     const g = new Game(startingGame(0), noCrit);
     expect(g.equipped('main').map((it) => it?.base ?? null)).toEqual(['shortSword', 'commonClothes', null]);
     expect(g.state.inventory.map((it) => it.base)).toContain('shortBow');
+    expect(g.state.inventory.map((it) => it.base)).toContain('trainingWand');
+    expect(gearDef('trainingWand')).toMatchObject({ kind: 'magic', weaponClass: 'wand', starter: true });
+    expect(weaponHit(gearDef('trainingWand'), 1)).toBe(weaponHit(gearDef('shortSword'), 1));
     expect(g.weaponClassOf('main')?.name).toBe('Sword');
     // One damage from the Short Sword, no bonuses: exactly a green slime's HP.
     expect(g.damage).toBe(1);
@@ -6912,7 +6915,7 @@ describe('Saves', () => {
     const s = deserialize(JSON.stringify(v8))!;
     expect(s.equipment.glimmer).toEqual([null, 1, 2]);
     expect(s.equipment.main).toEqual([null, null, 3]);
-    expect(s.inventory).toHaveLength(3); // the second focus stays in the inventory
+    expect(s.inventory).toHaveLength(4); // the second focus stays in the inventory (and the Training Wand joins it)
     // Current saves aren't remapped again.
     expect(deserialize(serialize(s))!.equipment.glimmer).toEqual([null, 1, 2]);
   });
@@ -6952,7 +6955,7 @@ describe('Saves', () => {
     old.items.lure = 15; // removed since (like the gloves): refunded
     old.items.gloves = 15;
     const s = deserialize(JSON.stringify(old))!;
-    expect(s.inventory.map((it) => it.stars)).toEqual([3, 5]);
+    expect(s.inventory.map((it) => it.stars)).toEqual([3, 5, 1]); // and the Training Wand, new to the kit
     expect(s.materials.twig).toBe(old.materials.twig + Math.ceil(6 * 1.8 ** 4));
     expect('lure' in s.items).toBe(false);
     expect('gloves' in s.items).toBe(false);
@@ -7023,6 +7026,11 @@ describe('Saves', () => {
     s = deserialize(JSON.stringify(old))!;
     expect(s.bestiary.lavaGolem.evo).toEqual({ root: 1 });
     expect(enemyDef('fireDrake').archetype).toBe('monstrosity');
+    // v30 -> v31: the Training Wand joined the starting kit (once: a save that has it, or is past v30, gets none).
+    expect(s.inventory.filter((it) => it.base === 'trainingWand')).toHaveLength(1);
+    old.inventory = old.inventory.filter((it: { base: string }) => it.base !== 'trainingWand');
+    old.version = 31;
+    expect(deserialize(JSON.stringify(old))!.inventory.some((it) => it.base === 'trainingWand')).toBe(false);
   });
 
   it('migrates a stage-based save: keeps items and surviving materials', () => {

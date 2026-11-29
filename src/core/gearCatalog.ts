@@ -70,16 +70,16 @@ const at = (id: string) => ((area = id), []);
 export const GEAR_CATALOG = [
   // ---- Wandering Woods: a few simple accessories ----
   ...at('forest'),
-  xa('leatherCap', 'Leather Cap', '🪖', ['stun'], { pelt: 8, goo: 6 }),
-  xa('twigBracers', 'Twig Bracers', '🧤', ['rate'], { twig: 10, pelt: 4 }),
-  xa('ropeBelt', 'Rope Belt', '🎗️', ['gold'], { twig: 8, scrap: 4 }),
+  xa('leatherCap', 'Helmet', '🪖', ['stun'], { pelt: 8, goo: 6 }),
+  xa('twigBracers', 'Bracers', '🧤', ['rate'], { twig: 10, pelt: 4 }),
+  xa('ropeBelt', 'Belt', '🎗️', ['gold'], { twig: 8, scrap: 4 }),
   xa('slimeTonic', 'Slime Tonic', '🧪', ['drops'], { goo: 12, royalSlime: 1 }, { kind: 'potion', stat: 'rate', duration: 5, cooldown: 22 }, true),
   xa('sapBrew', 'Sap Brew', '🧪', ['drops'], { goo: 16 }, { kind: 'potion', stat: 'drops', duration: 8, cooldown: 25 }),
   xa('luckyBrew', 'Lucky Brew', '🧪', ['gold'], { scrap: 6, goo: 8 }, { kind: 'potion', stat: 'gold', duration: 8, cooldown: 25 }),
-  ac('leatherGauntlets', 'Leather Gauntlets', '🥊', 'gauntlet', ['meleeDamage', 'stun'], { goo: 12 }),
-  ac('huntersQuiver', "Hunter's Quiver", '🏹', 'quiver', ['bowDamage', 'range'], { twig: 8, pelt: 4 }),
-  ac('wornBoots', 'Worn Boots', '👢', 'boots', [], { scrap: 8, bearClaw: 4 }),
-  ac('woodsmansHood', "Woodsman's Hood", '🧙', 'hood', [], { bearClaw: 8, goo: 4 }),
+  ac('leatherGauntlets', 'Gauntlets', '🥊', 'gauntlet', ['meleeDamage', 'stun'], { goo: 12 }),
+  ac('huntersQuiver', 'Quiver', '🏹', 'quiver', ['bowDamage', 'range'], { twig: 8, pelt: 4 }),
+  ac('wornBoots', 'Boots', '👢', 'boots', [], { scrap: 8, bearClaw: 4 }),
+  ac('woodsmansHood', 'Hood', '🧙', 'hood', [], { bearClaw: 8, goo: 4 }),
 
   // ---- Fey Grove: magic opens up ----
   ...at('glade'),

@@ -155,7 +155,7 @@ describe('Regression', () => {
     s.areas.glade.unlocked = true;
     const g = new Game(s);
     expect(g.recruit('alchemist')).toBe(true);
-    expect(g.equipped('alchemist').map((it) => it && gearDef(it.base).name)).toEqual(['Forest Bow', 'Fur Coat', 'Sap Brew']);
+    expect(g.equipped('alchemist').map((it) => it && gearDef(it.base).name)).toEqual(['Shortbow', 'Light Armor', 'Sap Brew']);
     expect(g.recruit('druid')).toBe(true);
     expect(g.equipped('druid').every((it) => it && areaDef('glade') && gearTier(gearDef(it.base)) >= 2 && gearTier(gearDef(it.base)) < 3)).toBe(true);
   });
@@ -350,7 +350,7 @@ describe('Regression Tree', () => {
   });
 
   it('the starting kit has Unbound copies, only stronger: no built-in effects, as far past their originals as the Unbound Woods is past the Woods', () => {
-    for (const id of ['shortSword', 'shortBow', 'commonClothes'] as const) {
+    for (const id of ['shortSword', 'shortBow', 'trainingWand', 'commonClothes'] as const) {
       const u = gearDef(`u_${id}`);
       expect(u).toMatchObject({ name: gearDef(id).name, starter: true, unboundOf: id });
       expect(u.builtIn ?? []).toEqual([]);
@@ -366,18 +366,18 @@ describe('Regression Tree', () => {
     g.state.regression.tree = Object.fromEntries(REGRESSION_TREE.filter((n) => n.ring <= 3).map((n) => [n.id, 1]));
     g.state.inventory[0].stars = 3;
     expect(g.buyReg('unbound-forest')).toBe(true);
-    expect(g.state.inventory.map((it) => [it.base, it.stars])).toEqual([['u_shortSword', 3], ['u_commonClothes', 1], ['u_shortBow', 1]]);
+    expect(g.state.inventory.map((it) => [it.base, it.stars])).toEqual([['u_shortSword', 3], ['u_commonClothes', 1], ['u_shortBow', 1], ['u_trainingWand', 1]]);
     expect(g.equipped('main').map((it) => it?.base ?? null)).toEqual(['u_shortSword', 'u_commonClothes', null]);
     // A Regression keeps them (worn where they were) and adds no second set.
     const once = regress(g.state, 1e9).state;
-    expect(once.inventory.map((it) => it.base).sort()).toEqual(['u_commonClothes', 'u_shortBow', 'u_shortSword']);
+    expect(once.inventory.map((it) => it.base).sort()).toEqual(['u_commonClothes', 'u_shortBow', 'u_shortSword', 'u_trainingWand']);
     const one = new Game(once, noCrit);
     expect(one.equipped('main').map((it) => it?.base ?? null)).toEqual(['u_shortSword', 'u_commonClothes', null]);
     expect(once.inventory.find((it) => it.base === 'u_shortSword')!.stars).toBe(3);
     // Salvaged meanwhile: the next Regression's kit is Unbound.
     once.inventory = once.inventory.filter((it) => it.base !== 'u_shortBow');
     const twice = regress(once, 2e9).state;
-    expect(twice.inventory.map((it) => it.base).sort()).toEqual(['u_commonClothes', 'u_shortBow', 'u_shortSword']);
+    expect(twice.inventory.map((it) => it.base).sort()).toEqual(['u_commonClothes', 'u_shortBow', 'u_shortSword', 'u_trainingWand']);
   });
 
   it('the Unbound areas are for sale, each opening the nodes past it; nothing past an area before it', () => {

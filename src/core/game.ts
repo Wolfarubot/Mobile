@@ -479,7 +479,7 @@ export class Game {
   // ---- Combat stats (read by Field every frame) ----
 
   /**
-   * Your main Hunter's damage per hit: their weapon's base damage (the starting Short Sword: 1), multiplied
+   * Your main Hunter's damage per hit: their weapon's base damage (the starting Training Sword: 1), multiplied
    * by training, skills and the % damage on their armor and accessory.
    */
   get damage(): number {

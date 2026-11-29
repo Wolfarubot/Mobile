@@ -440,7 +440,7 @@ export interface GameState {
   };
 }
 
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 
 /** Things already looked at: Journal entries read, recipes, monsters and events seen, and gear up to a uid. */
 export interface SeenState {
@@ -486,15 +486,16 @@ export function newGame(now = Date.now()): GameState {
     hunters: byId(HUNTERS, () => ({ recruited: false, trains: 0, skills: {}, station: null })),
     materials: zeroes([...MATERIALS, ...UNBOUND_MATERIALS]),
     items: zeroes(ITEMS),
-    // Starting gear: a Short Sword and Common Clothes on your Hunter, and a Short Bow to try.
+    // Starting gear: a Training Sword and Common Garb on your Hunter, and a Training Bow and Training Wand to try.
     inventory: [
       { uid: 1, base: 'shortSword', stars: 1 },
       { uid: 2, base: 'commonClothes', stars: 1 },
       { uid: 3, base: 'shortBow', stars: 1 },
+      { uid: 4, base: 'trainingWand', stars: 1 },
     ],
     equipment: { main: [1, 2, null] },
     crafted: [],
-    nextGearUid: 4,
+    nextGearUid: 5,
     lastSeen: now,
     samples: {},
     settings: { leftHanded: false, name: '', look: { ...DEFAULT_LOOK }, tabOrder: [...TAB_IDS], font: 'terminal', dps: true, dpsCorner: 'tr', pickups: true, pickupCorner: 'bl', lootPopups: true, hudPos: 'bottom', cooldowns: true, cooldownPos: 'top', reloads: true, reloadPos: 'above', reloadStyle: 'fancy', summonText: false, cooldownStyle: 'fancy', advancedTips: false, maxTrainPopup: true, salvageConfirm: true, autoSkillPopup: true, autoEvoPopup: true, autoSalvage: [], fx: allFx(), aoeStyle: 'fancy', uiStyle: 'parchment', clarity: 'low', haptics: 'medium', orientation: 'rotate', fps: '60', textSize: 'medium', popupPos: 'menu', craftCardBig: false, audio: defaultAudio() },
@@ -1167,6 +1168,11 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
   state.nextGearUid = state.inventory.reduce((m, g) => Math.max(m, g.uid + 1), typeof data.nextGearUid === 'number' ? data.nextGearUid : 1);
   if (!Number.isFinite(state.gold) || state.gold < 0) state.gold = 0;
   if (!(state.area in state.areas) || !state.areas[state.area].unlocked) state.area = 'forest';
+  // v30 -> v31: the Training Wand joined the starting kit: a save without one (or its Unbound copy) gets one.
+  if (((data.version as number) ?? 1) < 31 && !state.inventory.some((g) => g.base === 'trainingWand' || g.base === 'u_trainingWand')) {
+    const unbound = (state.regression.tree['unbound-forest'] ?? 0) > 0;
+    state.inventory.push({ uid: state.nextGearUid++, base: unbound ? 'u_trainingWand' : 'trainingWand', stars: 1 } as (typeof state.inventory)[number]);
+  }
   state.samples = cleanSamples(data.samples);
   return state;
 }
