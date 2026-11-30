@@ -196,7 +196,9 @@ export interface RegressionState {
 /** A modifier on a piece of gear: a Refine stat (Kargesh) or an Enchantment (Marceline). */
 /** `q` is its rolled quality step (0 to MOD_QUALITY_STEPS; the top step is a perfect roll). */
 /** Enchantments also roll `p`, their power step (an infusion's bonus, an ability's damage). */
-export type GearMod = { kind: 'refine'; stat: RefineStat; q: number } | { kind: 'enchant'; id: EnchantId; q: number; p?: number };
+/** A rolled modifier: its quality step (and an Enchantment's power step), and `t`, the rarities above its gear its
+ * ceiling reached when rolled (Enhanced / Ultimate Modification). */
+export type GearMod = { kind: 'refine'; stat: RefineStat; q: number; t?: number } | { kind: 'enchant'; id: EnchantId; q: number; p?: number; t?: number };
 
 /** A roll's choices for a slot, waiting to be picked. */
 export interface PendingMod {
@@ -730,14 +732,16 @@ function parseInvested(v: unknown): Invested | null {
 
 /** A saved modifier, if well-formed (ones from before rolls count as middling). */
 function parseMod(m: unknown): GearMod | null {
-  const x = m as { kind?: string; stat?: string; id?: string; q?: number; p?: number } | null;
+  const x = m as { kind?: string; stat?: string; id?: string; q?: number; p?: number; t?: number } | null;
   if (!x) return null;
   const step = (v: unknown) => (typeof v === 'number' ? Math.max(0, Math.min(MOD_QUALITY_STEPS, Math.round(v))) : Math.round(MOD_QUALITY_STEPS / 2));
   const q = step(x.q);
   // Virulence, Binding and Haste moved from Refine to Enchant: kept, with their rolls.
   if (x.kind === 'refine' && (x.stat === 'status' || x.stat === 'summonDur' || x.stat === 'cooldown')) return { kind: 'enchant', id: x.stat === 'status' ? 'virulence' : x.stat === 'cooldown' ? 'haste' : 'binding', q, p: q };
-  if (x.kind === 'refine' && x.stat && x.stat in REFINES) return { kind: 'refine', stat: x.stat as RefineStat, q };
-  if (x.kind === 'enchant' && x.id && x.id in ENCHANTS) return { kind: 'enchant', id: x.id as EnchantId, q, p: step(x.p) };
+  // How many rarities above its gear the roll's ceiling reached (Enhanced / Ultimate Modification), if any.
+  const t = typeof x.t === 'number' && x.t >= 1 ? Math.min(2, Math.round(x.t)) : 0;
+  if (x.kind === 'refine' && x.stat && x.stat in REFINES) return { kind: 'refine', stat: x.stat as RefineStat, q, ...(t ? { t } : {}) };
+  if (x.kind === 'enchant' && x.id && x.id in ENCHANTS) return { kind: 'enchant', id: x.id as EnchantId, q, p: step(x.p), ...(t ? { t } : {}) };
   return null;
 }
 

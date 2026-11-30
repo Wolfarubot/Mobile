@@ -132,6 +132,7 @@ import {
   premiumName,
   SHARD_ICON,
   REGRESSION_LINKS,
+  REGRESSION_RINGS,
   REGRESSION_TREE,
   regNode,
   type RegNode,
@@ -6443,7 +6444,7 @@ export class AppUI {
       web.style.width = `${W}px`;
       web.style.height = `${H}px`;
       const maxRing = Math.max(...shown.map((n) => n.ring));
-      const rings = [1, 2, 3, 5.5]
+      const rings = REGRESSION_RINGS
         .filter((r) => r <= maxRing)
         .map((r) => `<circle cx="${-x0}" cy="${-y0}" r="${r * R}" class="rw-ring"/>`)
         .join('');

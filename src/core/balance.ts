@@ -1863,7 +1863,7 @@ export interface RegNode {
   /** Gold you start each run with. */
   startGold?: number;
   /** A switch rather than a number. */
-  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals';
+  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals' | 'enhancedMods' | 'ultimateMods';
   /** Shown but not for sale yet. */
   soon?: boolean;
 }
@@ -1879,9 +1879,11 @@ const SPOKES = [-90, -30, 30, 90, 150, 210];
 /** The Unbound areas in order, clockwise round the clock face (each needs the one before it). */
 const UNBOUND_ORDER: AreaId[] = ['forest', 'glade', 'graveyard', 'crypt', 'depths', 'caves', 'mines', 'peaks', 'cliffs', 'fortress', 'meteors', 'rift'];
 /** How far out the Unbound areas sit (in rings), and the inner and outer edges of the band their nodes zigzag across. */
-const UNBOUND_RING = 5.5;
-const UNBOUND_IN = 4.5;
-const UNBOUND_OUT = 6.5;
+const UNBOUND_RING = 6.5;
+const UNBOUND_IN = 5.5;
+const UNBOUND_OUT = 7.5;
+/** The ring past the Unbound band, where a cluster's hub can have a node jutting outward. */
+const UNBOUND_FAR = 8.75;
 /**
  * Nodes between one Unbound area and the next, where they sit in the 30° to it, and how far out: an inner and an
  * outer pair by each area, and a hub in the middle on the areas' own ring (see REGRESSION_LINKS for how they join).
@@ -1977,6 +1979,17 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
   // Void Rift: the first of the finale's nodes.
   { name: 'Timeless Arsenal', icon: 'rpg-items/310', desc: 'Every Refine and Enchant roll is rolled twice, keeping the better (on top of any other extra tries).', flag: 'betterRolls' },
 ];
+/**
+ * Nodes jutting outward from a cluster's hub, on a ring of their own past the Unbound band (one per cluster at most,
+ * its id `<cluster's>-out`): past the Ember Mines, Ultimate Modification.
+ */
+const UNBOUND_OUTWARD: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | undefined> = [];
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('caves')] = {
+  name: 'Ultimate Modification',
+  icon: 'rpg-items/316',
+  desc: 'Refines and Enchants can roll one rarity higher still: on top of Enhanced Modification, two rarities above their gear, so a Legendary piece can roll as high as a Relic. The chance of a perfect roll stays the same, and a perfect roll lands on the new ceiling.',
+  flag: 'ultimateMods',
+};
 const UNBOUND_PERKS: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'mult' | 'flag'>> = [
   { name: 'Unbound Bounty', icon: 'things/008', desc: 'Gold from monsters ×10.', mult: { gold: 10 } },
   { name: 'Timeless Dreams', icon: 'wands-books/087', desc: 'Offline gains ×5.', mult: { offline: 5 } },
@@ -2057,10 +2070,18 @@ function unboundRing(): RegNode[] {
         cost: unboundCost(i * (UNBOUND_BETWEEN + 1) + j),
       });
     }
+    // A node jutting out past the hub, if this cluster has one: priced as the hub.
+    const outward = UNBOUND_OUTWARD[i];
+    if (outward) out.push({...outward, id: `ring-${i}-${UNBOUND_HUB}-out`, ring: UNBOUND_FAR, angle: angle + UNBOUND_STEPS[UNBOUND_HUB - 1], cost: unboundCost(i * (UNBOUND_BETWEEN + 1) + UNBOUND_HUB) });
   });
   return out;
 }
 
+/** The fourth ring (new nodes that change how the game works), and the rings the web draws. */
+export const FOURTH_RING = 4.25;
+export const REGRESSION_RINGS = [1, 2, 3, FOURTH_RING, UNBOUND_RING];
+/** Enhanced Modification: past the outer ring, before the Unbound Woods. */
+export const ENHANCED_MODS_COST = 600_000;
 /** Shards for an outer-ring node, and for Golden Age, the one that opens it. */
 export const OUTER_COST = 300_000;
 /**
@@ -2119,6 +2140,9 @@ export const REGRESSION_TREE: RegNode[] = [
   spoke(3, 3, 'endlessHorde', 'Endless Horde', 'resources1/099', 'Monsters spawn ×3 as often.', OUTER_COST, { spawn: 3 }),
   spoke(4, 3, 'treasureSense', 'Treasure Sense', 'things/007', 'Material drop chance ×25.', OUTER_COST, { drops: 25 }),
   spoke(5, 3, 'apexMemory', 'Apex Memory', 'rpg-items/319', 'Damage for every Hunter ×5, and training costs ÷30.', OUTER_COST, { damage: 5, trainCost: 1 / 30 }),
+  // The fourth ring, between the outer ring and the Unbound timeline: nodes that change how the game works (more to
+  // come round it).
+  { id: 'enhancedMods', name: 'Enhanced Modification', icon: 'rpg-items/311', desc: 'Refines and Enchants can roll one rarity higher than their gear: the lowest roll stays the same, but a Very Rare piece can roll as high as a Legendary one. The chance of a perfect roll stays the same, and a perfect roll lands on the new ceiling.', ring: FOURTH_RING, angle: -60, cost: ENHANCED_MODS_COST, flag: 'enhancedMods' },
   // Round it all: the Unbound timeline (unboundRing).
  ...unboundRing(),
 ];
@@ -2138,6 +2162,8 @@ export const REGRESSION_LINKS: Array<[string, string]> = (() => {
     out.push([at(2, a), thread], [thread, at(2, next)]);
   });
   for (const a of [-90, -30, 210]) out.push([at(3, a), 'unbound-forest']);
+  // The fourth ring: Enhanced Modification hangs between Golden Age and Second Nature.
+  out.push(['goldenAge', 'enhancedMods'], ['secondNature', 'enhancedMods']);
   // Round the Unbound ring, clockwise from the Woods to the Void Rift. Between two areas: the area opens the inner
   // and outer node beside it and the hub; the hub joins all four nodes and the next area; the far pair joins the
   // next area too.
@@ -2149,6 +2175,7 @@ export const REGRESSION_LINKS: Array<[string, string]> = (() => {
     const hub = node(UNBOUND_HUB);
     out.push([from, node(1)], [from, node(2)], [from, hub]);
     for (let j = 1; j <= UNBOUND_BETWEEN; j++) if (j !== UNBOUND_HUB) out.push([hub, node(j)]);
+    if (REGRESSION_TREE.some((n) => n.id === `${hub}-out`)) out.push([hub, `${hub}-out`]);
     if (to) out.push([hub, to], [node(4), to], [node(5), to]);
   });
   return out;
@@ -4338,10 +4365,25 @@ const isArmor = (d: GearDef) => d.kind === 'armor';
 const isAccessory = (d: GearDef) => d.kind === 'accessory';
 
 /** A modifier's value at a quality step on a piece of a rarity (whole numbers for `int` ones). */
-export function modRoll(range: [number, number], int: boolean | undefined, rarity: Rarity, q: number): number {
-  const p = MOD_POWER[rarity];
-  const v = (range[0] + ((range[1] - range[0]) * Math.max(0, Math.min(MOD_QUALITY_STEPS, q))) / MOD_QUALITY_STEPS) * p;
+export function modRoll(range: [number, number], int: boolean | undefined, rarity: Rarity, q: number, up = 0): number {
+  // The bottom stays the piece's own; the top reaches `up` rarities higher (Enhanced and Ultimate Modification). The
+  // quality step is rolled as ever, so a perfect roll is no rarer: it just lands on the higher ceiling.
+  const lo = range[0] * MOD_POWER[rarity];
+  const hi = range[1] * modPowerAbove(rarity, up);
+  const v = lo + ((hi - lo) * Math.max(0, Math.min(MOD_QUALITY_STEPS, q))) / MOD_QUALITY_STEPS;
   return int ? Math.max(1, Math.round(v)) : Math.round(v * 1000) / 1000;
+}
+
+/** The rarities that roll modifiers, weakest first, and the strengths a roll can reach past Exalted (two steps on). */
+const MOD_LADDER: Rarity[] = ['veryRare', 'legendary', 'exotic', 'relic', 'artifact', 'exalted'];
+export const MOD_POWER_PAST_EXALTED = [2.5, 3];
+
+/** The roll strength `up` rarities above this one (its own at 0). */
+export function modPowerAbove(rarity: Rarity, up: number): number {
+  const i = MOD_LADDER.indexOf(rarity);
+  if (up <= 0 || i < 0) return MOD_POWER[rarity];
+  const j = i + up;
+  return j < MOD_LADDER.length ? MOD_POWER[MOD_LADDER[j]] : MOD_POWER_PAST_EXALTED[Math.min(MOD_POWER_PAST_EXALTED.length, j - MOD_LADDER.length + 1) - 1];
 }
 
 /** Refinements only weapons roll (accessories, which roll every other one, never do): Multishot and Ricochet. */
@@ -4844,19 +4886,20 @@ export const ENCHANTS: Record<EnchantId, EnchantDef> = {
   shieldBurst: { name: 'Shield Burst', icon: '🛡️', range: [0.4, 0.8], power: [0.8, 1.2], weight: 1, effect: { kind: 'block', base: 1, damageType: 'radiant', radius: 80 }, fits: isArmor, text: (c, p, t) => `${pct(c)} chance a blocked hit blasts everything nearby (${dmg(p, t)})` },
 };
 
-type ModLike = { kind: 'refine'; stat: RefineStat; q: number } | { kind: 'enchant'; id: EnchantId; q: number; p?: number };
+/** `t`: how many rarities above the piece's own the roll's ceiling reached (Enhanced / Ultimate Modification). */
+type ModLike = { kind: 'refine'; stat: RefineStat; q: number; t?: number } | { kind: 'enchant'; id: EnchantId; q: number; p?: number; t?: number };
 
 /** A rolled modifier's value on a piece: a Refine stat, or an Enchantment's chance (its quality step in its range). */
 export function modValue(m: ModLike, def: GearDef): number {
   const d = m.kind === 'refine' ? REFINES[m.stat] : ENCHANTS[m.id];
-  return modRoll(d.range, 'int' in d ? d.int : false, def.rarity, m.q);
+  return modRoll(d.range, 'int' in d ? d.int : false, def.rarity, m.q, m.t ?? 0);
 }
 
 /** An Enchantment's second roll on a piece (an infusion's bonus, an ability's damage multiple); 0 if it has none. */
 export function modPower(m: ModLike, def: GearDef): number {
   if (m.kind !== 'enchant') return 0;
   const r = ENCHANTS[m.id].power;
-  return r ? modRoll(r, false, def.rarity, m.p ?? Math.round(MOD_QUALITY_STEPS / 2)) : 0;
+  return r ? modRoll(r, false, def.rarity, m.p ?? Math.round(MOD_QUALITY_STEPS / 2), m.t ?? 0) : 0;
 }
 
 /** A perfect roll: the top of its range (shown with a special border). */

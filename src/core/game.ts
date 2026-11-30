@@ -1607,6 +1607,11 @@ export class Game {
     return q;
   }
 
+  /** Rarities above its gear a new Refine or Enchant roll can reach: one each for Enhanced and Ultimate Modification. */
+  get modTiersUp(): number {
+    return (this.hasRegFlag('enhancedMods') ? 1 : 0) + (this.hasRegFlag('ultimateMods') ? 1 : 0);
+  }
+
   /** Chance one option of a roll comes out perfect, with `extra` blessed rolls. */
   perfectChance(extra = 0): number {
     return 1 - (MOD_QUALITY_STEPS / (MOD_QUALITY_STEPS + 1)) ** (extra + 1);
@@ -1640,13 +1645,16 @@ export class Game {
     // An Immaculate charge (the Expert play's): one more try.
     if (extra && this.spendExpert(bm)) extra++;
     if (extra) this.spendBuff(bm);
+    // Enhanced / Ultimate Modification: this roll's ceiling reaches one or two rarities higher.
+    const up = this.modTiersUp;
+    const tier = up ? { t: up } : {};
     if (kind === 'refine') {
       let pool = this.refinesFor(uid);
       for (let i = 0; i < this.modChoices; i++) {
         if (!pool.length) pool = this.refinesFor(uid);
         const stat = pool[Math.min(pool.length - 1, Math.floor(this.rng() * pool.length))];
         pool = pool.filter((x) => x !== stat);
-        options.push({ kind: 'refine', stat, q: this.rollQuality(extra) });
+        options.push({ kind: 'refine', stat, q: this.rollQuality(extra), ...tier });
       }
     } else {
       let pool = this.enchantsFor(uid, slot);
@@ -1660,7 +1668,7 @@ export class Game {
         const q = this.rollQuality(extra);
         let p = this.rollQuality(extra);
         if (q >= MOD_QUALITY_STEPS && ENCHANTS[id].power) p = Math.max(p, this.rollQuality());
-        options.push({ kind: 'enchant', id, q, p });
+        options.push({ kind: 'enchant', id, q, p, ...tier });
       }
     }
     // Enhanced Forging: every other roll is free (a paid roll earns the next).
