@@ -6801,7 +6801,7 @@ export class AppUI {
       if (!g.isAreaUnlocked(areaId)) continue;
       const pieces = PRESTIGE_PIECES.filter((gd) => prestigeAreaOf(gd) === areaId);
       if (!pieces.length) continue;
-      const title = el('button', 'section-title settings-cat beast-area') as HTMLButtonElement;
+      const title = el('button', 'section-title settings-cat beast-area prest-area') as HTMLButtonElement;
       title.type = 'button';
       const list = el('div', 'prest-list');
       body.append(title, list);
@@ -6851,7 +6851,8 @@ export class AppUI {
       const setHead = () => {
         const n = pieces.filter((gd) => g.prestigeDone(gd.id)).length;
         const ready = pieces.some((gd) => g.canPrestige(gd.id));
-        title.innerHTML = `<span class="sc-name">${g.areaStats(areaId).name}${ready ? ' <span class="alert-mark"></span>' : ''}</span><small class="pc-count">${n} / ${pieces.length}</small><span class="sc-arrow">›</span>`;
+        // A piece ready to Prestige: the mark sits on the bar's top-right corner (beside the name it made the bar taller).
+        title.innerHTML = `<span class="sc-name">${g.areaStats(areaId).name}</span><small class="pc-count">${n} / ${pieces.length}</small><span class="sc-arrow">›</span>${ready ? '<span class="alert-mark pc-alert"></span>' : ''}`;
       };
       // An area's cards are made the first time it's opened (there are hundreds in all).
       const drawAll = () => {
