@@ -91,7 +91,5 @@ describe('more choices per roll', () => {
     expect(g.modChoices).toBe(3);
     g.state.regression.tree[endless.id] = 1;
     expect(g.modChoices).toBe(4);
-    g.state.items.choiceCodex = 1;
-    expect(g.modChoices).toBe(5);
   });
 });

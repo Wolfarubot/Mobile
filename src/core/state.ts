@@ -692,6 +692,10 @@ const REMOVED_UPGRADES: Record<string, Pick<ItemDef, 'maxLevel' | 'recipe' | 'gr
   idol: { maxLevel: 30, recipe: { ember: 6, magma: 3 }, growth: 1.5 },
   // The area Idols (by then in stars).
   ...REMOVED_IDOLS,
+  // The roll-choice Upgrades: extra Refine and Enchant choices come from the Regression web now (Wider Horizons,
+  // Endless Possibilities).
+  choiceCodex: { maxLevel: 1, recipe: { orichalcum: 300, skysteel: 1_500, plume: 15_000 }, growth: 1 },
+  fateSigil: { maxLevel: 1, recipe: { voidPrism: 40, voidsteel: 1_500, soul: 20_000 }, growth: 1 },
 };
 
 /** Refunds the removed Upgrades a save holds (old saves hold levels, newer ones stars). */

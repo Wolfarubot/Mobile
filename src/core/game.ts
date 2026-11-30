@@ -182,7 +182,6 @@ import {
   MAX_EFFECTIVE_STARS,
   MOD_QUALITY_STEPS,
   MOD_CHOICES,
-  CHOICE_UPGRADES,
   REFINES,
   WEAPON_ONLY_REFINES,
   ENCHANTS,
@@ -1623,12 +1622,12 @@ export class Game {
    * Void Rift.
    */
   /**
-   * Choices a Refine or Enchant roll draws: 2, plus one each for Wider Horizons and Endless Possibilities (Regression)
-   * and for each roll-choice Upgrade crafted (Codex, Sigil).
+   * Choices a Refine or Enchant roll draws: 2, plus one each for Wider Horizons and Endless Possibilities (the
+   * Regression web's only).
    */
   get modChoices(): number {
     const nodes = (this.hasRegFlag('moreChoices1') ? 1 : 0) + (this.hasRegFlag('moreChoices2') ? 1 : 0);
-    return MOD_CHOICES + nodes + CHOICE_UPGRADES.filter((id) => this.state.items[id] > 0).length;
+    return MOD_CHOICES + nodes;
   }
 
   /** The choices a piece is waiting on you to pick from (a roll you've paid for), if any. */

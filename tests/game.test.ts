@@ -4481,16 +4481,16 @@ describe('Equipment', () => {
     expect(g.summonMult('ranger', 'beast')).toBeCloseTo(hunterDef('ranger').bane!.mult + g.tree('ranger').bane);
   });
 
-  it('roll-choice Upgrades: the Codex of Choices (Ascendant Steps) and the Sigil of Fate (Void Rift) each add a roll choice', () => {
-    const g = stocked();
-    expect(g.modChoices).toBe(2);
-    expect(g.craft('choiceCodex')).toBeTruthy();
-    expect(g.modChoices).toBe(3);
-    expect(g.craft('fateSigil')).toBeTruthy();
-    expect(g.modChoices).toBe(4);
-    // Crafted once each: no stars to add.
-    expect(g.craft('choiceCodex')).toBeFalsy();
-    expect(g.modChoices).toBe(4);
+  it('the roll-choice Upgrades are gone (choices come from the Regression web); a save that crafted them gets their materials back', () => {
+    expect(ITEMS.some((i) => (i.id as string) === 'choiceCodex' || (i.id as string) === 'fateSigil')).toBe(false);
+    const old = JSON.parse(serialize(newGame(0)));
+    old.items.choiceCodex = 1;
+    old.items.fateSigil = 1;
+    const back = deserialize(JSON.stringify(old))!;
+    expect(back.materials.plume).toBe(15_000);
+    expect(back.materials.soul).toBe(20_000);
+    expect('choiceCodex' in back.items).toBe(false);
+    expect(new Game(back).modChoices).toBe(2);
   });
 
   it('every piece of gear has its own pixel icon, and every icon exists', () => {
