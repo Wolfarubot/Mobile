@@ -2078,7 +2078,7 @@ export const REGRESSION_TREE: RegNode[] = [
   // each node of the first ring joins its neighbours, so the other three open from those.
   { id: 'stabilize', name: 'Stabilize', icon: 'rpg-items/261', desc: 'Your grip on time steadies: it opens Golden Memory, Muscle Memory and Altered Evolution.', ring: 0, angle: 0, cost: 1 },
   // The first ring: one node per spoke.
-  spoke(0, 1, 'goldenMemory', 'Golden Memory', 'things/003', 'Gold from monsters ×100.', 75, { gold: 100 }),
+  spoke(0, 1, 'goldenMemory', 'Golden Memory', 'things/003', 'Gold from monsters ×100.', 50, { gold: 100 }),
   // Muscle Memory starts the training curve over (in effect): about 5 to 7 levels over the first run after a
   // Regression (the first paced run gained 2 at ÷50, each level near 63 costing about 4.3× the last).
   spoke(2, 1, 'muscleMemory', 'Muscle Memory', 'rpg-items/001', 'Training costs ÷10,000.', 50, { trainCost: 1e-4 }),
@@ -2086,7 +2086,7 @@ export const REGRESSION_TREE: RegNode[] = [
   // Altered Evolution (Teeming Wilds, keeping its id for saves): more monsters, and dearer Empowering, so Golden
   // Memory's gold doesn't max the monsters at once (measured on the first paced run, ×2 has each area's monsters
   // affordable to max, on average, by the end of the area after).
-  spoke(4, 1, 'teemingWilds', 'Altered Evolution', 'resources1/074', 'Monsters spawn ×2.5 as often, and Empowering them costs ×2.', 75, { spawn: 2.5, empowerCost: 2 }),
+  spoke(4, 1, 'teemingWilds', 'Altered Evolution', 'resources1/074', 'Monsters spawn ×2.5 as often, and Empowering them costs ×2.', 50, { spawn: 2.5, empowerCost: 2 }),
   spoke(3, 1, 'keenRecall', 'Keen Recall', 'things/005', 'Material drop chance ×5.', 75, { drops: 5 }),
   spoke(5, 1, 'honedInstinct', 'Honed Instinct', 'rpg-items/297', 'Damage for every Hunter ×2.', 75, { damage: 2 }),
   // The second ring: the spokes go on...
