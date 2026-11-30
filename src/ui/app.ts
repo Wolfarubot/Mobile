@@ -133,6 +133,8 @@ import {
   SHARD_ICON,
   REGRESSION_LINKS,
   REGRESSION_RINGS,
+  divineOf,
+  DIVINE_COOLDOWN,
   LIMITLESS_FLOOR,
   REGRESSION_TREE,
   regNode,
@@ -1876,7 +1878,7 @@ export class AppUI {
         if (gd) for (const bi of gd.builtIn ?? []) chips.push(`<span class="eq-chip mod-builtin${isUniqueEnchant(ENCHANTS[bi.id]) ? ' unique' : ''}">${ENCHANTS[bi.id].name}</span>`);
         if (gd && it)
           for (const m of it.mods ?? [])
-            if (m) chips.push(m.kind === 'refine' ? `<span class="eq-chip mod-refine">${REFINES[m.stat].text(modValue(m, gd))}</span>` : `<span class="eq-chip mod-enchant">${ENCHANTS[m.id].name}</span>`);
+            if (m) chips.push(m.kind === 'refine' ? `<span class="eq-chip mod-refine">${REFINES[m.stat].text(modValue(m, gd))}</span>` : m.id === 'divine' ? `<span class="eq-chip mod-enchant mod-divine">✨ ${divineOf(gd)?.name ?? 'Divine'}</span>` : `<span class="eq-chip mod-enchant">${ENCHANTS[m.id].name}</span>`);
         b.innerHTML = `<span class="eq-ic">${gd ? gearIcon(gd) : GEAR_KINDS[slot.kind].icon}</span><div class="eq-info"><small class="eq-slot">${slot.label}${slot.only ? ` · ${slot.only}` : ''}</small><b class="eq-name">${gd ? gd.name : 'Empty'}</b>${
           gd && it
             ? `<span class="eq-rar"><em>${RARITIES[gd.rarity].name}</em><span class="stars">${starsHtml(it.stars)}</span>${tuned ? `<span class="tuned" title="${esc(txt('tip.markers.tuned'))}">+${tuned}★</span>` : ''}</span><div class="eq-chips">${dtypeTag(gd)}${chips.join('')}</div>`
@@ -9094,10 +9096,15 @@ function revealWithPixels(box: HTMLElement, palette: string[], fall: 1 | -1, don
 /** A modifier in words, with its icon (its rolled value on this piece). */
 /** A modifier in a few words, for a toast: an enchantment's name, or a refine's one-line stat. */
 function modName(m: GearMod, gd: GearDef): string {
+  if (m.kind === 'enchant' && m.id === 'divine') return `✨ ${divineOf(gd)?.name ?? 'Divine'}`;
   return m.kind === 'refine' ? modText(m, gd) : `${enchantIcon(ENCHANTS[m.id])} ${ENCHANTS[m.id].name}`;
 }
 
 function modText(m: GearMod, gd: GearDef): string {
+  if (m.kind === 'enchant' && m.id === 'divine') {
+    const dv = divineOf(gd);
+    return `✨ <b class="divine-name">Divine: ${dv?.name ?? 'Divine'}</b>: ${dv?.desc ?? ''} (every ${DIVINE_COOLDOWN / 60} minutes)`;
+  }
   const v = modValue(m, gd);
   return m.kind === 'refine' ? `${REFINES[m.stat].icon} ${REFINES[m.stat].text(v)}` : `${enchantIcon(ENCHANTS[m.id])} ${ENCHANTS[m.id].name}: ${ENCHANTS[m.id].text(v, modPower(m, gd), enchantTierHit(gd))}`;
 }

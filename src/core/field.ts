@@ -21,6 +21,12 @@ import {
   MIASMA_PUDDLE,
   TAP_EFFECTS,
   tapAbilityDef,
+  DIVINE_COOLDOWN,
+  DIVINE_FREEZE_SEC,
+  DIVINE_GUARDIAN_SHARE,
+  DIVINE_PAY,
+  DIVINE_RALLY,
+  type DivineDef,
   REFLEX_IDLE_SEC,
   type TapAbilityId,
   SPELLS,
@@ -492,6 +498,9 @@ export interface CooldownView {
   /** Its ability-pack icon (a Hunter's special leaves it out: it shows their own icon) and the colours it's drawn in. */
   art?: string;
   tint: CooldownTint;
+  /** A Divine ability: its piece's uid (tapping it holds it, or fires it when held and ready), and whether it's held. */
+  divine?: number;
+  held?: boolean;
 }
 
 /** Where stationed Hunters stand, relative to your Hunter (room for them all at their drawn size). */
@@ -861,6 +870,10 @@ export class Field {
   /** Seconds left of the Frost Gargoyle's Wing Gust (no Hunter projectile can fly), and of the Time Eater's frozen time. */
   gust = 0;
   freeze = 0;
+  /** A Divine ability playing out (time frozen): whose, which piece, its definition, seconds in, where it began. */
+  divineAct: { who: Shooter; uid: number; dv: DivineDef; def: GearDef; t: number; x: number; y: number; script: Array<{ at: number; ev: FieldEvent }> } | null = null;
+  /** A held Divine ability tapped: fire it when it's ready (this frame). */
+  private divineAsk: number | null = null;
   /** The Time Eater persisting (see PERSIST): it, seconds in, the beats done, and who dealt the blow that brought it to half. */
   persisting: { e: Enemy; t: number; step: number; shooter: Shooter } | null = null;
   /** The Time Eater's echoes: a ghost of another Guardian, shown where it appears for a moment. */
@@ -1475,6 +1488,12 @@ export class Field {
     // The Time Eater persisting: time stays stopped while it plays out.
     if (this.persisting) {
       this.runPersist(dt);
+      return;
+    }
+    // A Divine ability: time stays stopped (the fight's timers too) while it plays out, then it lands.
+    this.checkDivine();
+    if (this.divineAct) {
+      this.runDivine(dt);
       return;
     }
 
@@ -2472,6 +2491,7 @@ export class Field {
     this.events.push({ type: 'guard', x: hx, y: hy });
     this.shove(hx, hy, GUARD_PUSH_RANGE, GUARD_BOUNCE);
     this.retribute(who, hx, hy);
+    if (this.game.divineActive('thorns')) this.divineThorns(who, hx, hy);
     // Shield burst: the block blasts everything around the wearer.
     for (const { effect: ef, stars, def } of effects)
       if (ef.kind === 'block' && (ef.chance === undefined || this.game.rng() < ef.chance)) this.abilityBurst(who, hx, hy, ef.radius, effectBase(ef, stars, def), ef.damageType);
@@ -2676,7 +2696,9 @@ export class Field {
     // A new attack (for Crowd feats: the monsters it hits, its projectiles' included).
     const atk = this.curAtk;
     this.curAtk = ++this.atkSeq;
-    const bonus = this.gearOf(who).rally;
+    // Ascension (a Robe's Divine ability): every attack Rallies while it runs.
+    const forced = this.game.divineActive('rally');
+    const bonus = forced ? Math.max(this.gearOf(who).rally, DIVINE_RALLY) : this.gearOf(who).rally;
     if (!(bonus > 0)) {
       this.rallying = true;
       try {
@@ -2687,7 +2709,7 @@ export class Field {
       }
     }
     const miss = this.rallyMiss.get(who) ?? 0;
-    const hit = this.game.rng() < RALLY_CHANCE + RALLY_STEP * miss;
+    const hit = forced || this.game.rng() < RALLY_CHANCE + RALLY_STEP * miss;
     this.rallyMiss.set(who, hit ? 0 : miss + 1);
     const was = this.boost;
     this.rallying = true;
@@ -3411,6 +3433,13 @@ export class Field {
       const t = tapAbilityDef(this.game.tapAbility);
       if (t.cooldown) out.push({ key: `tap:${t.id}`, icon: t.icon, name: t.name, art: TAP_ART[t.id], tint: t.damageType, progress: 1 - this.tapCd / (t.cooldown * this.game.cooldownMult('main')) });
     }
+    // Divine abilities: tap one to hold it (it then waits for a tap once ready), or to let it go again.
+    for (const who of [this.lead, ...this.helpers.map((h) => h.id)])
+      for (const d of this.game.divinesOf(who)) {
+        const held = this.game.divineHeld(d.uid);
+        const owner = who === 'main' ? '' : `${hunterDef(who as HunterId).name}'s `;
+        out.push({ key: `divine:${d.uid}`, icon: d.dv.icon, name: `${owner}${d.dv.name} (Divine)${held ? ': held, tap to fire when ready' : ': tap to hold'}`, tint: { hunter: who }, progress: 1 - this.game.divineCd(d.uid) / DIVINE_COOLDOWN, divine: d.uid, held });
+      }
     for (const who of [this.lead, ...this.helpers.map((h) => h.id)]) {
       for (const { uid, def, effect } of this.game.gearEffects(who)) {
         const cd = effectCooldown(effect);
@@ -5948,6 +5977,299 @@ export class Field {
       this.tapEffect(def.id, x, y);
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0);
+  }
+
+  /** A held Divine ability was tapped: it goes off as soon as it's ready (now, if it is). */
+  fireDivine(uid: number): void {
+    this.divineAsk = uid;
+  }
+
+  /** Where a Hunter stands on this field. */
+  private spotOf(who: Shooter): { x: number; y: number } {
+    const h = this.helpers.find((x) => x.id === who);
+    return h ? { x: h.x, y: h.y } : { x: 0, y: 0 };
+  }
+
+  /** Starts the first Divine ability that's ready (and not held, unless tapped), if there's anything for it to do. */
+  private checkDivine(): void {
+    if (this.divineAct || this.persisting) return;
+    const g = this.game;
+    const ask = this.divineAsk;
+    this.divineAsk = null;
+    const live = this.enemies.some((e) => e.hp > 0 && !e.minion);
+    for (const who of [this.lead, ...this.helpers.map((h) => h.id)])
+      for (const d of g.divinesOf(who)) {
+        if (g.divineCd(d.uid) > 0 || (g.divineHeld(d.uid) && ask !== d.uid)) continue;
+        const k = d.dv.effect.kind;
+        if ((k === 'clear' || k === 'bane' || k === 'stun' || k === 'golden') && !live) continue;
+        g.spendDivine(d.uid);
+        g.timeFrozen = true;
+        const at = this.spotOf(who);
+        this.divineAct = { who, uid: d.uid, dv: d.dv, def: d.def, t: 0, ...at, script: this.divineScript(d.dv, d.def, at.x, at.y) };
+        this.events.push({ type: 'say', x: at.x, y: at.y - 46, text: d.dv.name.toUpperCase(), color: d.dv.color, size: 14 });
+        return;
+      }
+  }
+
+  private runDivine(dt: number): void {
+    const act = this.divineAct!;
+    act.t += dt;
+    // Its animation: the game's own attack effects, each at its moment.
+    while (act.script.length && act.script[0].at <= act.t) this.events.push(act.script.shift()!.ev);
+    if (act.t < DIVINE_FREEZE_SEC) return;
+    this.divineAct = null;
+    this.game.timeFrozen = false;
+    this.landDivine(act);
+  }
+
+  /**
+   * A Divine ability's animation, made of the attack effects the game already draws (sweeps, phantom weapons, slams,
+   * beams, explosions, waves, spells), timed across the frozen moment: [seconds in, event], in order.
+   */
+  private divineScript(dv: DivineDef, def: GearDef, X: number, Y: number): Array<{ at: number; ev: FieldEvent }> {
+    const T = DIVINE_FREEZE_SEC;
+    const out: Array<{ at: number; ev: FieldEvent }> = [];
+    const add = (at: number, ev: FieldEvent) => out.push({ at: at * T, ev });
+    const col = dv.color;
+    const foes = this.enemies.filter((e) => e.hp > 0).sort((a, b) => Math.atan2(a.y - Y, a.x - X) - Math.atan2(b.y - Y, b.x - X));
+    const n = foes.length;
+    const along = (i: number, from = 0.15, to = 0.8) => from + ((to - from) * i) / Math.max(1, n - 1);
+    const reach = Math.hypot(this.halfW, this.halfH);
+    const rnd = (i: number) => {
+      const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const spot = (i: number) => ({ x: (rnd(i) * 2 - 1) * this.halfW * 0.85, y: (rnd(i + 50) * 2 - 1) * this.halfH * 0.85 });
+    const element: DamageType = def.damageType ?? 'radiant';
+    const tints: DamageType[] = ['fire', 'frost', 'lightning', 'poison', 'acid', 'arcane', 'radiant', 'void', 'decay'];
+    switch (dv.fx) {
+      case 'afterimages':
+        // The sword's afterimages (battle.ts draws the Hunter's own sprite at each spot) each sweep their blade.
+        for (let i = 0; i < 14; i++) {
+          const p = spot(i);
+          add(0.58 + i * 0.02, { type: 'phantom', weapon: 'sword', x: p.x, y: p.y, a: rnd(i + 3) * 6.28, r: 90, arc: 2.6, color: col });
+          add(0.6 + i * 0.02, { type: 'sweep', x: p.x, y: p.y, a: rnd(i + 3) * 6.28, arc: 2.6, r: 90, color: col, blade: true, heavy: true });
+        }
+        break;
+      case 'blinks':
+      case 'dash': {
+        let px = X;
+        let py = Y;
+        foes.forEach((e, i) => {
+          const t = along(i, 0.1, 0.85);
+          add(t, { type: 'beam', x1: px, y1: py, x2: e.x, y2: e.y, color: col, width: dv.fx === 'dash' ? 5 : 2, thrust: true });
+          add(t + 0.02, { type: 'sweep', x: e.x, y: e.y, a: rnd(i) * 6.28, arc: 1.2, r: 30, color: col, blade: true });
+          add(t + 0.02, { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'physical', kind: 'spark' });
+          px = e.x;
+          py = e.y;
+        });
+        break;
+      }
+      case 'orbit':
+        add(0.1, { type: 'phantom', weapon: 'glaive', x: X, y: Y, a: -Math.PI / 2, r: reach, arc: Math.PI * 2, color: col });
+        for (let k = 0; k < 8; k++) add(0.15 + k * 0.08, { type: 'sweep', x: X, y: Y, a: -Math.PI / 2 + (k * Math.PI) / 4, arc: Math.PI / 4, r: reach, color: col, blade: true, heavy: true });
+        break;
+      case 'spearRain':
+        foes.forEach((e, i) => {
+          add(along(i, 0.2, 0.75), { type: 'phantom', weapon: 'spear', x: e.x, y: e.y - 70, a: Math.PI / 2, r: 80, arc: 0.3, color: col });
+          add(along(i, 0.2, 0.75) + 0.08, { type: 'impact', x: e.x, y: e.y, a: Math.PI / 2, art: 'radiant', kind: 'spell' });
+        });
+        break;
+      case 'quake':
+        add(0.15, { type: 'phantom', weapon: 'hammer', x: X, y: Y, a: Math.PI / 2, r: 70, arc: 1, color: col });
+        for (let k = 0; k < 4; k++) add(0.3 + k * 0.12, { type: 'slam', x: X, y: Y, r: (reach * (k + 1)) / 4, color: col });
+        foes.forEach((e, i) => add(0.4 + (Math.hypot(e.x - X, e.y - Y) / reach) * 0.4, { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'physical', kind: 'rock' }));
+        break;
+      case 'arrowStorm':
+      case 'volley':
+        for (let i = 0; i < 24; i++) {
+          const p = spot(i + 100);
+          add(0.1 + rnd(i) * 0.65, { type: 'spell', fx: 'arrows', x: p.x, y: p.y, r: 60, color: col });
+        }
+        foes.forEach((e, i) => add(along(i, 0.3, 0.8), { type: 'spell', fx: 'arrows', x: e.x, y: e.y, r: 40, color: col }));
+        break;
+      case 'starfall':
+        add(0.05, { type: 'beam', x1: X, y1: Y, x2: X, y2: Y - reach, color: '#fffbe0', width: 6, thrust: true });
+        foes.forEach((e, i) => add(along(i, 0.35, 0.8), { type: 'spell', fx: 'meteor', x: e.x, y: e.y, r: 30, color: '#fff2a8' }));
+        break;
+      case 'siege':
+        for (let row = 0; row < 7; row++) {
+          const y = -this.halfH + ((row + 0.5) / 7) * 2 * this.halfH;
+          add(0.15 + row * 0.07, { type: 'beam', x1: -this.halfW, y1: y, x2: this.halfW, y2: y, color: col, width: 5, thrust: true });
+        }
+        foes.forEach((e, i) => add(0.5 + rnd(i) * 0.3, { type: 'impact', x: e.x, y: e.y, a: 0, art: 'physical', kind: 'spark' }));
+        break;
+      case 'lockon':
+        foes.forEach((e, i) => add(along(i, 0.1, 0.65), { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'fire', kind: 'spark' }));
+        foes.forEach((e) => add(0.82, { type: 'explode', x: e.x, y: e.y, r: e.r * 2.5, color: col }));
+        break;
+      case 'ricochet':
+      case 'chain': {
+        let px = X;
+        let py = Y;
+        foes.forEach((e, i) => {
+          const t = along(i, 0.1, 0.8);
+          add(t, { type: 'beam', x1: px, y1: py, x2: e.x, y2: e.y, color: dv.fx === 'chain' ? '#c8f0ff' : '#fff6c8', width: 3, zigzag: dv.fx === 'chain' });
+          add(t, { type: 'impact', x: e.x, y: e.y, a: 0, art: dv.fx === 'chain' ? 'lightning' : 'radiant', kind: 'spell' });
+          px = e.x;
+          py = e.y;
+        });
+        break;
+      }
+      case 'turret':
+        for (let k = 0; k < 36; k++) {
+          const a = (k / 36) * 6.28 * 2;
+          add(0.1 + k * 0.02, { type: 'beam', x1: X, y1: Y, x2: X + Math.cos(a) * reach, y2: Y + Math.sin(a) * reach, color: col, width: 3, thrust: true });
+        }
+        break;
+      case 'elements':
+        foes.forEach((e, i) => add(along(i, 0.2, 0.75), { type: 'explode', x: e.x, y: e.y, r: e.r * 3, color: col, magic: tints[i % tints.length] }));
+        break;
+      case 'cataclysm':
+        for (let i = 0; i < 6; i++) {
+          const p = spot(i + 200);
+          add(0.15 + i * 0.1, { type: 'spell', fx: 'meteor', x: p.x, y: p.y, r: 90, color: col });
+          add(0.25 + i * 0.1, { type: 'explode', x: p.x, y: p.y, r: 110, color: col, magic: element });
+        }
+        foes.forEach((e) => add(0.8, { type: 'explode', x: e.x, y: e.y, r: e.r * 2, color: col, magic: element }));
+        break;
+      case 'nova':
+        for (let k = 0; k < 3; k++) add(0.2 + k * 0.15, { type: 'nova', x: X, y: Y, r: reach * (0.4 + k * 0.3), color: col, burst: true });
+        break;
+      case 'pages':
+        add(0.1, { type: 'spell', fx: 'rune', x: X, y: Y, r: 50, color: col });
+        foes.forEach((e, i) => add(along(i, 0.3, 0.8), { type: 'spell', fx: 'rise', x: e.x, y: e.y, r: 30, color: col }));
+        break;
+      case 'swarm':
+        for (let k = 0; k < 4; k++) add(0.1 + k * 0.12, { type: 'wave', x: X, y: Y, r: reach, time: 1, color: col, notes: true });
+        foes.forEach((e, i) => add(along(i, 0.35, 0.85), { type: 'spell', fx: 'wings', x: e.x, y: e.y, r: 30, color: col }));
+        break;
+      case 'shieldRush':
+        for (let k = 0; k < 6; k++) {
+          const x = -this.halfW + ((k + 0.5) / 6) * 2 * this.halfW;
+          add(0.15 + k * 0.1, { type: 'guard', x, y: 0 });
+          add(0.15 + k * 0.1, { type: 'beam', x1: x, y1: -this.halfH, x2: x, y2: this.halfH, color: col, width: 12 });
+        }
+        break;
+      case 'coins':
+        foes.forEach((e, i) => add(along(i, 0.15, 0.75), { type: 'deathBurst', x: e.x, y: e.y, r: e.r * 2.5, color: '#ffd84a' }));
+        break;
+      case 'eye':
+        add(0.05, { type: 'spell', fx: 'eye', x: 0, y: -this.halfH * 0.5, r: 60, color: col });
+        foes.forEach((e, i) => add(along(i, 0.3, 0.8), { type: 'nova', x: e.x, y: e.y, r: e.r * 2, color: '#ffd84a' }));
+        break;
+      case 'roar':
+        for (let k = 0; k < 4; k++) add(0.1 + k * 0.15, { type: 'wave', x: X, y: Y, r: reach, time: 0.8, color: col });
+        break;
+      case 'decree':
+        foes.forEach((e, i) => add(along(i, 0.2, 0.75), { type: 'spell', fx: 'drop', x: e.x, y: e.y, r: 30, color: col }));
+        break;
+      case 'banish': {
+        const kind = def.bane?.archetype;
+        foes.forEach((e, i) => {
+          if (kind && enemyDef(e.type).archetype === kind) add(along(i, 0.2, 0.75), { type: 'spell', fx: 'rune', x: e.x, y: e.y, r: 30, color: col });
+        });
+        break;
+      }
+      case 'clock':
+        add(0.1, { type: 'spell', fx: 'rune', x: X, y: Y, r: 80, color: col });
+        for (let k = 0; k < 3; k++) add(0.3 + k * 0.15, { type: 'wave', x: X, y: Y, r: reach * 0.6, time: 0.8, color: col });
+        break;
+      case 'eclipse':
+        add(0.1, { type: 'spell', fx: 'sun', x: 0, y: -this.halfH * 0.45, r: 60, color: col });
+        add(0.3, { type: 'nova', x: X, y: Y, r: reach, color: col });
+        break;
+      case 'overcharge':
+      case 'clones':
+      case 'aura':
+      default: {
+        const team: Array<{ who: Shooter; x: number; y: number }> = [{ who: this.lead, x: 0, y: 0 }, ...this.helpers.map((h) => ({ who: h.id as Shooter, x: h.x, y: h.y }))];
+        team.forEach((m, i) => {
+          if (dv.fx === 'overcharge') add(0.2 + i * 0.08, { type: 'beam', x1: m.x, y1: m.y - this.halfH, x2: m.x, y2: m.y, color: col, width: 3, zigzag: true });
+          add(0.25 + i * 0.08, { type: 'rally', who: m.who, x: m.x, y: m.y });
+          add(0.35 + i * 0.08, { type: 'nova', x: m.x, y: m.y, r: 60, color: col });
+        });
+      }
+    }
+    return out.sort((a, b) => a.at - b.at);
+  }
+
+  /** A Divine strike: a monster slain outright, a Guardian losing DIVINE_GUARDIAN_SHARE of its health (whatever its armor). */
+  private divineStrike(e: Enemy, who: Shooter): void {
+    if (e.hp <= 0) return;
+    const armor = e.armor;
+    e.armor = undefined;
+    e.phased = false;
+    this.damage(e, e.boss ? e.maxHp * DIVINE_GUARDIAN_SHARE : e.hp * 2 + 1, true, 0, 0, who, 'radiant');
+    e.armor = armor;
+  }
+
+  private landDivine(act: NonNullable<Field['divineAct']>): void {
+    const g = this.game;
+    const ef = act.dv.effect;
+    const live = () => this.enemies.filter((e) => e.hp > 0);
+    switch (ef.kind) {
+      case 'clear':
+        g.killPay = DIVINE_PAY * (ef.pay ?? 1);
+        try {
+          for (const e of live()) this.divineStrike(e, act.who);
+        } finally {
+          g.killPay = 1;
+        }
+        break;
+      case 'bane': {
+        const kind = act.def.bane?.archetype;
+        g.killPay = DIVINE_PAY;
+        try {
+          for (const e of live()) if (!e.boss && kind && enemyDef(e.type).archetype === kind) this.divineStrike(e, act.who);
+        } finally {
+          g.killPay = 1;
+        }
+        g.addDivineBuff('damage', 2, ef.sec);
+        break;
+      }
+      case 'stun':
+        for (const e of live()) {
+          e.held = Math.max(e.held ?? 0, e.boss ? ef.sec * 0.25 : ef.sec);
+          if (e.boss) continue;
+          const d = Math.hypot(e.x, e.y) || 1;
+          const to = Math.max(d, this.spawnRadius * 0.85);
+          e.x = (e.x / d) * to;
+          e.y = (e.y / d) * to;
+        }
+        break;
+      case 'golden':
+        for (const e of live()) if (!e.boss && !e.minion) e.golden = true;
+        break;
+      case 'offline': {
+        const got = g.skipTime(ef.sec);
+        this.say(act.x, act.y - 30, `+${Math.round(ef.sec / 60)} min of earnings`, act.dv.color, 12);
+        if (got.gold > 0) g.noteFieldGold(got.gold);
+        break;
+      }
+      case 'cooldowns':
+        this.tapCd = this.flameCd = this.frostCd = this.miasmaCd = this.dashCd = 0;
+        this.leadCaster.specialCd = 0;
+        for (const h of this.helpers) {
+          h.specialCd = 0;
+          h.dashCd = 0;
+        }
+        this.gearCd.clear();
+        break;
+      case 'buff':
+        g.addDivineBuff(ef.stat, ef.mult, ef.sec);
+        break;
+    }
+    this.enemies = this.enemies.filter((e) => e.hp > 0);
+  }
+
+  /** Retribution (Heavy armor's Divine ability): a broken shield charge blasts everything around the Hunter. */
+  private divineThorns(who: Shooter, x: number, y: number): void {
+    const g = this.game;
+    const k = g.divineMult('thorns');
+    const hit = g.shotDamage(who) * k;
+    this.events.push({ type: 'thorns', x, y, r: 120 });
+    for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= 120 + e.r) this.damage(e, hit * (e.boss ? this.guardianTap() : 1), false, 0, 0, who, 'physical');
   }
 
   /**

@@ -392,6 +392,8 @@ export interface GameState {
   buffs: Partial<Record<MinigameId, number>>;
   /** Expert buffs (EXPERT_BUFFS): seconds left, the stars of the play that last filled each, and what it's aimed at. */
   expertBuffs: Partial<Record<MinigameId, { left: number; stars: number }>>;
+  /** Divine abilities: seconds until each piece's is ready (by its uid), and the pieces held for a tap. */
+  divine: { cd: Record<string, number>; hold: number[] };
   /** What each aimable Expert buff is aimed at (a monster, or an area), kept between plays. */
   expertTargets: Partial<Record<MinigameId, string>>;
   /** Seconds a timed buff works at double strength (from a Rift Echo play). */
@@ -521,6 +523,7 @@ export function newGame(now = Date.now()): GameState {
     energy: ENERGY_MAX,
     buffs: {},
     expertBuffs: {},
+    divine: { cd: {}, hold: [] },
     expertTargets: {},
     echo: {},
     gems: 0,
@@ -969,6 +972,13 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
         if (left > 0 && stars > 0) out[id] = { left, stars };
       }
       return out;
+    })(),
+    divine: (() => {
+      const d = (data.divine ?? {}) as { cd?: Record<string, unknown>; hold?: unknown };
+      const cd: Record<string, number> = {};
+      for (const [k, v] of Object.entries(d.cd ?? {})) if (typeof v === 'number' && Number.isFinite(v) && v > 0) cd[k] = v;
+      const hold = Array.isArray(d.hold) ? d.hold.filter((u): u is number => typeof u === 'number') : [];
+      return { cd, hold };
     })(),
     expertTargets: (() => {
       const b = (data.expertTargets ?? {}) as Record<string, unknown>;

@@ -22,6 +22,14 @@ import {
   DOOM_MULT,
   SECOND_STATION_DAMAGE,
   EXTRA_POTIONS,
+  DIVINE_ODDS,
+  DIVINE_BEST_ODDS,
+  DIVINE_COOLDOWN,
+  DIVINE_PAY,
+  DIVINE_FIELD_KILLS,
+  divineOf,
+  type DivineDef,
+  type DivineStat,
   EXTRA_POTION_SEC,
   LIMITLESS_FLOOR,
   REGRESSION_TREE,
@@ -511,7 +519,7 @@ export class Game {
    * by training, skills and the % damage on their armor and accessory.
    */
   get damage(): number {
-    return this.weaponHitOf('main') * powerDamage(this.state.main.trains) * this.skillDamageMult('main') * (1 + this.gear('main').damage) * this.premiumMult('damage') * this.regMult('damage');
+    return this.weaponHitOf('main') * powerDamage(this.state.main.trains) * this.skillDamageMult('main') * (1 + this.gear('main').damage) * this.premiumMult('damage') * this.regMult('damage') * this.divineMult('damage');
   }
 
   /** Base damage per hit of the weapon a Hunter holds (UNARMED_HIT without one). */
@@ -774,6 +782,8 @@ export class Game {
     const w = this.weaponItem(shooter);
     const arch = w ? (weaponArchetype(gearDef(w.base))?.crit ?? 0) : 0;
     const flurry = shooter === 'main' ? 0 : (hunterDef(shooter).flurry?.crit ?? 0);
+    // Fated Strike (a Ring's Divine ability): every hit is a critical hit while it runs.
+    if (this.divineActive('crit')) return 1;
     return BASE_CRIT_CHANCE + this.gear(shooter).crit + this.tree(shooter).crit + arch + flurry + BUFF_CRIT * this.buffPower('shootingGallery');
   }
 
@@ -796,7 +806,7 @@ export class Game {
   }
 
   radiusMult(shooter: Shooter): number {
-    return (1 + this.gear(shooter).radius + this.tree(shooter).radius + this.enchantBoost(shooter, 'radius')) * this.aoeScale(shooter);
+    return (1 + this.gear(shooter).radius + this.tree(shooter).radius + this.enchantBoost(shooter, 'radius')) * this.aoeScale(shooter) * this.divineMult('radius');
   }
 
   /** Every area effect grows with the Hunter's level (AOE_PER_LEVEL), wherever they fight. */
@@ -858,7 +868,7 @@ export class Game {
     // A weapon's class weight is already in its base damage (a hammer's hits start higher than a dagger's).
     if (shooter === 'main') return this.damage * (1 + this.gearBane('main', archetype));
     const bane = archetype ? this.baneMult(shooter, archetype) : 1;
-    return this.weaponHitOf(shooter, mode) * powerDamage(this.state.hunters[shooter].trains) * this.skillDamageMult(shooter) * bane * (1 + this.gear(shooter, mode).damage) * this.premiumMult('damage') * this.regMult('damage') * this.stationDamageMult(shooter);
+    return this.weaponHitOf(shooter, mode) * powerDamage(this.state.hunters[shooter].trains) * this.skillDamageMult(shooter) * bane * (1 + this.gear(shooter, mode).damage) * this.premiumMult('damage') * this.regMult('damage') * this.stationDamageMult(shooter) * this.divineMult('damage');
   }
 
   /**
@@ -880,8 +890,8 @@ export class Game {
   /** Attacks per second. */
   shooterRate(shooter: Shooter, mode?: GearMode): number {
     const cls = this.weaponClassOf(shooter, mode)?.rate ?? 1;
-    if (shooter === 'main') return this.fireRate * cls;
-    return HELPER_FIRE_RATE * this.skillRateMult(shooter) * (1 + this.gear(shooter, mode).rate) * cls * this.inspireFor(shooter) * this.fieldRateMult(shooter) * (mode === 'off' ? OFFHAND_RATE : 1);
+    if (shooter === 'main') return this.fireRate * cls * this.divineMult('rate');
+    return this.divineMult('rate') * HELPER_FIRE_RATE * this.skillRateMult(shooter) * (1 + this.gear(shooter, mode).rate) * cls * this.inspireFor(shooter) * this.fieldRateMult(shooter) * (mode === 'off' ? OFFHAND_RATE : 1);
   }
 
   /**
@@ -1618,6 +1628,116 @@ export class Game {
     return q;
   }
 
+  // ---- Divine Modifications (see DIVINES) ----
+
+  /** 1 in this many Refine or Enchant rolls is Divine (null until the Regression node past the Unbound Fey Grove). */
+  get divineOdds(): number | null {
+    return this.hasRegFlag('divine3') ? DIVINE_ODDS[2] : this.hasRegFlag('divine2') ? DIVINE_ODDS[1] : this.hasRegFlag('divine1') ? DIVINE_ODDS[0] : null;
+  }
+
+  /** The chance one roll is Divine, with `extra` blessed tries (no better than 1 in DIVINE_BEST_ODDS). */
+  divineChance(extra = 0): number {
+    const odds = this.divineOdds;
+    if (!odds) return 0;
+    return Math.min(1 / DIVINE_BEST_ODDS, 1 - (1 - 1 / odds) ** (extra + 1));
+  }
+
+  /** The pieces a Hunter wears that hold a Divine Modification. */
+  divinesOf(who: Shooter): Array<{ uid: number; def: GearDef; dv: DivineDef }> {
+    const out: Array<{ uid: number; def: GearDef; dv: DivineDef }> = [];
+    for (const it of this.equipped(who)) {
+      if (!it || !it.mods?.some((m) => m?.kind === 'enchant' && m.id === 'divine')) continue;
+      const def = gearDef(it.base);
+      const dv = divineOf(def);
+      if (dv) out.push({ uid: it.uid, def, dv });
+    }
+    return out;
+  }
+
+  /** Seconds until a piece's Divine ability is ready (0: ready). */
+  divineCd(uid: number): number {
+    return this.state.divine.cd[uid] ?? 0;
+  }
+
+  divineHeld(uid: number): boolean {
+    return this.state.divine.hold.includes(uid);
+  }
+
+  /** Hold (waits for a tap once ready) or let it go off by itself. */
+  toggleDivineHold(uid: number): void {
+    const h = this.state.divine.hold;
+    this.state.divine.hold = h.includes(uid) ? h.filter((u) => u !== uid) : [...h, uid];
+  }
+
+  /** It went off: back to its full cooldown. */
+  spendDivine(uid: number): void {
+    this.state.divine.cd[uid] = DIVINE_COOLDOWN;
+  }
+
+  /** While a Divine ability plays out, time stands still: the event and Guardian timers too (set by the field). */
+  timeFrozen = false;
+  /** Every kill pays this many times over (a Divine field clear, while it lands). */
+  killPay = 1;
+  /** Divine buffs running: each one's strength and seconds left. */
+  divineBuffs: Partial<Record<DivineStat, { mult: number; left: number }>> = {};
+
+  /** A Divine buff's strength while it runs (1 when none). */
+  divineMult(stat: DivineStat): number {
+    const b = this.divineBuffs[stat];
+    return b && b.left > 0 ? b.mult : 1;
+  }
+
+  divineActive(stat: DivineStat): boolean {
+    return (this.divineBuffs[stat]?.left ?? 0) > 0;
+  }
+
+  addDivineBuff(stat: DivineStat, mult: number, sec: number): void {
+    this.divineBuffs[stat] = { mult, left: sec };
+  }
+
+  /** The Divine cooldowns run down (not while time is frozen), and Hunters stationed away let theirs go off. */
+  private tickDivine(dt: number): void {
+    if (this.timeFrozen) return;
+    const cd = this.state.divine.cd;
+    for (const k of Object.keys(cd)) {
+      cd[k] -= dt;
+      if (cd[k] <= 0) delete cd[k];
+    }
+    for (const k of Object.keys(this.divineBuffs) as DivineStat[]) {
+      const b = this.divineBuffs[k]!;
+      if ((b.left -= dt) <= 0) delete this.divineBuffs[k];
+    }
+    // Away from your field: a stationed Hunter's field clear pays as DIVINE_FIELD_KILLS kills there, ×DIVINE_PAY.
+    for (const area of AREAS) {
+      if (area.id === this.state.area) continue;
+      const rates = this.stationRates.get(area.id)?.rates;
+      if (!rates || !(rates.killsTotal > 0)) continue;
+      for (const who of this.stationedIn(area.id))
+        for (const d of this.divinesOf(who)) {
+          if (this.divineCd(d.uid) > 0 || this.divineHeld(d.uid) || d.dv.effect.kind !== 'clear') continue;
+          this.spendDivine(d.uid);
+          this.accrue(area.id, rates, (DIVINE_FIELD_KILLS * DIVINE_PAY * (d.dv.effect.pay ?? 1)) / rates.killsTotal, true);
+        }
+    }
+  }
+
+  /** Elixir of Ages: `sec` of offline earnings at once, where you are and wherever Hunters are stationed. */
+  skipTime(sec: number): { gold: number; materials: Partial<Record<MaterialId, number>> } {
+    const s = this.state;
+    const gold0 = s.gold;
+    const mats0 = { ...s.materials };
+    const dream = this.premiumMult('offline') * this.regMult('offline');
+    this.accrue(s.area, this.ratesFor(s.area, ['main', ...this.helpersHere], OFFLINE_EFFICIENCY * dream), sec, true);
+    for (const area of AREAS) {
+      const group = this.stationedIn(area.id);
+      if (area.id === s.area || !group.length) continue;
+      this.accrue(area.id, this.ratesFor(area.id, group, this.stationEfficiency * OFFLINE_EFFICIENCY * dream), sec, true);
+    }
+    const materials: Partial<Record<MaterialId, number>> = {};
+    for (const m of Object.keys(s.materials) as MaterialId[]) if (s.materials[m] > mats0[m]) materials[m] = s.materials[m] - mats0[m];
+    return { gold: s.gold - gold0, materials };
+  }
+
   /** Rarities above its gear a new Refine or Enchant roll can reach: one each for Enhanced and Ultimate Modification. */
   get modTiersUp(): number {
     return (this.hasRegFlag('enhancedMods') ? 1 : 0) + (this.hasRegFlag('ultimateMods') ? 1 : 0);
@@ -1685,6 +1805,11 @@ export class Game {
         if (q >= MOD_QUALITY_STEPS && ENCHANTS[id].power) p = Math.max(p, this.rollQuality());
         options.push({ kind: 'enchant', id, q, p, ...tier });
       }
+    }
+    // A Divine Modification: one chance a roll (a piece holds one at most); it takes one of the choices' places.
+    const others = this.modSlots(uid).filter((_, i) => i !== slot);
+    if (!others.some((m) => m?.kind === 'enchant' && m.id === 'divine') && divineOf(gearDef(item.base)) && this.rng() < this.divineChance(extra)) {
+      options[Math.floor(this.rng() * options.length)] = { kind: 'enchant', id: 'divine', q: MOD_QUALITY_STEPS };
     }
     // Enhanced Forging: every other roll is free (a paid roll earns the next).
     if (this.freeRollFor(uid)) item.freeRoll = undefined;
@@ -3531,11 +3656,13 @@ export class Game {
       s.echo[id] = Math.min(this.buffLeft(id), s.echo[id]! - dt);
       if (s.echo[id]! <= 0) delete s.echo[id];
     }
-    if (this.activeEvent) {
+    this.tickDivine(dt);
+    // A Divine ability playing out stops every clock that counts down a fight.
+    if (this.activeEvent && !this.timeFrozen) {
       this.activeEvent.left -= dt;
       if (this.activeEvent.left <= 0) this.endEvent(true);
     }
-    if (this.bossAlive) {
+    if (this.bossAlive && !this.timeFrozen) {
       this.bossTimer -= dt;
       if (this.bossTimer <= 0) {
         this.endGuardian();
@@ -3792,7 +3919,7 @@ export class Game {
     const luck = odds && roll < odds.double ? 'double' : odds && roll < odds.double + odds.bust ? 'bust' : undefined;
     // Curtain Call (Puppet Show's Expert buff): a chance of double gold and materials.
     const pay = this.expertPayChance(type);
-    const lm = (luck === 'double' ? 2 : luck === 'bust' ? 0 : 1) * (pay > 0 && this.rng() < pay ? 2 : 1);
+    const lm = (luck === 'double' ? 2 : luck === 'bust' ? 0 : 1) * (pay > 0 && this.rng() < pay ? 2 : 1) * this.killPay;
     const gold = e.gold * this.shooterGold(shooter) * lm * (golden ? GOLDEN_GOLD : 1);
     s.gold += gold;
     s.stats.totalGold += gold;
@@ -4834,6 +4961,31 @@ export class Game {
         if (area.id === s.area || !group.length) continue;
         add(area.id, group, this.accrue(area.id, this.ratesFor(area.id, group, this.stationEfficiency * OFFLINE_EFFICIENCY * dream), span, true));
       }
+    }
+    // Divine abilities kept going off while you were away (not held ones): each field clear pays as
+    // DIVINE_FIELD_KILLS kills in its area, ×DIVINE_PAY, at the rates farmed there.
+    const groups: Array<[AreaId, Shooter[], number]> = [[s.area, withYou, OFFLINE_EFFICIENCY * dream]];
+    for (const area of AREAS) {
+      const group = this.stationedIn(area.id);
+      if (area.id !== s.area && group.length) groups.push([area.id, group, this.stationEfficiency * OFFLINE_EFFICIENCY * dream]);
+    }
+    for (const [area, group, eff] of groups) {
+      let clears = 0;
+      for (const who of group)
+        for (const d of this.divinesOf(who)) {
+          if (this.divineHeld(d.uid)) continue;
+          const left = this.divineCd(d.uid);
+          if (seconds < left) {
+            s.divine.cd[d.uid] = left - seconds;
+            continue;
+          }
+          const n = 1 + Math.floor((seconds - left) / DIVINE_COOLDOWN);
+          s.divine.cd[d.uid] = DIVINE_COOLDOWN - ((seconds - left) % DIVINE_COOLDOWN);
+          if (d.dv.effect.kind === 'clear') clears += n * (d.dv.effect.pay ?? 1);
+        }
+      if (!clears) continue;
+      const rates = this.ratesFor(area, group, eff);
+      if (rates.killsTotal > 0) add(area, group, this.accrue(area, rates, (clears * DIVINE_FIELD_KILLS * DIVINE_PAY) / rates.killsTotal, true));
     }
     // The buffs and boosts ran down over the time away.
     s.boosts = {};

@@ -2,7 +2,7 @@ import { buzz } from '../ui/haptics';
 import { pixelShadow } from './pixelShadow';
 import { battleSfx as sfx } from '../ui/sound';
 import { MAGIC_SFX, SFX } from '../ui/sfxConfig';
-import { areaDef, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
+import { areaDef, DIVINE_FREEZE_SEC, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
 import { DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
@@ -964,6 +964,14 @@ export class BattleView {
       g.globalAlpha = 1;
     }
 
+    // A Divine ability playing out: the frozen field dims, and its effects (drawn next) stand out over it.
+    if (this.field.divineAct) {
+      g.save();
+      g.globalAlpha = 0.45 * Math.min(1, this.field.divineAct.t / 0.25);
+      g.fillStyle = '#0a0614';
+      g.fillRect(-w / Z, -h / Z, (2 * w) / Z, (2 * h) / Z);
+      g.restore();
+    }
     this.drawSweeps(g, false);
 
     for (const b of this.blasts) {
@@ -1051,10 +1059,59 @@ export class BattleView {
       if (boss) this.scaledAt(g, boss.x, boss.y, () => this.drawEnemy(g, boss));
       g.restore();
     }
+    if (this.field.divineAct) this.drawDivine(g, w, h);
     if (scene?.vignette) drawVignette(g, w, h, scene.vignette);
     this.drawHud(g);
     const boss = this.field.enemies.find((e) => e.boss && e.hp > 0);
     this.cooldownBar.update(boss ? this.bossOnScreen(boss) : null);
+  }
+
+  /**
+   * A Divine ability playing out (time frozen). Its animation is the game's own attack effects, which the field sets
+   * off on cue (Field.divineScript); drawn here are only the Hunter's own sprite where the ability calls for copies of
+   * them (a Sword's afterimages, a Hood's shadows), and its name. (The frozen field dims under the effects: render.)
+   */
+  private drawDivine(g: CanvasRenderingContext2D, w: number, h: number): void {
+    const act = this.field.divineAct!;
+    const p = Math.min(1, act.t / DIVINE_FREEZE_SEC);
+    const rnd = (i: number) => {
+      const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const copy = (who: Shooter, x: number, y: number, alpha: number, dark: boolean) => {
+      g.save();
+      g.globalAlpha = alpha;
+      g.translate(x, y);
+      g.scale(CHAR_SCALE, CHAR_SCALE);
+      if (dark) g.filter = 'brightness(0.2) saturate(0)';
+      this.drawHunterSheet(g, who, rnd(x) * 6.28, PLAYER_RADIUS);
+      g.restore();
+    };
+    if (act.dv.fx === 'afterimages' || act.dv.fx === 'clones') {
+      g.save();
+      g.translate(w / 2, h / 2);
+      g.scale(Z, Z);
+      const hw = w / 2 / Z;
+      const hh = h / 2 / Z;
+      if (act.dv.fx === 'afterimages')
+        // One after another, quickly, all over the field (where the field's sweeps come from: Field.divineScript).
+        for (let i = 0; i < 14; i++) {
+          const t = 0.04 + i * 0.035;
+          if (p >= t) copy(act.who, (rnd(i) * 2 - 1) * hw * 0.85, (rnd(i + 50) * 2 - 1) * hh * 0.85, Math.min(0.85, (p - t) * 6), false);
+        }
+      else for (const m of [{ who: this.field.lead, x: 0, y: 0 }, ...this.field.helpers.map((x) => ({ who: x.id as Shooter, x: x.x, y: x.y }))]) copy(m.who, m.x + 26, m.y + 6, Math.min(0.9, p * 3), true);
+      g.restore();
+    }
+    g.save();
+    g.globalAlpha = Math.min(1, act.t / 0.2) * (1 - Math.max(0, (p - 0.75) / 0.25));
+    g.font = 'bold 22px "Pixelify Sans", monospace';
+    g.textAlign = 'center';
+    g.fillStyle = act.dv.color;
+    g.strokeStyle = '#000';
+    g.lineWidth = 4;
+    g.strokeText(act.dv.name, w / 2, h * 0.18);
+    g.fillText(act.dv.name, w / 2, h * 0.18);
+    g.restore();
   }
 
   /**
@@ -3935,6 +3992,16 @@ class CooldownBar {
         if (art) void tintedIconUrl(art, c.tint).then((url) => el.querySelectorAll('img').forEach((im) => (im.src = url)));
         ic = { el, color: el.querySelector('.cd-color') as HTMLSpanElement, line: el.querySelector('.cd-line') as HTMLElement, ready: c.progress >= 1 };
         this.icons.set(c.key, ic);
+        // A Divine ability: tap to hold it; held and ready, a tap fires it; held and charging, a tap lets it go.
+        if (c.divine !== undefined) {
+          const uid = c.divine;
+          el.classList.add('cd-divine');
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (this.game.divineHeld(uid) && this.game.divineCd(uid) <= 0) this.field.fireDivine(uid);
+            else this.game.toggleDivineHold(uid);
+          });
+        }
       }
       const li = i < firstLine ? 0 : 1 + Math.floor((i - firstLine) / perLine);
       const at = li === 0 ? i : (i - firstLine) % perLine;
@@ -3945,6 +4012,10 @@ class CooldownBar {
       // Fancy: a glowing line where the colour meets the grey.
       ic.line.style.top = `${Math.min(1, c.progress) * 100}%`;
       ic.line.classList.toggle('hidden', st.cooldownStyle !== 'fancy' || c.progress >= 1);
+      if (c.divine !== undefined) {
+        ic.el.classList.toggle('held', !!c.held);
+        if (ic.el.title !== c.name) ic.el.title = c.name;
+      }
       const ready = c.progress >= 1;
       if (ready && !ic.ready) {
         ic.el.classList.remove('pulse');

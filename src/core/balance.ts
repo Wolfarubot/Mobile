@@ -3952,6 +3952,90 @@ export const WORN_FEATS: ReadonlySet<PrestigeFeatKind> = new Set(['kills', 'gold
 /** A piece's type, for Salvage feats: its weapon class, armor kind, accessory kind or trinket kind. */
 export type GearTypeKey = WeaponClass | ArmorType | AccType | TrinketType | 'other';
 export const gearTypeKey = (d: Pick<GearDef, 'weaponClass' | 'armorType' | 'accType'> & { trinket?: TrinketType }): GearTypeKey => d.weaponClass ?? d.armorType ?? d.accType ?? d.trinket ?? 'other';
+/**
+ * Divine Modifications: each kind of gear's own ultimate (one per piece, in one of its modifier slots, rolled by a
+ * Refine or an Enchant; see DIVINE_ODDS). Every DIVINE_COOLDOWN seconds it goes off by itself (unless held): time
+ * freezes (the Guardian timer too) while it plays out, then it acts. A field clear slays every monster for
+ * DIVINE_PAY × their gold and materials, and takes DIVINE_GUARDIAN_SHARE of a Guardian's health; the others are
+ * short, huge buffs and tricks.
+ */
+export const DIVINE_PAY = 10;
+export const DIVINE_GUARDIAN_SHARE = 0.15;
+/** Ascension: every attack Rallies, at least this much harder. */
+export const DIVINE_RALLY = 0.25;
+/** How long the frozen moment lasts while a Divine ability plays out. */
+export const DIVINE_FREEZE_SEC = 2.6;
+/** A field clear away from the field (stationed Hunters, offline time) pays as this many kills, ×DIVINE_PAY. */
+export const DIVINE_FIELD_KILLS = 30;
+export type DivineStat = 'rate' | 'damage' | 'crit' | 'radius' | 'rally' | 'thorns';
+export type DivineEffect =
+  | { kind: 'clear'; pay?: number }
+  | { kind: 'buff'; stat: DivineStat; mult: number; sec: number }
+  | { kind: 'bane'; sec: number }
+  | { kind: 'stun'; sec: number }
+  | { kind: 'golden' }
+  | { kind: 'offline'; sec: number }
+  | { kind: 'cooldowns' };
+/** How it looks while time is frozen (battle.ts draws each). */
+export type DivineFx =
+  | 'afterimages' | 'blinks' | 'orbit' | 'spearRain' | 'quake' | 'arrowStorm' | 'starfall' | 'siege' | 'lockon' | 'ricochet'
+  | 'turret' | 'elements' | 'chain' | 'cataclysm' | 'nova' | 'pages' | 'swarm' | 'dash' | 'dome' | 'aura' | 'shieldRush'
+  | 'volley' | 'coins' | 'eye' | 'roar' | 'clones' | 'clock' | 'decree' | 'banish' | 'eclipse' | 'overcharge';
+export interface DivineDef {
+  name: string;
+  icon: string;
+  desc: string;
+  effect: DivineEffect;
+  fx: DivineFx;
+  /** Its glow. */
+  color: string;
+}
+const clear = (pay?: number): DivineEffect => ({ kind: 'clear', ...(pay ? { pay } : {}) });
+const CLEAR_TEXT = `slays every monster on the field for ×${DIVINE_PAY} their gold and materials (a Guardian loses ${DIVINE_GUARDIAN_SHARE * 100}% of its health)`;
+export const DIVINES: Record<Exclude<GearTypeKey, 'other'>, DivineDef> = {
+  dagger: { name: 'Thousand Cuts', icon: '🗡️', fx: 'blinks', color: '#ff5a6a', effect: clear(), desc: `The Hunter blinks from monster to monster, leaving a slash on each, and ${CLEAR_TEXT}.` },
+  sword: { name: 'Mirror Legion', icon: '⚔️', fx: 'afterimages', color: '#9fd8ff', effect: clear(), desc: `Afterimages of the Hunter appear all over the field, one after another, and their great sweeping swings ${CLEAR_TEXT.replace('slays', 'slay')}.` },
+  glaive: { name: "Reaper's Orbit", icon: '🌀', fx: 'orbit', color: '#c7a6ff', effect: clear(), desc: `The glaive grows to span the field and one full turn ${CLEAR_TEXT}.` },
+  spear: { name: "Heaven's Rain", icon: '🔱', fx: 'spearRain', color: '#ffe08a', effect: clear(), desc: `A spear of light hangs over every monster, then all of them fall: it ${CLEAR_TEXT}.` },
+  hammer: { name: 'Worldbreaker', icon: '🔨', fx: 'quake', color: '#ffb05a', effect: clear(), desc: `The Hunter leaps and slams down, cracking the ground to the edges: it ${CLEAR_TEXT}.` },
+  shortbow: { name: 'Arrow Storm', icon: '🏹', fx: 'arrowStorm', color: '#b8f07a', effect: clear(), desc: `The sky darkens with arrows that pour down over the whole field: it ${CLEAR_TEXT}.` },
+  longbow: { name: 'Skypiercer', icon: '☄️', fx: 'starfall', color: '#fff2a8', effect: clear(), desc: `One great arrow flies up and splits into a shard of starlight for every monster: it ${CLEAR_TEXT}.` },
+  crossbow: { name: 'Siege Line', icon: '🎯', fx: 'siege', color: '#d8c08a', effect: clear(), desc: `Ghostly siege bows line the field's edge and fire bolts through it: it ${CLEAR_TEXT}.` },
+  pistol: { name: 'Dead Eye', icon: '🔫', fx: 'lockon', color: '#ff7a5a', effect: clear(), desc: `Crosshairs lock onto every monster one by one, then every shot fires at once: it ${CLEAR_TEXT}.` },
+  rifle: { name: 'Last Light', icon: '✨', fx: 'ricochet', color: '#fff6c8', effect: clear(), desc: `One shot ricochets through every monster, leaving a web of light: it ${CLEAR_TEXT}.` },
+  repeater: { name: 'Bullet Hell', icon: '💥', fx: 'turret', color: '#ffd05a', effect: clear(), desc: `The Hunter spins, spraying an unbroken ring of bolts: it ${CLEAR_TEXT}.` },
+  wand: { name: 'Wild Surge', icon: '🪄', fx: 'elements', color: '#e08aff', effect: clear(), desc: `Every monster is struck by a different element at once: it ${CLEAR_TEXT}.` },
+  scepter: { name: 'Chain of Heaven', icon: '⚡', fx: 'chain', color: '#8ad8ff', effect: clear(), desc: `One bolt leaps from monster to monster until it has struck them all: it ${CLEAR_TEXT}.` },
+  staff: { name: 'Cataclysm', icon: '🌋', fx: 'cataclysm', color: '#ff8a4a', effect: clear(), desc: `The staff's own spell, as wide as the field: it ${CLEAR_TEXT}.` },
+  focus: { name: 'Supernova', icon: '🌟', fx: 'nova', color: '#fff0a0', effect: clear(), desc: `The orb swells into a star and bursts across the field: it ${CLEAR_TEXT}.` },
+  tome: { name: 'Final Chapter', icon: '📖', fx: 'pages', color: '#c8e0ff', effect: clear(), desc: `Its pages tear free and become a legion of spirits charging across the field: it ${CLEAR_TEXT}.` },
+  light: { name: 'Battle Frenzy', icon: '💨', fx: 'aura', color: '#9ff0b0', effect: { kind: 'buff', stat: 'rate', mult: 3, sec: 20 }, desc: 'A rush of speed: every Hunter attacks ×3 as fast for 20 seconds.' },
+  heavy: { name: 'Retribution', icon: '🛡️', fx: 'aura', color: '#ffcf6a', effect: { kind: 'buff', stat: 'thorns', mult: 10, sec: 20 }, desc: "For 20 seconds, every shield charge that breaks sets off a blast of thorns at ×10 the Hunter's hit around them." },
+  robe: { name: 'Ascension', icon: '🕊️', fx: 'aura', color: '#ffe48a', effect: { kind: 'buff', stat: 'rally', mult: 1, sec: 20 }, desc: "The Hunter rises, glowing: for 20 seconds every Hunter's attacks and specials are all Rallied." },
+  shield: { name: 'Bulwark Charge', icon: '🛡️', fx: 'shieldRush', color: '#a8c8ff', effect: clear(), desc: `A giant shield of light rushes across the field: it ${CLEAR_TEXT}.` },
+  boots: { name: 'Phantom Step', icon: '👢', fx: 'dash', color: '#d8f0ff', effect: clear(), desc: `The Hunter zigzags across the whole field in a blur: it ${CLEAR_TEXT}.` },
+  hood: { name: 'Shadow Legion', icon: '🌑', fx: 'clones', color: '#a68aff', effect: { kind: 'buff', stat: 'damage', mult: 2, sec: 20 }, desc: 'A shadow of every Hunter fights beside them: every Hunter deals ×2 damage for 20 seconds.' },
+  quiver: { name: 'Volley of Ages', icon: '🏹', fx: 'volley', color: '#c8f08a', effect: clear(), desc: `Every Hunter looses a volley that fills the sky: it ${CLEAR_TEXT}.` },
+  ammo: { name: 'Full Auto', icon: '🔫', fx: 'turret', color: '#ffb07a', effect: clear(), desc: `Every Hunter empties an endless magazine across the field: it ${CLEAR_TEXT}.` },
+  gauntlet: { name: "Titan's Grip", icon: '🥊', fx: 'quake', color: '#ff9a7a', effect: clear(), desc: `Every Hunter's next swing reaches across the whole field: it ${CLEAR_TEXT}.` },
+  talisman: { name: 'Arcane Overflow', icon: '🔯', fx: 'elements', color: '#d0a0ff', effect: clear(), desc: `Every Hunter's magic floods the field: it ${CLEAR_TEXT}.` },
+  belt: { name: 'Treasure Rain', icon: '💰', fx: 'coins', color: '#ffd84a', effect: clear(5), desc: `Every monster bursts into coins: it slays them all for ×${DIVINE_PAY * 5} their gold and materials (a Guardian loses ${DIVINE_GUARDIAN_SHARE * 100}% of its health).` },
+  ring: { name: 'Fated Strike', icon: '💍', fx: 'aura', color: '#ff8ad8', effect: { kind: 'buff', stat: 'crit', mult: 1, sec: 20 }, desc: 'Every hit from every Hunter is a critical hit for 20 seconds.' },
+  bracers: { name: 'Flurry of Ages', icon: '🦾', fx: 'aura', color: '#8affd8', effect: { kind: 'buff', stat: 'rate', mult: 5, sec: 10 }, desc: 'Every Hunter attacks ×5 as fast for 10 seconds.' },
+  charm: { name: 'Banishment', icon: '🧿', fx: 'banish', color: '#8ab0ff', effect: { kind: 'bane', sec: 30 }, desc: `Every monster of the charm's bane kind on the field is destroyed for ×${DIVINE_PAY} their gold and materials, and every Hunter deals ×2 damage for 30 seconds.` },
+  cloak: { name: 'Eclipse', icon: '🌒', fx: 'eclipse', color: '#7a6aff', effect: { kind: 'buff', stat: 'radius', mult: 3, sec: 15 }, desc: "Night falls: every Hunter's area effects are ×3 as wide for 15 seconds." },
+  crown: { name: 'Royal Decree', icon: '👑', fx: 'decree', color: '#ffd84a', effect: clear(), desc: `Every monster kneels and is executed: it ${CLEAR_TEXT}.` },
+  amulet: { name: 'Overcharge', icon: '📿', fx: 'overcharge', color: '#8af0ff', effect: { kind: 'cooldowns' }, desc: "Every Hunter's abilities come ready at once: all cooldowns (but the Divine ones) reset." },
+  helmet: { name: 'War Cry', icon: '⛑️', fx: 'roar', color: '#ffb08a', effect: { kind: 'stun', sec: 10 }, desc: 'A roar throws every monster back to the edge of the field and stuns them for 10 seconds (Guardians are only stunned).' },
+  lens: { name: 'All-Seeing Eye', icon: '🔭', fx: 'eye', color: '#ffe86a', effect: { kind: 'golden' }, desc: 'Every monster on the field turns into a gold monster.' },
+  instrument: { name: 'Grand Finale', icon: '🎺', fx: 'swarm', color: '#ffc8f0', effect: clear(), desc: `The instrument is raised high and a swarm of its creatures sweeps across the field: it ${CLEAR_TEXT}.` },
+  potion: { name: 'Elixir of Ages', icon: '🧪', fx: 'clock', color: '#b0ff8a', effect: { kind: 'offline', sec: 1800 }, desc: "Time skips forward: 30 minutes of offline earnings at once (your Hunter's area, and every stationed one)." },
+};
+/** The Divine ability a kind of gear has (none for the odd piece of no kind). */
+export const divineOf = (d: GearDef): DivineDef | null => {
+  const k = gearTypeKey(d as Parameters<typeof gearTypeKey>[0]);
+  return k === 'other' ? null : DIVINES[k];
+};
 /** The days of an area's materials a Prestige costs once its feat is done, Common to Exalted. */
 export const PRESTIGE_COST_DAYS: Record<Rarity, number> = { common: 3, uncommon: 3.5, rare: 4, veryRare: 4.5, legendary: 5, exotic: 5.5, relic: 6, artifact: 6.5, exalted: 7 };
 /** Bonuses that are mechanics rather than gear stats. */
@@ -4621,6 +4705,7 @@ const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
  * Refine's, and scale with rarity. `weight` makes some likelier to roll (each infusion is one of nine).
  */
 export type EnchantId =
+  | 'divine'
   | 'infuseFire'
   | 'infuseFrost'
   | 'infuseAcid'
@@ -4979,6 +5064,8 @@ export const ENCHANTS: Record<EnchantId, EnchantDef> = {
   artHuntersMark: { name: "Hunter's Mark", icon: '🎯', range: [0.15, 0.3], power: [0.2, 0.4], weight: 1, melee: 'huntersMark', fits: melee('longbow'), text: (c, p) => `${pct(c)} chance an arrow marks the monster: every Hunter deals +${pct(p)} damage to it for ${MELEE_ARTS.markTime} seconds` },
   artPinningBolt: { name: 'Pinning Bolt', icon: '📌', range: [0.15, 0.3], power: [0.8, 1.5], weight: 1, melee: 'pinningBolt', fits: melee('crossbow'), text: (c, p) => `${pct(c)} chance a bolt pins the monster in place for ${Math.round(p * 10) / 10} seconds (not Guardians)` },
   artHarpoon: { name: 'Harpoon', icon: '🪝', range: [0.1, 0.2], weight: 1, melee: 'harpoon', fits: melee('crossbow'), text: (c) => `${pct(c)} chance a bolt drags the monster part of the way back toward the Hunter, away from the others (not Guardians)` },
+  // A Divine Modification (see DIVINES): never rolled as an enchantment, only by the Divine chance; what it does is its gear's.
+  divine: { name: 'Divine', icon: '✨', range: [1, 1], weight: 0, builtInOnly: true, builtInPool: false, fits: () => false, text: () => 'Divine Modification' },
   shieldBurst: { name: 'Shield Burst', icon: '🛡️', range: [0.4, 0.8], power: [0.8, 1.2], weight: 1, effect: { kind: 'block', base: 1, damageType: 'radiant', radius: 80 }, fits: isArmor, text: (c, p, t) => `${pct(c)} chance a blocked hit blasts everything nearby (${dmg(p, t)})` },
 };
 

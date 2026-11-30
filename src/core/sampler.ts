@@ -54,6 +54,8 @@ export function* sampleSteps(job: SampleJob, rng: () => number = Math.random): G
   // (Game.ratesFor), so a buff ending doesn't leave a boosted sample behind.
   for (const id of Object.keys(state.buffs) as MinigameId[]) if (MINIGAME_BUFFS[id].kind === 'timed') delete state.buffs[id];
   state.echo = {};
+  // Divine abilities stay held: what they bring in is added on its own (Game.tickDivine, applyOffline), not measured.
+  state.divine = { cd: {}, hold: state.inventory.map((i) => i.uid) };
   const game = new Game(state, rng);
   const field = new Field(game, job.group[0]);
   field.setView(job.view.w, job.view.h);

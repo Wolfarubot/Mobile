@@ -10160,3 +10160,26 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   right: -8px;
   z-index: 3;
 }
+
+/* Divine abilities on the cooldown bar: tappable (hold / fire), a golden glow, a padlock while held. */
+.cd-icon.cd-divine {
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px #ffd84a, 0 0 10px rgba(255, 216, 74, 0.7);
+  border-radius: 4px;
+}
+.cd-icon.cd-divine.held {
+  box-shadow: 0 0 0 2px #9a8ac8, 0 0 6px rgba(154, 138, 200, 0.6);
+}
+.cd-icon.cd-divine.held::after {
+  content: '🔒';
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  font-size: 10px;
+}
+.eq-chip.mod-divine,
+.divine-name {
+  color: #ffe27a;
+  text-shadow: 0 0 6px rgba(255, 210, 80, 0.8);
+}

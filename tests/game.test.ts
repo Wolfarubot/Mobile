@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL } from '../src/core/balance';
+import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWN, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -7685,5 +7685,107 @@ describe('Reflex', () => {
     };
     expect(run(false)).toBe(0);
     expect(run(true)).toBeGreaterThan(0);
+  });
+});
+
+describe('Divine Modifications', () => {
+  const owned = (g: Game, ...flags: string[]) => {
+    for (const n of REGRESSION_TREE) if (n.flag && flags.includes(n.flag)) g.state.regression.tree[n.id] = 1;
+  };
+  /** Your Hunter wearing a sword with a Divine Modification in its first slot. */
+  const divineSword = (g: Game) => {
+    const def = GEAR.find((d) => d.weaponClass === 'sword' && (d.slots ?? 0) > 0)!;
+    const item = { uid: 900, base: def.id, stars: 1, mods: [{ kind: 'enchant' as const, id: 'divine' as const, q: 10 }] };
+    g.state.inventory.push(item as never);
+    g.equip('main', 0, 900);
+    return item;
+  };
+
+  it('odds: none without the nodes, then 1 in 10,000 / 9,000 / 8,000, and blessings no better than 1 in 5,000', () => {
+    const g = new Game(newGame(0));
+    expect(g.divineChance()).toBe(0);
+    owned(g, 'divine1');
+    expect(g.divineChance()).toBeCloseTo(1 / 10_000);
+    owned(g, 'divine2');
+    expect(g.divineChance()).toBeCloseTo(1 / 9_000);
+    owned(g, 'divine3');
+    expect(g.divineChance()).toBeCloseTo(1 / 8_000);
+    expect(g.divineChance(1)).toBeCloseTo(1 / 5_000);
+    expect(g.divineChance(10)).toBeCloseTo(1 / 5_000);
+    expect(divineOf(gearDef(GEAR.find((d) => d.weaponClass === 'sword')!.id))!.name).toBe('Mirror Legion');
+  });
+
+  it('a field clear slays every monster for ×10 their gold, takes 15% of a Guardian, and freezes time while it plays', () => {
+    const g = new Game(newGame(0), () => 0.5);
+    g.state.flags.welcome = true;
+    divineSword(g);
+    const f = new Field(g);
+    const goldPer = g.enemyStats('greenSlime').gold * g.shooterGold('main');
+    f.enemies.push(enemy({ id: 1, type: 'greenSlime', x: 200, y: 0, hp: 1e6, maxHp: 1e6 }), enemy({ id: 2, type: 'greenSlime', x: -200, y: 50, hp: 1e6, maxHp: 1e6 }));
+    const gold0 = g.state.gold;
+    f.update(0.016);
+    expect(f.divineAct).not.toBeNull();
+    expect(g.timeFrozen).toBe(true);
+    expect(g.divineCd(900)).toBe(DIVINE_COOLDOWN);
+    for (let t = 0; t < DIVINE_FREEZE_SEC + 0.1; t += 0.05) f.update(0.05);
+    expect(f.divineAct).toBeNull();
+    expect(g.timeFrozen).toBe(false);
+    expect(f.enemies.filter((e) => e.hp > 0)).toHaveLength(0);
+    expect(g.state.gold - gold0).toBeCloseTo(2 * goldPer * DIVINE_PAY);
+  });
+
+  it('a Guardian loses 15% of its health (not killed outright); a held ability waits for a tap', () => {
+    const g = new Game(newGame(0), () => 0.5);
+    divineSword(g);
+    g.toggleDivineHold(900);
+    const f = new Field(g);
+    const boss = enemy({ id: 1, type: 'greenSlime', boss: true, x: 200, y: 0, hp: 1000, maxHp: 1000, r: 40 });
+    f.enemies.push(boss);
+    for (let t = 0; t < 1; t += 0.05) f.update(0.05);
+    expect(f.divineAct).toBeNull(); // held
+    f.fireDivine(900);
+    for (let t = 0; t < DIVINE_FREEZE_SEC + 0.2; t += 0.05) f.update(0.05);
+    expect(boss.hp).toBeCloseTo(850);
+  });
+
+  it('a buff (Light armor: ×3 attack speed) and the offline clears', () => {
+    const g = new Game(newGame(0), () => 0.5);
+    const rate = g.shooterRate('main');
+    g.addDivineBuff('rate', 3, 20);
+    expect(g.shooterRate('main')).toBeCloseTo(rate * 3);
+    g.tick(21);
+    expect(g.shooterRate('main')).toBeCloseTo(rate);
+    // Offline: a sword's Divine ability goes off every 5 minutes away, each paying as 30 kills ×10.
+    const plain = new Game(newGame(0), () => 0.5);
+    const div = new Game(newGame(0), () => 0.5);
+    divineSword(div);
+    plain.state.lastSeen = div.state.lastSeen = 0;
+    const a = plain.applyOffline(3600 * 1000);
+    const b = div.applyOffline(3600 * 1000);
+    expect(b.gold).toBeGreaterThan(a.gold * 1.5);
+  });
+
+  it('an Enchant roll can come up Divine (in one choice), never twice on a piece', () => {
+    const g = new Game(newGame(0), () => 0);
+    owned(g, 'divine1');
+    g.state.hunters.enchantress.recruited = true;
+    g.state.gold = 1e30;
+    for (const m of Object.keys(g.state.materials)) g.state.materials[m as keyof typeof g.state.materials] = 1e15;
+    const def = GEAR.find((d) => d.weaponClass === 'sword' && (d.slots ?? 0) >= 2)!;
+    g.state.inventory.push({ uid: 901, base: def.id, stars: 1 } as never);
+    const opts = g.rollMod(901, 0, 'enchant')!;
+    expect(opts.filter((o) => o.kind === 'enchant' && o.id === 'divine')).toHaveLength(1);
+    g.chooseMod(901, opts.findIndex((o) => o.kind === 'enchant' && o.id === 'divine'));
+    const again = g.rollMod(901, 1, 'enchant')!;
+    expect(again.some((o) => o.kind === 'enchant' && o.id === 'divine')).toBe(false);
+  });
+
+  it('a Divine Modification is saved with its piece', () => {
+    const g = new Game(newGame(0), () => 0);
+    owned(g, 'divine1');
+    const item = divineSword(g);
+    expect(g.divinesOf('main')).toHaveLength(1);
+    const back = deserialize(serialize(g.state))!;
+    expect(back.inventory.find((i) => i.uid === item.uid)!.mods![0]).toMatchObject({ kind: 'enchant', id: 'divine' });
   });
 });
