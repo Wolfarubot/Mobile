@@ -65,4 +65,4 @@ Hold the line against endless monster swarms! Recruit 20+ Hunters, forge legenda
 
 ## Keywords (100, comma-separated, no spaces)
 
-idle,rpg,monster,slayer,pixel,hunter,swarm,loot,guild,offline,incremental,clicker,dungeon,fantasy
+afk,incremental,clicker,tapper,loot,heroes,guild,offline,dungeon,fantasy,swarm,survivor,retro,boss
