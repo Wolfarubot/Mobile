@@ -2701,7 +2701,8 @@ export class Game {
   private autoEmpower(): void {
     if (!this.ownsReg('autoEmpower') || !this.empowerUnlocked) return;
     const share = this.state.regression.autoShare;
-    const open = ENEMIES.filter((e) => this.isUnlocked(e.id) && !e.guardianOnly);
+    // Unbound monsters are left to you (their Empower is priced in Unbound gold, and would run away with it).
+    const open = ENEMIES.filter((e) => this.isUnlocked(e.id) && !e.guardianOnly && !this.isUnbound(e.area));
     for (let guard = 0; guard < 200; guard++) {
       let best: { id: EnemyId; cost: number } | null = null;
       for (const e of open) {

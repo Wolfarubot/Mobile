@@ -195,6 +195,23 @@ describe('Item Prestige', () => {
   });
 });
 
+describe('Perpetual Growth', () => {
+  it('leaves Unbound monsters to you', () => {
+    const s = newGame(0);
+    s.regression.tree.autoEmpower = 1;
+    s.regression.tree['unbound-forest'] = 1;
+    s.regression.tree.stabilize = 1;
+    s.areas.glade.unlocked = true;
+    s.bestiary.toadstool.unlocked = true;
+    s.flags.empowerIntro = true;
+    s.gold = 1e60;
+    const g = new Game(s, noCrit);
+    for (let i = 0; i < 5; i++) g.tick(1);
+    expect(s.bestiary.greenSlime.empower).toBe(0); // the Woods are Unbound
+    expect(s.bestiary.toadstool.empower).toBeGreaterThan(0); // the Grove isn't
+  });
+});
+
 describe('saves', () => {
   it("the starting kit's Unbound copies survive a save and load", () => {
     const s = newGame(0);
