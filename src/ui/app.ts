@@ -5625,7 +5625,7 @@ export class AppUI {
         ${item('journal', sprite(MENU_SPRITES.journal), tx('menu.main.journal'), unread ? `<span class="alert-mark" title="${esc(txt('tip.markers.journalNew', { n: unread }))}"></span>` : '')}
         ${item('shop', sprite(MENU_SPRITES.shop), tx('menu.main.shop')).replace('class="menu-item"', 'class="menu-item mi-gold"')}
         ${this.game.canRegress ? item('regression', sprite(SHARD_ICON), tx('menu.main.regression')).replace('class="menu-item"', 'class="menu-item mi-shard"') : ''}
-        ${this.game.prestigeOpen ? item('prestige', '✨', tx('menu.main.prestige'), this.prestigeWaiting() ? `<span class="alert-mark" title="A piece is ready to Prestige"></span>` : '').replace('class="menu-item"', 'class="menu-item mi-prestige"') : ''}
+        ${this.game.prestigeOpen ? item('prestige', sprite(PRESTIGE_MENU_SPRITE), tx('menu.main.prestige'), this.prestigeWaiting() ? `<span class="alert-mark" title="A piece is ready to Prestige"></span>` : '').replace('class="menu-item"', 'class="menu-item mi-prestige"') : ''}
         ${item('settings', sprite(MENU_SPRITES.settings), tx('menu.main.settings'))}
         ${item('quit', sprite(MENU_SPRITES.quit), tx('menu.main.quit'))}
       </div>`,
@@ -6805,25 +6805,34 @@ export class AppUI {
         const isDone = g.prestigeDone(gd.id);
         const ready = g.prestigeReady(gd.id);
         const can = g.canPrestige(gd.id);
-        const key = `${isDone}|${can}|${parts.map((p) => Math.floor((p.have / p.need) * 400)).join(',')}`;
+        const open = expandedPrestige.has(gd.id);
+        const key = `${isDone}|${can}|${open}|${parts.map((p) => Math.floor((p.have / p.need) * 400)).join(',')}`;
         if (key === c.key) return;
         c.key = key;
         c.card.classList.toggle('ub', isDone);
         c.card.classList.toggle('ready', ready);
         const def = PRESTIGE[gd.id];
-        // Laid out as a Hunter card: the icon framed on the left, the name and what it gives beside it, then each
-        // part of its feat as a row with its bar (a check once done), then the cost row with its button.
-        const feats = isDone
+        // Laid out as a Hunter card: the icon framed on the left, the name and what it gives beside it. Folded, it shows
+        // what's left to do: the feat's parts while any remain (a done part turns gold and loses its bar), then only the
+        // cost and the button; the arrow in its corner unfolds both.
+        const showFeats = !isDone && (!ready || open);
+        const showCost = !isDone && !!def.cost && (ready || open);
+        const feats = !showFeats
           ? ''
           : parts
               .map(({ feat, have, need }, i) => {
                 const met = have >= need;
                 const amount = feat.kind === 'handDown' ? `${bigText(Math.floor(have))} / ${bigText(need)} (${feat.hunters} × ${bigText(feat.count)})` : `${bigText(Math.floor(have))} / ${bigText(need)}`;
-                return `<div class="pc-feat${met ? ' met' : ''}"><div class="hc-train"><span class="hc-lv">${met ? '<b class="pc-check">✓</b>' : parts.length > 1 ? `${i + 1}.` : '•'}</span><div class="hc-mid"><p>${prestigeFeatText(feat, gd.name)}.</p>${met ? '' : `<div class="train-bar"><i style="width:${Math.min(100, (have / need) * 100).toFixed(1)}%"></i><span>${amount}</span></div>`}</div></div></div>`;
+                return `<div class="pc-feat${met ? ' met' : ''}"><div class="hc-train"><span class="hc-lv">${parts.length > 1 ? `${i + 1}.` : '•'}</span><div class="hc-mid"><p>${prestigeFeatText(feat, gd.name)}.</p>${met ? '' : `<div class="train-bar"><i style="width:${Math.min(100, (have / need) * 100).toFixed(1)}%"></i><span>${amount}</span></div>`}</div></div></div>`;
               })
               .join('');
-        const cost = isDone || !def.cost ? '' : `<div class="hc-train pc-cost"><span class="hc-lv">Cost</span><div class="hc-mid"><div class="fc-cost">${recipeHtml(g, def.cost, 0)}</div></div><div class="hc-action"><button type="button" class="buy pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>Prestige</button></div></div>`;
-        c.card.innerHTML = `<div class="hc-top"><div class="hc-art"><div class="hunter-art" style="--hc:${gearColor(gd.id)}">${gearIcon(gd)}</div></div><div class="hc-info"><div class="hc-name">${gd.name} <small>${RARITIES[gd.rarity].name}</small></div><div class="hc-ability">${isDone ? `Prestiged: <b>${prestigeBonusText(def.bonus)}</b>` : `Prestige bonus: ${prestigeBonusText(def.bonus)}`}</div>${ready && !isDone ? '<div class="hc-status pc-ready">Feat done: ready to Prestige</div>' : ''}</div></div>${feats}${cost}`;
+        const cost = !showCost ? '' : `<div class="hc-train pc-cost"><span class="hc-lv">Cost</span><div class="hc-mid"><div class="fc-cost">${recipeHtml(g, def.cost!, 0)}</div></div><div class="hc-action"><button type="button" class="buy pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>Prestige</button></div></div>`;
+        const arrow = isDone ? '' : `<button type="button" class="pc-expand${open ? ' open' : ''}" aria-label="${open ? 'Fold' : 'Show everything'}" aria-expanded="${open}">›</button>`;
+        c.card.innerHTML = `<div class="hc-top"><div class="hc-art"><div class="hunter-art" style="--hc:${gearColor(gd.id)}">${gearIcon(gd)}</div></div><div class="hc-info">${arrow}<div class="hc-name">${gd.name} <small>${RARITIES[gd.rarity].name}</small></div><div class="hc-ability">${isDone ? `Prestiged: <b>${prestigeBonusText(def.bonus)}</b>` : `Prestige bonus: ${prestigeBonusText(def.bonus)}`}</div></div></div>${feats}${cost}`;
+        c.card.querySelector<HTMLButtonElement>('.pc-expand')?.addEventListener('click', () => {
+          if (!expandedPrestige.delete(gd.id)) expandedPrestige.add(gd.id);
+          drawCard(gd, c);
+        });
         c.card.querySelector<HTMLButtonElement>('.pc-go')?.addEventListener('click', () => {
           if (!g.prestigeItem(gd.id)) return;
           sfx('eventWon');
@@ -8156,6 +8165,8 @@ const HOLD_POPUPS = {
 /** A monster at its max level wears a crown in its card's top-left corner. */
 const MAX_CROWN = `<img class="max-crown hidden" src="${gearIconUrl('armor7/068')}" alt="" title="Max level" draggable="false">`;
 
+/** The menu's Prestige entry: the sword on Pocket Hunter's own icon. */
+const PRESTIGE_MENU_SPRITE = 'weapons/015';
 const MENU_SPRITES = {
   account: 'armor-rpg/058',
   tutorials: 'wands-books/062',
@@ -8417,6 +8428,8 @@ function savePrestigeAreas(): void {
     // Storage blocked: it's remembered until the game restarts.
   }
 }
+/** Prestige page cards unfolded (feat and cost both shown), until the game restarts. */
+const expandedPrestige = new Set<GearId>();
 /** Every piece with a Prestige feat (Unbound copies share their original's). */
 const PRESTIGE_PIECES = GEAR.filter((gd) => !gd.unboundOf && PRESTIGE[gd.id]);
 /**

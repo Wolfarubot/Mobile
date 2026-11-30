@@ -10043,16 +10043,28 @@ body.ui-parchment .prest-card.ub::before {
 .pc-feat.met .hc-mid p {
   color: var(--gold);
 }
-.pc-check {
-  color: var(--good);
+/* The corner arrow: unfolds a card to show its feat and its cost together. */
+.pc-expand {
+  float: right;
+  margin: -4px -4px 2px 6px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: none;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--fg);
+  transform: rotate(90deg);
+  transition: transform 0.15s;
+  cursor: pointer;
+}
+.pc-expand.open {
+  transform: rotate(-90deg);
 }
 .pc-cost .hc-lv {
   width: 52px;
   font-size: 12px;
-}
-.pc-ready {
-  color: var(--gold);
-  font-weight: 800;
 }
 /* Ready: gold (the parchment look: its gold button frame). */
 body.ui-parchment .hc-action .buy.pc-go.gold {
