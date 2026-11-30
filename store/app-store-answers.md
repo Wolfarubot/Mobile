@@ -8,8 +8,9 @@ collecting something new (for example once real in-app purchases go in).
 | Field | Value |
 | --- | --- |
 | Privacy Policy URL (required) | https://variette-studios.github.io/pocket-hunter/privacy.html |
-| Support URL (required) | https://variette-studios.github.io/pocket-hunter/ (it must show a way to contact you, such as an email address) |
+| Support URL (required) | https://variette-studios.github.io/pocket-hunter/ (the support page: contact email, FAQ, account deletion) |
 | Marketing URL (optional) | https://variette-studios.github.io/pocket-hunter/ |
+| Copyright | 2026 Variette Studios |
 | Terms of use / EULA (optional) | https://variette-studios.github.io/pocket-hunter/terms.html (or keep Apple's standard EULA) |
 | app-ads.txt (AdMob) | https://variette-studios.github.io/app-ads.txt (the root of the developer website) |
 
