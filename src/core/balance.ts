@@ -1863,7 +1863,7 @@ export interface RegNode {
   /** Gold you start each run with. */
   startGold?: number;
   /** A switch rather than a number. */
-  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige';
+  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals';
   /** Shown but not for sale yet. */
   soon?: boolean;
 }
@@ -1940,6 +1940,8 @@ export const AUTO_UNLOCK_SHARE = 0.2;
 export const AUTO_TRAIN_SHARE = 0.05;
 /** Ancestral Memory: the share of each monster's Empower sessions kept through a Regression. */
 export const KEEP_EMPOWER_SHARE = 0.25;
+/** Old Rivals: the share of its usual kills a Guardian Challenge needs to open. */
+export const OLD_RIVALS_SHARE = 0.5;
 /** Old Haunts: the areas every run starts with open. */
 export const OLD_HAUNTS: AreaId[] = ['forest', 'glade', 'graveyard'];
 /** Impending Doom: Guardians (but the Time Eater) have this many times the health, and drop this many times the gold and materials. */
@@ -2022,7 +2024,7 @@ function unboundRing(): RegNode[] {
       angle,
       cost: unboundCost(i * (UNBOUND_BETWEEN + 1)),
       area,
-      // The Woods need Item Prestige (beside them on the outer ring); each area after, the one before it.
+      // The Woods need Item Prestige (Unbound gear is made for Prestiging); each area after, the one before it.
       needs: i > 0 ? `unbound-${UNBOUND_ORDER[i - 1]}` : 'itemPrestige',
     });
     if (i === UNBOUND_ORDER.length - 1) {
@@ -2091,25 +2093,28 @@ export const REGRESSION_TREE: RegNode[] = [
   spoke(5, 1, 'honedInstinct', 'Honed Instinct', 'rpg-items/297', 'Damage for every Hunter ×2.', 75, { damage: 2 }),
   // The second ring: the spokes go on...
   spoke(0, 2, 'midasEcho', 'Midas Echo', 'things/004', 'Gold from monsters ×1,000.', 400, { gold: 1000 }),
-  spoke(1, 2, 'secondNature', 'Second Nature', 'rpg-items/002', 'Training costs ÷10.', SPOKE2_LATE, { trainCost: 0.1 }),
+  // Item Prestige came in from the outer ring (and Second Nature went out to take its place there), so gear starts
+  // earning its lasting bonuses mid-web.
+  { id: 'itemPrestige', name: 'Item Prestige', icon: 'rpg-items/317', desc: 'Your gear can be Prestiged: each piece has a feat to achieve with it (its card shows which), and Prestiging it earns a bonus that lasts through every Regression.', ring: 2, angle: SPOKES[1], cost: SPOKE2_LATE, flag: 'itemPrestige', soon: true },
   spoke(2, 2, 'lucidDreams', 'Lucid Dreams', 'wands-books/062', 'Offline gains ×30.', SPOKE2_LATE, { offline: 30 }),
   spoke(3, 2, 'swarmingRecall', 'Swarming Recall', 'resources1/084', 'Monsters spawn ×3 as often.', SPOKE2_LATE, { spawn: 3 }),
   spoke(4, 2, 'scavengersEye', "Scavenger's Eye", 'things/012', 'Material drop chance ×15.', SPOKE2_LATE, { drops: 15 }),
   spoke(5, 2, 'veteranStrikes', 'Veteran Strikes', 'rpg-items/315', 'Damage for every Hunter ×3.5.', 400, { damage: 3.5 }),
   // ...and threads join neighbouring spokes.
-  { id: 'inheritance', name: 'Inheritance', icon: 'things/010', desc: 'Start every run with 1 trillion gold.', ring: 2, angle: -60, cost: THREAD2_LATE, startGold: 1e12 },
+  // Familiar Faces and Old Rivals stand where Inheritance and Far Afield did: faster starts that change how a run
+  // opens, rather than bigger numbers.
+  { id: 'familiarFaces', name: 'Familiar Faces', icon: 'rpg-items/279', desc: 'Monsters no longer need kills in their area before you can unlock them: only their gold.', ring: 2, angle: -60, cost: THREAD2_LATE, flag: 'familiarFaces' },
   { id: 'oldFriends', name: 'Old Friends', icon: 'rpg-items/300', desc: 'Recruiting a Guild Hunter costs ÷50.', ring: 2, angle: 0, cost: THREAD2_LATE, mult: { recruitCost: 0.02 } },
   // (Second Wind stood here, until energy became the Exalted Gems' business.)
-  { id: 'farAfield', name: 'Far Afield', icon: 'rpg-items/298', desc: 'Hunters stationed away from you farm 50% better: more kills, gold and materials.', ring: 2, angle: 60, cost: THREAD2_LATE, mult: { station: 1.5 } },
+  { id: 'oldRivals', name: 'Old Rivals', icon: 'rpg-items/271', desc: `Every Guardian Challenge opens after ${OLD_RIVALS_SHARE * 100}% fewer kills in its area.`, ring: 2, angle: 60, cost: THREAD2_LATE, flag: 'oldRivals' },
   { id: 'autoEmpower', name: 'Perpetual Growth', icon: 'rpg-items/264', desc: "Empowers monsters and buys their evolutions by itself, cheapest first, whenever one costs at most your chosen share of your gold (5%, 10%, 20%, or 50%). Tap the node to change it. Unbound monsters are left to you.", ring: 2, angle: 120, cost: AUTO_EMPOWER_COST, flag: 'autoEmpower' },
   { id: 'bestialMemory', name: 'Bestial Memory', icon: 'resources1/042', desc: 'Empowering monsters costs ÷30.', ring: 2, angle: 180, cost: 300, mult: { empowerCost: 1 / 30 } },
   { id: 'echoingMemories', name: 'Echoing Memories', icon: SHARD_ICON, desc: 'Memory Shards from every Regression ×5.', ring: 2, angle: 240, cost: 500, mult: { shards: 5 } },
   // The outer ring: the strongest of each spoke, joined all the way round. Priced to take a few Regressions to fill
   // (Golden Age, whose shard bonus pays toward the rest, comes first and cheaper).
   spoke(0, 3, 'goldenAge', 'Golden Age', 'things/009', 'Gold from monsters ×10,000, and Memory Shards ×2.', OUTER_GATE_COST, { gold: 10000, shards: 2 }),
-  // Beside the Unbound Woods, which needs it: gear earns lasting bonuses from here on (Master Trainer stood here; its
-  // training ÷30 is Apex Memory's now).
-  { id: 'itemPrestige', name: 'Item Prestige', icon: 'rpg-items/317', desc: 'Your gear can be Prestiged: each piece has a feat to achieve with it (its card shows which), and Prestiging it earns a bonus that lasts through every Regression.', ring: 3, angle: SPOKES[1], cost: OUTER_COST, flag: 'itemPrestige', soon: true },
+  // Second Nature, out from the second ring in Item Prestige's place (keeping its id for saves), and stronger here.
+  spoke(1, 3, 'secondNature', 'Second Nature', 'rpg-items/002', 'Training costs ÷30.', OUTER_COST, { trainCost: 1 / 30 }),
   spoke(2, 3, 'eternalSleep', 'Eternal Sleep', 'wands-books/054', 'Offline gains ×60.', OUTER_COST, { offline: 60 }),
   spoke(3, 3, 'endlessHorde', 'Endless Horde', 'resources1/099', 'Monsters spawn ×3 as often.', OUTER_COST, { spawn: 3 }),
   spoke(4, 3, 'treasureSense', 'Treasure Sense', 'things/007', 'Material drop chance ×25.', OUTER_COST, { drops: 25 }),

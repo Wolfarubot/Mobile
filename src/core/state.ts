@@ -1016,6 +1016,11 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       // Second Wind's place went to Far Afield (stationed Hunters farm better): bought, it's Far Afield now.
       if (tree.secondWind) tree.farAfield = 1;
       delete tree.secondWind;
+      // Inheritance and Far Afield gave their places to Familiar Faces and Old Rivals: bought, they're those now.
+      if (tree.inheritance) tree.familiarFaces = 1;
+      if (tree.farAfield) tree.oldRivals = 1;
+      delete tree.inheritance;
+      delete tree.farAfield;
       const autoShare = (AUTO_EMPOWER_SHARES as readonly unknown[]).includes(r.autoShare) ? (r.autoShare as number) : AUTO_EMPOWER_SHARES[0];
       // (Gold can run past whole-number precision, so this one isn't floored.) A save from before it was kept: the first
       // run began at 0; a later run, which can't be told, counts only the gold on hand (as runs were counted then).

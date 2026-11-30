@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaDef, GEAR, unboundCostMult, weaponHit, UNBOUND_GEAR, UNBOUND_GEAR_TIERS, gearTier, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, MATERIAL_WORTH, MATERIALS, regNode, REGRESSION_LINKS, REGRESSION_TREE, shardsFor, SHARD_POWER, TIME_EATER_GROWTH, timeEaterGrowth, type MaterialId } from '../src/core/balance';
+import { areaDef, ENEMIES, enemyUnlockKills, EVENTS, SPOKE2_LATE, GEAR, unboundCostMult, weaponHit, UNBOUND_GEAR, UNBOUND_GEAR_TIERS, gearTier, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, MATERIAL_WORTH, MATERIALS, regNode, REGRESSION_LINKS, REGRESSION_TREE, shardsFor, SHARD_POWER, TIME_EATER_GROWTH, timeEaterGrowth, type MaterialId } from '../src/core/balance';
 import { Game } from '../src/core/game';
 import { Field, PERSIST, PERSIST_TIME } from '../src/core/field';
 import { estimateInvested, gearInvested, regress, runWorth } from '../src/core/regression';
@@ -249,16 +249,41 @@ describe('Regression Tree', () => {
     expect(g.modGoldFor(u, 'refine')).toBeCloseTo(Math.ceil(g.modGoldFor(def, 'refine') * k.gold), -30);
   });
 
-  it('Far Afield (where Second Wind stood): stationed Hunters farm ×1.5; a save that bought Second Wind owns it', () => {
-    expect(regNode('secondWind')).toBeUndefined();
-    expect(regNode('farAfield')!.mult).toEqual({ station: 1.5 });
-    const g = new Game(newGame(0));
-    const before = g.stationEfficiency;
-    g.state.regression.tree = { farAfield: 1 };
-    expect(g.stationEfficiency).toBeCloseTo(before * 1.5);
+  it('Familiar Faces and Old Rivals stand where Inheritance and Far Afield did; saves that bought those own these', () => {
+    for (const gone of ['secondWind', 'farAfield', 'inheritance']) expect(regNode(gone)).toBeUndefined();
+    expect(regNode('familiarFaces')).toMatchObject({ ring: 2, angle: -60, flag: 'familiarFaces' });
+    expect(regNode('oldRivals')).toMatchObject({ ring: 2, angle: 60, flag: 'oldRivals' });
     const old = JSON.parse(serialize(newGame(0)));
+    old.regression.tree = { inheritance: 1, farAfield: 1 };
+    expect(deserialize(JSON.stringify(old))!.regression.tree).toEqual({ familiarFaces: 1, oldRivals: 1 });
     old.regression.tree = { secondWind: 1 };
-    expect(deserialize(JSON.stringify(old))!.regression.tree).toEqual({ farAfield: 1 });
+    expect(deserialize(JSON.stringify(old))!.regression.tree).toEqual({ oldRivals: 1 });
+  });
+
+  it('Familiar Faces: a monster needs only its gold, not kills in its area', () => {
+    const g = new Game(newGame(0));
+    const def = ENEMIES.find((e) => !e.guardianOnly && enemyUnlockKills(e) > 0)!;
+    g.state.areas[def.area].unlocked = true;
+    g.state.gold = g.unlockCostOf(def.id);
+    expect(g.unlockKillsLeft(def.id)).toBeGreaterThan(0);
+    expect(g.canUnlockEnemy(def.id)).toBe(false);
+    g.state.regression.tree = { familiarFaces: 1 };
+    expect(g.unlockKillsLeft(def.id)).toBe(0);
+    expect(g.unlockEnemy(def.id)).toBe(true);
+  });
+
+  it('Old Rivals: a Guardian Challenge opens after half the kills (other events keep theirs)', () => {
+    const g = new Game(newGame(0));
+    const gid = 'guardian-forest';
+    const full = EVENTS.find((e) => e.id === gid)!.unlockKills;
+    g.state.events[gid].completed = 1; // met before, so only the kills stand in the way
+    g.state.areas.forest.kills = Math.ceil(full / 2);
+    expect(g.eventUnlocked(gid)).toBe(false);
+    g.state.regression.tree = { oldRivals: 1 };
+    expect(g.eventUnlockKills(gid)).toBe(Math.ceil(full / 2));
+    expect(g.eventUnlocked(gid)).toBe(true);
+    const other = EVENTS.find((e) => e.area === 'forest' && e.kind !== 'guardian' && e.kind !== 'minigame')!;
+    expect(g.eventUnlockKills(other.id)).toBe(other.unlockKills);
   });
 
   it("the Monster Merchant asks more with your tree's drop and spawn bonuses, and for an Unbound area's Unbound materials", () => {
@@ -283,12 +308,12 @@ describe('Regression Tree', () => {
     expect(unboundCostMult(gearDef('u_elementalCataclysm')).mats).toBeGreaterThan(k.mats * 1e4);
   });
 
-  it('Item Prestige stands where Master Trainer did, beside the Unbound Woods, which need it; Apex Memory took its training ÷30', () => {
-    const ip = regNode('itemPrestige')!;
-    expect(ip).toMatchObject({ ring: 3, flag: 'itemPrestige' });
+  it('Item Prestige sits on the second ring (Second Nature went out to the outer ring for it); the Unbound Woods need it', () => {
+    expect(regNode('itemPrestige')).toMatchObject({ ring: 2, flag: 'itemPrestige', cost: SPOKE2_LATE });
+    expect(regNode('secondNature')).toMatchObject({ ring: 3, mult: { trainCost: 1 / 30 } });
     expect(regNode('masterTrainer')).toBeUndefined();
     expect(regNode('unbound-forest')!.needs).toBe('itemPrestige');
-    expect(REGRESSION_LINKS.some(([a, b]) => (a === 'itemPrestige' && b === 'unbound-forest') || (b === 'itemPrestige' && a === 'unbound-forest'))).toBe(true);
+    expect(REGRESSION_LINKS.some(([a, b]) => (a === 'secondNature' && b === 'unbound-forest') || (b === 'secondNature' && a === 'unbound-forest'))).toBe(true);
     expect(regNode('apexMemory')!.mult).toEqual({ damage: 5, trainCost: 1 / 30 });
     // A save that bought Master Trainer owns Item Prestige; one past the Unbound Woods does too.
     const old = JSON.parse(serialize(newGame(0)));
@@ -525,15 +550,14 @@ describe('Regression Tree', () => {
     expect(regress(g.state, 1).shards).toBe(Math.floor(shardsFor(runWorth(g.state).total) * mult));
   });
 
-  it('the tree survives Regression, and Inheritance starts the next run with gold', () => {
+  it('the tree survives Regression', () => {
     const g = withShards(1e6);
     g.buyReg('stabilize');
     g.buyReg('goldenMemory');
     g.buyReg('midasEcho');
-    g.buyReg('inheritance');
+    g.buyReg('familiarFaces');
     const { state } = regress(g.state, 1);
-    expect(state.regression.tree).toMatchObject({ stabilize: 1, goldenMemory: 1, midasEcho: 1, inheritance: 1 });
-    expect(state.gold).toBe(regNode('inheritance')!.startGold);
+    expect(state.regression.tree).toMatchObject({ stabilize: 1, goldenMemory: 1, midasEcho: 1, familiarFaces: 1 });
   });
 
   it('Perpetual Growth buys Empower only while one costs at most the chosen share of gold', () => {

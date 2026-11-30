@@ -271,6 +271,7 @@ import {
   LOOT_UNCRAFTED_SHARE,
   LOOT_CURRENT_SHARE,
   enemyUnlockKills,
+  OLD_RIVALS_SHARE,
   UNLOCK_SPAWN_BONUS,
 } from './balance';
 import { capAway, type OfflineResult } from './offline';
@@ -1939,7 +1940,14 @@ export class Game {
     if (def.echo) return this.eventCompletions(def.requires!.event) >= def.requires!.times;
     if (def.kind === 'minigame') return !!def.hunter && this.state.hunters[def.hunter].recruited;
     if (def.requires && this.eventCompletions(def.requires.event) < def.requires.times && this.eventCompletions(id) === 0) return false;
-    return this.eventProgress(id) >= def.unlockKills;
+    return this.eventProgress(id) >= this.eventUnlockKills(id);
+  }
+
+  /** Kills an event needs to open: its own count, halved for a Guardian Challenge with Old Rivals. */
+  eventUnlockKills(id: string): number {
+    const def = EVENTS.find((e) => e.id === id);
+    if (!def) return 0;
+    return def.kind === 'guardian' && this.hasRegFlag('oldRivals') ? Math.ceil(def.unlockKills * OLD_RIVALS_SHARE) : def.unlockKills;
   }
 
   /** What still stands between an event and unlocking: the event it waits on, if its kills are done. */
@@ -4498,6 +4506,8 @@ export class Game {
 
   /** Kills still needed in a monster's area before it can be unlocked (see enemyUnlockKills; 0 once there). */
   unlockKillsLeft(id: EnemyId): number {
+    // Familiar Faces: monsters only want their gold.
+    if (this.hasRegFlag('familiarFaces')) return 0;
     const def = enemyDef(id);
     return Math.max(0, enemyUnlockKills(def) - this.state.areas[def.area].kills);
   }

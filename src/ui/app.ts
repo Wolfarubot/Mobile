@@ -2732,7 +2732,7 @@ export class AppUI {
           const st = g.state.events[e.id];
           const html = g.eventUnlocked(e.id)
             ? `Run ${fmt(st.runs)} time${st.runs === 1 ? '' : 's'} · completed ${fmt(st.completed)}`
-            : `🔒 Unlocks at ${fmt(e.unlockKills)} ${unlockNoun(e)} slain here`;
+            : `🔒 Unlocks at ${fmt(g.eventUnlockKills(e.id))} ${unlockNoun(e)} slain here`;
           if (html !== last) sub.innerHTML = last = html;
         });
       }
@@ -5058,13 +5058,13 @@ export class AppUI {
         status.innerHTML = `<small>🔒 Recruit ${wearerIcon(h.id)} ${h.name} the ${h.title} to play</small>`;
         btn.innerHTML = '🔒';
         btn.disabled = true;
-      } else if (!unlocked && g.eventWaitingOn(ev.id) && kills >= ev.unlockKills) {
+      } else if (!unlocked && g.eventWaitingOn(ev.id) && kills >= g.eventUnlockKills(ev.id)) {
         const w = g.eventWaitingOn(ev.id)!;
         status.innerHTML = `<small>🔒 Survive the ${w.icon} ${w.name} first</small>`;
         btn.innerHTML = '🔒';
         btn.disabled = true;
       } else if (!unlocked) {
-        status.innerHTML = `<div class="mastery"><i style="width:${Math.min(1, kills / ev.unlockKills) * 100}%"></i><span>🔒 Slay ${fmt(kills)} / ${fmt(ev.unlockKills)} ${unlockNoun(ev)} in ${areaDef(ev.area).name}</span></div>`;
+        status.innerHTML = `<div class="mastery"><i style="width:${Math.min(1, kills / g.eventUnlockKills(ev.id)) * 100}%"></i><span>🔒 Slay ${fmt(kills)} / ${fmt(g.eventUnlockKills(ev.id))} ${unlockNoun(ev)} in ${areaDef(ev.area).name}</span></div>`;
         btn.innerHTML = '🔒';
         btn.disabled = true;
       } else if (running) {
