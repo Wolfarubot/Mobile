@@ -8910,6 +8910,47 @@ body .title-row .quick-type .cyc-cur {
     animation: none;
   }
 }
+/* Unbound gear: no frame; its name in the Unbound iridescence instead (an icon on its own glows faintly). The text's
+   own outline would show through the clipped gradient, so it's drawn as a drop shadow. */
+.ub-name,
+.inv-tile.ubg > span,
+.gear-chip.ubg,
+.eq-card.ubg .eq-name,
+.gear-card.ubg .gc-head b {
+  /* A fixed-width cycle, so even a short name on a small tile shows several colours. */
+  background: repeating-linear-gradient(90deg, #ff7ad9 0, #7af0ff 30px, #b4ff7a 60px, #ffd27a 90px, #ff7ad9 120px);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  filter: drop-shadow(1px 0 0 #1a1020) drop-shadow(-1px 0 0 #1a1020) drop-shadow(0 1px 0 #1a1020) drop-shadow(0 -1px 0 #1a1020);
+  animation: ub-text 6s linear infinite;
+}
+.gear-chip.ubg img,
+.gear-chip.ubg .gi {
+  -webkit-text-fill-color: initial;
+}
+@keyframes ub-text {
+  to {
+    background-position: 120px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ub-name,
+  .inv-tile.ubg > span,
+  .gear-chip.ubg,
+  .eq-card.ubg .eq-name,
+  .gear-card.ubg .gc-head b {
+    animation: none;
+  }
+}
+.gear-sub.ubg img,
+.es-slot.ubg img,
+.craft-tile.ubg img,
+.fc-icon.ubg img {
+  filter: drop-shadow(0 0 1px #ff7ad9) drop-shadow(0 0 1px #7af0ff);
+}
 /* A small Unbound material icon: an iridescent glow round it. */
 .ub-ic {
   filter: drop-shadow(0 0 1px #ff7ad9) drop-shadow(0 0 1px #7af0ff);

@@ -1180,11 +1180,11 @@ export class AppUI {
             .slice(1)
             .map((j) => {
               const d = items[j] ? gearDef(items[j]!.base) : null;
-              return `<span class="gear-sub${d ? ' rar' : ''}${d?.unboundOf ? ' ub' : ''}" style="${d ? `--rc:${gearColor(d.id)}` : ''}" title="${d ? d.name : slots[j].label}">${d ? gearIcon(d) : ''}</span>`;
+              return `<span class="gear-sub${d ? ' rar' : ''}${d?.unboundOf ? ' ubg' : ''}" style="${d ? `--rc:${gearColor(d.id)}` : ''}" title="${d ? d.name : slots[j].label}">${d ? gearIcon(d) : ''}</span>`;
             })
             .join('');
           const chip = it
-            ? `<span class="gear-chip rar${gearDef(it.base).unboundOf ? ' ub' : ''}" style="--rc:${gearColor(it.base)}">${gearIcon(gearDef(it.base))} ${gearDef(it.base).name}</span>`
+            ? `<span class="gear-chip rar${gearDef(it.base).unboundOf ? ' ubg' : ''}" style="--rc:${gearColor(it.base)}">${gearIcon(gearDef(it.base))} ${gearDef(it.base).name}</span>`
             : `<span class="gear-chip empty">${GEAR_KINDS[slot.kind].icon} ${slot.label}</span>`;
           return subs ? `<span class="gear-pair">${subs}${chip}</span>` : chip;
         })
@@ -1866,7 +1866,7 @@ export class AppUI {
         b.classList.toggle('empty', !it);
         b.classList.toggle('rar', !!it);
         b.style.setProperty('--rc', gd ? gearColor(gd.id) : '');
-        b.classList.toggle('ub', !!gd?.unboundOf);
+        b.classList.toggle('ubg', !!gd?.unboundOf);
         // Option A: the icon in a rarity-framed box; the slot, name, rarity and stars beside it, then its damage
         // types and stats as chips.
         const chips = gd && it ? gearSummary(gd, g.effStars(it, who)).split(', ').filter(Boolean).map((t) => `<span class="eq-chip">${t}</span>`) : [];
@@ -2036,7 +2036,7 @@ export class AppUI {
         const gd = gearDef(it.base);
         const worn = wornBy.get(it.uid);
         const chosen = stack.some((x) => x.uid === selected);
-        const tile = el('button', `inv-tile rar${fits(it) ? '' : ' misfit'}${chosen ? ' selected' : ''}${gd.unboundOf ? ' ub' : ''}`) as HTMLButtonElement;
+        const tile = el('button', `inv-tile rar${fits(it) ? '' : ' misfit'}${chosen ? ' selected' : ''}${gd.unboundOf ? ' ubg' : ''}`) as HTMLButtonElement;
         tile.style.setProperty('--rc', gearColor(gd.id));
         tile.innerHTML = `<i>${gearIcon(gd)}</i><span>${gd.name}</span><small class="stars">${starsHtml(it.stars)}</small>${worn ? `<em>${wearerIcon(worn)}</em>` : ''}${stack.length > 1 ? `<b class="stack-n">×${stack.length}</b>` : ''}`;
         tile.addEventListener('click', () => {
@@ -2130,7 +2130,7 @@ export class AppUI {
         const icon = (i: number, sub: boolean) => {
           const it = items[i];
           const d = it ? gearDef(it.base) : null;
-          return `<span class="es-slot${d ? ' rar' : ''}${d?.unboundOf ? ' ub' : ''}${sub ? ' stacked' : ''}${it?.uid === uid ? ' this' : ''}" style="${d ? `--rc:${gearColor(d.id)}` : ''}" title="${d ? d.name : slots[i].label}">${d ? gearIcon(d) : ''}</span>`;
+          return `<span class="es-slot${d ? ' rar' : ''}${d?.unboundOf ? ' ubg' : ''}${sub ? ' stacked' : ''}${it?.uid === uid ? ' this' : ''}" style="${d ? `--rc:${gearColor(d.id)}` : ''}" title="${d ? d.name : slots[i].label}">${d ? gearIcon(d) : ''}</span>`;
         };
         // A slot's partner (Wilhelm's Secondary, a second slot) sits behind it, up to the left, so the row stays narrow.
         const gear = g
@@ -2194,7 +2194,7 @@ export class AppUI {
     if (!item) return;
     const gd = gearDef(item.base);
     this.showSheet(
-      `${gearIcon(gd)} ${gd.name}`,
+      `${gearIcon(gd)} ${gd.unboundOf ? `<span class="ub-name">${gd.name}</span>` : gd.name}`,
       (body, close) => {
         const box = body.closest('.modal-box') as HTMLElement;
         box.classList.add('gear-sheet');
@@ -3934,7 +3934,7 @@ export class AppUI {
       const gearTile = (it: GearItem, stack: GearItem[] = [it]): HTMLElement => {
         const gd = gearDef(it.base);
         const worn = wornBy.has(it.uid) ? { who: wornBy.get(it.uid)! } : null;
-        const tile = el('button', `inv-tile rar${gd.unboundOf ? ' ub' : ''}`) as HTMLButtonElement;
+        const tile = el('button', `inv-tile rar${gd.unboundOf ? ' ubg' : ''}`) as HTMLButtonElement;
         tile.style.setProperty('--rc', gearColor(gd.id));
         const slots = g.modSlots(it.uid);
         tile.innerHTML = `<i>${gearIcon(gd)}</i><span>${gd.name}</span><small class="stars">${starsHtml(it.stars)}</small>${worn ? `<em>${wearerIcon(worn.who)}</em>` : ''}${slots.length ? `<b class="mod-pips" title="Modifiers">${slots.map((m) => `<i class="mp ${m ? (modPerfect(m) ? 'perfect' : 'full') : 'empty'}"><i></i></i>`).join('')}</b>` : ''}${stack.length > 1 ? `<b class="stack-n">×${stack.length}</b>` : ''}${affordable(it) ? '<b class="can-up" title="Can upgrade"></b>' : ''}${stack.some((x) => x.uid > g.state.seen.gearUid) ? '<span class="alert-mark white tile-new"></span>' : ''}`;
@@ -4316,7 +4316,7 @@ export class AppUI {
       for (const gd of list) {
         let t = gearTiles.get(gd.id);
         if (!t) {
-          const tile = el('button', `craft-tile rar${gd.unboundOf ? ' ub' : ''}`) as HTMLButtonElement;
+          const tile = el('button', `craft-tile rar${gd.unboundOf ? ' ubg' : ''}`) as HTMLButtonElement;
           tile.style.setProperty('--rc', gearColor(gd.id));
           tile.innerHTML = `<i>${gearIcon(gd)}</i><em></em><span class="alert-mark white tile-new hidden"></span>`;
           tile.title = gd.name;
@@ -4411,8 +4411,8 @@ export class AppUI {
     const name = gd ? gd.name : it!.name;
     card.innerHTML = `
       <button class="fc-close" aria-label="Close"><span class="close-x"></span></button>
-      <div class="fc-scroll"><div class="fc-head"><i class="fc-icon${gd?.unboundOf ? ' ub' : ''}" style="--rc:${gd ? gearColor(gd.id) : RARITIES[it!.rarity].color}">${gd ? gearIcon(gd) : upgradeIcon(it!)}</i><div>
-        <h3>${name}</h3>
+      <div class="fc-scroll"><div class="fc-head"><i class="fc-icon${gd?.unboundOf ? ' ubg' : ''}" style="--rc:${gd ? gearColor(gd.id) : RARITIES[it!.rarity].color}">${gd ? gearIcon(gd) : upgradeIcon(it!)}</i><div>
+        <h3${gd?.unboundOf ? ' class="ub-name"' : ''}>${name}</h3>
         <small>${gd ? `<b class="fc-rarity" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd).toLowerCase()}${gd.unboundOf ? ' · <span class="ub-tag">Unbound</span>' : ''}` : `<b class="fc-rarity" style="--rc:${RARITIES[it!.rarity].color}">${RARITIES[it!.rarity].name}</b> upgrade · ${upgradeReach(it!)}`}</small>
       </div></div>
       ${gd ? featureTags(gd, 1, true) : ''}
@@ -8120,7 +8120,7 @@ function gearCardHtml(it: GearItem, vs: GearItem | null = null): string {
     (gd.effect ? `<li class="gc-effect"><span>✨ ${advancedTips ? describeEffect(gd.effect, it.stars, gd) : simpleEffect(gd.effect)}</span></li>` : '') +
     (gd.bane ? `<li class="gc-effect">${tagIconHtml(ARCHETYPE_TAG_ICONS[gd.bane.archetype])} +${Math.round(gd.bane.bonus * gearStarPower(gd, it.stars) * 100)}% damage vs ${ARCHETYPES[gd.bane.archetype].name}s</li>` : '') +
     (gd.findDrop ? `<li class="gc-effect">💎 ${it.stars >= gd.findDrop.stars ? '' : `At ${gd.findDrop.stars}★: `}${gd.findDrop.chance * 100}% chance for ${materialDef(gd.findDrop.material).name} from ${ARCHETYPES[gd.findDrop.archetype].name.toLowerCase()} kills</li>` : '');
-  return `<div class="gear-card rar${gd.unboundOf ? ' ub' : ''}" style="--rc:${gearColor(gd.id)}"><div class="gc-head"><i>${gearIcon(gd)}</i><div><b>${gd.name}</b><small>${RARITIES[gd.rarity].name} ${gearKindName(gd).toLowerCase()} · <span class="stars">${starsHtml(it.stars)}</span>${gd.unboundOf ? ' · <span class="ub-tag">Unbound</span>' : ''}</small><div class="gc-typeline">${procTypeTags(gd)}</div>${hitHtml ? `<div class="gc-dmgline">${hitHtml}</div>` : ''}${speedHtml}</div></div><ul class="gc-stats">${all}</ul></div>`;
+  return `<div class="gear-card rar${gd.unboundOf ? ' ubg' : ''}" style="--rc:${gearColor(gd.id)}"><div class="gc-head"><i>${gearIcon(gd)}</i><div><b>${gd.name}</b><small>${RARITIES[gd.rarity].name} ${gearKindName(gd).toLowerCase()} · <span class="stars">${starsHtml(it.stars)}</span>${gd.unboundOf ? ' · <span class="ub-tag">Unbound</span>' : ''}</small><div class="gc-typeline">${procTypeTags(gd)}</div>${hitHtml ? `<div class="gc-dmgline">${hitHtml}</div>` : ''}${speedHtml}</div></div><ul class="gc-stats">${all}</ul></div>`;
 }
 
 /**
