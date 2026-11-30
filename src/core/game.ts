@@ -40,6 +40,7 @@ import {
   GOLDEN_DROPS,
   GOLDEN_GOLD,
   GOLDEN_ODDS,
+  GOLDEN_ODDS_NODES,
   GOLDEN_PER_EMPOWER_LEVEL,
   GOLDEN_MAX_MULT,
   EXPERT_BUFFS,
@@ -4503,7 +4504,12 @@ export class Game {
         if (d?.golden) lens += d.golden * gearStarPower(d, this.effStars(it!, who));
       }
     // Gilded Graves (Expert Grave Robbing) multiplies what Empower and Lenses reach.
-    return (Math.min(GOLDEN_MAX_MULT, 1 + level * GOLDEN_PER_EMPOWER_LEVEL + lens) * (1 + EXPERT_GILDED * this.expertStars('graveRobbing'))) / GOLDEN_ODDS;
+    return (Math.min(GOLDEN_MAX_MULT, 1 + level * GOLDEN_PER_EMPOWER_LEVEL + lens) * (1 + EXPERT_GILDED * this.expertStars('graveRobbing'))) / this.goldenOdds;
+  }
+
+  /** 1 in this many monsters is a gold monster, before Empower and Lenses: fewer with Glint of Gold, then Gilded Horde. */
+  get goldenOdds(): number {
+    return this.hasRegFlag('goldenOdds2') ? GOLDEN_ODDS_NODES[1] : this.hasRegFlag('goldenOdds1') ? GOLDEN_ODDS_NODES[0] : GOLDEN_ODDS;
   }
 
   get helpersHere(): HunterId[] {

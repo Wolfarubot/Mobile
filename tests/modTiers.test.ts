@@ -51,3 +51,26 @@ describe('Enhanced and Ultimate Modification', () => {
     expect(regNode('ring-5-1')!.flag).toBe('freeReroll');
   });
 });
+
+describe('the fourth ring and the gold-monster nodes', () => {
+  it('fourth-ring nodes cost what a node partway round the Unbound ring does', () => {
+    expect(regNode('enhancedMods')!.cost).toBe(regNode('ring-0-3')!.cost); // the middle of the Unbound Woods
+    expect(regNode('glintOfGold')!.cost).toBe(regNode('ring-1-3')!.cost); // the middle of the Unbound Fey Grove
+    expect(regNode('glintOfGold')!.cost).toBeGreaterThan(regNode('unbound-glade')!.cost);
+    expect(regNode('glintOfGold')).toMatchObject({ ring: 4.25, angle: 180, flag: 'goldenOdds1' });
+  });
+
+  it('gold monsters: 1 in 10,000, then 9,000 with Glint of Gold, then 8,000 with Gilded Horde past the Venom Caverns', () => {
+    const g = new Game(newGame(0));
+    const base = g.goldenChance('forest', 'greenSlime');
+    expect(g.goldenOdds).toBe(10_000);
+    g.state.regression.tree = { glintOfGold: 1 };
+    expect(g.goldenOdds).toBe(9_000);
+    expect(g.goldenChance('forest', 'greenSlime')).toBeCloseTo((base * 10_000) / 9_000);
+    const horde = regNode('ring-6-3-out')!;
+    expect(horde).toMatchObject({ name: 'Gilded Horde', flag: 'goldenOdds2', cost: regNode('ring-6-3')!.cost });
+    expect(REGRESSION_LINKS.some(([a, b]) => a === 'ring-6-3' && b === horde.id)).toBe(true);
+    g.state.regression.tree[horde.id] = 1;
+    expect(g.goldenOdds).toBe(8_000);
+  });
+});

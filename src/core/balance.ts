@@ -63,6 +63,8 @@ export const timeEaterGrowth = (runs: number): number => (runs > 0 ? TIME_EATER_
 export const GUARDIAN_GOLD_MULT = 50;
 /** A gold monster: 1 in GOLDEN_ODDS ordinary monsters, paying GOLDEN_GOLD × the gold and GOLDEN_DROPS × the drop chance. */
 export const GOLDEN_ODDS = 10_000;
+/** The odds with Glint of Gold (fourth ring), then Gilded Horde (past the Unbound Venom Caverns) as well. */
+export const GOLDEN_ODDS_NODES = [9_000, 8_000];
 export const GOLDEN_GOLD = 100;
 export const GOLDEN_DROPS = 100;
 /**
@@ -1863,7 +1865,7 @@ export interface RegNode {
   /** Gold you start each run with. */
   startGold?: number;
   /** A switch rather than a number. */
-  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals' | 'enhancedMods' | 'ultimateMods';
+  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals' | 'enhancedMods' | 'ultimateMods' | 'goldenOdds1' | 'goldenOdds2';
   /** Shown but not for sale yet. */
   soon?: boolean;
 }
@@ -1984,6 +1986,12 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
  * its id `<cluster's>-out`): past the Ember Mines, Ultimate Modification.
  */
 const UNBOUND_OUTWARD: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | undefined> = [];
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('mines')] = {
+  name: 'Gilded Horde',
+  icon: 'things/059',
+  desc: `Gold monsters come more often still: 1 in ${GOLDEN_ODDS_NODES[1].toLocaleString('en-US')} monsters instead of 1 in ${GOLDEN_ODDS_NODES[0].toLocaleString('en-US')} (with Glint of Gold), before Empower and Lenses.`,
+  flag: 'goldenOdds2',
+};
 UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('caves')] = {
   name: 'Ultimate Modification',
   icon: 'rpg-items/316',
@@ -2080,8 +2088,8 @@ function unboundRing(): RegNode[] {
 /** The fourth ring (new nodes that change how the game works), and the rings the web draws. */
 export const FOURTH_RING = 4.25;
 export const REGRESSION_RINGS = [1, 2, 3, FOURTH_RING, UNBOUND_RING];
-/** Enhanced Modification: past the outer ring, before the Unbound Woods. */
-export const ENHANCED_MODS_COST = 600_000;
+/** A fourth-ring node's price: that of the middle node (the hub) of an Unbound area's cluster. */
+const fourthRingCost = (area: AreaId): number => unboundCost(UNBOUND_ORDER.indexOf(area) * (UNBOUND_BETWEEN + 1) + UNBOUND_HUB);
 /** Shards for an outer-ring node, and for Golden Age, the one that opens it. */
 export const OUTER_COST = 300_000;
 /**
@@ -2141,8 +2149,9 @@ export const REGRESSION_TREE: RegNode[] = [
   spoke(4, 3, 'treasureSense', 'Treasure Sense', 'things/007', 'Material drop chance ×25.', OUTER_COST, { drops: 25 }),
   spoke(5, 3, 'apexMemory', 'Apex Memory', 'rpg-items/319', 'Damage for every Hunter ×5, and training costs ÷30.', OUTER_COST, { damage: 5, trainCost: 1 / 30 }),
   // The fourth ring, between the outer ring and the Unbound timeline: nodes that change how the game works (more to
-  // come round it).
-  { id: 'enhancedMods', name: 'Enhanced Modification', icon: 'rpg-items/311', desc: 'Refines and Enchants can roll one rarity higher than their gear: the lowest roll stays the same, but a Very Rare piece can roll as high as a Legendary one. The chance of a perfect roll stays the same, and a perfect roll lands on the new ceiling.', ring: FOURTH_RING, angle: -60, cost: ENHANCED_MODS_COST, flag: 'enhancedMods' },
+  // come round it). Priced as nodes partway round the Unbound ring, so they're bought out there, off the straight line.
+  { id: 'enhancedMods', name: 'Enhanced Modification', icon: 'rpg-items/311', desc: 'Refines and Enchants can roll one rarity higher than their gear: the lowest roll stays the same, but a Very Rare piece can roll as high as a Legendary one. The chance of a perfect roll stays the same, and a perfect roll lands on the new ceiling.', ring: FOURTH_RING, angle: -60, cost: fourthRingCost('forest'), flag: 'enhancedMods' },
+  { id: 'glintOfGold', name: 'Glint of Gold', icon: 'things/002', desc: `Gold monsters come more often: 1 in ${GOLDEN_ODDS_NODES[0].toLocaleString('en-US')} monsters instead of 1 in ${GOLDEN_ODDS.toLocaleString('en-US')}, before Empower and Lenses.`, ring: FOURTH_RING, angle: 180, cost: fourthRingCost('glade'), flag: 'goldenOdds1' },
   // Round it all: the Unbound timeline (unboundRing).
  ...unboundRing(),
 ];
@@ -2164,6 +2173,8 @@ export const REGRESSION_LINKS: Array<[string, string]> = (() => {
   for (const a of [-90, -30, 210]) out.push([at(3, a), 'unbound-forest']);
   // The fourth ring: Enhanced Modification hangs between Golden Age and Second Nature.
   out.push(['goldenAge', 'enhancedMods'], ['secondNature', 'enhancedMods']);
+  // Glint of Gold, on the left, between Treasure Sense and Apex Memory.
+  out.push(['treasureSense', 'glintOfGold'], ['apexMemory', 'glintOfGold']);
   // Round the Unbound ring, clockwise from the Woods to the Void Rift. Between two areas: the area opens the inner
   // and outer node beside it and the hub; the hub joins all four nodes and the next area; the far pair joins the
   // next area too.
