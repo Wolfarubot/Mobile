@@ -1982,24 +1982,23 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
   { name: 'Timeless Arsenal', icon: 'rpg-items/310', desc: 'Every Refine and Enchant roll is rolled twice, keeping the better (on top of any other extra tries).', flag: 'betterRolls' },
 ];
 /**
- * Nodes jutting outward on a ring of their own past the Unbound band: from an Unbound area's own node (its id
- * `unbound-<area>-out`), or from the hub of the cluster after it (`ring-<i>-<hub>-out`). One of each per area at
- * most, each priced as that area's hub. Past the Ascendant Steps' hub: Ultimate Modification.
+ * Nodes jutting outward from the middle node (the hub) of the cluster past an Unbound area, on a ring of their own
+ * past the Unbound band (one per cluster, its id `ring-<i>-<hub>-out`, priced as that hub). They add to the ring;
+ * none takes an existing node's place.
  */
 type Outward = Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'>;
-const UNBOUND_OUTWARD_AREA: Array<Outward | undefined> = [];
 const UNBOUND_OUTWARD: Array<Outward | undefined> = [];
-// Straight out from the Unbound Woods, and across from it from the Unbound Venom Caverns: more choices per roll.
-UNBOUND_OUTWARD_AREA[UNBOUND_ORDER.indexOf('forest')] = {
+// Past the Unbound Woods, and directly across past the Unbound Venom Caverns: more choices per roll.
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('forest')] = {
   name: 'Wider Horizons',
   icon: 'wands-books/052',
-  desc: 'Every Refine and Enchant roll offers one more choice to pick from (2 become 3, before crafted Upgrades).',
+  desc: 'Every Refine and Enchant roll offers one more choice to pick from: 3 instead of 2.',
   flag: 'moreChoices1',
 };
-UNBOUND_OUTWARD_AREA[UNBOUND_ORDER.indexOf('mines')] = {
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('mines')] = {
   name: 'Endless Possibilities',
   icon: 'wands-books/060',
-  desc: 'Every Refine and Enchant roll offers one more choice still (3 become 4 with Wider Horizons, before crafted Upgrades).',
+  desc: 'Every Refine and Enchant roll offers one more choice still: 4 with Wider Horizons.',
   flag: 'moreChoices2',
 };
 UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('peaks')] = {
@@ -2094,12 +2093,9 @@ function unboundRing(): RegNode[] {
         cost: unboundCost(i * (UNBOUND_BETWEEN + 1) + j),
       });
     }
-    // Nodes jutting outward, from the area's own node or the hub past it, if it has them: priced as the hub.
-    const hubCost = unboundCost(i * (UNBOUND_BETWEEN + 1) + UNBOUND_HUB);
-    const fromArea = UNBOUND_OUTWARD_AREA[i];
-    if (fromArea) out.push({...fromArea, id: `unbound-${area}-out`, ring: UNBOUND_FAR, angle, cost: hubCost });
+    // A node jutting outward from the hub, if this cluster has one: priced as the hub.
     const outward = UNBOUND_OUTWARD[i];
-    if (outward) out.push({...outward, id: `ring-${i}-${UNBOUND_HUB}-out`, ring: UNBOUND_FAR, angle: angle + UNBOUND_STEPS[UNBOUND_HUB - 1], cost: hubCost });
+    if (outward) out.push({...outward, id: `ring-${i}-${UNBOUND_HUB}-out`, ring: UNBOUND_FAR, angle: angle + UNBOUND_STEPS[UNBOUND_HUB - 1], cost: unboundCost(i * (UNBOUND_BETWEEN + 1) + UNBOUND_HUB) });
   });
   return out;
 }
@@ -2206,7 +2202,6 @@ export const REGRESSION_LINKS: Array<[string, string]> = (() => {
     out.push([from, node(1)], [from, node(2)], [from, hub]);
     for (let j = 1; j <= UNBOUND_BETWEEN; j++) if (j !== UNBOUND_HUB) out.push([hub, node(j)]);
     if (REGRESSION_TREE.some((n) => n.id === `${hub}-out`)) out.push([hub, `${hub}-out`]);
-    if (REGRESSION_TREE.some((n) => n.id === `${from}-out`)) out.push([from, `${from}-out`]);
     if (to) out.push([hub, to], [node(4), to], [node(5), to]);
   });
   return out;
