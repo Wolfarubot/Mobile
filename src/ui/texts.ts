@@ -446,6 +446,7 @@ section(
     title: 'Welcome back!',
     away: 'Offline time: **{away}**',
     cap: 'Max offline gains time: **{cap}**',
+    capLimitless: 'Full gains up to **{cap}**, then fading to {floor}% at {double} (Limitless Slumber)',
     loot: '🎁 {n} piece{s} of loot',
     lootSalvaged: '({n} auto-salvaged)',
     knockouts: '💫 Some Hunters were knocked out while you were away. Tap **Details** to see more.',
@@ -457,8 +458,8 @@ section(
   },
   {
     note: 'Coming back to the game after a while away.',
-    vars: { away: 'time away', cap: 'the most time that counts', n: 'pieces' },
-    labels: { away: 'Time away', cap: 'Time cap', loot: 'Loot line', lootSalvaged: 'Loot: salvaged', knockouts: 'Knockouts', doubledNoAds: 'Doubled (ads removed)', doubled: 'Doubled (ad)' },
+    vars: { away: 'time away', cap: 'the most time that counts', n: 'pieces', floor: 'the share past twice the cap', double: 'twice the cap' },
+    labels: { away: 'Time away', cap: 'Time cap', capLimitless: 'Time cap (Limitless Slumber)', loot: 'Loot line', lootSalvaged: 'Loot: salvaged', knockouts: 'Knockouts', doubledNoAds: 'Doubled (ads removed)', doubled: 'Doubled (ad)' },
   },
 );
 section(

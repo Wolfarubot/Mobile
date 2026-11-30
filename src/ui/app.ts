@@ -133,6 +133,7 @@ import {
   SHARD_ICON,
   REGRESSION_LINKS,
   REGRESSION_RINGS,
+  LIMITLESS_FLOOR,
   REGRESSION_TREE,
   regNode,
   type RegNode,
@@ -7960,7 +7961,7 @@ export class AppUI {
       : '';
     this.showModal(
       `<h2>${tx('popup.offline.title')}</h2>
-       <p class="offline-times">${tx('popup.offline.away', { away: fmtTime(r.away) })}<br>${tx('popup.offline.cap', { cap: fmtTime(this.game.offlineCapSec()) })}</p>
+       <p class="offline-times">${tx('popup.offline.away', { away: fmtTime(r.away) })}<br>${this.game.offlineLimitless ? tx('popup.offline.capLimitless', { cap: fmtTime(this.game.offlineCapSec()), double: fmtTime(2 * this.game.offlineCapSec()), floor: LIMITLESS_FLOOR * 100 }) : tx('popup.offline.cap', { cap: fmtTime(this.game.offlineCapSec()) })}</p>
        <div class="reward">+🪙 ${fmt(r.gold)}</div>
        ${matsHtml}
        ${r.loot.length ? `<p class="offline-loot">${tx('popup.offline.loot', { n: r.loot.length })}${r.loot.some((l) => l.salvaged) ? ` ${tx('popup.offline.lootSalvaged', { n: r.loot.filter((l) => l.salvaged).length })}` : ''}</p>` : ''}

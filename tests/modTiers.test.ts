@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { gearDef, GEAR, MOD_POWER, MOD_QUALITY_STEPS, modPowerAbove, modRoll, modValue, regNode, REGRESSION_LINKS } from '../src/core/balance';
+import { EXTRA_POTIONS, gearCost, itemDef, REGRESSION_TREE, type MaterialId, gearDef, GEAR, MOD_POWER, MOD_QUALITY_STEPS, modPowerAbove, modRoll, modValue, regNode, REGRESSION_LINKS } from '../src/core/balance';
 import { Game } from '../src/core/game';
 import { deserialize, newGame, serialize } from '../src/core/state';
+import { capAway } from '../src/core/offline';
+import { regress } from '../src/core/regression';
 
 describe('Enhanced and Ultimate Modification', () => {
   it('the floor stays the gear’s own; the ceiling reaches one or two rarities higher (past Exalted too)', () => {
@@ -47,7 +49,7 @@ describe('Enhanced and Ultimate Modification', () => {
     expect(joined('ring-8-3', 'ring-8-3-out')).toBe(true);
     expect(regNode('ring-8-3-out')).toMatchObject({ angle: regNode('ring-8-3')!.angle, cost: regNode('ring-8-3')!.cost });
     expect(regNode('ring-8-3-out')!.ring).toBeGreaterThan(regNode('ring-8-2')!.ring);
-    expect(regNode('ring-5-3-out')).toBeUndefined(); // no longer past the Ember Mines
+    expect(regNode('ring-5-3-out')!.flag).not.toBe('ultimateMods'); // no longer past the Ember Mines
     expect(regNode('ring-5-1')!.flag).toBe('freeReroll');
   });
 });
@@ -92,5 +94,76 @@ describe('more choices per roll', () => {
     expect(g.modChoices).toBe(3);
     g.state.regression.tree[endless.id] = 1;
     expect(g.modChoices).toBe(4);
+  });
+});
+
+describe('the new web nodes', () => {
+  it('sit where planned: the fourth ring full but one spot; the rest off Unbound hubs', () => {
+    expect(regNode('thriftyHands')).toMatchObject({ ring: 4.25, angle: 0, flag: 'fullSalvage', cost: regNode('ring-2-3')!.cost });
+    expect(regNode('potionPotion')).toMatchObject({ ring: 4.25, angle: 60, flag: 'potionPotion', cost: 600_000 });
+    expect(regNode('practiceMakesPerfect')).toMatchObject({ ring: 4.25, angle: 120, flag: 'keepExpert', cost: regNode('ring-5-3')!.cost });
+    const outs = Object.fromEntries(REGRESSION_TREE.filter((n) => n.id.endsWith('-out')).map((n) => [n.id, n.flag]));
+    expect(outs).toEqual({
+      'ring-0-3-out': 'moreChoices1', 'ring-1-3-out': 'divine1', 'ring-2-3-out': 'masterwork', 'ring-3-3-out': 'keepEmpowerMore',
+      'ring-4-3-out': 'reflex', 'ring-5-3-out': 'divine2', 'ring-6-3-out': 'moreChoices2', 'ring-7-3-out': 'goldenOdds2',
+      'ring-8-3-out': 'ultimateMods', 'ring-9-3-out': 'divine3', 'ring-10-3-out': 'limitlessOffline',
+    });
+  });
+
+  it('Thrifty Hands returns everything; Masterwork crafts at 2★, and that free star is never refunded', () => {
+    const g = new Game(newGame(0));
+    const def = GEAR.find((d) => !d.starter && d.rarity === 'rare' && d.weaponClass)!;
+    for (const m of Object.keys(gearCost(def, 0)) as MaterialId[]) g.state.materials[m] = 1e12;
+    g.state.regression.tree = { 'ring-2-3-out': 1 };
+    const item = g.craftGear(def.id)!;
+    expect(item).toMatchObject({ stars: 2, freeStar: true });
+    const half = g.salvageValue(item.uid);
+    g.state.regression.tree.thriftyHands = 1;
+    const all = g.salvageValue(item.uid);
+    for (const [m, n] of Object.entries(gearCost(def, 0))) {
+      expect(all[m as MaterialId]).toBe(n); // the crafting cost back, not the free star
+      expect(half[m as MaterialId]).toBe(Math.floor(n * 0.5));
+    }
+  });
+
+  it('Potion Potion: twelve Elixirs, an hour each, craftable only with the node', () => {
+    const g = new Game(newGame(0));
+    expect(EXTRA_POTIONS.length).toBe(12);
+    const id = EXTRA_POTIONS[0];
+    for (const m of Object.keys(itemDef(id).recipe) as MaterialId[]) g.state.materials[m] = 1e12;
+    expect(g.itemOffered(id)).toBe(false);
+    expect(g.canCraft(id)).toBe(false);
+    g.state.regression.tree = { potionPotion: 1 };
+    const cap = g.offlineCapSec();
+    expect(g.craft(id)).toBe(true);
+    expect(g.offlineCapSec()).toBe(cap + 3600);
+  });
+
+  it('Limitless Slumber: full to the cap, fading to 25% at twice it, 25% after', () => {
+    const h = 3600;
+    expect(capAway(50 * h, 36 * h)).toEqual({ away: 50 * h, seconds: 36 * h });
+    expect(capAway(30 * h, 36 * h, 0.25).seconds).toBe(30 * h);
+    // 36 → 72 hours averages (1 + 0.25) / 2.
+    expect(capAway(72 * h, 36 * h, 0.25).seconds).toBeCloseTo(36 * h + 36 * h * 0.625);
+    expect(capAway(100 * h, 36 * h, 0.25).seconds).toBeCloseTo(36 * h + 36 * h * 0.625 + 28 * h * 0.25);
+    // Halfway down the ramp (54 h): 18 h at an average of (1 + 0.625) / 2.
+    expect(capAway(54 * h, 36 * h, 0.25).seconds).toBeCloseTo(36 * h + 18 * h * 0.8125);
+  });
+
+  it('Regression keeps Expert progress always, Expert buffs with Practice Makes Perfect, and half the Empower with Deep Memory', () => {
+    const g = new Game(newGame(0));
+    const ev = Object.keys(g.state.events)[0];
+    g.state.events[ev].bestExpert = 4;
+    g.state.events[ev].expert = true;
+    g.state.expertBuffs = { forgeStrike: { left: 3, stars: 4 } } as never;
+    g.state.bestiary.greenSlime.empower = 100;
+    g.state.regression.tree = { 'ring-3-3-out': 1 };
+    let s = regress(g.state, 1).state;
+    expect(s.events[ev]).toMatchObject({ bestExpert: 4, expert: true });
+    expect(s.expertBuffs).toEqual({});
+    expect(s.bestiary.greenSlime.empower).toBe(50);
+    g.state.regression.tree.practiceMakesPerfect = 1;
+    s = regress(g.state, 1).state;
+    expect(s.expertBuffs).toEqual({ forgeStrike: { left: 3, stars: 4 } });
   });
 });

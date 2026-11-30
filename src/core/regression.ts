@@ -1,12 +1,12 @@
 import { PRESTIGE } from './prestige';
-import { isUnboundId, unboundBase, unboundId, type BaseGearId, KEEP_EMPOWER_SHARE, OLD_HAUNTS, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, itemCost, itemDef, ITEMS, MATERIAL_WORTH, modCost, modGold, REGRESSION_TREE, regTreeMult, shardsFor, type MaterialId } from './balance';
+import { isUnboundId, unboundBase, unboundId, type BaseGearId, KEEP_EMPOWER_MORE, KEEP_EMPOWER_SHARE, OLD_HAUNTS, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, itemCost, itemDef, ITEMS, MATERIAL_WORTH, modCost, modGold, REGRESSION_TREE, regTreeMult, shardsFor, type MaterialId } from './balance';
 import { newGame, type GameState, type GearItem, type Invested } from './state';
 
 /**
  * Regression: going back to day 1 in the Wandering Woods for Memory Shards. Your Hunter and every Guild Hunter keep
  * their training, levels and skill trees (Guild Hunters must be recruited again, and come back as they were); gold,
- * materials, gear, Upgrades, areas, events and the Bestiary start over. Gems, premium items, quests, minigame
- * buffs, settings and the Regression Tree are kept. Shards are paid on the run's worth: gold, materials and
+ * materials, gear, Upgrades, areas, events and the Bestiary start over (but each event's best scores and Expert
+ * mode). Gems, premium items, quests, minigame buffs, settings and the Regression Tree are kept. Shards are paid on the run's worth: gold, materials and
  * everything invested in gear and Upgrades, in gold (MATERIAL_WORTH prices each material; gear counts
  * GEAR_WORTH_WEIGHT times over, so the time spent on it pays off).
  */
@@ -170,7 +170,19 @@ export function regress(old: GameState, now: number): { state: GameState; shards
     }
   }
   // Ancestral Memory: monsters keep a share of their Empower sessions (their evolutions start over, the points come back).
-  if (owns('keepEmpower')) for (const [id, b] of Object.entries(old.bestiary)) if (s.bestiary[id as keyof typeof s.bestiary]) s.bestiary[id as keyof typeof s.bestiary].empower = Math.floor(b.empower * KEEP_EMPOWER_SHARE);
+  // Deep Memory (past the Forbidden Crypt) keeps more.
+  const keepShare = owns('keepEmpowerMore') ? KEEP_EMPOWER_MORE : owns('keepEmpower') ? KEEP_EMPOWER_SHARE : 0;
+  if (keepShare) for (const [id, b] of Object.entries(old.bestiary)) if (s.bestiary[id as keyof typeof s.bestiary]) s.bestiary[id as keyof typeof s.bestiary].empower = Math.floor(b.empower * keepShare);
+  // Expert mode stays open, with its best scores (a higher ranking, not progress to redo); every best score too.
+  for (const [id, e] of Object.entries(old.events)) {
+    const now = s.events[id];
+    if (!now || !e) continue;
+    if (e.best) now.best = e.best;
+    if (e.bestExpert) now.bestExpert = e.bestExpert;
+    if (e.expert) now.expert = true;
+  }
+  // Practice Makes Perfect: the Expert buffs carry on too.
+  if (owns('keepExpert')) s.expertBuffs = JSON.parse(JSON.stringify(old.expertBuffs));
   // Old Haunts: the first areas start open.
   if (owns('oldHaunts')) for (const a of OLD_HAUNTS) s.areas[a].unlocked = true;
   s.gold = startGold(s);

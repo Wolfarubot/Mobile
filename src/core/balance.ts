@@ -63,6 +63,14 @@ export const timeEaterGrowth = (runs: number): number => (runs > 0 ? TIME_EATER_
 export const GUARDIAN_GOLD_MULT = 50;
 /** A gold monster: 1 in GOLDEN_ODDS ordinary monsters, paying GOLDEN_GOLD × the gold and GOLDEN_DROPS × the drop chance. */
 export const GOLDEN_ODDS = 10_000;
+/**
+ * Divine Modifications: 1 in DIVINE_ODDS[i] Refine or Enchant rolls (one chance a roll, however many choices it
+ * offers), as the nodes past the Unbound Fey Grove, Ember Mines and Cloud Fortress are owned; blessings' extra tries
+ * raise it no further than 1 in DIVINE_BEST_ODDS. A Divine ability goes off every DIVINE_COOLDOWN seconds.
+ */
+export const DIVINE_ODDS = [10_000, 9_000, 8_000];
+export const DIVINE_BEST_ODDS = 5_000;
+export const DIVINE_COOLDOWN = 5 * 60;
 /** The odds with Glint of Gold (fourth ring), then Gilded Horde (past the Unbound Frost Peaks) as well. */
 export const GOLDEN_ODDS_NODES = [9_000, 8_000];
 export const GOLDEN_GOLD = 100;
@@ -90,6 +98,9 @@ export const artScale = (a: number, b: number, c: number): number => 0.5 + (a + 
  */
 export const OFFLINE_BASE_SEC = 4 * 3600;
 export const OFFLINE_POTION_SEC = 2 * 3600;
+/** Potion Potion's Energy Potions: an hour of offline time apiece. */
+export const EXTRA_POTION_SEC = 3600;
+export const EXTRA_POTIONS = ['forestElixir', 'gladeElixir', 'graveyardElixir', 'cryptElixir', 'depthsElixir', 'cavesElixir', 'minesElixir', 'peaksElixir', 'cliffsElixir', 'fortressElixir', 'meteorsElixir', 'riftElixir'] as const;
 export const OFFLINE_POTIONS = ['pixiePotion', 'bonePotion', 'lichPotion', 'watcherPotion', 'demonPotion', 'venomPotion', 'glacialPotion', 'skyPotion', 'stormPotion', 'starPotion'] as const;
 /** Fraction of the online kill rate earned while away. */
 export const OFFLINE_EFFICIENCY = 0.5;
@@ -1865,7 +1876,7 @@ export interface RegNode {
   /** Gold you start each run with. */
   startGold?: number;
   /** A switch rather than a number. */
-  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals' | 'enhancedMods' | 'ultimateMods' | 'goldenOdds1' | 'goldenOdds2' | 'moreChoices1' | 'moreChoices2';
+  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals' | 'enhancedMods' | 'ultimateMods' | 'goldenOdds1' | 'goldenOdds2' | 'moreChoices1' | 'moreChoices2' | 'fullSalvage' | 'keepExpert' | 'potionPotion' | 'masterwork' | 'keepEmpowerMore' | 'reflex' | 'limitlessOffline' | 'divine1' | 'divine2' | 'divine3';
   /** Shown but not for sale yet. */
   soon?: boolean;
 }
@@ -1944,6 +1955,15 @@ export const AUTO_UNLOCK_SHARE = 0.2;
 export const AUTO_TRAIN_SHARE = 0.05;
 /** Ancestral Memory: the share of each monster's Empower sessions kept through a Regression. */
 export const KEEP_EMPOWER_SHARE = 0.25;
+/** Ancestral Memory keeps KEEP_EMPOWER_SHARE of each monster's Empower; its deeper node past the Forbidden Crypt, this. */
+export const KEEP_EMPOWER_MORE = 0.5;
+/** Reflex: with a tap ability that has no cooldown (or none at all), it fires this often. */
+export const REFLEX_IDLE_SEC = 1;
+/**
+ * Limitless Slumber: no offline cap. Past your cap, time away counts for less and less, down to LIMITLESS_FLOOR of
+ * full at twice the cap (36 hours to 72 with every potion), and that share after.
+ */
+export const LIMITLESS_FLOOR = 0.25;
 /** Old Rivals: the share of its usual kills a Guardian Challenge needs to open. */
 export const OLD_RIVALS_SHARE = 0.5;
 /** Old Haunts: the areas every run starts with open. */
@@ -1952,9 +1972,8 @@ export const OLD_HAUNTS: AreaId[] = ['forest', 'glade', 'graveyard'];
 export const DOOM_MULT = 3;
 /** Auto Forge: equipped gear stars itself up while a star costs at most this share of your gold. */
 export const AUTO_FORGE_SHARE = 0.1;
-/** Second Station: Hunters stationed away from you deal this much more damage, and offline time counts this much longer. */
+/** Second Station: Hunters stationed away from you deal this much more damage (its offline hours went to Potion Potion). */
 export const SECOND_STATION_DAMAGE = 0.5;
-export const SECOND_STATION_OFFLINE_SEC = 12 * 3600;
 const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | undefined> = [
   // Past the Unbound Wandering Woods.
   { name: 'Kindred Spirits', icon: 'rpg-items/300', desc: 'Recruited Guild Hunters stay recruited through every Regression.', flag: 'keepHunters' },
@@ -1975,7 +1994,7 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
   // Ascendant Steps.
   { name: 'Daydreams', icon: 'wands-books/087', desc: 'Energy that would go to waste dreams up a minigame: while your energy is full, it spends a play on a random minigame you have, filling its buff as if played at par.', flag: 'daydreams' },
   // Cloud Fortress.
-  { name: 'Second Station', icon: 'rpg-items/300', desc: `Hunters stationed away from you deal +${SECOND_STATION_DAMAGE * 100}% damage, and offline time counts ${SECOND_STATION_OFFLINE_SEC / 3600} hours longer.`, flag: 'fullStation' },
+  { name: 'Second Station', icon: 'rpg-items/300', desc: `Hunters stationed away from you deal +${SECOND_STATION_DAMAGE * 100}% damage.`, flag: 'fullStation' },
   // Meteor Field.
   { name: 'Auto Forge', icon: 'things/004', desc: `Gear your Hunters wear stars itself up (cheapest first) whenever a star costs at most ${AUTO_FORGE_SHARE * 100}% of your gold and you have its materials.`, flag: 'autoForge' },
   // Void Rift: the first of the finale's nodes.
@@ -1994,6 +2013,49 @@ UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('forest')] = {
   icon: 'wands-books/052',
   desc: 'Every Refine and Enchant roll offers one more choice to pick from: 3 instead of 2.',
   flag: 'moreChoices1',
+};
+// Divine Modifications: opened past the Unbound Fey Grove, likelier past the Ember Mines and the Cloud Fortress.
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('glade')] = {
+  name: 'Divine Modification',
+  icon: 'rpg-items/280',
+  desc: `Refines and Enchants can roll a Divine Modification (1 in ${DIVINE_ODDS[0].toLocaleString('en-US')} rolls): each kind of gear's own ultimate ability, which freezes time and wipes out the field every ${DIVINE_COOLDOWN / 60} minutes.`,
+  flag: 'divine1',
+};
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('caves')] = {
+  name: 'Divine Favor',
+  icon: 'rpg-items/281',
+  desc: `Divine Modifications roll more often: 1 in ${DIVINE_ODDS[1].toLocaleString('en-US')} rolls.`,
+  flag: 'divine2',
+};
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('fortress')] = {
+  name: 'Divine Grace',
+  icon: 'rpg-items/278',
+  desc: `Divine Modifications roll more often still: 1 in ${DIVINE_ODDS[2].toLocaleString('en-US')} rolls.`,
+  flag: 'divine3',
+};
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('graveyard')] = {
+  name: 'Masterwork',
+  icon: 'rpg-items/276',
+  desc: 'Every piece of gear you craft starts at 2★ (the free star isn\'t returned by salvaging).',
+  flag: 'masterwork',
+};
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('crypt')] = {
+  name: 'Deep Memory',
+  icon: 'resources1/043',
+  desc: `Monsters keep ${KEEP_EMPOWER_MORE * 100}% of their Empower sessions through every Regression (instead of Ancestral Memory's ${KEEP_EMPOWER_SHARE * 100}%).`,
+  flag: 'keepEmpowerMore',
+};
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('depths')] = {
+  name: 'Reflex',
+  icon: 'rpg-items/272',
+  desc: 'Your tap ability casts itself: whenever its cooldown is ready (every second, for one without a cooldown), it goes off on the thickest crowd.',
+  flag: 'reflex',
+};
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('meteors')] = {
+  name: 'Limitless Slumber',
+  icon: 'wands-books/057',
+  desc: `No cap on offline time. Past your cap it counts for less and less, from full down to ${LIMITLESS_FLOOR * 100}% at twice the cap (36 hours to 72 with every Energy Potion), and ${LIMITLESS_FLOOR * 100}% after that.`,
+  flag: 'limitlessOffline',
 };
 UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('mines')] = {
   name: 'Endless Possibilities',
@@ -2103,6 +2165,8 @@ function unboundRing(): RegNode[] {
 /** The fourth ring (new nodes that change how the game works), and the rings the web draws. */
 export const FOURTH_RING = 4.25;
 export const REGRESSION_RINGS = [1, 2, 3, FOURTH_RING, UNBOUND_RING];
+/** Potion Potion: priced as the outer ring's last nodes before the Unbound Woods. */
+export const POTION_POTION_COST = 600_000;
 /** A fourth-ring node's price: that of the middle node (the hub) of an Unbound area's cluster. */
 const fourthRingCost = (area: AreaId): number => unboundCost(UNBOUND_ORDER.indexOf(area) * (UNBOUND_BETWEEN + 1) + UNBOUND_HUB);
 /** Shards for an outer-ring node, and for Golden Age, the one that opens it. */
@@ -2166,6 +2230,10 @@ export const REGRESSION_TREE: RegNode[] = [
   // The fourth ring, between the outer ring and the Unbound timeline: nodes that change how the game works (more to
   // come round it). Priced as nodes partway round the Unbound ring, so they're bought out there, off the straight line.
   { id: 'enhancedMods', name: 'Enhanced Modification', icon: 'rpg-items/311', desc: 'Refines and Enchants can roll one rarity higher than their gear: the lowest roll stays the same, but a Very Rare piece can roll as high as a Legendary one. The chance of a perfect roll stays the same, and a perfect roll lands on the new ceiling.', ring: FOURTH_RING, angle: -60, cost: fourthRingCost('forest'), flag: 'enhancedMods' },
+  { id: 'thriftyHands', name: 'Thrifty Hands', icon: 'things/039', desc: 'Salvaging returns everything a piece cost: all its materials and gold (but a star Masterwork gave free).', ring: FOURTH_RING, angle: 0, cost: fourthRingCost('graveyard'), flag: 'fullSalvage' },
+  // Potion Potion: bought before the Unbound Woods, so its potions can be worked on early.
+  { id: 'potionPotion', name: 'Potion Potion', icon: 'rpg-items/087', desc: `Twelve Elixirs to craft, one for each area (from its own monsters' drops): each adds ${EXTRA_POTION_SEC / 3600} hour of offline time (12 with all of them, 36 hours in all).`, ring: FOURTH_RING, angle: 60, cost: POTION_POTION_COST, flag: 'potionPotion' },
+  { id: 'practiceMakesPerfect', name: 'Practice Makes Perfect', icon: 'wands-books/066', desc: 'Expert buffs (timed ones and charges) carry through every Regression, as minigame buffs do.', ring: FOURTH_RING, angle: 120, cost: fourthRingCost('caves'), flag: 'keepExpert' },
   { id: 'glintOfGold', name: 'Glint of Gold', icon: 'things/002', desc: `Gold monsters come more often: 1 in ${GOLDEN_ODDS_NODES[0].toLocaleString('en-US')} monsters instead of 1 in ${GOLDEN_ODDS.toLocaleString('en-US')}, before Empower and Lenses.`, ring: FOURTH_RING, angle: 180, cost: fourthRingCost('glade'), flag: 'goldenOdds1' },
   // Round it all: the Unbound timeline (unboundRing).
  ...unboundRing(),
@@ -2188,8 +2256,11 @@ export const REGRESSION_LINKS: Array<[string, string]> = (() => {
   for (const a of [-90, -30, 210]) out.push([at(3, a), 'unbound-forest']);
   // The fourth ring: Enhanced Modification hangs between Golden Age and Second Nature.
   out.push(['goldenAge', 'enhancedMods'], ['secondNature', 'enhancedMods']);
-  // Glint of Gold, on the left, between Treasure Sense and Apex Memory.
+  // Glint of Gold, on the left, between Treasure Sense and Apex Memory; the others between their neighbours too.
   out.push(['treasureSense', 'glintOfGold'], ['apexMemory', 'glintOfGold']);
+  out.push(['secondNature', 'thriftyHands'], ['eternalSleep', 'thriftyHands']);
+  out.push(['eternalSleep', 'potionPotion'], ['endlessHorde', 'potionPotion']);
+  out.push(['endlessHorde', 'practiceMakesPerfect'], ['treasureSense', 'practiceMakesPerfect']);
   // Round the Unbound ring, clockwise from the Woods to the Void Rift. Between two areas: the area opens the inner
   // and outer node beside it and the hub; the hub joins all four nodes and the next area; the far pair joins the
   // next area too.
@@ -6250,7 +6321,19 @@ export type ItemId =
   | 'skyPotion'
   | 'stormPotion'
   | 'starPotion'
-  | 'timeRelease';
+  | 'timeRelease'
+  | 'forestElixir'
+  | 'gladeElixir'
+  | 'graveyardElixir'
+  | 'cryptElixir'
+  | 'depthsElixir'
+  | 'cavesElixir'
+  | 'minesElixir'
+  | 'peaksElixir'
+  | 'cliffsElixir'
+  | 'fortressElixir'
+  | 'meteorsElixir'
+  | 'riftElixir';
 
 export interface ItemDef {
   id: ItemId;
@@ -6275,6 +6358,8 @@ export interface ItemDef {
   flavor?: string;
   /** What it does at a strength (in steps; see itemLevel). */
   describe: (level: number) => string;
+  /** Offered (and craftable) only with the Regression node that has this switch. */
+  needsFlag?: 'potionPotion';
 }
 
 /** How many times its 1★ cost each star of an Idol takes: drastically more of the area's drops, a few more ores. */
@@ -6320,6 +6405,19 @@ export const ITEMS: ItemDef[] = [
   { id: 'glacialPotion', name: 'Glacial Energy Potion', icon: '🧪', sprite: 'rpg-items/030', rarity: 'exotic', once: true, maxLevel: 1, recipe: { coldsteel: 400, sapphire: 200, diamond: 15, gargoyleHeart: 8 }, growth: 1, describe: () => '+2h offline time' },
   { id: 'skyPotion', name: 'Sky Energy Potion', icon: '🧪', sprite: 'rpg-items/250', rarity: 'exotic', once: true, maxLevel: 1, recipe: { orichalcum: 225, skysteel: 1_000, skystone: 12_000 }, growth: 1, describe: () => '+2h offline time' },
   { id: 'stormPotion', name: 'Storm Energy Potion', icon: '🧪', sprite: 'rpg-items/070', rarity: 'artifact', once: true, maxLevel: 1, recipe: { opal: 750, stormstone: 200, thunder: 30_000 }, growth: 1, describe: () => '+2h offline time' },
+  // Potion Potion's Elixirs: an hour of offline time apiece, one an area, crafted from its monsters' own drops.
+  { id: 'forestElixir', name: 'Woodland Elixir', icon: '🧪', sprite: 'rpg-items/054', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { goo: 100_000, twig: 50_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'gladeElixir', name: 'Fey Elixir', icon: '🧪', sprite: 'rpg-items/089', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { spore: 200_000, dust: 100_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'graveyardElixir', name: 'Grave Elixir', icon: '🧪', sprite: 'rpg-items/109', rarity: 'rare', once: true, maxLevel: 1, recipe: { bone: 400_000, flesh: 200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'cryptElixir', name: 'Crypt Elixir', icon: '🧪', sprite: 'rpg-items/107', rarity: 'rare', once: true, maxLevel: 1, recipe: { wrap: 800_000, grave: 400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'depthsElixir', name: 'Shadow Elixir', icon: '🧪', sprite: 'rpg-items/163', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { darkClaw: 1_600_000, gloom: 800_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'cavesElixir', name: 'Ember Elixir', icon: '🧪', sprite: 'rpg-items/123', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { demonBone: 3_200_000, magma: 1_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'minesElixir', name: 'Venom Elixir', icon: '🧪', sprite: 'rpg-items/175', rarity: 'legendary', once: true, maxLevel: 1, recipe: { ore: 6_400_000, scale: 3_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'peaksElixir', name: 'Frost Elixir', icon: '🧪', sprite: 'rpg-items/095', rarity: 'exotic', once: true, maxLevel: 1, recipe: { fur: 12_800_000, frost: 6_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'cliffsElixir', name: 'Ascendant Elixir', icon: '🧪', sprite: 'rpg-items/205', rarity: 'exotic', once: true, maxLevel: 1, recipe: { plume: 25_600_000, skystone: 12_800_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'fortressElixir', name: 'Cloud Elixir', icon: '🧪', sprite: 'rpg-items/225', rarity: 'relic', once: true, maxLevel: 1, recipe: { feather: 51_200_000, thunder: 25_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'meteorsElixir', name: 'Meteor Elixir', icon: '🧪', sprite: 'rpg-items/139', rarity: 'artifact', once: true, maxLevel: 1, recipe: { stardust: 102_400_000, meteor: 51_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'riftElixir', name: 'Void Elixir', icon: '🧪', sprite: 'rpg-items/243', rarity: 'exalted', once: true, maxLevel: 1, recipe: { shade: 204_800_000, void: 102_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
   // Time Release: the Time Eater's shards, from bringing it to half its health. Crafting it opens Regression (see Game.craft).
   {
     id: 'timeRelease',

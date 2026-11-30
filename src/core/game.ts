@@ -21,7 +21,9 @@ import {
   AUTO_FORGE_SHARE,
   DOOM_MULT,
   SECOND_STATION_DAMAGE,
-  SECOND_STATION_OFFLINE_SEC,
+  EXTRA_POTIONS,
+  EXTRA_POTION_SEC,
+  LIMITLESS_FLOOR,
   REGRESSION_TREE,
   type RegNode,
   type WeaponClass,
@@ -488,9 +490,18 @@ export class Game {
   }
 
 
-  /** Seconds away that count toward offline progress: 4 hours, plus 2 for each Energy Potion crafted. */
+  /** Seconds away that count in full toward offline progress: 4 hours, 2 more an Energy Potion, 1 more an Elixir. */
   offlineCapSec(): number {
-    return OFFLINE_BASE_SEC + OFFLINE_POTIONS.filter((id) => this.state.items[id] > 0).length * OFFLINE_POTION_SEC + (this.hasRegFlag('fullStation') ? SECOND_STATION_OFFLINE_SEC : 0);
+    return (
+      OFFLINE_BASE_SEC +
+      OFFLINE_POTIONS.filter((id) => this.state.items[id] > 0).length * OFFLINE_POTION_SEC +
+      EXTRA_POTIONS.filter((id) => this.state.items[id] > 0).length * EXTRA_POTION_SEC
+    );
+  }
+
+  /** Limitless Slumber: offline time isn't cut off at the cap, it fades (see offlineSeconds). */
+  get offlineLimitless(): boolean {
+    return this.hasRegFlag('limitlessOffline');
   }
 
   // ---- Combat stats (read by Field every frame) ----
@@ -1740,12 +1751,18 @@ export class Game {
     return !gearDef(id).starter && this.hasMaterials(gearCost(gearDef(id), 0));
   }
 
-  /** Crafts a new 1★ piece into the inventory. */
+  /** Crafts a new 1★ piece into the inventory (2★ with Masterwork). */
   craftGear(id: GearId): GearItem | null {
     if (!this.canCraftGear(id)) return null;
     const cost = gearCost(gearDef(id), 0);
     this.spend(cost);
     const item: GearItem = { uid: this.state.nextGearUid++, base: id, stars: 1, invested: { gold: 0, mats: { ...cost } } };
+    // Masterwork: crafted at 2★ (where it can take stars), that star free.
+    const d = gearDef(id);
+    if (this.hasRegFlag('masterwork') && MAX_STARS >= 2 && (Object.keys(d.stats).length || d.weaponClass || d.effect)) {
+      item.stars = 2;
+      item.freeStar = true;
+    }
     this.state.inventory.push(item);
     this.state.stats.gearCrafted++;
     if (!this.state.crafted.includes(id)) this.state.crafted.push(id);
@@ -1793,18 +1810,26 @@ export class Game {
     return true;
   }
 
-  /** Materials returned for salvaging a piece: half of everything spent on it. */
+  /** The share of a piece's cost salvaging returns: half, or all of it with Thrifty Hands. */
+  get salvageShare(): number {
+    return this.hasRegFlag('fullSalvage') ? 1 : SALVAGE_REFUND;
+  }
+
+  /** Materials returned for salvaging a piece: half of everything spent on it (all with Thrifty Hands). */
   salvageValue(uid: number): Partial<Record<MaterialId, number>> {
     const item = this.gearItem(uid);
     const out: Partial<Record<MaterialId, number>> = {};
     if (!item) return out;
     // Starting gear was free: only its stars count.
-    for (let l = gearDef(item.base).starter ? 1 : 0; l < item.stars; l++)
+    // (A star Masterwork gave free isn't returned either.)
+    for (let l = gearDef(item.base).starter ? 1 : 0; l < item.stars; l++) {
+      if (l === 1 && item.freeStar) continue;
       for (const [m, n] of Object.entries(gearCost(gearDef(item.base), l)) as [MaterialId, number][]) out[m] = (out[m] ?? 0) + n;
+    }
     // The modifiers it holds now (not ones they replaced: those costs are gone) return what they cost too.
     for (const mod of this.modSlots(uid))
       if (mod) for (const [m, n] of Object.entries(this.modCostFor(gearDef(item.base), mod.kind)) as [MaterialId, number][]) out[m] = (out[m] ?? 0) + n;
-    for (const m of Object.keys(out) as MaterialId[]) out[m] = Math.floor(out[m]! * SALVAGE_REFUND);
+    for (const m of Object.keys(out) as MaterialId[]) out[m] = Math.floor(out[m]! * this.salvageShare);
     return out;
   }
 
@@ -1812,7 +1837,7 @@ export class Game {
   salvageGold(uid: number): number {
     const item = this.gearItem(uid);
     if (!item) return 0;
-    return Math.floor(this.modSlots(uid).reduce((sum, mod) => sum + (mod ? this.modGoldFor(gearDef(item.base), mod.kind) : 0), 0) * SALVAGE_REFUND);
+    return Math.floor(this.modSlots(uid).reduce((sum, mod) => sum + (mod ? this.modGoldFor(gearDef(item.base), mod.kind) : 0), 0) * this.salvageShare);
   }
 
   /** Destroys a piece for some of its materials. Worn gear can't be salvaged: take it off first. */
@@ -3603,7 +3628,7 @@ export class Game {
       this.state.stats.salvaged++;
       this.prestigeSalvage(def.id);
       for (let l = 0; l < stars; l++)
-        for (const [m, n] of Object.entries(gearCost(def, l)) as [MaterialId, number][]) this.gainMaterial(m, Math.floor(n * SALVAGE_REFUND));
+        for (const [m, n] of Object.entries(gearCost(def, l)) as [MaterialId, number][]) this.gainMaterial(m, Math.floor(n * this.salvageShare));
     } else this.state.inventory.push({ uid: this.state.nextGearUid++, base: def.id, stars, invested: { gold: 0, mats: {} } });
     this.state.stats.looted = (this.state.stats.looted ?? 0) + 1;
     if (!quiet) this.emit({ type: 'loot', gear: def.id, stars, salvaged });
@@ -4704,6 +4729,8 @@ export class Game {
 
   /** Whether an Upgrade is on offer in Crafting at all (the Time Release only until Regression is open). */
   itemOffered(id: ItemId): boolean {
+    const need = itemDef(id).needsFlag;
+    if (need && !this.hasRegFlag(need) && !(this.state.items[id] > 0)) return false;
     return id !== 'timeRelease' || !this.state.regression.unlocked || this.state.items[id] > 0;
   }
 
@@ -4711,6 +4738,7 @@ export class Game {
     // The Time Release only opens Regression: once it's open, there's nothing for it to do.
     if (id === 'timeRelease' && this.state.regression.unlocked) return false;
     const def = itemDef(id);
+    if (def.needsFlag && !this.hasRegFlag(def.needsFlag)) return false;
     const stars = this.state.items[id];
     if (stars >= itemMaxStars(def)) return false;
     const cost = itemCost(def, stars);
@@ -4760,7 +4788,7 @@ export class Game {
    */
   applyOffline(now = Date.now()): OfflineResult {
     const s = this.state;
-    const { away, seconds } = capAway((now - s.lastSeen) / 1000, this.offlineCapSec());
+    const { away, seconds } = capAway((now - s.lastSeen) / 1000, this.offlineCapSec(), this.offlineLimitless ? LIMITLESS_FLOOR : undefined);
     this.coolEvents(away);
     s.stats.away += seconds;
     const result: OfflineResult = { away, seconds, kills: 0, gold: 0, materials: {}, areas: [], knockouts: 0, loot: [] };

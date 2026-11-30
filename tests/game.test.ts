@@ -5929,7 +5929,7 @@ describe('Field', () => {
     const cap = g.offlineCapSec();
     own(g, 'fullStation');
     expect(g.shotDamage('ranger')).toBeCloseTo(dmg * 1.5);
-    expect(g.offlineCapSec()).toBe(cap + 12 * 3600);
+    expect(g.offlineCapSec()).toBe(cap); // its offline hours went to Potion Potion's Elixirs
     g.state.hunters.ranger.station = g.state.area; // fighting beside you: no bonus
     expect(g.shotDamage('ranger')).toBeCloseTo(dmg);
     // Call to Arms: with energy full, the area's ready swarm starts by itself.
@@ -7669,5 +7669,21 @@ describe('Plants leave their own drops', () => {
     const sticks = f.puddles.find((p) => p.sticks)!;
     expect(sticks.dtype).toBe('fire');
     expect(sticks.look).toBeUndefined();
+  });
+});
+
+describe('Reflex', () => {
+  it('casts the tap blast by itself on the crowd: every second without a cooldown ability, never without the node', () => {
+    const run = (owned: boolean) => {
+      const g = new Game(newGame(0), () => 0.5);
+      if (owned) g.state.regression.tree = { 'ring-4-3-out': 1 };
+      const f = new Field(g);
+      const e = enemy({ id: 1, x: 300, y: 300, hp: 1e9, maxHp: 1e9 });
+      f.enemies.push(e);
+      for (let t = 0; t < 0.5; t += 0.05) f.update(0.05);
+      return 1e9 - e.hp;
+    };
+    expect(run(false)).toBe(0);
+    expect(run(true)).toBeGreaterThan(0);
   });
 });

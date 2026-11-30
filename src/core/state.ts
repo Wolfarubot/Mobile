@@ -155,6 +155,8 @@ export interface GearItem {
   invested?: Invested;
   /** Enhanced Forging: the roll you paid for earned this piece a free one. */
   freeRoll?: boolean;
+  /** Masterwork: its second star came free when crafted (salvaging doesn't return it). */
+  freeStar?: boolean;
 }
 
 /** Gold and materials spent on something. */
@@ -1173,6 +1175,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
             const inv = parseInvested(g.invested);
             if (inv) item.invested = inv;
             if (g.freeRoll === true) item.freeRoll = true;
+            if (g.freeStar === true) item.freeStar = true;
             return item;
           }
           const def = gearDef(g.base);

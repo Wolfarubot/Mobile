@@ -21,6 +21,7 @@ import {
   MIASMA_PUDDLE,
   TAP_EFFECTS,
   tapAbilityDef,
+  REFLEX_IDLE_SEC,
   type TapAbilityId,
   SPELLS,
   RISEN,
@@ -1086,6 +1087,8 @@ export class Field {
   frostCd = 0;
   /** The newer tap abilities (TAP_EFFECTS): seconds until the equipped one's effect can go off again. */
   tapCd = 0;
+  /** Reflex: time until it casts a tap ability with no cooldown. */
+  private reflexWait = 0;
   /** Arcane Echo: taps waiting to go off again. */
   private tapEchoes: Array<{ x: number; y: number; t: number }> = [];
   private nextVolley = 1;
@@ -1597,6 +1600,7 @@ export class Field {
     this.flameCd = Math.max(0, this.flameCd - dt);
     this.frostCd = Math.max(0, this.frostCd - dt);
     this.tapCd = Math.max(0, this.tapCd - dt);
+    if (this.game.hasRegFlag('reflex')) this.reflex(dt);
     if (this.tapEchoes.length) {
       for (const ec of this.tapEchoes) if ((ec.t -= dt) <= 0) this.blast(ec.x, ec.y, true);
       this.tapEchoes = this.tapEchoes.filter((ec) => ec.t > 0);
@@ -5944,6 +5948,41 @@ export class Field {
       this.tapEffect(def.id, x, y);
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0);
+  }
+
+  /**
+   * Reflex (a Regression node): the tap ability casts itself on the thickest crowd whenever its cooldown is ready,
+   * or every REFLEX_IDLE_SEC for one without a cooldown (or a plain tap).
+   */
+  private reflex(dt: number): void {
+    const g = this.game;
+    const ab = g.tapAbility;
+    let ready: boolean;
+    let timed = false;
+    if (ab === 'flame') ready = this.flameCd <= 0;
+    else if (ab === 'frost') ready = this.frostCd <= 0;
+    else if (ab === 'miasma') ready = this.miasmaCd <= 0;
+    else if (ab && tapAbilityDef(ab).cooldown) ready = this.tapCd <= 0;
+    else {
+      timed = true;
+      this.reflexWait -= dt;
+      ready = this.reflexWait <= 0;
+    }
+    if (!ready) return;
+    const live = this.enemies.filter((e) => e.hp > 0);
+    if (!live.length) return;
+    // The monster with the most others within the blast's reach (a sample, on a big field).
+    const r = g.tapRadius;
+    const pool = live.length > 40 ? live.filter((_, i) => i % Math.ceil(live.length / 40) === 0) : live;
+    let best = pool[0];
+    let most = -1;
+    for (const e of pool) {
+      let n = 0;
+      for (const o of live) if (Math.hypot(o.x - e.x, o.y - e.y) <= r) n++;
+      if (n > most) [best, most] = [e, n];
+    }
+    if (timed) this.reflexWait = REFLEX_IDLE_SEC;
+    this.blast(best.x, best.y, false);
   }
 
   /** How much of a tap a Guardian takes (the rest it shrugs off). */

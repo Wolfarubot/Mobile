@@ -1,9 +1,18 @@
 import { type AreaId, type GearId, type HunterId, type MaterialId } from './balance';
 
 /** Real seconds away, and how many of them count toward offline progress (up to `capSec`). */
-export function capAway(awaySec: number, capSec: number): { away: number; seconds: number } {
+/**
+ * Time away, and how much of it counts toward offline progress: all of it up to the cap. With `floor` (Limitless
+ * Slumber) time past the cap counts too, for less and less: full at the cap, down evenly to `floor` at twice the
+ * cap, and `floor` after that.
+ */
+export function capAway(awaySec: number, capSec: number, floor?: number): { away: number; seconds: number } {
   const away = Math.max(0, awaySec);
-  return { away, seconds: Math.min(away, capSec) };
+  if (floor === undefined || away <= capSec) return { away, seconds: Math.min(away, capSec) };
+  const ramp = Math.min(away, 2 * capSec) - capSec;
+  // The ramp's share falls from 1 to `floor` over `capSec`: its average over the part used.
+  const rampCounted = ramp * (1 - ((1 - floor) * ramp) / (2 * capSec));
+  return { away, seconds: capSec + rampCounted + Math.max(0, away - 2 * capSec) * floor };
 }
 
 /** What was earned in one area while away, and by whom ('main' is your Hunter). */
