@@ -7040,7 +7040,7 @@ describe('Dev progress phases (public/dev-presets.json)', () => {
   const presets = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>) : {};
   it('every phase is an area start or end', () => {
     // (Being re-recorded: the full set of 24 is checked once the run is in.)
-    const valid = AREAS.flatMap((a) => [`${a.id}-start`, `${a.id}-end`]);
+    const valid = AREAS.flatMap((a) => [`${a.id}-start`, `${a.id}-end`, `${a.id}-unbound`]);
     expect(Object.keys(presets).length).toBeGreaterThan(0);
     for (const k of Object.keys(presets)) expect(valid).toContain(k);
   });
@@ -7052,6 +7052,11 @@ describe('Dev progress phases (public/dev-presets.json)', () => {
       const g = new Game(st);
       expect(st.area, key).toBe(area);
       expect(g.isAreaUnlocked(area as never), key).toBe(true);
+      // An Unbound phase: just Unbound, after a Regression.
+      if (when === 'unbound') {
+        expect(g.isUnbound(area as never), key).toBe(true);
+        continue;
+      }
       expect(st.events[`guardian-${area}`]?.completed ?? 0, key).toBe(0);
       if (when === 'end') expect(g.guardianReady, key).toBe(true);
       // Everything worn is real gear.

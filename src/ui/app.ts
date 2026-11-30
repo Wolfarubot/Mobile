@@ -7775,7 +7775,9 @@ export class AppUI {
     const rows = AREAS.map((a) => {
       const btn = (key: string, label: string) =>
         presets[key] ? `<button class="secondary dev-phase" data-key="${key}"><b>${label}</b><small>${summary(key)}</small></button>` : `<button class="secondary" disabled><b>${label}</b><small>Not recorded</small></button>`;
-      return `<div class="dev-row"><div class="dev-area">${a.icon} ${a.name}</div>${btn(`${a.id}-start`, 'Start')}${btn(`${a.id}-end`, 'Before Guardian')}</div>`;
+      // An Unbound phase (just Unbound, after a Regression), where one is recorded.
+      const ub = presets[`${a.id}-unbound`] ? `<div class="dev-row"><div class="dev-area">${a.icon} Unbound ${a.name}</div>${btn(`${a.id}-unbound`, 'Just Unbound')}</div>` : '';
+      return `<div class="dev-row"><div class="dev-area">${a.icon} ${a.name}</div>${btn(`${a.id}-start`, 'Start')}${btn(`${a.id}-end`, 'Before Guardian')}</div>${ub}`;
     }).join('');
     this.showModal(`<h2>🛠️ Progress phases</h2><p>Loading one replaces the game you're playing; your own save is kept until you Restore it.</p><div class="dev-phases">${rows}</div>`, [{ label: 'Close', secondary: true }]);
     this.modal.querySelectorAll<HTMLButtonElement>('.dev-phase').forEach((b) =>
