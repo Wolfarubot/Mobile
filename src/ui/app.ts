@@ -6811,17 +6811,19 @@ export class AppUI {
         c.card.classList.toggle('ub', isDone);
         c.card.classList.toggle('ready', ready);
         const def = PRESTIGE[gd.id];
+        // Laid out as a Hunter card: the icon framed on the left, the name and what it gives beside it, then each
+        // part of its feat as a row with its bar (a check once done), then the cost row with its button.
         const feats = isDone
           ? ''
           : parts
-              .map(({ feat, have, need }) => {
+              .map(({ feat, have, need }, i) => {
                 const met = have >= need;
-                const amount = feat.kind === 'handDown' ? `${bigText(Math.floor(have))} / ${bigText(need)} (${feat.hunters} Hunters × ${bigText(feat.count)})` : `${bigText(Math.floor(have))} / ${bigText(need)}`;
-                return `<div class="pc-feat${met ? ' met' : ''}"><p>${met ? '<b class="pc-check">✓</b> ' : ''}${prestigeFeatText(feat, gd.name)}.</p>${met ? '' : `<div class="prest-bar"><i style="width:${Math.min(100, (have / need) * 100).toFixed(1)}%"></i></div><small>${amount}</small>`}</div>`;
+                const amount = feat.kind === 'handDown' ? `${bigText(Math.floor(have))} / ${bigText(need)} (${feat.hunters} × ${bigText(feat.count)})` : `${bigText(Math.floor(have))} / ${bigText(need)}`;
+                return `<div class="pc-feat${met ? ' met' : ''}"><div class="hc-train"><span class="hc-lv">${met ? '<b class="pc-check">✓</b>' : parts.length > 1 ? `${i + 1}.` : '•'}</span><div class="hc-mid"><p>${prestigeFeatText(feat, gd.name)}.</p>${met ? '' : `<div class="train-bar"><i style="width:${Math.min(100, (have / need) * 100).toFixed(1)}%"></i><span>${amount}</span></div>`}</div></div></div>`;
               })
               .join('');
-        const cost = isDone || !def.cost ? '' : `<div class="pc-cost"><div class="fc-cost">${recipeHtml(g, def.cost, 0)}</div><button type="button" class="pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>Prestige</button></div>`;
-        c.card.innerHTML = `<span class="pc-icon">${gearIcon(gd)}</span><div class="pc-main"><b class="pc-name" style="color:${gearColor(gd.id)}">${gd.name}</b>${isDone ? `<p class="pc-done">Prestiged: <b>${prestigeBonusText(def.bonus)}</b></p>` : `${feats}<p class="pc-bonus">Prestige bonus: ${prestigeBonusText(def.bonus)}</p>`}${cost}</div>`;
+        const cost = isDone || !def.cost ? '' : `<div class="hc-train pc-cost"><span class="hc-lv">Cost</span><div class="hc-mid"><div class="fc-cost">${recipeHtml(g, def.cost, 0)}</div></div><div class="hc-action"><button type="button" class="buy pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>Prestige</button></div></div>`;
+        c.card.innerHTML = `<div class="hc-top"><div class="hc-art"><div class="hunter-art" style="--hc:${gearColor(gd.id)}">${gearIcon(gd)}</div></div><div class="hc-info"><div class="hc-name">${gd.name} <small>${RARITIES[gd.rarity].name}</small></div><div class="hc-ability">${isDone ? `Prestiged: <b>${prestigeBonusText(def.bonus)}</b>` : `Prestige bonus: ${prestigeBonusText(def.bonus)}`}</div>${ready && !isDone ? '<div class="hc-status pc-ready">Feat done: ready to Prestige</div>' : ''}</div></div>${feats}${cost}`;
         c.card.querySelector<HTMLButtonElement>('.pc-go')?.addEventListener('click', () => {
           if (!g.prestigeItem(gd.id)) return;
           sfx('eventWon');
@@ -6841,7 +6843,7 @@ export class AppUI {
         for (const gd of pieces) {
           let c = cards.get(gd.id);
           if (!c) {
-            c = { card: el('div', 'card prest-card'), key: '' };
+            c = { card: el('div', 'hunter-card prest-card'), key: '' };
             cards.set(gd.id, c);
             list.appendChild(c.card);
           }

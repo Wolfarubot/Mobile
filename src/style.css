@@ -9998,101 +9998,74 @@ body.ui-parchment .look-box .buttons button {
   color: var(--gold);
 }
 
-/* ---- Item Prestige page: each piece's card across the screen (icon, name, its feat's parts, cost, button) ---- */
+/* ---- Item Prestige page: each piece's card, laid out as a Hunter card (icon, name, feat rows, cost row) ---- */
 .prest-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   margin-bottom: 10px;
 }
 .prest-card {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent);
+  cursor: default;
+  /* Not skipped off screen like Hunter cards: that would clip the Prestiged frame (drawn over the card's own). */
+  content-visibility: visible;
 }
 .prest-card.ready {
-  border-color: var(--gold);
+  border-color: #ff2fd0 !important;
 }
-/* Prestiged: the Unbound iridescent frame round the whole card, its frame included. */
+/* Prestiged: the Unbound iridescent frame round the whole card, over its own frame. */
 .prest-card.ub::before {
-  inset: -5px;
-  padding: 4px;
-  border-radius: 12px;
+  inset: -2px;
+  padding: 3px;
+  border-radius: 14px;
 }
-.prest-card .prest-bar {
-  height: 8px;
-  background: rgba(0, 0, 0, 0.28);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+body.ui-parchment .prest-card.ub::before {
+  inset: -15px;
+  padding: 5px;
+  border-radius: 2px;
 }
-.pc-icon {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  font-size: 30px;
+.prest-card .hunter-art img,
+.prest-card .hunter-art .gi {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
-.pc-icon img,
-.pc-icon .gi {
-  width: 44px;
-  height: 44px;
+.prest-card .hunter-art {
+  font-size: 34px;
 }
-.pc-main {
-  flex: 1;
-  min-width: 0;
-  font-size: 12px;
+.pc-feat .hc-train {
+  align-items: flex-start;
 }
-.pc-name {
-  display: block;
-  font-size: 14px;
-  margin-bottom: 4px;
+.pc-feat .hc-lv {
+  width: 52px;
 }
-.pc-feat + .pc-feat {
-  margin-top: 6px;
+.pc-feat .hc-mid p {
+  margin: 0 0 4px;
 }
-.pc-feat p {
-  margin: 0;
-}
-.pc-feat.met p {
+.pc-feat.met .hc-mid p {
   color: var(--gold);
 }
 .pc-check {
   color: var(--good);
 }
-.pc-cost {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 8px;
+.pc-cost .hc-lv {
+  width: 52px;
+  font-size: 12px;
 }
-.pc-go {
-  padding: 6px 14px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent);
-  background: color-mix(in srgb, var(--fg) 12%, transparent);
-  color: color-mix(in srgb, var(--fg) 45%, transparent);
+.pc-ready {
+  color: #ff2fd0;
   font-weight: 800;
 }
-/* Ready: the Exalted rarity's colour. */
-.pc-go.gold {
+/* Ready: the Exalted rarity's colour (the parchment look: its gold button frame, turned Exalted pink). */
+body.ui-parchment .hc-action .buy.pc-go.gold {
+  border-image: var(--img-btn-gold, var(--img-btnhi)) 3 fill / 9px / 0 stretch !important;
+  background: #e0a82a padding-box !important;
+  filter: hue-rotate(270deg) saturate(1.5) brightness(1.1) drop-shadow(0 0 5px rgba(255, 47, 208, 0.7)) !important;
+}
+.hc-action .buy.pc-go.gold {
   background: linear-gradient(180deg, #ff7ae2, #ff2fd0);
-  border-color: #b3168f;
+  border-color: #b3168f !important;
   color: #fff;
   text-shadow: 0 1px 0 #7a0a5f;
   box-shadow: 0 0 8px color-mix(in srgb, #ff2fd0 60%, transparent);
-}
-.pc-bonus {
-  margin: 6px 0 0;
-  opacity: 0.7;
-}
-.pc-done {
-  margin: 0;
-  color: var(--gold);
 }
 .pc-count {
   margin-left: auto;

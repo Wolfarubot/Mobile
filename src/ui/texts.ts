@@ -899,7 +899,7 @@ section(
   M,
   'menu.main',
   'Menu',
-  { title: 'Menu', account: 'Account', tutorials: 'Tutorials', journal: 'Journal Entries', shop: 'Shop', regression: 'Regression', prestige: 'Item Prestige', settings: 'Settings', quit: 'Quit', close: 'Close' },
+  { title: 'Menu', account: 'Account', tutorials: 'Tutorials', journal: 'Journal Entries', shop: 'Shop', regression: 'Regression', prestige: 'Prestige', settings: 'Settings', quit: 'Quit', close: 'Close' },
   { note: 'The menu button at the top right.', labels: { title: 'Title', account: 'Item', tutorials: 'Item', journal: 'Item', shop: 'Item', regression: 'Item (after the Time Eater)', prestige: 'Item (once its Regression node is owned)', settings: 'Item', quit: 'Item' } },
 );
 section(
