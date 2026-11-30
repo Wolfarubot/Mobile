@@ -6,7 +6,7 @@
  * - Builds other than the release build (`npm run build:release`) show Google's test ads, so nobody clicks the game's
  *   own live ads while testing (which can get the AdMob account suspended).
  * - Before the first ad, Google's consent message is shown where the law asks for one (Europe's GDPR; set up in
- *   AdMob -> Privacy & messaging).
+ *   AdMob -> Privacy & messaging). On iOS, Apple's App Tracking Transparency question follows it.
  *
  * showRewardedAd() resolves true only once the player has watched far enough to earn the reward.
  */
@@ -67,6 +67,12 @@ export function initAds(): Promise<AdMobModule | null> {
       let consent = await AdMob.requestConsentInfo().catch(() => null);
       if (consent?.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) consent = await AdMob.showConsentForm().catch(() => consent);
       if (consent && !consent.canRequestAds) return null;
+      // iOS: Apple's App Tracking Transparency question, once, after any consent message (iOS remembers the answer and
+      // won't show it again). Declining only makes the ads less personal; the game is the same either way.
+      if (platform() === 'ios') {
+        const att = await AdMob.trackingAuthorizationStatus().catch(() => null);
+        if (att?.status === 'notDetermined') await AdMob.requestTrackingAuthorization().catch(() => {});
+      }
       await AdMob.initialize();
       // Have the first ad of each spot ready before it's asked for.
       for (const spot of ['checkIn', 'energy', 'offline'] as AdSpot[]) void prepare(m, spot);
