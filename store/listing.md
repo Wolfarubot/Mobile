@@ -8,7 +8,7 @@ Pocket Hunter
 
 ## Short description
 
-Slay endless monster swarms, gear up a guild of Hunters, and grow while you idle.
+Slay endless monster swarms, gear up a guild of Hunters and grow while you idle.
 
 ## Full description
 
