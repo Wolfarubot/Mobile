@@ -23,7 +23,7 @@ describe('Enhanced and Ultimate Modification', () => {
     expect(g.modTiersUp).toBe(0);
     g.state.regression.tree = { enhancedMods: 1 };
     expect(g.modTiersUp).toBe(1);
-    const ultimate = regNode('ring-5-3-out')!;
+    const ultimate = regNode('ring-8-3-out')!;
     expect(ultimate.flag).toBe('ultimateMods');
     g.state.regression.tree[ultimate.id] = 1;
     expect(g.modTiersUp).toBe(2);
@@ -38,16 +38,16 @@ describe('Enhanced and Ultimate Modification', () => {
     expect(gearDef(def.id).rarity).toBe('legendary');
   });
 
-  it('Enhanced Modification sits on the fourth ring between Golden Age and Second Nature; Ultimate past the Ember Mines', () => {
+  it('Enhanced Modification sits on the fourth ring between Golden Age and Second Nature; Ultimate past the Ascendant Steps', () => {
     expect(regNode('enhancedMods')).toMatchObject({ ring: 4.25, flag: 'enhancedMods' });
     const joined = (a: string, b: string) => REGRESSION_LINKS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
     expect(joined('goldenAge', 'enhancedMods')).toBe(true);
     expect(joined('secondNature', 'enhancedMods')).toBe(true);
-    // Jutting outward from the hub of the cluster past the Unbound Ember Mines, on a ring of its own.
-    expect(joined('ring-5-3', 'ring-5-3-out')).toBe(true);
-    expect(regNode('ring-5-3-out')).toMatchObject({ angle: regNode('ring-5-3')!.angle, cost: regNode('ring-5-3')!.cost });
-    expect(regNode('ring-5-3-out')!.ring).toBeGreaterThan(regNode('ring-5-2')!.ring);
-    expect(regNode('ring-5-2')!.name).toBe('Horde Eternal III');
+    // Jutting outward from the hub of the cluster past the Unbound Ascendant Steps, on a ring of its own.
+    expect(joined('ring-8-3', 'ring-8-3-out')).toBe(true);
+    expect(regNode('ring-8-3-out')).toMatchObject({ angle: regNode('ring-8-3')!.angle, cost: regNode('ring-8-3')!.cost });
+    expect(regNode('ring-8-3-out')!.ring).toBeGreaterThan(regNode('ring-8-2')!.ring);
+    expect(regNode('ring-5-3-out')).toBeUndefined(); // no longer past the Ember Mines
     expect(regNode('ring-5-1')!.flag).toBe('freeReroll');
   });
 });

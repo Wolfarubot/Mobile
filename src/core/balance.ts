@@ -1984,7 +1984,7 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
 /**
  * Nodes jutting outward on a ring of their own past the Unbound band: from an Unbound area's own node (its id
  * `unbound-<area>-out`), or from the hub of the cluster after it (`ring-<i>-<hub>-out`). One of each per area at
- * most, each priced as that area's hub.
+ * most, each priced as that area's hub. Past the Ascendant Steps' hub: Ultimate Modification.
  */
 type Outward = Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'>;
 const UNBOUND_OUTWARD_AREA: Array<Outward | undefined> = [];
@@ -2008,7 +2008,7 @@ UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('peaks')] = {
   desc: `Gold monsters come more often still: 1 in ${GOLDEN_ODDS_NODES[1].toLocaleString('en-US')} monsters instead of 1 in ${GOLDEN_ODDS_NODES[0].toLocaleString('en-US')} (with Glint of Gold), before Empower and Lenses.`,
   flag: 'goldenOdds2',
 };
-UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('caves')] = {
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('cliffs')] = {
   name: 'Ultimate Modification',
   icon: 'rpg-items/316',
   desc: 'Refines and Enchants can roll one rarity higher still: on top of Enhanced Modification, two rarities above their gear, so a Legendary piece can roll as high as a Relic. The chance of a perfect roll stays the same, and a perfect roll lands on the new ceiling.',
