@@ -10133,3 +10133,14 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   color: #fff !important;
   text-shadow: var(--outline) !important;
 }
+/* The Prestige page's header: the sword filling its portrait frame, and a smaller tagline under the title. */
+.prestige-page .hero-head .hunter-art.big img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.prestige-page .hero-plate .hd-sub {
+  font-size: 13px;
+  line-height: 1.3;
+}

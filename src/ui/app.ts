@@ -6779,17 +6779,24 @@ export class AppUI {
   private openPrestige(): void {
     if (this.detail) this.dropDetail();
     const g = this.game;
-    const view = el('div', 'hunter-detail settings prestige-page');
+    // Headed like a Hunter's full view: the sword from the game's icon in the portrait frame, and the title on its plate.
+    const view = el('div', 'hunter-detail settings prestige-page floating-close');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>${tx('menu.main.prestige')}</span></div>
-      <div class="hd-scroll"></div>`;
+      <div class="hd-scroll">
+        <div class="hd-hero hero-head">
+          <div class="hunter-art big" style="--hc:#ff2fd0">${sprite(PRESTIGE_MENU_SPRITE)}</div>
+          <div class="hd-title hero-plate">
+            <h2>${tx('menu.main.prestige')}</h2>
+            <div class="hd-sub"><span>Achieve incredible goals to unlock permanent power increases</span></div>
+          </div>
+        </div>
+      </div>
+      <button class="hd-close hd-float-close" aria-label="Close">✕</button>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
     const refreshers: Array<() => void> = [];
     this.detail = { el: view, refreshers };
     const body = $('.hd-scroll', view);
-    const done = g.state.regression.prestige.done;
-    body.appendChild(el('p', 'hd-note', `Each piece's feat counts from now on. Once every part is done, Prestige it for its area's materials, and its bonus is yours for good, through every Regression. ${done.length} of ${PRESTIGE_PIECES.length} Prestiged.`));
     for (const areaId of AREAS.map((a) => a.id)) {
       if (!g.isAreaUnlocked(areaId)) continue;
       const pieces = PRESTIGE_PIECES.filter((gd) => prestigeAreaOf(gd) === areaId);
