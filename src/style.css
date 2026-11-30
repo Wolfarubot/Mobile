@@ -10008,7 +10008,7 @@ body.ui-parchment .look-box .buttons button {
   content-visibility: visible;
 }
 .prest-card.ready {
-  border-color: #ff2fd0 !important;
+  border-color: var(--gold) !important;
 }
 /* Prestiged: the Unbound iridescent frame round the whole card, over its own frame. */
 .prest-card.ub::before {
@@ -10051,27 +10051,32 @@ body.ui-parchment .prest-card.ub::before {
   font-size: 12px;
 }
 .pc-ready {
-  color: #ff2fd0;
+  color: var(--gold);
   font-weight: 800;
 }
-/* Ready: the Exalted rarity's colour (the parchment look: its gold button frame, turned Exalted pink). */
+/* Ready: gold (the parchment look: its gold button frame). */
 body.ui-parchment .hc-action .buy.pc-go.gold {
   border-image: var(--img-btn-gold, var(--img-btnhi)) 3 fill / 9px / 0 stretch !important;
   background: #e0a82a padding-box !important;
-  filter: hue-rotate(270deg) saturate(1.5) brightness(1.1) drop-shadow(0 0 5px rgba(255, 47, 208, 0.7)) !important;
+  filter: brightness(1.12) drop-shadow(0 0 5px rgba(255, 205, 70, 0.8)) !important;
 }
 .hc-action .buy.pc-go.gold {
-  background: linear-gradient(180deg, #ff7ae2, #ff2fd0);
-  border-color: #b3168f !important;
-  color: #fff;
-  text-shadow: 0 1px 0 #7a0a5f;
-  box-shadow: 0 0 8px color-mix(in srgb, #ff2fd0 60%, transparent);
+  background: linear-gradient(180deg, #ffe27a, #e0a623);
+  border-color: #b8860b !important;
+  color: #3a2600;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 60%, transparent);
 }
 .pc-count {
   margin-left: auto;
   margin-right: 8px;
   opacity: 0.75;
 }
-.mi-prestige {
-  border-radius: 10px;
+/* The menu's Prestige entry: the Exalted rarity's colour, under Regression's purple. */
+.menu-item.mi-prestige {
+  background: linear-gradient(180deg, #ff9be9, #ff2fd0 55%, #a3127f) padding-box !important;
+  border: 3px solid #5c0848 !important;
+  border-image: none !important;
+  box-shadow: inset 0 2px 0 #ffd6f6, inset 0 -3px 0 #7a0a5f, 0 0 10px 2px rgba(255, 47, 208, 0.55) !important;
+  color: #fff !important;
+  text-shadow: var(--outline) !important;
 }

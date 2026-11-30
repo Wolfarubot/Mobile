@@ -5625,7 +5625,7 @@ export class AppUI {
         ${item('journal', sprite(MENU_SPRITES.journal), tx('menu.main.journal'), unread ? `<span class="alert-mark" title="${esc(txt('tip.markers.journalNew', { n: unread }))}"></span>` : '')}
         ${item('shop', sprite(MENU_SPRITES.shop), tx('menu.main.shop')).replace('class="menu-item"', 'class="menu-item mi-gold"')}
         ${this.game.canRegress ? item('regression', sprite(SHARD_ICON), tx('menu.main.regression')).replace('class="menu-item"', 'class="menu-item mi-shard"') : ''}
-        ${this.game.prestigeOpen ? item('prestige', '✨', tx('menu.main.prestige'), this.prestigeWaiting() ? `<span class="alert-mark" title="A piece is ready to Prestige"></span>` : '').replace('class="menu-item"', 'class="menu-item mi-prestige ub"') : ''}
+        ${this.game.prestigeOpen ? item('prestige', '✨', tx('menu.main.prestige'), this.prestigeWaiting() ? `<span class="alert-mark" title="A piece is ready to Prestige"></span>` : '').replace('class="menu-item"', 'class="menu-item mi-prestige"') : ''}
         ${item('settings', sprite(MENU_SPRITES.settings), tx('menu.main.settings'))}
         ${item('quit', sprite(MENU_SPRITES.quit), tx('menu.main.quit'))}
       </div>`,
