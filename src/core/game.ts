@@ -1622,9 +1622,13 @@ export class Game {
    * How many choices a roll offers (pick one). 2 to start; crafted items will raise it, up to 5 by the
    * Void Rift.
    */
-  /** Choices a Refine or Enchant roll draws: 2, plus one for each roll-choice Upgrade crafted (Codex, Sigil). */
+  /**
+   * Choices a Refine or Enchant roll draws: 2, plus one each for Wider Horizons and Endless Possibilities (Regression)
+   * and for each roll-choice Upgrade crafted (Codex, Sigil).
+   */
   get modChoices(): number {
-    return MOD_CHOICES + CHOICE_UPGRADES.filter((id) => this.state.items[id] > 0).length;
+    const nodes = (this.hasRegFlag('moreChoices1') ? 1 : 0) + (this.hasRegFlag('moreChoices2') ? 1 : 0);
+    return MOD_CHOICES + nodes + CHOICE_UPGRADES.filter((id) => this.state.items[id] > 0).length;
   }
 
   /** The choices a piece is waiting on you to pick from (a roll you've paid for), if any. */

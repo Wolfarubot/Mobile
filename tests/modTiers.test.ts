@@ -60,17 +60,38 @@ describe('the fourth ring and the gold-monster nodes', () => {
     expect(regNode('glintOfGold')).toMatchObject({ ring: 4.25, angle: 180, flag: 'goldenOdds1' });
   });
 
-  it('gold monsters: 1 in 10,000, then 9,000 with Glint of Gold, then 8,000 with Gilded Horde past the Venom Caverns', () => {
+  it('gold monsters: 1 in 10,000, then 9,000 with Glint of Gold, then 8,000 with Gilded Horde past the Frost Peaks', () => {
     const g = new Game(newGame(0));
     const base = g.goldenChance('forest', 'greenSlime');
     expect(g.goldenOdds).toBe(10_000);
     g.state.regression.tree = { glintOfGold: 1 };
     expect(g.goldenOdds).toBe(9_000);
     expect(g.goldenChance('forest', 'greenSlime')).toBeCloseTo((base * 10_000) / 9_000);
-    const horde = regNode('ring-6-3-out')!;
-    expect(horde).toMatchObject({ name: 'Gilded Horde', flag: 'goldenOdds2', cost: regNode('ring-6-3')!.cost });
-    expect(REGRESSION_LINKS.some(([a, b]) => a === 'ring-6-3' && b === horde.id)).toBe(true);
+    const horde = regNode('ring-7-3-out')!; // past the Unbound Frost Peaks
+    expect(horde).toMatchObject({ name: 'Gilded Horde', flag: 'goldenOdds2', cost: regNode('ring-7-3')!.cost });
+    expect(regNode('ring-6-3-out')).toBeUndefined();
+    expect(REGRESSION_LINKS.some(([a, b]) => a === 'ring-7-3' && b === horde.id)).toBe(true);
     g.state.regression.tree[horde.id] = 1;
     expect(g.goldenOdds).toBe(8_000);
+  });
+});
+
+describe('more choices per roll', () => {
+  it('Wider Horizons (off the Unbound Woods) and Endless Possibilities (across, off the Venom Caverns): 2, 3, 4', () => {
+    const wide = regNode('unbound-forest-out')!;
+    const endless = regNode('unbound-mines-out')!;
+    expect(wide).toMatchObject({ flag: 'moreChoices1', angle: regNode('unbound-forest')!.angle, cost: regNode('ring-0-3')!.cost });
+    expect(endless).toMatchObject({ flag: 'moreChoices2', angle: regNode('unbound-mines')!.angle, cost: regNode('ring-6-3')!.cost });
+    expect(Math.abs(endless.angle - wide.angle)).toBe(180);
+    expect(REGRESSION_LINKS.some(([a, b]) => a === 'unbound-forest' && b === wide.id)).toBe(true);
+    expect(REGRESSION_LINKS.some(([a, b]) => a === 'unbound-mines' && b === endless.id)).toBe(true);
+    const g = new Game(newGame(0));
+    expect(g.modChoices).toBe(2);
+    g.state.regression.tree = { [wide.id]: 1 };
+    expect(g.modChoices).toBe(3);
+    g.state.regression.tree[endless.id] = 1;
+    expect(g.modChoices).toBe(4);
+    g.state.items.choiceCodex = 1;
+    expect(g.modChoices).toBe(5);
   });
 });

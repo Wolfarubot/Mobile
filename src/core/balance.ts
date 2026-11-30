@@ -63,7 +63,7 @@ export const timeEaterGrowth = (runs: number): number => (runs > 0 ? TIME_EATER_
 export const GUARDIAN_GOLD_MULT = 50;
 /** A gold monster: 1 in GOLDEN_ODDS ordinary monsters, paying GOLDEN_GOLD × the gold and GOLDEN_DROPS × the drop chance. */
 export const GOLDEN_ODDS = 10_000;
-/** The odds with Glint of Gold (fourth ring), then Gilded Horde (past the Unbound Venom Caverns) as well. */
+/** The odds with Glint of Gold (fourth ring), then Gilded Horde (past the Unbound Frost Peaks) as well. */
 export const GOLDEN_ODDS_NODES = [9_000, 8_000];
 export const GOLDEN_GOLD = 100;
 export const GOLDEN_DROPS = 100;
@@ -1865,7 +1865,7 @@ export interface RegNode {
   /** Gold you start each run with. */
   startGold?: number;
   /** A switch rather than a number. */
-  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals' | 'enhancedMods' | 'ultimateMods' | 'goldenOdds1' | 'goldenOdds2';
+  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals' | 'enhancedMods' | 'ultimateMods' | 'goldenOdds1' | 'goldenOdds2' | 'moreChoices1' | 'moreChoices2';
   /** Shown but not for sale yet. */
   soon?: boolean;
 }
@@ -1982,11 +1982,27 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
   { name: 'Timeless Arsenal', icon: 'rpg-items/310', desc: 'Every Refine and Enchant roll is rolled twice, keeping the better (on top of any other extra tries).', flag: 'betterRolls' },
 ];
 /**
- * Nodes jutting outward from a cluster's hub, on a ring of their own past the Unbound band (one per cluster at most,
- * its id `<cluster's>-out`): past the Ember Mines, Ultimate Modification.
+ * Nodes jutting outward on a ring of their own past the Unbound band: from an Unbound area's own node (its id
+ * `unbound-<area>-out`), or from the hub of the cluster after it (`ring-<i>-<hub>-out`). One of each per area at
+ * most, each priced as that area's hub.
  */
-const UNBOUND_OUTWARD: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | undefined> = [];
-UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('mines')] = {
+type Outward = Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'>;
+const UNBOUND_OUTWARD_AREA: Array<Outward | undefined> = [];
+const UNBOUND_OUTWARD: Array<Outward | undefined> = [];
+// Straight out from the Unbound Woods, and across from it from the Unbound Venom Caverns: more choices per roll.
+UNBOUND_OUTWARD_AREA[UNBOUND_ORDER.indexOf('forest')] = {
+  name: 'Wider Horizons',
+  icon: 'wands-books/052',
+  desc: 'Every Refine and Enchant roll offers one more choice to pick from (2 become 3, before crafted Upgrades).',
+  flag: 'moreChoices1',
+};
+UNBOUND_OUTWARD_AREA[UNBOUND_ORDER.indexOf('mines')] = {
+  name: 'Endless Possibilities',
+  icon: 'wands-books/060',
+  desc: 'Every Refine and Enchant roll offers one more choice still (3 become 4 with Wider Horizons, before crafted Upgrades).',
+  flag: 'moreChoices2',
+};
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('peaks')] = {
   name: 'Gilded Horde',
   icon: 'things/059',
   desc: `Gold monsters come more often still: 1 in ${GOLDEN_ODDS_NODES[1].toLocaleString('en-US')} monsters instead of 1 in ${GOLDEN_ODDS_NODES[0].toLocaleString('en-US')} (with Glint of Gold), before Empower and Lenses.`,
@@ -2078,9 +2094,12 @@ function unboundRing(): RegNode[] {
         cost: unboundCost(i * (UNBOUND_BETWEEN + 1) + j),
       });
     }
-    // A node jutting out past the hub, if this cluster has one: priced as the hub.
+    // Nodes jutting outward, from the area's own node or the hub past it, if it has them: priced as the hub.
+    const hubCost = unboundCost(i * (UNBOUND_BETWEEN + 1) + UNBOUND_HUB);
+    const fromArea = UNBOUND_OUTWARD_AREA[i];
+    if (fromArea) out.push({...fromArea, id: `unbound-${area}-out`, ring: UNBOUND_FAR, angle, cost: hubCost });
     const outward = UNBOUND_OUTWARD[i];
-    if (outward) out.push({...outward, id: `ring-${i}-${UNBOUND_HUB}-out`, ring: UNBOUND_FAR, angle: angle + UNBOUND_STEPS[UNBOUND_HUB - 1], cost: unboundCost(i * (UNBOUND_BETWEEN + 1) + UNBOUND_HUB) });
+    if (outward) out.push({...outward, id: `ring-${i}-${UNBOUND_HUB}-out`, ring: UNBOUND_FAR, angle: angle + UNBOUND_STEPS[UNBOUND_HUB - 1], cost: hubCost });
   });
   return out;
 }
@@ -2187,6 +2206,7 @@ export const REGRESSION_LINKS: Array<[string, string]> = (() => {
     out.push([from, node(1)], [from, node(2)], [from, hub]);
     for (let j = 1; j <= UNBOUND_BETWEEN; j++) if (j !== UNBOUND_HUB) out.push([hub, node(j)]);
     if (REGRESSION_TREE.some((n) => n.id === `${hub}-out`)) out.push([hub, `${hub}-out`]);
+    if (REGRESSION_TREE.some((n) => n.id === `${from}-out`)) out.push([from, `${from}-out`]);
     if (to) out.push([hub, to], [node(4), to], [node(5), to]);
   });
   return out;
