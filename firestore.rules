@@ -1,7 +1,15 @@
 rules_version = '2';
 
-// Pocket Hunter's cloud saves: one document per account (saves/{uid}), which only that account can read, write or
-// delete. Paste into Firebase console → Firestore Database → Rules, and Publish.
+// Pocket Hunter's cloud saves and leaderboards. Paste into Firebase console → Firestore Database → Rules, and Publish.
+//
+// Cloud saves: one document per account (saves/{uid}), which only that account can read, write or delete.
+//
+// Leaderboards: lb/<board>~<period>/s/<uid>, one entry per account per board per period (see src/core/leaderboards.ts
+// and src/ui/leaderboard.ts). Anyone may read them. An account may write only its own entry: a score within the
+// board's bounds, only today's (d<day>), this week's (w<week>, weeks starting on Monday, UTC) or the all-time board,
+// never worse than the score it had there (the same score may come again, to change its name), not twice within two
+// seconds, under a name made from the game's own word lists. The boards and words below must match
+// src/core/leaderboards.ts (tests/leaderboards.test.ts checks).
 service cloud.firestore {
   match /databases/{database}/documents {
     match /saves/{uid} {
@@ -11,6 +19,83 @@ service cloud.firestore {
         && request.resource.data.data.size() < 900000
         && request.resource.data.savedAt is number;
     }
+    match /lb/{key}/s/{uid} {
+      allow read: if true;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid && validEntry(key);
+      allow update: if request.auth != null && request.auth.uid == uid && validEntry(key)
+        && request.time > resource.data.at + duration.value(2, 's')
+        && notWorse(boards()[key.split('~')[0]][2], request.resource.data.score, resource.data.score);
+    }
+
+    // Each board: [lowest score, highest score, lower is better].
+    function boards() {
+      return {
+        'huntingPractice': [1, 900, false],
+        'huntingPractice-x': [1, 2000, false],
+        'pixieSerenade': [1, 2000, false],
+        'pixieSerenade-x': [1, 4000, false],
+        'graveRobbing': [1, 2000, false],
+        'graveRobbing-x': [1, 3000, false],
+        'puppetShow': [1, 500, false],
+        'puppetShow-x': [1, 900, false],
+        'shootingGallery': [1, 2000, false],
+        'shootingGallery-x': [1, 3000, false],
+        'forgeStrike': [1, 4000, false],
+        'forgeStrike-x': [1, 7000, false],
+        'runeMatch': [1, 3000, false],
+        'runeMatch-x': [1, 5000, false],
+        'icebreaker': [1, 2000, false],
+        'icebreaker-x': [1, 3000, false],
+        'clockworkTower': [1, 2000, false],
+        'clockworkTower-x': [1, 2000, false],
+        'highOrLow': [1, 3000, false],
+        'highOrLow-x': [1, 4000, false],
+        'meteorBounce': [1, 2000, false],
+        'meteorBounce-x': [1, 3000, false],
+        'rushTimeAttack': [12, 600, true],
+        'rushAssault': [1, 20, false],
+        'rushTagTeam': [2, 90, true]
+      };
+    }
+
+    function adjectives() {
+      return ['Swift', 'Brave', 'Mossy', 'Ember', 'Frosty', 'Lucky', 'Silent', 'Golden', 'Shadow', 'Stormy', 'Clever', 'Mighty', 'Gentle', 'Wild', 'Rusty', 'Starry', 'Misty', 'Bold', 'Nimble', 'Quiet', 'Sunny', 'Cosmic', 'Crimson', 'Azure', 'Sly', 'Jolly', 'Steady', 'Fierce', 'Sleepy', 'Hasty', 'Witty', 'Hidden', 'Ancient', 'Gilded', 'Velvet', 'Thorny', 'Glowing', 'Wandering', 'Daring', 'Mystic'];
+    }
+
+    function nouns() {
+      return ['Wolf', 'Slime', 'Pixie', 'Golem', 'Raven', 'Fox', 'Bat', 'Wisp', 'Hunter', 'Ranger', 'Bard', 'Druid', 'Knight', 'Sprite', 'Owl', 'Toad', 'Spider', 'Wraith', 'Imp', 'Yeti', 'Griffin', 'Comet', 'Lancer', 'Ghoul', 'Mimic', 'Beetle', 'Falcon', 'Badger', 'Serpent', 'Phoenix', 'Gargoyle', 'Sparrow', 'Mole', 'Lynx', 'Bear', 'Moth', 'Hare', 'Drake', 'Specter', 'Tinker'];
+    }
+
+    // A lower-is-better board takes a time no slower than before; the others a score no lower.
+    function notWorse(low, now, was) {
+      return (low && now <= was) || (!low && now >= was);
+    }
+
+    function day() {
+      return int(request.time.toMillis() / 86400000);
+    }
+
+    function validPeriod(p) {
+      return p == 'all' || p == 'd' + string(day()) || p == 'w' + string(int((day() + 3) / 7));
+    }
+
+    function validName(n) {
+      return n is string && n.size() <= 40 && n.split(' ').size() == 3
+        && n.split(' ')[0] in adjectives() && n.split(' ')[1] in nouns() && n.split(' ')[2].matches('#[0-9]{4}');
+    }
+
+    function validEntry(key) {
+      let parts = key.split('~');
+      let d = request.resource.data;
+      return parts.size() == 2 && parts[0] in boards() && validPeriod(parts[1])
+        && d.keys().hasAll(['score', 'name', 'at']) && d.keys().hasOnly(['score', 'name', 'at', 'expireAt'])
+        && d.score is int && d.score >= boards()[parts[0]][0] && d.score <= boards()[parts[0]][1]
+        && validName(d.name)
+        && d.at == request.time
+        && (!('expireAt' in d) || d.expireAt is timestamp);
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

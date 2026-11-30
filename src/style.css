@@ -10183,3 +10183,24 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   color: #ffe27a;
   text-shadow: 0 0 6px rgba(255, 210, 80, 0.8);
 }
+
+/* ---- Leaderboards (Menu → Leaderboards, and the 🏆 on minigame and Boss Rush events) ---- */
+.lb-who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.lb-who p { margin: 0; flex: 1 1 12em; }
+.lb-pick { display: flex; flex-direction: column; gap: 8px; }
+.lb-game { width: 100%; font: inherit; text-shadow: none; padding: 6px 8px; border: 2px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); }
+.lb-pick .subtabs, .lb-pick .segmented { margin: 0; }
+.lb-resets { color: var(--muted); text-shadow: none; text-align: center; min-height: 1em; }
+.lb-list { display: flex; flex-direction: column; gap: 2px; padding: 6px; }
+.lb-row { display: grid; grid-template-columns: 2.4em 1fr auto; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 5px; font-variant-numeric: tabular-nums; }
+.lb-row:nth-child(odd) { background: color-mix(in srgb, var(--c2) 35%, transparent); }
+.lb-rank { font-weight: bold; text-align: right; }
+.lb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-score { font-weight: bold; }
+.lb-row.top1 .lb-rank { color: var(--gold); }
+.lb-row.top2 .lb-rank { color: #8a99a8; }
+.lb-row.top3 .lb-rank { color: #b0703a; }
+.lb-row.me { background: color-mix(in srgb, var(--gold) 35%, transparent); outline: 2px solid var(--gold); }
+.lb-gap { text-align: center; color: var(--muted); line-height: 1; }
+.lb-wait, .lb-mine { text-align: center; margin: 8px 0; }
+.ev-foot .ev-board { padding-inline: 8px; }

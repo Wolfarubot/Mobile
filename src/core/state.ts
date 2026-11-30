@@ -384,6 +384,8 @@ export interface GameState {
   noAds: boolean;
   /** Store purchases already delivered (their transaction keys, newest last), so none is ever granted twice. */
   iapTx: string[];
+  /** Times the leaderboard name was rerolled (the name is made from the account id and this). */
+  lbRoll: number;
   /** Today's and this week's quests (keys are the local date, and the date of the week's Monday). */
   quests: QuestState;
   /** Well Rested: the local date (dayKey) the day's free minigame play was last used ('' if never). */
@@ -534,6 +536,7 @@ export function newGame(now = Date.now()): GameState {
     regression: { unlocked: false, runs: 0, shards: 0, totalShards: 0, tree: {}, prestige: { prog: {}, done: [] }, runStart: now, autoShare: AUTO_EMPOWER_SHARES[0], goldAtStart: 0, matsAtStart: {}, ubFound: [] },
     noAds: false,
     iapTx: [],
+    lbRoll: 0,
     quests: newQuests(),
     freePlayDay: '',
     events: Object.fromEntries(EVENTS.map((e) => [e.id, { runs: 0, completed: 0 }])),
@@ -998,6 +1001,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     gems: typeof data.gems === 'number' && Number.isFinite(data.gems) ? Math.max(0, Math.floor(data.gems)) : 0,
     noAds: data.noAds === true,
     iapTx: Array.isArray(data.iapTx) ? data.iapTx.filter((k): k is string => typeof k === 'string').slice(-200) : [],
+    lbRoll: typeof data.lbRoll === 'number' && Number.isInteger(data.lbRoll) && data.lbRoll >= 0 ? data.lbRoll : 0,
     premium: (() => {
       const p = data.premium;
       if (Array.isArray(p)) return p.filter((id): id is string => typeof id === 'string' && !!premiumItem(id));

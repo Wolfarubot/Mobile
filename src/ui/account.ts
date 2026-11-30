@@ -149,7 +149,8 @@ const backend: Backend = FIREBASE_CONFIGURED
       deleteAccount: () =>
         call(async ({ fb, auth, app }) => {
           if (!auth.currentUser) throw new AccountError('failed');
-          // The cloud save goes first, while the account can still reach it.
+          // The cloud save and leaderboard entries go first, while the account can still reach them.
+          for (const f of beforeDelete) await f(auth.currentUser.uid).catch(() => {});
           const { doc, deleteDoc, getFirestore } = await import('firebase/firestore');
           await deleteDoc(doc(getFirestore(app), 'saves', auth.currentUser.uid));
           await fb.deleteUser(auth.currentUser);
@@ -214,6 +215,12 @@ export async function deleteAccount(): Promise<void> {
   if (user?.uid.startsWith('dev-')) return changed(null);
   await backend.deleteAccount();
   changed(null);
+}
+
+const beforeDelete: Array<(uid: string) => Promise<void>> = [];
+/** Something to clear away with the account (before it's deleted, while it can still reach its data). */
+export function onBeforeDelete(f: (uid: string) => Promise<void>): void {
+  beforeDelete.push(f);
 }
 
 /** The Firebase app, once the online service is connected (for the cloud save). */

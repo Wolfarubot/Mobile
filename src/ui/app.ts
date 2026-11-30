@@ -212,6 +212,8 @@ import { playCutscene, TIME_EATER_CUTSCENE } from './cutscene';
 import { regress } from '../core/regression';
 import { Capacitor } from '@capacitor/core';
 import { FEEDBACK_KINDS, FEEDBACK_MAX, feedbackReady, feedbackWait, sendFeedback, type FeedbackKind } from './feedback';
+import { BOARDS, boardDef, boardFor, periodEnds, type Period } from '../core/leaderboards';
+import { loadBoard, myBoardName, myRanks, onBoards, rerollName, type BoardView } from './leaderboard';
 import { ACCOUNTS_READY, AccountError, currentUser, deleteAccount, resetPassword, signIn, signInEmail, signOut, type AuthProvider } from './account';
 import { cloudSaveNow, cloudStatus, type SaveSummary } from './cloudSave';
 import { applyFont, fontDef, FONTS } from './fonts';
@@ -671,6 +673,10 @@ export class AppUI {
       // Brought to half its health while it can't die: it persists (once it has faded away on the field).
       else if (e.type === 'finalGuardian') this.showTimeEaterPersists();
       else if (e.type === 'regressionUnlocked') this.showRegressionUnlocked();
+      else if (e.type === 'score' && eventDef(e.event).kind === 'rush' && onBoards()) {
+        const name = eventDef(e.event).name;
+        void myRanks(e.event, false).then((rk) => rk && Object.values(rk).some(Boolean) && this.toast(`${name}: ${this.rankLine(rk)}`));
+      }
       else if (e.type === 'eventStart' || e.type === 'eventEnd' || e.type === 'guardianFail') this.refresh();
       else if (e.type === 'loot') {
         const d = gearDef(e.gear);
@@ -4993,8 +4999,9 @@ export class AppUI {
     const card = el('div', 'beast event-card');
     const icon = this.eventIcon(ev, 'ec-icon');
     // The same description its Details page opens with (minigames included).
-    card.innerHTML = `<div class="beast-head">${icon.html}<div class="info"><div class="name">${ev.name}</div><div class="blurb">${ev.blurb}</div></div></div><div class="ev-status"></div><div class="ev-foot"><span class="ev-cost">${this.cardCost(ev)}</span><button class="buy ev-details">${tx('event.card.details')}</button><button class="buy ev-go"></button></div>`;
+    card.innerHTML = `<div class="beast-head">${icon.html}<div class="info"><div class="name">${ev.name}</div><div class="blurb">${ev.blurb}</div></div></div><div class="ev-status"></div><div class="ev-foot"><span class="ev-cost">${this.cardCost(ev)}</span>${boardFor(ev.id) ? `<button class="buy ev-board" title="${esc(txt('leaderboard.title'))}" aria-label="${esc(txt('leaderboard.title'))}">🏆</button>` : ''}<button class="buy ev-details">${tx('event.card.details')}</button><button class="buy ev-go"></button></div>`;
     icon.draw(card);
+    card.querySelector('.ev-board')?.addEventListener('click', () => this.openLeaderboards(this.boardOfEvent(ev)));
     this.watchCost($('.ev-cost', card), () => this.cardCost(ev));
     $('.ev-details', card).addEventListener('click', () => this.openEventDetail(ev));
     this.wireEventButton(ev, card, $<HTMLButtonElement>('.ev-go', card), $('.ev-status', card), this.refreshers, () => {
@@ -5308,7 +5315,17 @@ export class AppUI {
         const tier = g.blessingFor(ev.id, score);
         const held = bless ? g.state.blessings[bless.kind] : 0;
         const blessed = bless && tier > 0 ? `<p class="mg-bless">✨ Blessed: your ${bless.kind === 'refine' ? 'Refines' : 'Enchants'} roll ${held} extra time${held > 1 ? 's' : ''} (${Math.round(g.perfectChance(held) * 100)}% perfect a roll)</p>` : '';
-        return `${record}<p>${score > 0 ? rewardText(r) : tx('minigame.screen.none')}</p>${buffLine}${xLine}${blessed}`;
+        // Your places on the leaderboards, once the score has gone up (signed in), or how to get on them.
+        const home = ev.echo ? homeEvent(ev.minigame!).id : ev.id;
+        let ranks = '';
+        if (score > 0 && ACCOUNTS_READY && onBoards()) {
+          ranks = '<p class="mg-bless mg-rank"></p>';
+          void myRanks(home, expert).then((rk) => {
+            const line = document.querySelector('.mg-rank');
+            if (line && rk) line.innerHTML = this.rankLine(rk);
+          });
+        } else if (score > 0 && ACCOUNTS_READY) ranks = `<p class="mg-rank">${tx('leaderboard.signInPlay')}</p>`;
+        return `${record}<p>${score > 0 ? rewardText(r) : tx('minigame.screen.none')}</p>${buffLine}${xLine}${blessed}${ranks}`;
       },
       onClose: () => {
         pinEcho(null);
@@ -5652,6 +5669,7 @@ export class AppUI {
         ${item('account', sprite(MENU_SPRITES.account), tx('menu.main.account'))}
         ${item('tutorials', sprite(MENU_SPRITES.tutorials), tx('menu.main.tutorials'))}
         ${item('journal', sprite(MENU_SPRITES.journal), tx('menu.main.journal'), unread ? `<span class="alert-mark" title="${esc(txt('tip.markers.journalNew', { n: unread }))}"></span>` : '')}
+        ${item('leaderboards', sprite(MENU_SPRITES.leaderboards), tx('menu.main.leaderboards'))}
         ${item('shop', sprite(MENU_SPRITES.shop), tx('menu.main.shop')).replace('class="menu-item"', 'class="menu-item mi-gold"')}
         ${this.game.canRegress ? item('regression', sprite(SHARD_ICON), tx('menu.main.regression')).replace('class="menu-item"', 'class="menu-item mi-shard"') : ''}
         ${this.game.prestigeOpen ? item('prestige', sprite(PRESTIGE_MENU_SPRITE), tx('menu.main.prestige'), this.prestigeWaiting() ? `<span class="alert-mark" title="A piece is ready to Prestige"></span>` : '').replace('class="menu-item"', 'class="menu-item mi-prestige"') : ''}
@@ -5666,6 +5684,7 @@ export class AppUI {
       journal: () => this.openJournal(),
       settings: () => this.openSettings(),
       shop: () => this.openShop(),
+      leaderboards: () => this.openLeaderboards(),
       regression: () => this.openRegression(),
       prestige: () => this.openPrestige(),
       quit: () => this.confirmQuit(),
@@ -5752,6 +5771,130 @@ export class AppUI {
     });
     sync();
     return card;
+  }
+
+  // ---- Leaderboards: each minigame's (normal and Expert) and each Boss Rush event's, today, this week and all-time ----
+
+  /** The board an event's 🏆 opens: the Expert one when Expert is what Play plays; the Rift Echo, the hour's game's. */
+  private boardOfEvent(ev: EventDef): string | undefined {
+    const home = ev.echo ? homeEvent(echoGame()) : ev;
+    return boardFor(home.id, ev.kind === 'minigame' && this.game.playsExpert(ev.id))?.id;
+  }
+
+  /** "🏆 Today #3 · This week #12 · All-time #140" (the places you're on). */
+  private rankLine(rk: Record<Period, { rank: number; total: number } | null>): string {
+    const key = { day: 'leaderboard.rankDay', week: 'leaderboard.rankWeek', all: 'leaderboard.rankAll' } as const;
+    const parts = (['day', 'week', 'all'] as Period[]).filter((p) => rk[p]).map((p) => txt(key[p], { rank: fmt(rk[p]!.rank) }));
+    return parts.length ? tx('leaderboard.ranks', { ranks: parts.join(' · ') }) : '';
+  }
+
+  /**
+   * Menu → Leaderboards: pick a game (or Boss Rush event), Normal or Expert, and today's, this week's or the all-time
+   * board; the top places, and yours. Signed in, your generated name (and a new one); signed out, a way to sign in.
+   */
+  openLeaderboards(boardId?: string, period: Period = 'day'): void {
+    if (this.detail) this.dropDetail();
+    const g = this.game;
+    const view = el('div', 'hunter-detail settings leaderboards');
+    view.innerHTML = `
+      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>${tx('leaderboard.title')}</span></div>
+      <div class="hd-scroll"></div>`;
+    document.body.appendChild(view);
+    $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
+    const refreshers: Array<() => void> = [];
+    this.detail = { el: view, refreshers };
+    const body = $('.hd-scroll', view);
+    // The games on offer: each minigame (one entry for its two boards), then Boss Rush once it's open.
+    const rushOpen = g.hasRegFlag('bossRush') || BOARDS.some((b) => b.low && g.state.events[b.event]?.best);
+    const bases = BOARDS.filter((b) => !b.expert && (eventDef(b.event).kind !== 'rush' || rushOpen));
+    let cur = boardDef(boardId ?? '') ?? boardDef(bases[0].id)!;
+    let per = period;
+
+    const who = el('div', 'card lb-who');
+    const pick = el('div', 'card lb-pick');
+    const list = el('div', 'card lb-list');
+    body.append(who, pick, list);
+    body.appendChild(el('p', 'hd-note', txt('leaderboard.note')));
+
+    const drawWho = () => {
+      if (!ACCOUNTS_READY) return void (who.innerHTML = `<p>${tx('leaderboard.notReady')}</p>`);
+      const name = myBoardName();
+      if (name) {
+        who.innerHTML = `<p>${tx('leaderboard.you', { name: esc(name) })}</p><button type="button" class="buy lb-reroll">${tx('leaderboard.reroll')}</button>`;
+        const btn = $<HTMLButtonElement>('.lb-reroll', who);
+        btn.addEventListener('click', () => {
+          btn.disabled = true;
+          void rerollName().then((n) => {
+            drawWho();
+            if (n) this.toast(txt('leaderboard.rerolled', { name: n }));
+            void drawList();
+          });
+        });
+      } else {
+        who.innerHTML = `<p>${tx('leaderboard.signedOut')}</p><button type="button" class="buy lb-signin">${tx('leaderboard.signIn')}</button>`;
+        $('.lb-signin', who).addEventListener('click', () => this.openAccount());
+      }
+    };
+
+    const drawPick = () => {
+      const base = cur.expert ? cur.id.slice(0, -2) : cur.id;
+      const mg = !!eventDef(cur.event).minigame;
+      pick.innerHTML = `<select class="lb-game">${bases.map((b) => `<option value="${b.id}"${b.id === base ? ' selected' : ''}>${eventGlyph(eventDef(b.event))} ${esc(eventDef(b.event).name)}</option>`).join('')}</select>
+        ${mg ? `<div class="segmented lb-mode"><button type="button" data-x="0" class="${cur.expert ? '' : 'on'}">${tx('leaderboard.normal')}</button><button type="button" data-x="1" class="${cur.expert ? 'on' : ''}">${tx('leaderboard.expert')}</button></div>` : ''}
+        <div class="subtabs lb-periods">${(['day', 'week', 'all'] as Period[]).map((p) => `<button type="button" data-p="${p}" class="${p === per ? 'on' : ''}">${tx(`leaderboard.${p}`)}</button>`).join('')}</div>
+        <small class="lb-resets"></small>`;
+      $<HTMLSelectElement>('.lb-game', pick).addEventListener('change', (e) => {
+        const id = (e.target as HTMLSelectElement).value;
+        cur = boardDef(cur.expert && boardDef(`${id}-x`) ? `${id}-x` : id)!;
+        drawPick();
+        void drawList();
+      });
+      pick.querySelectorAll<HTMLElement>('.lb-mode button').forEach((b) =>
+        b.addEventListener('click', () => {
+          cur = boardDef(b.dataset.x === '1' ? `${base}-x` : base)!;
+          drawPick();
+          void drawList();
+        }),
+      );
+      pick.querySelectorAll<HTMLElement>('.lb-periods button').forEach((b) =>
+        b.addEventListener('click', () => {
+          per = b.dataset.p as Period;
+          drawPick();
+          void drawList();
+        }),
+      );
+    };
+    refreshers.push(() => {
+      const r = pick.querySelector('.lb-resets');
+      if (r) r.textContent = per === 'all' ? '' : txt('leaderboard.resets', { time: fmtTime(Math.max(0, (periodEnds(per, Date.now()) - Date.now()) / 1000)) });
+    });
+
+    const score = (v: number) => (cur.low ? fmtTime(v) : fmt(v));
+    let ask = 0;
+    const drawList = async () => {
+      if (!ACCOUNTS_READY) return void (list.innerHTML = '');
+      const n = ++ask;
+      list.innerHTML = `<p class="lb-wait">${tx('leaderboard.loading')}</p>`;
+      let v: BoardView;
+      try {
+        v = await loadBoard(cur.id, per);
+      } catch {
+        if (n === ask) list.innerHTML = `<p class="lb-wait">${tx('leaderboard.offline')}</p>`;
+        return;
+      }
+      if (n !== ask || !list.isConnected) return;
+      const mine = myBoardName();
+      const row = (rank: number, name: string, sc: number, me: boolean) => `<div class="lb-row${me ? ' me' : ''}${rank <= 3 ? ` top${rank}` : ''}"><span class="lb-rank">${rank}</span><span class="lb-name">${esc(name)}</span><span class="lb-score">${score(sc)}</span></div>`;
+      const rows = v.top.map((e) => row(e.rank, e.name, e.score, e.name === mine && v.me?.rank === e.rank));
+      const inTop = v.me && v.top.some((e) => e.rank === v.me!.rank && e.name === mine);
+      if (v.me && !inTop && mine) rows.push('<div class="lb-gap">⋮</div>', row(v.me.rank, mine, v.me.score, true));
+      const foot = !onBoards() ? '' : v.me ? `<p class="lb-mine">${tx('leaderboard.mine', { rank: fmt(v.me.rank), total: fmt(v.total) })}</p>` : `<p class="lb-mine">${tx('leaderboard.notOn')}</p>`;
+      list.innerHTML = v.top.length ? `${rows.join('')}${foot}` : `<p class="lb-wait">${tx('leaderboard.empty')}</p>${foot}`;
+    };
+
+    drawWho();
+    drawPick();
+    void drawList();
   }
 
   // ---- Account: signing in, lifetime stats, deleting the account ----
@@ -8222,6 +8365,7 @@ const MAX_CROWN = `<img class="max-crown hidden" src="${gearIconUrl('armor7/068'
 const PRESTIGE_MENU_SPRITE = 'weapons/015';
 const MENU_SPRITES = {
   account: 'armor-rpg/058',
+  leaderboards: 'rpg-items/262',
   tutorials: 'wands-books/062',
   quests: 'wands-books/087',
   shop: 'custom/004',

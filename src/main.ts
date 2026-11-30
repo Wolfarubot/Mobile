@@ -25,6 +25,7 @@ if (Capacitor.getPlatform() === 'ios') void SystemBars.hide().catch(() => {});
 import { AppUI } from './ui/app';
 import { initAds, onAdUnavailable } from './ui/ads';
 import { GEM_PACKS, startStore } from './ui/store';
+import { initLeaderboards, submitScore } from './ui/leaderboard';
 import { TEXT_REGISTRY, txt } from './core/textRegistry';
 
 // Dev builds: the text table, for tools/text/dump.mjs (the Text editor's list of every line).
@@ -212,6 +213,11 @@ async function boot(): Promise<void> {
     choose: (device, cloud) => ui.askCloudChoice(device, cloud),
   });
   if (import.meta.env.DEV) (window as unknown as { __ui: AppUI }).__ui = ui;
+  // Leaderboards (signed in): each finished minigame play and Boss Rush goes up on the boards it beats.
+  initLeaderboards({ state: () => game.state, save });
+  game.on((e) => {
+    if (e.type === 'score') submitScore(e.event, e.expert, e.score);
+  });
   // Rewarded ads (the app only): the consent message where needed and the first ads load a moment after start-up,
   // unless ads were removed.
   onAdUnavailable(() => ui.toast(txt('toast.rewards.noAd')));

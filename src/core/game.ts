@@ -319,7 +319,9 @@ export type GameEvent =
   /** A monster dropped a piece of gear (auto-salvaged into materials if its rarity is set to). */
   | { type: 'loot'; gear: GearId; stars: number; salvaged: boolean }
   /** Materials a kill on the field dropped (for the battlefield's pick-up pop-ups). */
-  | { type: 'gains'; materials: Partial<Record<MaterialId, number>> };
+  | { type: 'gains'; materials: Partial<Record<MaterialId, number>> }
+  /** A finished minigame play or Boss Rush, for the leaderboards: its score (a time in seconds, for a timed rush). */
+  | { type: 'score'; event: string; expert: boolean; score: number };
 
 /** Wilhelm's two weapon slots: 'long' is his primary weapon, 'short' the secondary he fires while it reloads. */
 /** Which of a Hunter's skill trees: their first, or the one they grow after ascending. */
@@ -3270,6 +3272,8 @@ export class Game {
     const st = this.state.events[r.id];
     if (r.mode === 'assault') st.best = Math.max(st.best ?? 0, r.down);
     else if (won) st.best = Math.min(st.best ?? Infinity, Math.max(1, Math.round(r.t)));
+    const score = r.mode === 'assault' ? r.down : won ? Math.max(1, Math.round(r.t)) : 0;
+    if (score > 0) this.emit({ type: 'score', event: r.id, expert: false, score });
     this.rush = null;
     this.activeEvent = null;
     if (won) this.completeEvent(r.id);
@@ -3545,6 +3549,7 @@ export class Game {
       else if (def.blessing) this.addExpertCharges(mg, Math.max(this.buffGain(mg, id, score, expert), this.buffLeft(mg) - blessed));
       else this.addExpertCharges(mg, mg === 'highOrLow' ? EXPERT_LUCKY_CHARGES * xs : EXPERT_CHARGES[xs]);
     }
+    if (score > 0) this.emit({ type: 'score', event: def.echo && def.minigame ? homeEvent(def.minigame).id : id, expert, score });
     const st = s.events[id];
     if (st && expert) st.bestExpert = Math.max(st.bestExpert ?? 0, score);
     else if (st) st.best = Math.max(st.best ?? 0, score);
