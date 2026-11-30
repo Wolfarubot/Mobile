@@ -29,26 +29,24 @@ const statusName = (t: keyof typeof DAMAGE_TYPES): string => (DAMAGE_TYPES[t].ef
 const gameName = (mg: Parameters<typeof homeEvent>[0]): string => homeEvent(mg).name;
 /**
  * One part of a piece's feat, naming the piece and saying whether it must be worn ("Defeat 7.5 million Goblins in the
- * Wandering Woods with the Belt equipped"; "Play Galladair's Hunting Practice 40 times (any play counts, worn or not)").
+ * Wandering Woods with the Belt equipped"; a feat that counts whatever's worn just doesn't say "equipped").
  */
 export function prestigeFeatText(f: PrestigeFeat, item: string): string {
   const it = /^the /i.test(item) ? item : `the ${item}`;
   const worn = `with ${it} equipped`;
-  const free = `(${it} needn't be worn)`;
-  const freeAnd = (note: string): string => `(${note}; ${it} needn't be worn)`;
   switch (f.kind) {
     case 'regressions':
-      return `Regress ${f.count} times while Item Prestige is open ${free}`;
+      return `Regress ${f.count} times`;
     case 'kills': {
       const who = !f.enemies ? 'monsters' : f.enemies.every((e) => /olem$/.test(e)) && f.enemies.length > 1 ? 'golems' : f.enemies.map((e) => pluralOf(enemyDef(e).name)).join(' or ');
       return `Defeat ${bigText(f.count)} ${who} in the ${areaDef(f.area).name} ${worn}`;
     }
     case 'minigame':
       return f.measure === 'plays'
-        ? `Play ${gameName(f.game)} ${bigText(f.count)} times ${freeAnd('any play counts')}`
+        ? `Play ${gameName(f.game)} ${bigText(f.count)} times`
         : f.measure === 'stars'
-          ? `Earn ${bigText(f.count)} stars in ${gameName(f.game)} ${freeAnd('an Expert play earns up to 5')}`
-          : `Score ${bigText(f.count)} points in all in ${gameName(f.game)} ${free}`;
+          ? `Earn ${bigText(f.count)} stars in ${gameName(f.game)} (an Expert play earns up to 5)`
+          : `Score ${bigText(f.count)} points in all in ${gameName(f.game)}`;
     case 'golden':
       return `Defeat ${bigText(f.count)} gold monsters in the ${areaDef(f.area).name} ${worn}`;
     case 'untouchable':
@@ -75,9 +73,9 @@ export function prestigeFeatText(f: PrestigeFeat, item: string): string {
     case 'perfected':
       return `Take ${it} to 5★ with a perfect modifier in every slot`;
     case 'salvage':
-      return `Salvage ${bigText(f.count)} ${gearTypeName(f.type)}, by hand or automatically ${free}`;
+      return `Salvage ${bigText(f.count)} ${gearTypeName(f.type)}, by hand or automatically`;
     case 'hoard':
-      return `Gather ${bigText(f.count)} ${materialDef(f.material).name} ${freeAnd('from when Item Prestige opens, across every run')}`;
+      return `Gather ${bigText(f.count)} ${materialDef(f.material).name} across every run`;
     case 'ages':
       return `Wear ${it} (its Unbound copy) through ${f.count} Regressions`;
   }

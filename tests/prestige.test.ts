@@ -43,7 +43,7 @@ describe('Item Prestige', () => {
         expect(text, gd.id).not.toMatch(/undefined|NaN/);
         expect(f.count, gd.id).toBeGreaterThan(0);
         if (WORN_FEATS.has(f.kind) && f.kind !== 'farAfield' && f.kind !== 'ages') expect(text, gd.id).toMatch(/equipped/);
-        if (!WORN_FEATS.has(f.kind) && f.kind !== 'perfected') expect(text, gd.id).toMatch(/needn't be worn/);
+        if (!WORN_FEATS.has(f.kind)) expect(text, gd.id).not.toMatch(/equipped/);
         if (f.kind === 'kills') for (const e of f.enemies ?? []) expect(areaEnemies(f.area).some((x) => x.id === e), `${gd.id}: ${e}`).toBe(true);
         if (f.kind === 'set') expect(PRESTIGE_SETS[f.set]?.pieces, gd.id).toContain(gd.id);
       }
@@ -51,7 +51,7 @@ describe('Item Prestige', () => {
     }
     expect(Object.keys(PRESTIGE)).toHaveLength(GEAR.length);
     expect(prestigeFeatText({ kind: 'kills', area: 'forest', enemies: ['goblin'], count: 7_500_000 }, 'Belt')).toBe('Defeat 7.5 million Goblins in the Wandering Woods with the Belt equipped');
-    expect(prestigeFeatText({ kind: 'minigame', game: 'huntingPractice', measure: 'stars', count: 120 }, 'Quiver')).toBe("Earn 120 stars in Galladair's Hunting Practice (an Expert play earns up to 5; the Quiver needn't be worn)");
+    expect(prestigeFeatText({ kind: 'minigame', game: 'huntingPractice', measure: 'stars', count: 120 }, 'Quiver')).toBe("Earn 120 stars in Galladair's Hunting Practice (an Expert play earns up to 5)");
     expect(prestigeBonusText(PRESTIGE.shortSword.bonus)).toBe(PRESTIGE_SPECIALS.meleeExtra.replace('{v}', '1%'));
     expect(ENEMIES.length).toBeGreaterThan(0);
   });
