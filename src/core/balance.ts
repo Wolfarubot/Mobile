@@ -2074,13 +2074,20 @@ const spoke = (i: number, ring: number, id: string, name: string, icon: string, 
   id, name, icon, desc, ring, angle: SPOKES[i], cost, mult,
 });
 export const REGRESSION_TREE: RegNode[] = [
-  { id: 'stabilize', name: 'Stabilize', icon: 'rpg-items/261', desc: 'Your grip on time steadies: gold from monsters ×100, and training costs ÷50.', ring: 0, angle: 0, cost: 25, mult: { gold: 100, trainCost: 0.02 } },
+  // The centre only opens the web: Golden Memory, Muscle Memory and Altered Evolution join it (STABILIZE_OPENS), and
+  // each node of the first ring joins its neighbours, so the other three open from those.
+  { id: 'stabilize', name: 'Stabilize', icon: 'rpg-items/261', desc: 'Your grip on time steadies: it opens Golden Memory, Muscle Memory and Altered Evolution.', ring: 0, angle: 0, cost: 1 },
   // The first ring: one node per spoke.
-  spoke(0, 1, 'goldenMemory', 'Golden Memory', 'things/003', 'Gold from monsters ×30.', 75, { gold: 30 }),
-  spoke(1, 1, 'muscleMemory', 'Muscle Memory', 'rpg-items/001', 'Training costs ÷4.', 75, { trainCost: 0.25 }),
-  spoke(2, 1, 'dreamHunt', 'Dream Hunt', 'wands-books/087', 'Offline gains ×8.', 75, { offline: 8 }),
-  spoke(3, 1, 'teemingWilds', 'Teeming Wilds', 'resources1/074', 'Monsters spawn ×2.5 as often.', 75, { spawn: 2.5 }),
-  spoke(4, 1, 'keenRecall', 'Keen Recall', 'things/005', 'Material drop chance ×5.', 75, { drops: 5 }),
+  spoke(0, 1, 'goldenMemory', 'Golden Memory', 'things/003', 'Gold from monsters ×100.', 75, { gold: 100 }),
+  // Muscle Memory starts the training curve over (in effect): about 5 to 7 levels over the first run after a
+  // Regression (the first paced run gained 2 at ÷50, each level near 63 costing about 4.3× the last).
+  spoke(2, 1, 'muscleMemory', 'Muscle Memory', 'rpg-items/001', 'Training costs ÷10,000.', 50, { trainCost: 1e-4 }),
+  spoke(1, 1, 'dreamHunt', 'Dream Hunt', 'wands-books/087', 'Offline gains ×8.', 75, { offline: 8 }),
+  // Altered Evolution (Teeming Wilds, keeping its id for saves): more monsters, and dearer Empowering, so Golden
+  // Memory's gold doesn't max the monsters at once (measured on the first paced run, ×2 has each area's monsters
+  // affordable to max, on average, by the end of the area after).
+  spoke(4, 1, 'teemingWilds', 'Altered Evolution', 'resources1/074', 'Monsters spawn ×2.5 as often, and Empowering them costs ×2.', 75, { spawn: 2.5, empowerCost: 2 }),
+  spoke(3, 1, 'keenRecall', 'Keen Recall', 'things/005', 'Material drop chance ×5.', 75, { drops: 5 }),
   spoke(5, 1, 'honedInstinct', 'Honed Instinct', 'rpg-items/297', 'Damage for every Hunter ×2.', 75, { damage: 2 }),
   // The second ring: the spokes go on...
   spoke(0, 2, 'midasEcho', 'Midas Echo', 'things/004', 'Gold from monsters ×1,000.', 400, { gold: 1000 }),
@@ -2111,13 +2118,16 @@ export const REGRESSION_TREE: RegNode[] = [
  ...unboundRing(),
 ];
 
+/** The first ring's nodes the centre joins (the rest open from their neighbours). */
+const STABILIZE_OPENS = ['goldenMemory', 'muscleMemory', 'teemingWilds'];
 /** Which nodes are joined on the web (both ways). */
 export const REGRESSION_LINKS: Array<[string, string]> = (() => {
   const at = (ring: number, angle: number) => REGRESSION_TREE.find((n) => n.ring === ring && n.angle === angle)!.id;
   const out: Array<[string, string]> = [];
   SPOKES.forEach((a, i) => {
     const next = SPOKES[(i + 1) % SPOKES.length];
-    out.push(['stabilize', at(1, a)], [at(1, a), at(2, a)], [at(2, a), at(3, a)], [at(3, a), at(3, next)]);
+    if (STABILIZE_OPENS.includes(at(1, a))) out.push(['stabilize', at(1, a)]);
+    out.push([at(1, a), at(1, next)], [at(1, a), at(2, a)], [at(2, a), at(3, a)], [at(3, a), at(3, next)]);
     // The thread between this spoke and the next.
     const thread = REGRESSION_TREE.find((n) => n.ring === 2 && !SPOKES.includes(n.angle) && ((n.angle - a + 360) % 360) === 30)!.id;
     out.push([at(2, a), thread], [thread, at(2, next)]);

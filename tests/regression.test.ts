@@ -343,7 +343,11 @@ describe('Regression Tree', () => {
     const shown = () => REGRESSION_TREE.filter((n) => g.regVisible(n.id)).map((n) => n.id);
     expect(shown()).toEqual(['stabilize']);
     g.state.regression.tree = { stabilize: 1 };
-    expect(shown().sort()).toEqual(['stabilize', 'goldenMemory', 'muscleMemory', 'dreamHunt', 'teemingWilds', 'keenRecall', 'honedInstinct'].sort());
+    // Stabilize opens three; each of those opens its neighbours on the first ring.
+    expect(shown().sort()).toEqual(['stabilize', 'goldenMemory', 'muscleMemory', 'teemingWilds'].sort());
+    g.state.regression.tree = { stabilize: 1, goldenMemory: 1 };
+    expect(shown()).toEqual(expect.arrayContaining(['dreamHunt', 'honedInstinct', 'midasEcho']));
+    expect(shown()).not.toContain('keenRecall');
     // The whole inner web owned: the Unbound Woods shows; the nodes past it wait on it.
     g.state.regression.tree = Object.fromEntries(REGRESSION_TREE.filter((n) => n.ring <= 3).map((n) => [n.id, 1]));
     expect(g.regVisible('unbound-forest')).toBe(true);
@@ -492,15 +496,21 @@ describe('Regression Tree', () => {
     expect(regress(g.state, 1).state.hunters.ranger).toMatchObject({ recruited: true, station: null, trains: 120 });
   });
 
-  it('Stabilize multiplies gold and cuts training costs; nodes stack', () => {
+  it('Stabilize only opens the web (for 1 shard); Golden Memory multiplies gold, Muscle Memory cuts training, Altered Evolution dearer Empowering; nodes stack', () => {
     const g = withShards(1e6);
     const gold = g.enemyStats('greenSlime').gold;
     const train = g.trainPurchase('main', 1).cost;
+    expect(regNode('stabilize')!.cost).toBe(1);
     g.buyReg('stabilize');
-    expect(g.enemyStats('greenSlime').gold).toBeCloseTo(gold * 100);
-    expect(g.trainPurchase('main', 1).cost).toBeCloseTo(train * 0.02);
+    expect(g.enemyStats('greenSlime').gold).toBeCloseTo(gold);
+    expect(g.trainPurchase('main', 1).cost).toBeCloseTo(train);
     g.buyReg('goldenMemory');
-    expect(g.enemyStats('greenSlime').gold).toBeCloseTo(gold * 100 * regNode('goldenMemory')!.mult!.gold!);
+    expect(g.enemyStats('greenSlime').gold).toBeCloseTo(gold * 100);
+    g.buyReg('muscleMemory');
+    expect(g.trainPurchase('main', 1).cost / train).toBeCloseTo(1e-4);
+    expect(regNode('muscleMemory')!.cost).toBe(50);
+    g.buyReg('teemingWilds');
+    expect(g.regMult('empowerCost')).toBeCloseTo(2);
     const dmg = g.damage;
     g.buyReg('honedInstinct');
     expect(g.damage).toBeCloseTo(dmg * regNode('honedInstinct')!.mult!.damage!);
