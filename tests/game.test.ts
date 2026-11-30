@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWN, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf } from '../src/core/balance';
+import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWN, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -5018,7 +5018,7 @@ describe('Events', () => {
 
   it('every area: first a swarm of its own monsters, then its Guardian (waiting on that swarm), then its minigame', () => {
     for (const a of AREAS) {
-      const evs = EVENTS.filter((e) => e.area === a.id);
+      const evs = EVENTS.filter((e) => e.area === a.id && e.kind !== 'rush'); // (Boss Rush, fought in the Rift, has its own section)
       expect(evs[0].kind, a.id).toBe('swarm');
       // The swarm's monsters live in this area, and its first one is there from the start.
       expect(ENEMIES.some((e) => e.area === a.id && e.archetype === evs[0].archetype && e.unlock === 0), a.id).toBe(true);
@@ -7787,5 +7787,88 @@ describe('Divine Modifications', () => {
     expect(g.divinesOf('main')).toHaveLength(1);
     const back = deserialize(serialize(g.state))!;
     expect(back.inventory.find((i) => i.uid === item.uid)!.mods![0]).toMatchObject({ kind: 'enchant', id: 'divine' });
+  });
+});
+
+describe('Boss Rush and the Bound Void Rift', () => {
+  const ready = () => {
+    const g = new Game(newGame(0), () => 0.5);
+    g.state.energy = 99;
+    for (const n of REGRESSION_TREE) if (n.flag === 'bossRush' || n.id === 'unbound-rift') g.state.regression.tree[n.id] = 1;
+    return g;
+  };
+
+  it('the Void Rift becomes Bound (not Unbound); Boss Rush hangs off the finale\'s middle node', () => {
+    expect(regNode('unbound-rift')!.name).toBe('Bound Void Rift');
+    expect(regNode('unbound-caves')!.name).toBe('Unbound Ember Mines');
+    expect(regNode('ring-11-3-out')).toMatchObject({ name: 'Boss Rush', flag: 'bossRush' });
+    expect(REGRESSION_LINKS.some(([a, b]) => a === 'ring-11-3' && b === 'ring-11-3-out')).toBe(true);
+    const g = ready();
+    g.state.area = 'rift';
+    expect(g.areaStats('rift').name).toBe('Bound Void Rift');
+    expect(g.boundHere).toBe(true);
+  });
+
+  it('opens only with its node, takes you to the Rift and back; Time Attack: twelve Guardians in turn, each with the Bound Time Eater\'s health', () => {
+    const g = new Game(newGame(0), () => 0.5);
+    expect(g.eventUnlocked('rushTimeAttack')).toBe(false);
+    const r = ready();
+    expect(r.eventUnlocked('rushTimeAttack')).toBe(true);
+    expect(r.startEvent('rushTimeAttack')).toBe(true);
+    expect(r.state.area).toBe('rift');
+    expect(r.spawnRate).toBe(0);
+    const f = new Field(r);
+    f.update(0.05);
+    const first = f.enemies.filter((e) => e.inRush);
+    expect(first).toHaveLength(1);
+    expect(first[0].type).toBe(r.rushGuardians[0]);
+    expect(first[0].maxHp).toBe(r.guardianHpIn('rift'));
+    // Each one down brings the next; all twelve down wins, with the time kept.
+    for (let i = 0; i < 12; i++) {
+      const boss = f.enemies.find((e) => e.inRush && e.hp > 0)!;
+      expect(boss.type).toBe(r.rushGuardians[i]);
+      boss.hp = 0;
+      (f as unknown as { slain: (e: Enemy, s: string) => void }).slain(boss, 'main');
+      f.enemies = f.enemies.filter((e) => e.hp > 0);
+      r.tick(1);
+      f.update(0.05);
+    }
+    expect(r.rush).toBeNull();
+    expect(r.state.events.rushTimeAttack.completed).toBe(1);
+    expect(r.state.events.rushTimeAttack.best).toBeGreaterThan(0);
+    expect(r.state.area).toBe('forest'); // back home: the Rift isn't open this run
+  });
+
+  it('Guardian Assault: a new Guardian every 15 seconds; its score when time is up', () => {
+    const r = ready();
+    r.startEvent('rushAssault');
+    const f = new Field(r);
+    f.update(0.05);
+    expect(f.enemies.filter((e) => e.inRush)).toHaveLength(1);
+    for (let t = 0; t < 31; t += 0.5) {
+      r.tick(0.5);
+      f.update(0.05);
+    }
+    expect(f.enemies.filter((e) => e.inRush).length).toBe(3);
+    const boss = f.enemies.find((e) => e.inRush)!;
+    (f as unknown as { slain: (e: Enemy, s: string) => void }).slain(boss, 'main');
+    for (let t = 0; t < RUSH_ASSAULT_TIME; t += 1) r.tick(1);
+    expect(r.rush).toBeNull();
+    expect(r.state.events.rushAssault.best).toBe(1);
+    f.update(0.05);
+    expect(f.enemies.some((e) => e.inRush)).toBe(false);
+  });
+
+  it('Tag Team: two different Guardians at once; both down wins', () => {
+    const r = ready();
+    r.startEvent('rushTagTeam');
+    const f = new Field(r);
+    f.update(0.05);
+    const two = f.enemies.filter((e) => e.inRush);
+    expect(two).toHaveLength(2);
+    expect(two[0].type).not.toBe(two[1].type);
+    for (const e of two) (f as unknown as { slain: (e: Enemy, s: string) => void }).slain(e, 'main');
+    expect(r.rush).toBeNull();
+    expect(r.state.events.rushTagTeam.completed).toBe(1);
   });
 });

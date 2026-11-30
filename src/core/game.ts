@@ -23,6 +23,9 @@ import {
   SECOND_STATION_DAMAGE,
   EXTRA_POTIONS,
   DIVINE_ODDS,
+  RUSH_ASSAULT_EVERY,
+  RUSH_SPOILS,
+  type RushMode,
   DIVINE_BEST_ODDS,
   DIVINE_COOLDOWN,
   DIVINE_PAY,
@@ -421,6 +424,11 @@ export class Game {
   bossTimer = 0;
   /** A timed event (e.g. Slime Swarm) running in the current area. */
   activeEvent: { id: string; left: number } | null = null;
+  /**
+   * Boss Rush running: its event and mode, seconds into it (not while time is frozen), and how many Guardians have
+   * come out and been brought down.
+   */
+  rush: { id: string; mode: RushMode; t: number; out: number; down: number; from: AreaId } | null = null;
   /** Fractional kills/drops accumulated by stationed Hunters, per area+enemy. */
   private farmAcc = new Map<string, number>();
   /** Stationed Hunters' farm rates, refreshed about once a second (the model iterates, so don't redo it every frame). */
@@ -2068,6 +2076,11 @@ export class Game {
     return (this.state.events[`guardian-${area}`]?.completed ?? 0) > 0;
   }
 
+  /** In the Bound Void Rift (the Void Rift once its Regression node is owned): drawn in negative. */
+  get boundHere(): boolean {
+    return this.state.area === 'rift' && this.isUnbound('rift');
+  }
+
   /** The Time Eater can be slain for good (not just driven back at half its health) once the Unbound Void Rift is yours. */
   get timeEaterMortal(): boolean {
     return this.ownsReg('unbound-rift');
@@ -2075,12 +2088,17 @@ export class Game {
 
   travel(id: AreaId): boolean {
     if (!this.isAreaUnlocked(id) || id === this.state.area) return false;
+    this.moveTo(id);
+    return true;
+  }
+
+  /** Goes to an area (travel checks it's open; Boss Rush goes to the Bound Void Rift regardless, and back). */
+  private moveTo(id: AreaId): void {
     this.state.area = id;
     this.endGuardian();
     this.endEvent();
     this.emit({ type: 'travel' });
     this.rev++;
-    return true;
   }
 
   /** Starts this area's Guardian Challenge event. */
@@ -2097,6 +2115,8 @@ export class Game {
    */
   eventUnlocked(id: string): boolean {
     const def = EVENTS.find((e) => e.id === id); // e.g. the final area has no Guardian Challenge
+    // Boss Rush: open with its Regression node, from any area (it takes you to the Bound Void Rift).
+    if (def?.kind === 'rush') return this.hasRegFlag('bossRush');
     if (!def || !this.isAreaUnlocked(def.area)) return false;
     // The Rift Echo opens once the Rift's Shadow Tide has been survived; other minigames once their Hunter is recruited.
     if (def.echo) return this.eventCompletions(def.requires!.event) >= def.requires!.times;
@@ -3166,7 +3186,12 @@ export class Game {
       this.emit({ type: 'eventStart', event: id });
       return true;
     }
-    if (def.area !== this.state.area) this.travel(def.area);
+    const from = this.state.area;
+    if (def.area !== this.state.area) {
+      // Boss Rush is fought in the Bound Void Rift, open this run or not (and you go back where you were after).
+      if (def.kind === 'rush' && !this.isAreaUnlocked(def.area)) this.moveTo(def.area);
+      else this.travel(def.area);
+    }
     st.runs++;
     this.fightStunned.clear();
     if (def.kind === 'guardian') {
@@ -3176,9 +3201,81 @@ export class Game {
       this.emit({ type: 'guardianChallenge' });
     } else {
       this.activeEvent = { id, left: def.duration };
+      if (def.kind === 'rush') this.rush = { id, mode: def.rush!, t: 0, out: 0, down: 0, from };
     }
     this.emit({ type: 'eventStart', event: id });
     return true;
+  }
+
+  // ---- Boss Rush ----
+
+  /** Every Guardian, in the order of their areas (Time Attack's order). */
+  get rushGuardians(): EnemyId[] {
+    return AREAS.map((a) => GUARDIAN_ENEMY[a.id]).filter((e): e is EnemyId => !!e);
+  }
+
+  /** A Boss Rush Guardian's health: the Bound Time Eater's in Time Attack, else its own area's (Unbound by then). */
+  rushHp(type: EnemyId): number {
+    if (this.rush?.mode === 'timeAttack') return this.guardianHpIn('rift');
+    const area = AREAS.find((a) => GUARDIAN_ENEMY[a.id] === type)?.id ?? 'rift';
+    return this.guardianHpIn(area);
+  }
+
+  /** The field asks which Guardians come out now (`alive`: how many of the rush's are still standing). */
+  rushSpawns(alive: number): EnemyId[] {
+    const r = this.rush;
+    if (!r) return [];
+    const all = this.rushGuardians;
+    const random = (not: EnemyId[] = []) => {
+      const pool = all.filter((e) => !not.includes(e));
+      return pool[Math.min(pool.length - 1, Math.floor(this.rng() * pool.length))];
+    };
+    const out: EnemyId[] = [];
+    if (r.mode === 'timeAttack') {
+      if (alive === 0 && r.out < all.length) out.push(all[r.out]);
+    } else if (r.mode === 'assault') {
+      while (r.out + out.length <= r.t / RUSH_ASSAULT_EVERY) out.push(random());
+    } else if (r.out === 0) {
+      const a = random();
+      out.push(a, random([a]));
+    }
+    r.out += out.length;
+    return out;
+  }
+
+  /** A Boss Rush Guardian brought down: its bounty (×RUSH_SPOILS), and the rush won once its last one falls. */
+  rushDown(type: EnemyId): KillReward {
+    const r = this.rush;
+    const s = this.state;
+    const area = AREAS.find((a) => GUARDIAN_ENEMY[a.id] === type)?.id ?? 'rift';
+    const got: Partial<Record<MaterialId, number>> = {};
+    const { gold, amount } = this.guardianSpoils(area, RUSH_SPOILS, (m, n) => {
+      if (n <= 0) return;
+      this.gainMaterial(m, n);
+      got[m] = (got[m] ?? 0) + n;
+    });
+    if (Object.keys(got).length) this.emit({ type: 'gains', materials: got });
+    s.stats.totalKills++;
+    if (r) {
+      r.down++;
+      if ((r.mode === 'timeAttack' && r.down >= this.rushGuardians.length) || (r.mode === 'tagTeam' && r.down >= 2)) this.endRush(true);
+    }
+    return { gold, material: enemyDef(type).material, amount };
+  }
+
+  /** Boss Rush over: won (or Guardian Assault's time up), its best kept: the fastest time, or the most brought down. */
+  endRush(won: boolean): void {
+    const r = this.rush;
+    if (!r) return;
+    const st = this.state.events[r.id];
+    if (r.mode === 'assault') st.best = Math.max(st.best ?? 0, r.down);
+    else if (won) st.best = Math.min(st.best ?? Infinity, Math.max(1, Math.round(r.t)));
+    this.rush = null;
+    this.activeEvent = null;
+    if (won) this.completeEvent(r.id);
+    this.emit({ type: 'eventEnd', event: r.id });
+    // Back where you were, if the Rift isn't open this run.
+    if (this.state.area !== r.from && !this.isAreaUnlocked(this.state.area)) this.moveTo(r.from);
   }
 
   /** Ends the running timed event; `completed` if it ran its full length. */
@@ -3578,6 +3675,8 @@ export class Game {
   }
 
   get spawnRate(): number {
+    // Boss Rush: only its Guardians come out.
+    if (this.rush) return 0;
     return this.roster().reduce((sum, e) => sum + e.spawnRate, 0);
   }
 
@@ -3660,7 +3759,12 @@ export class Game {
     // A Divine ability playing out stops every clock that counts down a fight.
     if (this.activeEvent && !this.timeFrozen) {
       this.activeEvent.left -= dt;
-      if (this.activeEvent.left <= 0) this.endEvent(true);
+      if (this.rush) this.rush.t += dt;
+      // Boss Rush out of time: Guardian Assault is done (its score stands); the others are lost.
+      if (this.activeEvent.left <= 0) {
+        if (this.rush) this.endRush(this.rush.mode === 'assault');
+        else this.endEvent(true);
+      }
     }
     if (this.bossAlive && !this.timeFrozen) {
       this.bossTimer -= dt;

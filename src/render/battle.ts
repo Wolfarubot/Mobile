@@ -100,6 +100,24 @@ const BIG_SUMMON_DRAW = 1.8;
 
 
 /** Draws the survivor-style battlefield: the Hunter in the middle, the horde closing in. */
+/** An image's negative (its colours inverted, its transparency kept), made once and kept. */
+const NEGATIVES = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
+function negative(img: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement | HTMLImageElement {
+  let c = NEGATIVES.get(img);
+  if (c) return c;
+  const w = img instanceof HTMLImageElement ? img.naturalWidth : img.width;
+  const h = img instanceof HTMLImageElement ? img.naturalHeight : img.height;
+  if (!w || !h) return img;
+  c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const cg = c.getContext('2d')!;
+  cg.filter = 'invert(1)';
+  cg.drawImage(img, 0, 0);
+  NEGATIVES.set(img, c);
+  return c;
+}
+
 export class BattleView {
   private g: CanvasRenderingContext2D;
   private fx = new Fx();
@@ -733,7 +751,9 @@ export class BattleView {
       this.sceneProps = scene?.props ?? null;
       this.field.obstacles = (this.sceneProps ?? []).flatMap((p) => (p.base ? [{ x: (p.base.x - w / 2) / Z, y: (p.base.y - h / 2) / Z, r: p.base.r / Z }] : []));
     }
-    if (scene) g.drawImage(scene.ground, 0, 0);
+    // The Bound Void Rift (and Boss Rush there): the area's own art with its colours turned inside out.
+    const neg = this.game.boundHere;
+    if (scene) g.drawImage(neg ? negative(scene.ground) : scene.ground, 0, 0);
     else {
       const [ground, speck] = areaDef(this.game.area).ground;
       g.fillStyle = ground;
@@ -863,7 +883,7 @@ export class BattleView {
           // lifting away: slowly at first, then up and out of the top of the view
           if (this.reveal >= 0) { const k = Math.min(1, Math.max(0, (this.reveal - REVEAL.lift) / REVEAL.slide)); dy = -(k * k) * (p.y + p.img.naturalHeight + 10); }
         }
-        g.drawImage(p.img, (p.x - w / 2) / Z, (p.y + dy - h / 2) / Z, p.img.naturalWidth / Z, p.img.naturalHeight / Z);
+        g.drawImage(neg ? negative(p.img) : p.img, (p.x - w / 2) / Z, (p.y + dy - h / 2) / Z, p.img.naturalWidth / Z, p.img.naturalHeight / Z);
       }
     }
     for (const e of this.field.enemies) if (FLYING.has(e.type)) this.scaledAt(g, e.x, e.y, () => this.drawEnemy(g, e));

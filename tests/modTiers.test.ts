@@ -106,7 +106,7 @@ describe('the new web nodes', () => {
     expect(outs).toEqual({
       'ring-0-3-out': 'moreChoices1', 'ring-1-3-out': 'divine1', 'ring-2-3-out': 'masterwork', 'ring-3-3-out': 'keepEmpowerMore',
       'ring-4-3-out': 'reflex', 'ring-5-3-out': 'divine2', 'ring-6-3-out': 'moreChoices2', 'ring-7-3-out': 'goldenOdds2',
-      'ring-8-3-out': 'ultimateMods', 'ring-9-3-out': 'divine3', 'ring-10-3-out': 'limitlessOffline',
+      'ring-8-3-out': 'ultimateMods', 'ring-9-3-out': 'divine3', 'ring-10-3-out': 'limitlessOffline', 'ring-11-3-out': 'bossRush',
     });
   });
 

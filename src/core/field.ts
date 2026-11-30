@@ -237,6 +237,8 @@ const BLOOD_BOLT_RANGE = 220;
 const LASER_LENGTH = 3000;
 
 export interface Enemy {
+  /** A Boss Rush Guardian (its kill is the rush's, not a Guardian Challenge's). */
+  inRush?: boolean;
   /** A never-beaten Guardian's hyper armor (GUARDIAN_ARMOR): full damage it took while being measured, and the scale on every hit after. */
   armor?: { dealt: number; k: number; set: boolean };
   id: number;
@@ -1531,6 +1533,16 @@ export class Field {
         this.entering = null;
       }
     }
+    // Boss Rush: its Guardians come out as it calls them (and go when it ends).
+    if (g.rush) {
+      for (const type of g.rushSpawns(this.enemies.filter((e) => e.inRush && e.hp > 0).length)) {
+        this.spawn(type, true);
+        const e = this.enemies[this.enemies.length - 1];
+        e.inRush = true;
+        e.hp = e.maxHp = g.rushHp(type);
+        this.events.push({ type: 'boss' });
+      }
+    } else if (this.enemies.some((e) => e.inRush)) this.enemies = this.enemies.filter((e) => !e.inRush);
     if (g.guardianActive && !g.bossAlive && !this.enemies.some((e) => e.boss) && this.bossHold <= 0) {
       this.spawn(g.guardianType, true, this.bossFrom ?? undefined);
       if (this.bossFrom) {
@@ -5870,7 +5882,7 @@ export class Field {
   /** A monster has fallen: its rewards, and everything its death sets off. */
   private slain(e: Enemy, shooter: Shooter): void {
     // A summoner's minion is worth nothing: no gold, drops or kill credit.
-    const reward: KillReward = e.minion ? { gold: 0, material: null, amount: 0 } : this.game.registerKill(e.type, e.boss, shooter, !!e.golden);
+    const reward: KillReward = e.minion ? { gold: 0, material: null, amount: 0 } : e.inRush ? this.game.rushDown(e.type) : this.game.registerKill(e.type, e.boss, shooter, !!e.golden);
     this.game.noteFieldGold(reward.gold);
     // A summoner that dies with minions to spare bursts into them (a Broodmother's brood).
     if (!e.minion && !e.boss && enemyDef(e.type).summoner?.onDeath) this.summonMinions(e, enemyDef(e.type).summoner!.onDeath!);

@@ -110,7 +110,9 @@ export const SAMPLE_MIN_SECONDS = 20;
 export const OFFLINE_POPUP_SEC = 15 * 60;
 
 // ---- Events: timed challenges per area, unlocked by slaying monsters there, each costing event energy ----
-export type EventKind = 'guardian' | 'swarm' | 'minigame';
+export type EventKind = 'guardian' | 'swarm' | 'minigame' | 'rush';
+/** Boss Rush's three events (see BOSS_RUSH). */
+export type RushMode = 'timeAttack' | 'assault' | 'tagTeam';
 
 /** Minigames: hands-on events played on their own screen, one per area with a Hunter from that area. */
 export type MinigameId = 'huntingPractice' | 'pixieSerenade' | 'graveRobbing' | 'puppetShow' | 'shootingGallery' | 'forgeStrike' | 'runeMatch' | 'icebreaker' | 'clockworkTower' | 'highOrLow' | 'meteorBounce';
@@ -161,6 +163,8 @@ export interface EventDef {
   blessing?: Blessing;
   /** The Rift Echo: this hour's game (its minigame, Hunter, rewards and blessing follow it), at ECHO_MULT. */
   echo?: boolean;
+  /** Boss Rush: which of its events. */
+  rush?: RushMode;
 }
 
 /**
@@ -326,7 +330,7 @@ export function questText(q: Pick<Quest, 'kind' | 'need' | 'event' | 'stars'>): 
 export const ENERGY_AD = 5;
 
 export function eventEnergyCost(def: EventDef): number {
-  if (def.kind === 'minigame') return 3;
+  if (def.kind === 'minigame' || def.kind === 'rush') return 3;
   if (def.kind === 'swarm') return 1;
   const i = AREAS.findIndex((a) => a.id === def.area);
   return i < 4 ? 1 : i < 8 ? 2 : 3;
@@ -1876,7 +1880,7 @@ export interface RegNode {
   /** Gold you start each run with. */
   startGold?: number;
   /** A switch rather than a number. */
-  flag?: 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals' | 'enhancedMods' | 'ultimateMods' | 'goldenOdds1' | 'goldenOdds2' | 'moreChoices1' | 'moreChoices2' | 'fullSalvage' | 'keepExpert' | 'potionPotion' | 'masterwork' | 'keepEmpowerMore' | 'reflex' | 'limitlessOffline' | 'divine1' | 'divine2' | 'divine3';
+  flag?: 'bossRush' | 'autoEmpower' | 'keepHunters' | 'autoUnlock' | 'autoTrain' | 'keepEmpower' | 'callToArms' | 'freeReroll' | 'oldHaunts' | 'impendingDoom' | 'daydreams' | 'fullStation' | 'autoForge' | 'betterRolls' | 'itemPrestige' | 'familiarFaces' | 'oldRivals' | 'enhancedMods' | 'ultimateMods' | 'goldenOdds1' | 'goldenOdds2' | 'moreChoices1' | 'moreChoices2' | 'fullSalvage' | 'keepExpert' | 'potionPotion' | 'masterwork' | 'keepEmpowerMore' | 'reflex' | 'limitlessOffline' | 'divine1' | 'divine2' | 'divine3';
   /** Shown but not for sale yet. */
   soon?: boolean;
 }
@@ -2057,6 +2061,12 @@ UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('meteors')] = {
   desc: `No cap on offline time. Past your cap it counts for less and less, from full down to ${LIMITLESS_FLOOR * 100}% at twice the cap (36 hours to 72 with every Energy Potion), and ${LIMITLESS_FLOOR * 100}% after that.`,
   flag: 'limitlessOffline',
 };
+UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('rift')] = {
+  name: 'Boss Rush',
+  icon: 'rpg-items/275',
+  desc: 'Opens Boss Rush, at the bottom of the Events: Time Attack (all twelve Guardians in a row, each as strong as the Bound Time Eater, against the clock), Guardian Assault (a new Guardian every 15 seconds, whether or not the last one has fallen) and Tag Team (two Guardians at once).',
+  flag: 'bossRush',
+};
 UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('mines')] = {
   name: 'Endless Possibilities',
   icon: 'wands-books/060',
@@ -2112,12 +2122,14 @@ function unboundRing(): RegNode[] {
     const name = AREAS.find((a) => a.id === area)!.name;
     out.push({
       id: `unbound-${area}`,
-      name: `Unbound ${name}`,
+      name: area === 'rift' ? `Bound ${name}` : `Unbound ${name}`,
       icon: SHARD_ICON,
       desc:
         i === 0
           ? `Opens the Unbound timeline: the ${name} becomes Unbound, taking the Woods' place from the first day of every run, as strong as an area past the Void Rift (area 13) and far richer. Its monsters, materials and gear are Unbound (an iridescent border), and Unbound gear and materials last through every Regression.`
-          : `The ${name} becomes Unbound: it takes its place in every run, a step stronger and richer than the Unbound area before it (area ${13 + i}), with Unbound monsters, materials and gear.`,
+          : area === 'rift'
+            ? `The ${name} becomes Bound, the only area that does: the rift the Time Eater escapes through is sealed, so it can't get away (it can be slain for good). It takes its place in every run, a step stronger and richer than the Unbound area before it (area ${13 + i}), with Unbound materials and gear, and its colours turned inside out.`
+            : `The ${name} becomes Unbound: it takes its place in every run, a step stronger and richer than the Unbound area before it (area ${13 + i}), with Unbound monsters, materials and gear.`,
       ring: UNBOUND_RING,
       angle,
       cost: unboundCost(i * (UNBOUND_BETWEEN + 1)),
@@ -2132,6 +2144,9 @@ function unboundRing(): RegNode[] {
         const p = (j === 1 && UNBOUND_UNIQUES[i]) || f;
         out.push({...p, id: `ring-${i}-${j}`, ring: UNBOUND_RINGS[k], angle: angle + UNBOUND_STEPS[k], cost: unboundCost(i * (UNBOUND_BETWEEN + 1) + j) });
       });
+      // Boss Rush, jutting outward from the finale's middle node.
+      const rush = UNBOUND_OUTWARD[i];
+      if (rush) out.push({...rush, id: `ring-${i}-${UNBOUND_HUB}-out`, ring: UNBOUND_FAR, angle: angle + UNBOUND_STEPS[UNBOUND_HUB - 1], cost: unboundCost(i * (UNBOUND_BETWEEN + 1) + UNBOUND_HUB) });
       return;
     }
     for (let j = 1; j <= UNBOUND_BETWEEN; j++) {
@@ -6835,6 +6850,22 @@ export const MINIGAME_SPRITES: Record<MinigameId, string> = {
   meteorBounce: 'resources3/089',
 };
 
+/**
+ * Boss Rush (opened by its Regression node past the Bound Void Rift), fought in the Bound Void Rift: Time Attack's
+ * twelve Guardians in a row (each with the Bound Time Eater's health) against RUSH_TIME_LIMIT; Guardian Assault's
+ * new Guardian every RUSH_ASSAULT_EVERY seconds for RUSH_ASSAULT_TIME; Tag Team's two at once.
+ */
+export const RUSH_TIME_LIMIT = 600;
+export const RUSH_ASSAULT_EVERY = 15;
+export const RUSH_ASSAULT_TIME = 180;
+export const RUSH_TAG_TIME = 2 * GUARDIAN_TIME;
+/** Each Guardian brought down in Boss Rush pays its own Guardian bounty this many times over. */
+export const RUSH_SPOILS = 3;
+const BOSS_RUSH: EventDef[] = [
+  { id: 'rushTimeAttack', area: 'rift', kind: 'rush', rush: 'timeAttack', name: 'Time Attack', icon: '⏱️', unlockKills: 0, duration: RUSH_TIME_LIMIT, blurb: `All twelve Guardians, one after another, each as strong as the Bound Time Eater: bring them all down as fast as you can (within ${RUSH_TIME_LIMIT / 60} minutes).` },
+  { id: 'rushAssault', area: 'rift', kind: 'rush', rush: 'assault', name: 'Guardian Assault', icon: '🌊', unlockKills: 0, duration: RUSH_ASSAULT_TIME, blurb: `A new Guardian every ${RUSH_ASSAULT_EVERY} seconds for ${RUSH_ASSAULT_TIME / 60} minutes, whether or not the last one has fallen: how many can you bring down?` },
+  { id: 'rushTagTeam', area: 'rift', kind: 'rush', rush: 'tagTeam', name: 'Tag Team', icon: '🤝', unlockKills: 0, duration: RUSH_TAG_TIME, blurb: `Two Guardians at once, picked at random: bring both down within ${RUSH_TAG_TIME} seconds.` },
+];
 export const EVENTS: EventDef[] = AREAS.flatMap((a): EventDef[] => {
   const sw = AREA_SWARMS[a.id];
   const first = ENEMIES.find((e) => e.area === a.id && e.archetype === sw.archetype && e.unlock === 0) ?? ENEMIES.find((e) => e.area === a.id && e.archetype === sw.archetype)!;
@@ -6870,7 +6901,8 @@ export const EVENTS: EventDef[] = AREAS.flatMap((a): EventDef[] => {
   const mg = AREA_MINIGAMES[a.id];
   if (mg) out.push({...mg, sprite: MINIGAME_SPRITES[mg.minigame!], area: a.id, kind: 'minigame', unlockKills: 0, duration: 0 });
   return out;
-});
+});EVENTS.push(...BOSS_RUSH);
+
 
 // The Rift Echo: one event in the Void Rift whose game (and with it its Hunter, rewards and blessing) is the hour's.
 {
@@ -7164,7 +7196,8 @@ export function unboundAreaDef(area: AreaId): AreaDef {
   const n = AREAS.findIndex((a) => a.id === area) + 1; // steps past the Void Rift: the Woods 1, the Grove 2 …
   d = {
    ...base,
-    name: `Unbound ${base.name}`,
+    // The Void Rift alone becomes Bound (sealed, so the Time Eater can't escape through it).
+    name: area === 'rift' ? `Bound ${base.name}` : `Unbound ${base.name}`,
     hp: rift.hp * UNBOUND_HP_STEP ** n * UNBOUND_BUMP,
     gold: rift.gold * UNBOUND_GOLD_STEP ** n * UNBOUND_GOLD_BUMP,
     speed: Math.min(70, rift.speed + 2 * n),

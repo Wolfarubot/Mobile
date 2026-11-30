@@ -133,6 +133,7 @@ import {
   SHARD_ICON,
   REGRESSION_LINKS,
   REGRESSION_RINGS,
+  RUSH_SPOILS,
   divineOf,
   DIVINE_COOLDOWN,
   LIMITLESS_FLOOR,
@@ -2718,7 +2719,7 @@ export class AppUI {
     const stats = el('div', 'hd-stats');
     body.appendChild(stats);
 
-    const events = EVENTS.filter((e) => e.area === id);
+    const events = EVENTS.filter((e) => e.area === id && e.kind !== 'rush');
     if (events.length) {
       body.appendChild(sectionTitle('Events'));
       const list = el('div', 'area-events');
@@ -4678,11 +4679,13 @@ export class AppUI {
     });
     this.panel.appendChild(this.energyBar());
     const order = [g.area, ...g.unlockedAreas.filter((a) => a !== g.area)];
-    const shown = order.flatMap((a) => EVENTS.filter((e) => e.area === a));
+    // Boss Rush has a section of its own, at the very bottom, once its node is owned.
+    const rush = g.hasRegFlag('bossRush') ? EVENTS.filter((e) => e.kind === 'rush') : [];
+    const shown = [...order.flatMap((a) => EVENTS.filter((e) => e.area === a && e.kind !== 'rush')), ...rush];
     // This area's first event that's ready (or its first) until you pick one.
     if (!shown.some((e) => e.id === this.selectedEvent)) this.selectedEvent = (shown.find((e) => e.area === g.area && g.eventReady(e.id)) ?? shown[0])?.id ?? null;
     for (const areaId of order) {
-      const here = EVENTS.filter((e) => e.area === areaId);
+      const here = EVENTS.filter((e) => e.area === areaId && e.kind !== 'rush');
       if (!here.length) continue;
       const areaTitle = sectionTitle(`${g.areaStats(areaId).name}${areaId === g.area ? ' · here' : ''}`);
       areaTitle.classList.toggle('ub', g.isUnbound(areaId));
@@ -4693,6 +4696,14 @@ export class AppUI {
       // The Rift Echo borrows the other areas' games, so its buff is shown in theirs.
       const mini = here.find((e) => e.minigame && !e.echo);
       if (mini) this.panel.appendChild(this.buffBar(mini));
+    }
+    if (rush.length) {
+      const title = sectionTitle('Boss Rush');
+      title.classList.add('bound');
+      this.panel.appendChild(title);
+      const grid = el('div', 'hunter-grid event-grid');
+      for (const ev of rush) grid.appendChild(this.eventTile(ev));
+      this.panel.appendChild(grid);
     }
     if (!shown.length) this.panel.appendChild(el('p', 'hd-note', 'No events here yet.'));
     if (this.selectedEvent) {
@@ -5011,6 +5022,13 @@ export class AppUI {
     const g = this.game;
     const next = nextAreaOf(ev.area);
     const rewards: string[] = [];
+    if (ev.kind === 'rush') {
+      // Boss Rush: its best (the fastest time, or the most Guardians brought down), and what each Guardian pays.
+      const best = g.state.events[ev.id]?.best;
+      if (best) rewards.push(ev.rush === 'assault' ? `best: ${fmt(best)} Guardians` : `best: ${fmtTime(best)}`);
+      rewards.push(`each Guardian: ×${RUSH_SPOILS} its bounty`);
+      return rewards;
+    }
     if (ev.kind === 'guardian') rewards.push(next && !g.isAreaUnlocked(next.id) ? `unlocks ${next.name}` : 'a Guardian bounty of gold and materials');
     for (const h of g.huntersUnlockedBy(ev.id)) rewards.push(`${wearerIcon(h)} ${hunterDef(h).name} the ${hunterDef(h).title} joins`);
     return rewards;
