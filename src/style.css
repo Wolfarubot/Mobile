@@ -6994,6 +6994,11 @@ body.ui-parchment .hunter-detail.overlay {
   font-size: 16px;
   padding: 8px;
 }
+.shop-feature .shop-restore {
+  align-self: center;
+  font-size: 12px;
+  padding: 4px 10px;
+}
 .shop-feature.owned {
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45) !important;
 }

@@ -2773,6 +2773,28 @@ export class Game {
     this.state.gems += n;
   }
 
+  /**
+   * A store purchase, once per transaction `key`: Remove Ads, or a pack's gems. Returns what it gave ('dup' if
+   * that transaction was already delivered, null for an unknown product).
+   */
+  deliverPurchase(productId: string, key: string, gemsFor: (id: string) => number | undefined): 'noAds' | 'gems' | 'dup' | null {
+    if (this.state.iapTx.includes(key)) return 'dup';
+    let got: 'noAds' | 'gems' | null = null;
+    if (productId === 'remove_ads') {
+      if (this.state.noAds) return 'dup';
+      this.removeAds();
+      got = 'noAds';
+    } else {
+      const n = gemsFor(productId);
+      if (!n) return null;
+      this.addGems(n);
+      got = 'gems';
+    }
+    this.state.iapTx.push(key);
+    if (this.state.iapTx.length > 200) this.state.iapTx.splice(0, this.state.iapTx.length - 200);
+    return got;
+  }
+
   /** Starts a new day's (and week's) quests when the local date moves on. */
   rollQuests(): void {
     const q = this.state.quests;

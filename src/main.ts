@@ -24,6 +24,7 @@ if (isIosWebKit()) installIosTap();
 if (Capacitor.getPlatform() === 'ios') void SystemBars.hide().catch(() => {});
 import { AppUI } from './ui/app';
 import { initAds, onAdUnavailable } from './ui/ads';
+import { GEM_PACKS, startStore } from './ui/store';
 import { TEXT_REGISTRY, txt } from './core/textRegistry';
 
 // Dev builds: the text table, for tools/text/dump.mjs (the Text editor's list of every line).
@@ -215,6 +216,22 @@ async function boot(): Promise<void> {
   // unless ads were removed.
   onAdUnavailable(() => ui.toast(txt('toast.rewards.noAd')));
   if (!game.state.noAds) setTimeout(() => void initAds(), 3000);
+  // Store purchases: anything paid for but not yet delivered arrives now, Remove Ads comes back after a reinstall, and
+  // purchases finishing later (a pending payment, Ask to Buy) arrive whenever they do. Each is granted once and saved
+  // before the store is told it's done.
+  void startStore((id, key) => {
+    const gems = (pid: string) => {
+      const p = GEM_PACKS.find((x) => x.id === pid);
+      return p ? (p.gems ?? 0) + (p.bonus ?? 0) : undefined;
+    };
+    const got = game.deliverPurchase(id, key, gems);
+    if (got === null) return false;
+    if (got !== 'dup') {
+      save();
+      ui.purchaseDelivered(got, gems(id) ?? 0);
+    }
+    return true;
+  });
   // Measures each farming group on a hidden copy of its battlefield, for offline gains and stationed Hunters.
   new SamplerHost(game, () => field.view);
   if (!game.state.flags.welcome) ui.showWelcome();

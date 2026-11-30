@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
  * say they're unavailable).
  */
 const otherPlugins = Object.keys((JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> }).dependencies).filter(
-  (d) => d.startsWith('@capacitor/') && d !== '@capacitor/cli' && d !== '@capacitor/core' && d !== '@capacitor/android' && d !== '@capacitor/ios',
+  (d) => (d.startsWith('@capacitor/') || d === '@capgo/native-purchases') && d !== '@capacitor/cli' && d !== '@capacitor/core' && d !== '@capacitor/android' && d !== '@capacitor/ios',
 );
 const androidPlugins = existsSync('android/app/google-services.json') ? undefined : otherPlugins;
 /**
@@ -32,6 +32,8 @@ const config: CapacitorConfig = {
   plugins: {
     // Google and Apple sign in natively, then hand their credential to the Firebase JavaScript SDK (src/ui/account.ts).
     FirebaseAuthentication: { skipNativeAuth: true, providers: ['google.com', 'apple.com'] },
+    // Purchases are finished only after the game has granted them (src/ui/store.ts), from the very first moment.
+    NativePurchases: { autoFinishTransactions: false },
   },
   experimental: {
     // Avoids a Swift Package Manager package-name clash, and links only the Google sign-in SDK, not Facebook's (see the

@@ -180,7 +180,7 @@ import { COOLDOWN_POSITIONS, deserialize, newGame, EMPOWER_AMOUNTS, TAB_IDS, TRA
 import { drawEventBackdrop, loadMonsterArt, portraitsDrawn, queuePortrait } from '../render/battle';
 import { drawFramedBar, drawFramedSegments, TIMER_COLOR } from '../render/hudBars';
 import { showRewardedAd } from './ads';
-import { GEM_PACKS, purchase, REMOVE_ADS, STORE_TEST_MODE, type Product } from './store';
+import { GEM_PACKS, loadPrices, purchase, REMOVE_ADS, restorePurchases, STORE_TEST_MODE, type Product } from './store';
 import { gearIconUrl, spriteUrl } from '../render/sprites';
 import { emojiImg } from './emojiIcons';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
@@ -4634,6 +4634,13 @@ export class AppUI {
   }
 
   /** A short message above the tab bar (`html`: the text holds markup, such as a piece's icon). */
+  /** A store purchase has just been delivered: says so and redraws. */
+  purchaseDelivered(what: 'noAds' | 'gems', gems: number): void {
+    if (what === 'noAds') this.toast(txt('toast.rewards.noAds'));
+    else this.toast(`${gemIcon()} ${esc(txt('toast.rewards.gems', { n: gemsText(gems) }))}`, true);
+    this.refresh();
+  }
+
   toast(text: string, html = false): HTMLElement {
     const t = el('div', 'toast');
     const span = el('span');
@@ -6162,13 +6169,22 @@ export class AppUI {
       scroll.scrollTop = 0;
     };
     tabs.querySelectorAll<HTMLElement>('button').forEach((b) => b.addEventListener('click', () => show(b.dataset.page as 'shop' | 'gems')));
-    const buy = (p: Product, done: () => void) =>
-      void purchase(p.id).then((ok) => {
-        if (!ok) return;
-        done();
-        this.hooks.save();
-        this.refresh();
+    // The goods arrive through the store's delivery (main.ts), which toasts and saves; here only what went wrong.
+    let buying = false;
+    const buy = (p: Product) => {
+      if (buying) return;
+      buying = true;
+      void purchase(p.id).then((r) => {
+        buying = false;
+        if (r === 'pending') this.toast(txt('menu.shop.pending'));
+        else if (r === 'unavailable') this.toast(txt('menu.shop.unavailable'));
+        else if (r === 'failed') this.toast(txt('menu.shop.failed'));
       });
+    };
+    // The store's own local prices, once they're in.
+    void loadPrices().then(() => {
+      if (this.detail?.el === view) for (const r of refreshers) r();
+    });
     /** A section heading with the time to the next stock in a clock pill on its right. */
     const stockTitle = (text: string) => {
       const t = sectionTitle(text);
@@ -6181,12 +6197,7 @@ export class AppUI {
     {
       // Remove Ads: a featured banner, what it gives as a short checklist.
       const btn = el('button', 'buy') as HTMLButtonElement;
-      btn.addEventListener('click', () =>
-        buy(REMOVE_ADS, () => {
-          g.removeAds();
-          this.toast(txt('toast.rewards.noAds'));
-        }),
-      );
+      btn.addEventListener('click', () => buy(REMOVE_ADS));
       const ads = el('div', 'card shop-feature');
       const points = tx('menu.shop.removeAdsPoints', { cap: ENERGY_MAX_NO_ADS })
         .split('|')
@@ -6194,6 +6205,19 @@ export class AppUI {
         .join('');
       ads.innerHTML = `<div class="sf-head"><div class="si-icon">${sprite('status2/013')}</div><div class="sf-title"><b>${REMOVE_ADS.name}</b><small>${tx('menu.shop.removeAds')}</small></div></div><ul class="sf-points">${points}</ul>`;
       ads.appendChild(btn);
+      // Restore Purchases: Remove Ads back on a new device or after a reinstall (gem packs are used up when bought).
+      const restore = el('button', 'secondary shop-restore') as HTMLButtonElement;
+      restore.textContent = txt('menu.shop.restore');
+      restore.addEventListener('click', () => {
+        restore.disabled = true;
+        void restorePurchases().then((owned) => {
+          restore.disabled = false;
+          if (owned === null) this.toast(txt('menu.shop.unavailable'));
+          else if (!owned) this.toast(txt('menu.shop.restoreNone'));
+          else if (g.state.noAds) this.refresh();
+        });
+      });
+      ads.appendChild(restore);
       body.appendChild(ads);
       refreshers.push(() => {
         btn.disabled = g.state.noAds;
@@ -6321,12 +6345,9 @@ export class AppUI {
         cell.style.setProperty('--rc', PACK_COLORS[Math.min(i, PACK_COLORS.length - 1)]);
         cell.style.setProperty('--tier', String(i));
         cell.innerHTML = `${badge ? `<span class="gp-badge${i === GEM_PACKS.length - 1 ? ' best' : ''}">${badge}</span>` : ''}<div class="shop-tile"><i>${sprite(p.icon!)}</i><span class="si-gem">${gemIcon()}</span></div><span class="st-name">${p.name}</span><span class="gp-total">${gemIcon()} ${gemsText(total)}</span>${p.bonus ? `<em class="gp-ribbon">${tx('menu.shop.bonus', { n: gemsText(p.bonus) })}</em>` : '<em class="gp-ribbon gp-none"></em>'}<button class="buy st-buy">${p.price}</button>`;
-        $<HTMLButtonElement>('.st-buy', cell).addEventListener('click', () =>
-          buy(p, () => {
-            g.addGems(total);
-            this.toast(`${gemIcon()} ${esc(txt('toast.rewards.gems', { n: gemsText(total) }))}`, true);
-          }),
-        );
+        const priceBtn = $<HTMLButtonElement>('.st-buy', cell);
+        priceBtn.addEventListener('click', () => buy(p));
+        refreshers.push(() => setHtml(priceBtn, esc(p.price)));
         packs.appendChild(cell);
       });
     }

@@ -1084,7 +1084,12 @@ section(
   'menu.shop',
   'Shop',
   {
-    test: 'Test mode: purchases go through without any payment until store billing is added.',
+    test: 'Test mode: purchases go through without any payment (the web version in development).',
+    restore: 'Restore Purchases',
+    restoreNone: 'No purchases to restore on this store account.',
+    pending: 'Your purchase is pending. It will arrive as soon as the payment goes through.',
+    unavailable: 'Purchases are not available right now. Check your connection and try again.',
+    failed: "The purchase didn't go through. Please try again.",
     removeAds: 'No more ads, and more besides:',
     removeAdsPoints: 'Energy bar grows to **{cap}**|Energy refills **all the way** on its own|Offline gold and materials **always doubled**|Daily Check-in bonus **without an ad**',
     today: "Today's upgrades",
@@ -1103,6 +1108,6 @@ section(
   },
   {
     vars: { cap: 'energy cap without ads', n: 'bonus gems', time: 'time to the next stock (or a boost\'s time)', amount: 'materials per trade', gems: 'gems per trade', what: 'the boost running' },
-    labels: { test: 'Test mode note', removeAds: 'Remove Ads tagline', removeAdsPoints: "Remove Ads: what you get (split with |)", today: 'Heading', stock: 'Stock note', merchant: 'Merchant heading', merchantNote: 'Merchant note', restock: 'Countdown on the headings', popular: 'Pack badge', bestValue: 'Pack badge', bonus: 'Pack bonus ribbon', boosts: 'Boosts heading', boostsNote: 'Boosts note', boostActive: 'A boost card while one runs', boostIdle: 'A boost card with none running', boostMore: 'Tier button while the same tier runs' },
+    labels: { test: 'Test mode note', restore: 'Restore button', restoreNone: 'Restore found nothing', pending: 'Purchase pending', unavailable: 'Store unavailable', failed: 'Purchase failed', removeAds: 'Remove Ads tagline', removeAdsPoints: "Remove Ads: what you get (split with |)", today: 'Heading', stock: 'Stock note', merchant: 'Merchant heading', merchantNote: 'Merchant note', restock: 'Countdown on the headings', popular: 'Pack badge', bestValue: 'Pack badge', bonus: 'Pack bonus ribbon', boosts: 'Boosts heading', boostsNote: 'Boosts note', boostActive: 'A boost card while one runs', boostIdle: 'A boost card with none running', boostMore: 'Tier button while the same tier runs' },
   },
 );
