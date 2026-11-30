@@ -7,8 +7,9 @@ android {
         applicationId "com.variettestudios.pockethunter"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Google Play needs a higher version code for every upload: CI passes its run number (VERSION_CODE).
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName "0.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
