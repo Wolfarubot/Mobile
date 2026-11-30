@@ -71,6 +71,8 @@ import {
   enemyUnlockCost,
   GEAR,
   gearArea,
+  materialDepth,
+  type GearId,
   recipeOrder,
   materialOrder,
   GEAR_KINDS,
@@ -5623,6 +5625,7 @@ export class AppUI {
         ${item('journal', sprite(MENU_SPRITES.journal), tx('menu.main.journal'), unread ? `<span class="alert-mark" title="${esc(txt('tip.markers.journalNew', { n: unread }))}"></span>` : '')}
         ${item('shop', sprite(MENU_SPRITES.shop), tx('menu.main.shop')).replace('class="menu-item"', 'class="menu-item mi-gold"')}
         ${this.game.canRegress ? item('regression', sprite(SHARD_ICON), tx('menu.main.regression')).replace('class="menu-item"', 'class="menu-item mi-shard"') : ''}
+        ${this.game.prestigeOpen ? item('prestige', '✨', tx('menu.main.prestige'), this.prestigeWaiting() ? `<span class="alert-mark" title="A piece is ready to Prestige"></span>` : '').replace('class="menu-item"', 'class="menu-item mi-prestige ub"') : ''}
         ${item('settings', sprite(MENU_SPRITES.settings), tx('menu.main.settings'))}
         ${item('quit', sprite(MENU_SPRITES.quit), tx('menu.main.quit'))}
       </div>`,
@@ -5635,6 +5638,7 @@ export class AppUI {
       settings: () => this.openSettings(),
       shop: () => this.openShop(),
       regression: () => this.openRegression(),
+      prestige: () => this.openPrestige(),
       quit: () => this.confirmQuit(),
     };
     this.modal.querySelectorAll<HTMLElement>('[data-menu]').forEach((b) =>
@@ -6755,6 +6759,119 @@ export class AppUI {
     }
     const hidden = JOURNAL.length - open.length;
     if (hidden) body.appendChild(el('p', 'journal-more', `${hidden} more ${hidden === 1 ? 'entry' : 'entries'} still to find.`));
+  }
+
+  // ---- Item Prestige (menu, under Regression, once its node is owned) ----
+
+  /** A piece is ready to Prestige: every part of its feat done, and its cost in hand. */
+  private prestigeWaiting(): boolean {
+    const g = this.game;
+    return g.prestigeOpen && PRESTIGE_PIECES.some((gd) => g.canPrestige(gd.id));
+  }
+
+  /**
+   * The Item Prestige page: every piece, by the area its recipe opens in (its latest material's; the starting kit in
+   * the Wandering Woods), in drop-downs like the Bestiary's. Each piece's card runs across the screen: its icon, its
+   * name, each part of its feat with a bar (a check once it's done), then what the Prestige costs and its button (gold
+   * once every part is done and the materials are in hand). Prestiged, the card wears the Unbound iridescent frame and
+   * says what it gives.
+   */
+  private openPrestige(): void {
+    if (this.detail) this.dropDetail();
+    const g = this.game;
+    const view = el('div', 'hunter-detail settings prestige-page');
+    view.innerHTML = `
+      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>${tx('menu.main.prestige')}</span></div>
+      <div class="hd-scroll"></div>`;
+    document.body.appendChild(view);
+    $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
+    const refreshers: Array<() => void> = [];
+    this.detail = { el: view, refreshers };
+    const body = $('.hd-scroll', view);
+    const done = g.state.regression.prestige.done;
+    body.appendChild(el('p', 'hd-note', `Each piece's feat counts from now on. Once every part is done, Prestige it for its area's materials, and its bonus is yours for good, through every Regression. ${done.length} of ${PRESTIGE_PIECES.length} Prestiged.`));
+    for (const areaId of AREAS.map((a) => a.id)) {
+      if (!g.isAreaUnlocked(areaId)) continue;
+      const pieces = PRESTIGE_PIECES.filter((gd) => prestigeAreaOf(gd) === areaId);
+      if (!pieces.length) continue;
+      const title = el('button', 'section-title settings-cat beast-area') as HTMLButtonElement;
+      title.type = 'button';
+      const list = el('div', 'prest-list');
+      body.append(title, list);
+      // A card is drawn again only when what it shows has changed.
+      const cards = new Map<GearId, { card: HTMLElement; key: string }>();
+      const drawCard = (gd: GearDef, c: { card: HTMLElement; key: string }) => {
+        const parts = g.prestigeParts(gd.id);
+        const isDone = g.prestigeDone(gd.id);
+        const ready = g.prestigeReady(gd.id);
+        const can = g.canPrestige(gd.id);
+        const key = `${isDone}|${can}|${parts.map((p) => Math.floor((p.have / p.need) * 400)).join(',')}`;
+        if (key === c.key) return;
+        c.key = key;
+        c.card.classList.toggle('ub', isDone);
+        c.card.classList.toggle('ready', ready);
+        const def = PRESTIGE[gd.id];
+        const feats = isDone
+          ? ''
+          : parts
+              .map(({ feat, have, need }) => {
+                const met = have >= need;
+                const amount = feat.kind === 'handDown' ? `${bigText(Math.floor(have))} / ${bigText(need)} (${feat.hunters} Hunters × ${bigText(feat.count)})` : `${bigText(Math.floor(have))} / ${bigText(need)}`;
+                return `<div class="pc-feat${met ? ' met' : ''}"><p>${met ? '<b class="pc-check">✓</b> ' : ''}${prestigeFeatText(feat, gd.name)}.</p>${met ? '' : `<div class="prest-bar"><i style="width:${Math.min(100, (have / need) * 100).toFixed(1)}%"></i></div><small>${amount}</small>`}</div>`;
+              })
+              .join('');
+        const cost = isDone || !def.cost ? '' : `<div class="pc-cost"><div class="fc-cost">${recipeHtml(g, def.cost, 0)}</div><button type="button" class="pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>Prestige</button></div>`;
+        c.card.innerHTML = `<span class="pc-icon">${gearIcon(gd)}</span><div class="pc-main"><b class="pc-name" style="color:${gearColor(gd.id)}">${gd.name}</b>${isDone ? `<p class="pc-done">Prestiged: <b>${prestigeBonusText(def.bonus)}</b></p>` : feats}${cost}</div>`;
+        c.card.querySelector<HTMLButtonElement>('.pc-go')?.addEventListener('click', () => {
+          if (!g.prestigeItem(gd.id)) return;
+          sfx('eventWon');
+          this.hooks.save();
+          drawAll();
+          setHead();
+        });
+      };
+      const setHead = () => {
+        const n = pieces.filter((gd) => g.prestigeDone(gd.id)).length;
+        const ready = pieces.some((gd) => g.canPrestige(gd.id));
+        title.innerHTML = `<span class="sc-name">${g.areaStats(areaId).name}${ready ? ' <span class="alert-mark"></span>' : ''}</span><small class="pc-count">${n} / ${pieces.length}</small><span class="sc-arrow">›</span>`;
+      };
+      // An area's cards are made the first time it's opened (there are hundreds in all).
+      const drawAll = () => {
+        if (closedPrestigeAreas.has(areaId)) return;
+        for (const gd of pieces) {
+          let c = cards.get(gd.id);
+          if (!c) {
+            c = { card: el('div', 'card prest-card'), key: '' };
+            cards.set(gd.id, c);
+            list.appendChild(c.card);
+          }
+          drawCard(gd, c);
+        }
+      };
+      const toggle = () => {
+        const open = !closedPrestigeAreas.has(areaId);
+        title.classList.toggle('open', open);
+        title.setAttribute('aria-expanded', String(open));
+        list.classList.toggle('hidden', !open);
+        drawAll();
+      };
+      title.addEventListener('click', () => {
+        if (!closedPrestigeAreas.delete(areaId)) closedPrestigeAreas.add(areaId);
+        savePrestigeAreas();
+        toggle();
+      });
+      setHead();
+      toggle();
+      // Progress moves as you play: the open areas' cards (and every header's count) keep up, a few times a second.
+      let last = 0;
+      refreshers.push(() => {
+        const now = performance.now();
+        if (now - last < 400) return;
+        last = now;
+        setHead();
+        drawAll();
+      });
+    }
   }
 
   // ---- Tutorials ----
@@ -8278,6 +8395,36 @@ function saveClosedBeastAreas(): void {
   } catch {
     // Storage blocked: it's remembered until the game restarts.
   }
+}
+/** Item Prestige page areas closed with their header (the rest are open), remembered on this device. */
+const PRESTIGE_AREAS_KEY = 'monster-horde-closed-prestige-areas';
+const closedPrestigeAreas = new Set<AreaId>(
+  (() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(PRESTIGE_AREAS_KEY) ?? '[]');
+      return Array.isArray(v) ? (v.filter((a) => typeof a === 'string') as AreaId[]) : [];
+    } catch {
+      return [];
+    }
+  })(),
+);
+function savePrestigeAreas(): void {
+  try {
+    localStorage.setItem(PRESTIGE_AREAS_KEY, JSON.stringify([...closedPrestigeAreas]));
+  } catch {
+    // Storage blocked: it's remembered until the game restarts.
+  }
+}
+/** Every piece with a Prestige feat (Unbound copies share their original's). */
+const PRESTIGE_PIECES = GEAR.filter((gd) => !gd.unboundOf && PRESTIGE[gd.id]);
+/**
+ * The area a piece's recipe opens in, for the Item Prestige page: where its latest material first drops (the
+ * starting kit, and anything without materials, in the Wandering Woods).
+ */
+function prestigeAreaOf(gd: GearDef): AreaId {
+  if (gd.starter) return AREAS[0].id;
+  const depth = Math.max(0, ...(Object.keys(gd.recipe) as MaterialId[]).map((m) => materialDepth(m)));
+  return AREAS[Math.min(AREAS.length - 1, Math.floor(depth))].id;
 }
 /** Pocket Hunter's privacy policy, on the Variette Studios site (opened in the system browser from the app). */
 const PRIVACY_URL = 'https://variette-studios.github.io/pocket-hunter/privacy.html';
