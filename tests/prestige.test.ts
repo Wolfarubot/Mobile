@@ -51,7 +51,7 @@ describe('Item Prestige', () => {
     }
     expect(Object.keys(PRESTIGE)).toHaveLength(GEAR.length);
     expect(prestigeFeatText({ kind: 'kills', area: 'forest', enemies: ['goblin'], count: 7_500_000 }, 'Belt')).toBe('Defeat 7.5 million Goblins in the Wandering Woods with the Belt equipped');
-    expect(prestigeFeatText({ kind: 'minigame', game: 'huntingPractice', measure: 'stars', count: 120 }, 'Quiver')).toBe("Earn 120 stars in Galladair's Hunting Practice (an Expert play earns up to 5)");
+    expect(prestigeFeatText({ kind: 'minigame', game: 'huntingPractice', measure: 'stars', count: 120 }, 'Quiver')).toBe("Earn 120 stars in Galladair's Hunting Practice");
     expect(prestigeBonusText(PRESTIGE.shortSword.bonus)).toBe(PRESTIGE_SPECIALS.meleeExtra.replace('{v}', '1%'));
     expect(ENEMIES.length).toBeGreaterThan(0);
   });

@@ -45,7 +45,7 @@ export function prestigeFeatText(f: PrestigeFeat, item: string): string {
       return f.measure === 'plays'
         ? `Play ${gameName(f.game)} ${bigText(f.count)} times`
         : f.measure === 'stars'
-          ? `Earn ${bigText(f.count)} stars in ${gameName(f.game)} (an Expert play earns up to 5)`
+          ? `Earn ${bigText(f.count)} stars in ${gameName(f.game)}`
           : `Score ${bigText(f.count)} points in all in ${gameName(f.game)}`;
     case 'golden':
       return `Defeat ${bigText(f.count)} gold monsters in the ${areaDef(f.area).name} ${worn}`;
@@ -73,7 +73,7 @@ export function prestigeFeatText(f: PrestigeFeat, item: string): string {
     case 'perfected':
       return `Take ${it} to 5★ with a perfect modifier in every slot`;
     case 'salvage':
-      return `Salvage ${bigText(f.count)} ${gearTypeName(f.type)}, by hand or automatically`;
+      return `Salvage ${bigText(f.count)} ${gearTypeName(f.type)}`;
     case 'hoard':
       return `Gather ${bigText(f.count)} ${materialDef(f.material).name} across every run`;
     case 'ages':
