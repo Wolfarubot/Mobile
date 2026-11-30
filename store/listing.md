@@ -48,3 +48,21 @@ FEATURES
 • Regression for lasting power, and Unbound realms beyond
 
 Pick up your weapon. The swarm is coming.
+
+---
+
+# App Store extras
+
+The App Store reuses the full description above (limit 4,000) and adds these fields.
+
+## Subtitle (30)
+
+Idle monster-slaying pixel RPG
+
+## Promotional text (170, can be changed without a new build)
+
+Hold the line against endless monster swarms. Gear up a guild of Hunters, topple Guardians across twelve realms, and keep growing while you're away.
+
+## Keywords (100, comma-separated, no spaces)
+
+idle,rpg,monster,slayer,pixel,hunter,swarm,loot,guild,offline,incremental,clicker,dungeon,fantasy
