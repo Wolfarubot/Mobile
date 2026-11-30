@@ -6821,7 +6821,7 @@ export class AppUI {
               })
               .join('');
         const cost = isDone || !def.cost ? '' : `<div class="pc-cost"><div class="fc-cost">${recipeHtml(g, def.cost, 0)}</div><button type="button" class="pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>Prestige</button></div>`;
-        c.card.innerHTML = `<span class="pc-icon">${gearIcon(gd)}</span><div class="pc-main"><b class="pc-name" style="color:${gearColor(gd.id)}">${gd.name}</b>${isDone ? `<p class="pc-done">Prestiged: <b>${prestigeBonusText(def.bonus)}</b></p>` : feats}${cost}</div>`;
+        c.card.innerHTML = `<span class="pc-icon">${gearIcon(gd)}</span><div class="pc-main"><b class="pc-name" style="color:${gearColor(gd.id)}">${gd.name}</b>${isDone ? `<p class="pc-done">Prestiged: <b>${prestigeBonusText(def.bonus)}</b></p>` : `${feats}<p class="pc-bonus">Prestige bonus: ${prestigeBonusText(def.bonus)}</p>`}${cost}</div>`;
         c.card.querySelector<HTMLButtonElement>('.pc-go')?.addEventListener('click', () => {
           if (!g.prestigeItem(gd.id)) return;
           sfx('eventWon');
