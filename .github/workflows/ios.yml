@@ -34,7 +34,11 @@ jobs:
           cache: npm
 
       - run: npm ci
+      # TestFlight gets the release web build (real ads, no Dev tools); the simulator check, the ordinary one.
       - run: npm run build
+        if: github.event_name != 'workflow_dispatch'
+      - run: npm run build:release
+        if: github.event_name == 'workflow_dispatch'
       - run: npx cap sync ios
 
       # The newest Xcode on the runner (the default can lag behind): App Store uploads must be built with a recent SDK
