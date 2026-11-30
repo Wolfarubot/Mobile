@@ -61,7 +61,7 @@ Idle monster-slaying pixel RPG
 
 ## Promotional text (170, can be changed without a new build)
 
-Hold the line against endless monster swarms. Gear up a guild of Hunters, topple Guardians across twelve realms, and keep growing while you're away.
+Hold the line against endless monster swarms! Recruit 20+ Hunters, forge legendary gear and topple Guardians across twelve realms. Your hunt goes on while you're away.
 
 ## Keywords (100, comma-separated, no spaces)
 
