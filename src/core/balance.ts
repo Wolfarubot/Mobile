@@ -174,15 +174,19 @@ export interface EventDef {
  */
 export const ENERGY_MAX = 5;
 /** Seconds for one point of energy to come back. */
-export const ENERGY_REGEN = 20 * 60;
+export const ENERGY_REGEN = 30 * 60;
 /** Rewarded ads for energy a day (none once ads are removed). */
 export const ENERGY_ADS_PER_DAY = 3;
-/** With ads removed the bar holds this much and refills to it on its own (the base 5 plus three ads' worth). */
+/** With ads removed the bar holds this much and refills to it on its own (the base 5 plus three ads' worth). The
+ * Vigor items in the Shop add up to 10 more either way (15 with ads, 30 without). */
 export const ENERGY_MAX_NO_ADS = 20;
 /** The energy bar's segments at most: energy past them laps the bar again, outlining segments gold, then red. */
 export const ENERGY_BAR_SEGMENTS = 10;
 
 // ---- Exalted Gems (the premium currency) and daily / weekly quests ----
+
+/** The energy items before they were split into Recharge and Vigor (10/20/30% faster): refunded in full. */
+export const OLD_ENERGY_ITEMS: Record<string, number> = { energy1: 150, energy2: 300, energy3: 500 };
 
 /** Gems for finishing every daily quest, every weekly quest, and the daily check-in bonus. */
 export const GEMS_DAILY = 5;
@@ -194,7 +198,7 @@ export const GEMS_CHECKIN = 5;
  * every Hunter in every area and are never lost (not even to Ascension). The items of a kind add up, and the total
  * multiplies on top of everything else (all four offline items, +250%, make offline gains ×3.5).
  */
-export type PremiumId = 'offline' | 'gold' | 'drops' | 'damage' | 'buffTime' | 'charges' | 'energy';
+export type PremiumId = 'offline' | 'gold' | 'drops' | 'damage' | 'buffTime' | 'charges' | 'recharge' | 'vigor';
 export interface PremiumDef {
   /** What the kind boosts (the Total bonuses list). */
   name: string;
@@ -216,7 +220,8 @@ export const PREMIUM_UPGRADES: Record<PremiumId, PremiumDef> = {
   damage: { name: 'Damage', names: ['Sharpening Oil', 'War Drum', 'War Horn', "Champion's Crest", 'Dragonbone Charm'], icons: ['rpg-items/101', 'instruments/045', 'instruments/036', 'rpg-items/274', 'jewelry/041'], icon: 'status5/009', values: [0.1, 0.2, 0.3, 0.4, 0.5], costs: [100, 200, 350, 550, 800], text: (v) => `+${pctOf(v)} damage for every Hunter` },
   buffTime: { name: 'Minigame Buff Time', names: ['Scroll of Patience', 'Tome of Patience', 'Eternal Flame', 'Timeless Tome'], icons: ['wands-books/085', 'wands-books/054', 'rpg-items/127', 'wands-books/058'], icon: 'status2/004', values: [0.25, 0.5, 0.75, 1], costs: [60, 120, 200, 300], text: (v) => `Timed minigame buffs gain and hold ${pctOf(v)} more` },
   charges: { name: 'Minigame Charges', names: ['Overflowing Flask', 'Bottomless Vial'], icons: ['rpg-items/241', 'rpg-items/257'], icon: 'ab-gunslinger-druid/023', values: [1, 2], costs: [150, 300], text: (v) => `Charge minigame buffs gain ${v} more charge${v === 1 ? '' : 's'} a play and hold ${3 * v} more` },
-  energy: { name: 'Energy Recharge', names: ['Second Wind', 'Stamina Tonic', 'Phoenix Feather'], icons: ['resources1/073', 'rpg-items/041', 'resources1/088'], icon: 'status5/091', values: [0.1, 0.2, 0.3], costs: [150, 300, 500], text: (v) => `Energy comes back ${pctOf(v)} faster` },
+  recharge: { name: 'Energy Recharge', names: ['Second Wind', 'Stamina Tonic', 'Vigor Draught', 'Phoenix Feather'], icons: ['resources1/073', 'rpg-items/041', 'things/058', 'resources1/088'], icon: 'status5/091', values: [0.05, 0.1, 0.15, 0.2], costs: [75, 150, 250, 350], text: (v) => `Energy comes back ${pctOf(v)} faster` },
+  vigor: { name: 'Max Energy', names: ['Sturdy Canteen', 'Spirit Gourd', 'Wellspring Charm', 'Heart of Vigor'], icons: ['things/012', 'things/052', 'jewelry/087', 'rpg-items/272'], icon: 'things/052', values: [1, 2, 3, 4], costs: [100, 200, 300, 400], text: (v) => `Energy bar holds ${v} more` },
 };
 export const PREMIUM_IDS = Object.keys(PREMIUM_UPGRADES) as PremiumId[];
 

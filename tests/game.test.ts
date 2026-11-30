@@ -5351,7 +5351,8 @@ describe('Events', () => {
     expect(g.damage).toBeCloseTo(dmg * 2.5); // +10..50% = +150%
     expect(g.enemyStats('greenSlime').gold).toBeCloseTo(gold * 2.5);
     expect(g.enemyStats('greenSlime').dropChance).toBeCloseTo(drop * 2.5);
-    expect(g.energyRegen).toBeCloseTo(ENERGY_REGEN / 1.6);
+    expect(g.energyRegen).toBeCloseTo(ENERGY_REGEN / 1.5); // +5..20% = +50%
+    expect(g.energyMax).toBe(ENERGY_MAX + 10); // +1..4
     const par = eventDef('huntingPractice').rewards!.par;
     g.finishMinigame('huntingPractice', par);
     expect(g.buffLeft('huntingPractice')).toBe(MINIGAME_BUFFS.huntingPractice.per * 3.5);
@@ -7870,5 +7871,27 @@ describe('Boss Rush and the Bound Void Rift', () => {
     for (const e of two) (f as unknown as { slain: (e: Enemy, s: string) => void }).slain(e, 'main');
     expect(r.rush).toBeNull();
     expect(r.state.events.rushTagTeam.completed).toBe(1);
+  });
+});
+
+describe('Energy items: Recharge (5..20% faster) and Max Energy (+1..+4)', () => {
+  it('the old 10/20/30% energy items come back as the gems they cost; the new ones stack to +50% and +10', () => {
+    const s = newGame(0);
+    const raw = JSON.parse(serialize(s));
+    raw.gems = 7;
+    raw.premium = ['energy1', 'energy3', 'gold1'];
+    const back = deserialize(JSON.stringify(raw))!;
+    expect(back.gems).toBe(7 + 150 + 500);
+    expect(back.premium).toEqual(['gold1']);
+    // Loaded again (saved since): nothing more.
+    expect(deserialize(serialize(back))!.gems).toBe(657);
+    const g = new Game(newGame(0), () => 0.5);
+    expect(g.energyRegen).toBe(30 * 60);
+    expect(g.energyMax).toBe(5);
+    g.state.premium = ['recharge1', 'recharge2', 'recharge3', 'recharge4', 'vigor1', 'vigor2', 'vigor3', 'vigor4'];
+    expect(g.energyRegen).toBeCloseTo(1200);
+    expect(g.energyMax).toBe(15);
+    g.state.noAds = true;
+    expect(g.energyMax).toBe(30);
   });
 });

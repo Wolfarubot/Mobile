@@ -2910,9 +2910,9 @@ export class Game {
       }
   }
 
-  /** Seconds for a point of energy (less with Second Wind). */
+  /** Seconds for a point of energy (less with the Energy Recharge items). */
   get energyRegen(): number {
-    return ENERGY_REGEN / (this.premiumMult('energy') * this.regMult('energy'));
+    return ENERGY_REGEN / (this.premiumMult('recharge') * this.regMult('energy'));
   }
 
   /** Spends a charge of a charge buff; false if there was none. */
@@ -2934,9 +2934,9 @@ export class Game {
     return this.buffLeft(kind === 'refine' ? 'forgeStrike' : 'runeMatch');
   }
 
-  /** The most energy refills to on its own: 5, or 20 once ads are removed. */
+  /** The most energy refills to on its own: 5, or 20 once ads are removed, and up to 10 more from the Vigor items. */
   get energyMax(): number {
-    return this.state.noAds ? ENERGY_MAX_NO_ADS : ENERGY_MAX;
+    return (this.state.noAds ? ENERGY_MAX_NO_ADS : ENERGY_MAX) + this.premiumBonus('vigor');
   }
 
   /** Energy ads left today (none once ads are removed). */
@@ -2953,7 +2953,7 @@ export class Game {
     return true;
   }
 
-  /** Ads removed (a purchase): no more ad offers, and a bar of 20 that refills to 20. */
+  /** Ads removed (a purchase): no more ad offers, and a bar of 20 (more with Vigor items) that refills all the way. */
   removeAds(): void {
     this.state.noAds = true;
   }

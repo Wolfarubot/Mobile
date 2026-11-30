@@ -18,6 +18,7 @@ import {
   type BoostId,
   PREMIUM_UPGRADES,
   premiumItem,
+  OLD_ENERGY_ITEMS,
   AUTO_EMPOWER_SHARES,
   MERCHANT_MATERIALS,
   MONSTER_EVO_TREES,
@@ -1001,7 +1002,10 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       }
       return out;
     })(),
-    gems: typeof data.gems === 'number' && Number.isFinite(data.gems) ? Math.max(0, Math.floor(data.gems)) : 0,
+    // The old energy items (split into Energy Recharge and Max Energy) come back as the gems they cost.
+    gems:
+      (typeof data.gems === 'number' && Number.isFinite(data.gems) ? Math.max(0, Math.floor(data.gems)) : 0) +
+      (Array.isArray(data.premium) ? data.premium.reduce((t: number, id) => t + (typeof id === 'string' ? (OLD_ENERGY_ITEMS[id] ?? 0) : 0), 0) : 0),
     noAds: data.noAds === true,
     iapTx: Array.isArray(data.iapTx) ? data.iapTx.filter((k): k is string => typeof k === 'string').slice(-200) : [],
     lbRoll: typeof data.lbRoll === 'number' && Number.isInteger(data.lbRoll) && data.lbRoll >= 0 ? data.lbRoll : 0,
