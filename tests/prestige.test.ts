@@ -195,6 +195,17 @@ describe('Item Prestige', () => {
   });
 });
 
+describe('saves', () => {
+  it("the starting kit's Unbound copies survive a save and load", () => {
+    const s = newGame(0);
+    s.inventory = [{ uid: 1, base: 'u_shortSword', stars: 1 } as never, { uid: 2, base: 'u_commonClothes', stars: 1 } as never];
+    s.equipment.main = [1, 2, null];
+    const back = deserialize(serialize(s))!;
+    expect(back.inventory.map((i) => i.base)).toEqual(['u_shortSword', 'u_commonClothes']);
+    expect(back.equipment.main).toEqual([1, 2, null]);
+  });
+});
+
 describe('Item Prestige on the battlefield', () => {
   it('overkills, crowds and status effects count for the wearer as they happen', () => {
     withFeats({ slimeSword: { feats: [{ kind: 'overkill', mult: 0.001, count: 1e9 }, { kind: 'crowd', targets: 1, count: 1e9 }, { kind: 'status', dtype: 'physical', count: 1e9 }] } }, () => {

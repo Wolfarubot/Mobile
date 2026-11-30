@@ -41,6 +41,7 @@ import {
   MATERIALS,
   UNBOUND_MATERIALS,
   UNBOUND_GEAR,
+  UNBOUND_STARTERS,
   SKILL_TREES,
   RARITIES,
   type Rarity,
@@ -1140,7 +1141,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     ? (data.inventory as Array<GearItem & { level?: number }>)
         // v19 -> v20: the Forest's gear was replaced; old pieces become their nearest new one.
         .map((g) => (g && typeof g.base === 'string' && g.base in RENAMED_GEAR ? { ...g, base: RENAMED_GEAR[g.base] } : g))
-        .filter((g) => g && typeof g.uid === 'number' && (GEAR.some((d) => d.id === g.base) || UNBOUND_GEAR.some((d) => d.id === g.base)) && typeof (oldLevels ? g.level : g.stars) === 'number')
+        .filter((g) => g && typeof g.uid === 'number' && (GEAR.some((d) => d.id === g.base) || UNBOUND_GEAR.some((d) => d.id === g.base) || UNBOUND_STARTERS.some((d) => d.id === g.base)) && typeof (oldLevels ? g.level : g.stars) === 'number')
         .map((g) => {
           if (!oldLevels) {
             const item: GearItem = { uid: g.uid, base: g.base, stars: Math.max(1, Math.min(MAX_STARS, Math.floor(g.stars))) };
