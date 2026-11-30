@@ -51,8 +51,15 @@ const uidNow = (): string | null => {
   return ACCOUNTS_READY && u && !u.uid.startsWith('dev-') ? u.uid : null;
 };
 
-/** Signed in (so your scores go up). */
-export const onBoards = (): boolean => uidNow() !== null;
+/** Signed in (so your scores can go up). */
+export const signedIn = (): boolean => uidNow() !== null;
+/** Leaderboard uploads are on (Settings; asked after a first minigame). */
+export const uploadsOn = (): boolean => hooks?.state().settings.lbUpload === true;
+/** Signed in with uploads on: your scores go up. */
+export const onBoards = (): boolean => signedIn() && uploadsOn();
+
+/** Plays finished while uploads were off or undecided this session (each board's best), sent if they're turned on. */
+const held = new Map<string, { eventId: string; expert: boolean; score: number }>();
 
 /** Your name on the boards (null while signed out). */
 export function myBoardName(): string | null {
@@ -132,7 +139,12 @@ async function put(uid: string, board: Board, period: Period, score: number, for
 export function submitScore(eventId: string, expert: boolean, score: number): void {
   const uid = uidNow();
   const board = boardFor(eventId, expert);
-  if (!uid || !board || !validScore(board, score)) return;
+  if (!board || !validScore(board, score)) return;
+  if (!uid || !uploadsOn()) {
+    const h = held.get(board.id);
+    if (!h || better(board, score, h.score)) held.set(board.id, { eventId, expert, score });
+    return;
+  }
   const before = pending.get(board.id) ?? Promise.resolve();
   const p = before.then(async () => {
     for (const period of PERIODS) await put(uid, board, period, score).catch(() => false);
@@ -153,7 +165,37 @@ function savedBests(s: GameState): Array<[Board, number]> {
 
 /** Signed in on this device: the save's all-time bests go up (those the boards don't have yet). */
 async function backfill(uid: string): Promise<void> {
+  if (!uploadsOn()) return;
+  // Plays from this session before uploads were on (or before signing in): today's and this week's boards too.
+  for (const [, h] of held) submitScore(h.eventId, h.expert, h.score);
+  held.clear();
   for (const [b, v] of savedBests(hooks!.state())) await put(uid, b, 'all', v).catch(() => false);
+}
+
+/** Settings → Leaderboard uploads (or the question after a first minigame). Turning them on sends what's waiting. */
+export function setUploads(on: boolean): void {
+  if (!hooks) return;
+  hooks.state().settings.lbUpload = on;
+  hooks.save();
+  const uid = uidNow();
+  if (on && uid) void backfill(uid).catch(() => {});
+}
+
+/** Where a score places on a board today, this week and all-time (your own entry counts only if it's better). */
+export async function scoreRanks(eventId: string, expert: boolean, score: number): Promise<Record<Period, number> | null> {
+  const board = boardFor(eventId, expert);
+  if (!board || !ACCOUNTS_READY || !validScore(board, score)) return null;
+  await pending.get(board.id)?.catch(() => {});
+  const { fs, db } = await store();
+  const now = Date.now();
+  try {
+    const counts = await Promise.all(
+      PERIODS.map((p) => fs.getCountFromServer(fs.query(fs.collection(db, 'lb', boardKey(board.id, p, now), 's'), fs.where('score', board.low ? '<' : '>', score)))),
+    );
+    return Object.fromEntries(PERIODS.map((p, i) => [p, counts[i].data().count + 1])) as Record<Period, number>;
+  } catch {
+    return null;
+  }
 }
 
 /** A new name: your entries on the boards you're on now take it too. */
@@ -207,14 +249,6 @@ export async function loadBoard(boardId: string, period: Period): Promise<BoardV
     }
   }
   return { top, total: count.data().count, me };
-}
-
-/** Your place today, this week and all-time on a play's board (after its score has gone up). */
-export async function myRanks(eventId: string, expert: boolean): Promise<Record<Period, { rank: number; total: number } | null> | null> {
-  const board = boardFor(eventId, expert);
-  if (!board || !uidNow()) return null;
-  const views = await Promise.all(PERIODS.map((p) => loadBoard(board.id, p).catch(() => null)));
-  return Object.fromEntries(PERIODS.map((p, i) => [p, views[i]?.me ? { rank: views[i]!.me!.rank, total: views[i]!.total } : null])) as Record<Period, { rank: number; total: number } | null>;
 }
 
 /** A board's title: its event's name, and Expert. */

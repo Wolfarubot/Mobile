@@ -10204,3 +10204,5 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
 .lb-gap { text-align: center; color: var(--muted); line-height: 1; }
 .lb-wait, .lb-mine { text-align: center; margin: 8px 0; }
 .ev-foot .ev-board { padding-inline: 8px; }
+.mg-end-buttons { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.mg-rank small { opacity: 0.85; }

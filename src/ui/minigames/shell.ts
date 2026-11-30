@@ -80,6 +80,8 @@ export interface MinigameSpec {
   best: number;
   /** Called on Start with the api; returns the running game. */
   create(api: MinigameApi): MinigameGame;
+  /** A Leaderboard button beside Collect: its label, and what picking it does (just before the game closes as Collect does). */
+  board?: { label: string; pick: () => void };
   /** When it's over: pays out and returns the results text (HTML). */
   onEnd(score: number): string;
   onClose(): void;
@@ -248,6 +250,9 @@ export function runMinigame(spec: MinigameSpec): void {
     },
   };
 
+  // Dev builds: the running game's api, for trying the results card (`__mgApi.addScore(40); __mgApi.end()`).
+  if (import.meta.env.DEV) (window as unknown as { __mgApi: MinigameApi }).__mgApi = api;
+
   const end = () => {
     if (over) return;
     over = true;
@@ -255,9 +260,14 @@ export function runMinigame(spec: MinigameSpec): void {
     const text = spec.onEnd(score);
     const box = document.createElement('div');
     box.className = 'mg-intro';
-    box.innerHTML = `<div class="mg-card"><h2>${tx('minigame.screen.done')}</h2><p class="mg-final">${txt('minigame.screen.points', { n: score })}</p>${text}<button class="buy mg-collect">${tx('minigame.screen.collect')}</button></div>`;
+    box.innerHTML = `<div class="mg-card"><h2>${tx('minigame.screen.done')}</h2><p class="mg-final">${txt('minigame.screen.points', { n: score })}</p>${text}<div class="mg-end-buttons">${spec.board ? `<button class="buy mg-board">${spec.board.label}</button>` : ''}<button class="buy mg-collect">${tx('minigame.screen.collect')}</button></div></div>`;
     root.appendChild(box);
     box.querySelector('.mg-collect')!.addEventListener('click', close);
+    // The Leaderboard: noted, then the game closes as Collect does (onClose opens the board).
+    box.querySelector('.mg-board')?.addEventListener('click', () => {
+      spec.board!.pick();
+      close();
+    });
   };
   let frame = 0;
   const close = () => {

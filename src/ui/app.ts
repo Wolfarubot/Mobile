@@ -212,8 +212,8 @@ import { playCutscene, TIME_EATER_CUTSCENE } from './cutscene';
 import { regress } from '../core/regression';
 import { Capacitor } from '@capacitor/core';
 import { FEEDBACK_KINDS, FEEDBACK_MAX, feedbackReady, feedbackWait, sendFeedback, type FeedbackKind } from './feedback';
-import { BOARDS, boardDef, boardFor, periodEnds, type Period } from '../core/leaderboards';
-import { loadBoard, myBoardName, myRanks, onBoards, rerollName, type BoardView } from './leaderboard';
+import { BOARDS, boardDef, boardFor, boardName, periodEnds, type Period } from '../core/leaderboards';
+import { loadBoard, myBoardName, rerollName, scoreRanks, setUploads, signedIn, uploadsOn, type BoardView } from './leaderboard';
 import { ACCOUNTS_READY, AccountError, currentUser, deleteAccount, resetPassword, signIn, signInEmail, signOut, type AuthProvider } from './account';
 import { cloudSaveNow, cloudStatus, type SaveSummary } from './cloudSave';
 import { applyFont, fontDef, FONTS } from './fonts';
@@ -673,9 +673,9 @@ export class AppUI {
       // Brought to half its health while it can't die: it persists (once it has faded away on the field).
       else if (e.type === 'finalGuardian') this.showTimeEaterPersists();
       else if (e.type === 'regressionUnlocked') this.showRegressionUnlocked();
-      else if (e.type === 'score' && eventDef(e.event).kind === 'rush' && onBoards()) {
+      else if (e.type === 'score' && eventDef(e.event).kind === 'rush' && ACCOUNTS_READY) {
         const name = eventDef(e.event).name;
-        void myRanks(e.event, false).then((rk) => rk && Object.values(rk).some(Boolean) && this.toast(`${name}: ${this.rankLine(rk)}`));
+        void scoreRanks(e.event, false, e.score).then((rk) => rk && this.toast(`${name}: ${this.rankLine(rk)}`));
       }
       else if (e.type === 'eventStart' || e.type === 'eventEnd' || e.type === 'guardianFail') this.refresh();
       else if (e.type === 'loot') {
@@ -5288,6 +5288,8 @@ export class AppUI {
     this.refresh();
     const best = expert ? (g.state.events[ev.echo ? homeEvent(ev.minigame!).id : ev.id]?.bestExpert ?? 0) : this.bestScore(ev);
     const bless = ev.blessing;
+    let played: { home: string; expert: boolean; score: number } | null = null;
+    let wantsBoard = false;
     runMinigame({
       title: ev.echo ? `${eventGlyph(ev)} ${txt('event.echo.title', { game: mg.title.replace(/^[^\p{L}]+/u, '') })}` : mg.title,
       intro: (ev.echo ? `<p class="mg-bless">${tx('event.echo.intro')}</p>` : '') + (expert ? `<p class="mg-expert">${tx('event.expert.intro')}</p>` : '') + mg.intro + (bless ? `<p class="mg-bless">${blessingIntro(g, ev)}</p>` : ''),
@@ -5315,23 +5317,63 @@ export class AppUI {
         const tier = g.blessingFor(ev.id, score);
         const held = bless ? g.state.blessings[bless.kind] : 0;
         const blessed = bless && tier > 0 ? `<p class="mg-bless">✨ Blessed: your ${bless.kind === 'refine' ? 'Refines' : 'Enchants'} roll ${held} extra time${held > 1 ? 's' : ''} (${Math.round(g.perfectChance(held) * 100)}% perfect a roll)</p>` : '';
-        // Your places on the leaderboards, once the score has gone up (signed in), or how to get on them.
+        // Where this score places on the leaderboards (once it's gone up, when uploads are on).
         const home = ev.echo ? homeEvent(ev.minigame!).id : ev.id;
+        played = { home, expert, score };
         let ranks = '';
-        if (score > 0 && ACCOUNTS_READY && onBoards()) {
-          ranks = '<p class="mg-bless mg-rank"></p>';
-          void myRanks(home, expert).then((rk) => {
-            const line = document.querySelector('.mg-rank');
-            if (line && rk) line.innerHTML = this.rankLine(rk);
+        if (score > 0 && ACCOUNTS_READY) {
+          const note = uploadsOn() && !signedIn() ? `<br><small>${tx('leaderboard.signInPlay')}</small>` : g.state.settings.lbUpload === false ? `<br><small>${tx('leaderboard.offPlay')}</small>` : '';
+          ranks = `<p class="mg-bless mg-rank"><span></span>${note}</p>`;
+          void scoreRanks(home, expert, score).then((rk) => {
+            const line = document.querySelector('.mg-rank span');
+            if (line && rk) line.innerHTML = this.rankLine(rk, true);
           });
-        } else if (score > 0 && ACCOUNTS_READY) ranks = `<p class="mg-rank">${tx('leaderboard.signInPlay')}</p>`;
+        }
         return `${record}<p>${score > 0 ? rewardText(r) : tx('minigame.screen.none')}</p>${buffLine}${xLine}${blessed}${ranks}`;
       },
+      board: ACCOUNTS_READY ? { label: txt('leaderboard.button'), pick: () => (wantsBoard = true) } : undefined,
       onClose: () => {
         pinEcho(null);
         this.refresh();
+        this.afterMinigame(played, wantsBoard);
       },
     });
+  }
+
+  /**
+   * A minigame closed (Collect or Leaderboard): the first time, whether to put scores on the leaderboards is asked
+   * first; then the board opens, if that's what was picked.
+   */
+  private afterMinigame(played: { home: string; expert: boolean; score: number } | null, board: boolean): void {
+    const go = () => {
+      if (board && played) this.openLeaderboards(boardFor(played.home, played.expert)?.id);
+    };
+    if (ACCOUNTS_READY && played && played.score > 0 && this.game.state.settings.lbUpload === null) return this.askUploads(go);
+    go();
+  }
+
+  /** Turn on leaderboard uploads? (Asked once, after a first minigame; Settings changes it after.) */
+  private askUploads(then: () => void): void {
+    const u = currentUser();
+    const name = u && !u.uid.startsWith('dev-') ? boardName(u.uid, this.game.state.lbRoll) : boardName('example', 0);
+    this.showModal(`<h2>${tx('leaderboard.askTitle')}</h2>${txp('leaderboard.askBody', { name: esc(name) })}`, [
+      {
+        label: txt('leaderboard.askNo'),
+        secondary: true,
+        action: () => {
+          setUploads(false);
+          then();
+        },
+      },
+      {
+        label: txt('leaderboard.askYes'),
+        action: () => {
+          setUploads(true);
+          if (!signedIn()) this.toast(txt('leaderboard.askSignIn'));
+          then();
+        },
+      },
+    ]);
   }
 
   /**
@@ -5781,11 +5823,11 @@ export class AppUI {
     return boardFor(home.id, ev.kind === 'minigame' && this.game.playsExpert(ev.id))?.id;
   }
 
-  /** "🏆 Today #3 · This week #12 · All-time #140" (the places you're on). */
-  private rankLine(rk: Record<Period, { rank: number; total: number } | null>): string {
+  /** "🏆 Today #3 · This week #12 · All-time #140": where a score places. */
+  private rankLine(rk: Record<Period, number>, thisScore = false): string {
     const key = { day: 'leaderboard.rankDay', week: 'leaderboard.rankWeek', all: 'leaderboard.rankAll' } as const;
-    const parts = (['day', 'week', 'all'] as Period[]).filter((p) => rk[p]).map((p) => txt(key[p], { rank: fmt(rk[p]!.rank) }));
-    return parts.length ? tx('leaderboard.ranks', { ranks: parts.join(' · ') }) : '';
+    const parts = (['day', 'week', 'all'] as Period[]).map((p) => txt(key[p], { rank: fmt(rk[p]) })).join(' · ');
+    return tx(thisScore ? 'leaderboard.thisScore' : 'leaderboard.ranks', { ranks: parts });
   }
 
   /**
@@ -5819,7 +5861,14 @@ export class AppUI {
     const drawWho = () => {
       if (!ACCOUNTS_READY) return void (who.innerHTML = `<p>${tx('leaderboard.notReady')}</p>`);
       const name = myBoardName();
-      if (name) {
+      if (name && !uploadsOn()) {
+        who.innerHTML = `<p>${tx('leaderboard.uploadsOff')}</p><button type="button" class="buy lb-on">${tx('leaderboard.turnOn')}</button>`;
+        $('.lb-on', who).addEventListener('click', () => {
+          setUploads(true);
+          drawWho();
+          void drawList();
+        });
+      } else if (name) {
         who.innerHTML = `<p>${tx('leaderboard.you', { name: esc(name) })}</p><button type="button" class="buy lb-reroll">${tx('leaderboard.reroll')}</button>`;
         const btn = $<HTMLButtonElement>('.lb-reroll', who);
         btn.addEventListener('click', () => {
@@ -5888,7 +5937,7 @@ export class AppUI {
       const rows = v.top.map((e) => row(e.rank, e.name, e.score, e.name === mine && v.me?.rank === e.rank));
       const inTop = v.me && v.top.some((e) => e.rank === v.me!.rank && e.name === mine);
       if (v.me && !inTop && mine) rows.push('<div class="lb-gap">⋮</div>', row(v.me.rank, mine, v.me.score, true));
-      const foot = !onBoards() ? '' : v.me ? `<p class="lb-mine">${tx('leaderboard.mine', { rank: fmt(v.me.rank), total: fmt(v.total) })}</p>` : `<p class="lb-mine">${tx('leaderboard.notOn')}</p>`;
+      const foot = !signedIn() || !uploadsOn() ? '' : v.me ? `<p class="lb-mine">${tx('leaderboard.mine', { rank: fmt(v.me.rank), total: fmt(v.total) })}</p>` : `<p class="lb-mine">${tx('leaderboard.notOn')}</p>`;
       list.innerHTML = v.top.length ? `${rows.join('')}${foot}` : `<p class="lb-wait">${tx('leaderboard.empty')}</p>${foot}`;
     };
 
@@ -7376,6 +7425,18 @@ export class AppUI {
         nameCard.classList.add('setting-flash');
         setTimeout(() => nameCard.classList.remove('setting-flash'), 1200);
       });
+
+    if (ACCOUNTS_READY)
+      choices(
+        tx('leaderboard.setting'),
+        tx('leaderboard.settingBody'),
+        [
+          ['on', 'On'],
+          ['off', 'Off'],
+        ],
+        () => (st.lbUpload ? 'on' : 'off'),
+        (v) => setUploads(v === 'on'),
+      );
 
     choices(
       tx('popup.salvage.setting'),

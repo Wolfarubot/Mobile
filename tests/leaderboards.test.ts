@@ -91,4 +91,14 @@ describe('Leaderboards', () => {
     s.lbRoll = 3;
     expect(deserialize(serialize(s))!.lbRoll).toBe(3);
   });
+
+  it('leaderboard uploads: unasked (null) in a new save, then on or off as answered, kept in the save', () => {
+    const s = newGame(0);
+    expect(s.settings.lbUpload).toBeNull();
+    expect(deserialize(serialize(s))!.settings.lbUpload).toBeNull();
+    s.settings.lbUpload = false;
+    expect(deserialize(serialize(s))!.settings.lbUpload).toBe(false);
+    s.settings.lbUpload = true;
+    expect(deserialize(serialize(s))!.settings.lbUpload).toBe(true);
+  });
 });
