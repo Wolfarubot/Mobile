@@ -6,6 +6,7 @@ Graphics for the Google Play (and later App Store) listing. They aren't part of 
 | --- | --- | --- |
 | `icon/` | App icon (the pixel sword) | 512×512 PNG |
 | `feature-graphics/` | Three feature graphic options: the party with the Demon Lord behind, a graveyard battlefield, and a Hunters-vs-Guardian showdown | 1024×500 PNG |
+| `feature-graphics/app-store-3840x1646.png` | The party banner redrawn for the App Store's wide artwork (`tools/store-art/app-store-banner.cjs`) | 3840×1646 PNG |
 | `screenshots-stylized/` | Eight marketing screenshots: a captioned, tilted phone with a ribbon across it and the game's sprites around it | 1080×1920 PNG |
 | `listing.md` | The short and full descriptions for the listing (draft) | text |
 | `screenshots-ios/` | The same eight captions for the App Store, built from the plain screenshots by `tools/store-art/ios-screenshots.cjs` | 1290×2796 PNG (6.9" iPhone) |
