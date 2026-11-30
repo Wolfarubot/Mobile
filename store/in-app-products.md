@@ -6,7 +6,7 @@ from the store, so set them there.
 
 | Product ID | Type | Price (USD) | Display name | Description (shown by the store) |
 | --- | --- | --- | --- | --- |
-| `remove_ads` | Non-consumable | $4.99 | Remove Ads | No ads, bigger energy bar, doubled offline earnings. |
+| `remove_ads` | Non-consumable | $5.99 | Remove Ads | No ads, bigger energy bar, doubled offline earnings. |
 | `gems_50` | Consumable | $0.99 | Pouch of Gems | 50 Exalted Gems. |
 | `gems_275` | Consumable | $4.99 | Bag of Gems | 275 Exalted Gems (250 + 25 bonus). |
 | `gems_600` | Consumable | $9.99 | Chest of Gems | 600 Exalted Gems (500 + 100 bonus). |

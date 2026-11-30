@@ -32,7 +32,7 @@ export interface Product {
 }
 
 /** The product ids must match those set up in App Store Connect and the Play Console. */
-export const REMOVE_ADS: Product = { id: 'remove_ads', name: 'Remove Ads', price: '$4.99' };
+export const REMOVE_ADS: Product = { id: 'remove_ads', name: 'Remove Ads', price: '$5.99' };
 
 export const GEM_PACKS: Product[] = [
   // The art grows with the pack: a pouch, a bag of treasure, a chest, a gilded chest, one spilling over, a crate
