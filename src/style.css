@@ -8903,7 +8903,9 @@ body .title-row .quick-type .cyc-cur {
   mask-composite: exclude;
   pointer-events: none;
   z-index: 2;
-  animation: ub-shimmer 6s linear infinite;
+  /* Slow, and each frame at its own point in the cycle (--ubd, a random negative delay set by unboundPhase.ts). */
+  animation: ub-shimmer 16s linear infinite;
+  animation-delay: var(--ubd, 0s);
 }
 @keyframes ub-shimmer {
   to {
@@ -8930,7 +8932,8 @@ body .title-row .quick-type .cyc-cur {
   -webkit-text-fill-color: transparent;
   text-shadow: none !important;
   filter: drop-shadow(1px 0 0 #1a1020) drop-shadow(-1px 0 0 #1a1020) drop-shadow(0 1px 0 #1a1020) drop-shadow(0 -1px 0 #1a1020);
-  animation: ub-text 6s linear infinite;
+  animation: ub-text 14s linear infinite;
+  animation-delay: var(--ubd, 0s);
 }
 .gear-chip.ubg img,
 .gear-chip.ubg .gi {

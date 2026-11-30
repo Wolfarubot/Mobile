@@ -3431,7 +3431,7 @@ export class AppUI {
 
   private buildBeast(def: EnemyDef, parent: HTMLElement, boss = !!def.guardianOnly): void {
     const g = this.game;
-    const card = el('div', `beast${g.isUnbound(def.area) ? ' ub' : ''}`);
+    const card = el('div', 'beast');
     card.innerHTML = `
       <div class="beast-head">
         <span class="beast-portrait"><canvas class="portrait"></canvas>${MAX_CROWN}<b class="lv-tag hidden"></b></span>
@@ -3753,9 +3753,8 @@ export class AppUI {
     pane.appendChild(mats);
     pane.appendChild(el('p', 'hd-note', 'Monsters drop materials when slain. Spend them in Crafting. Tap a material for details.'));
     // In the order you come across them: area by area, its monsters in the order they unlock, its Guardian's last.
-    // Then their Unbound copies, in the same order, once you've found them.
-    const ordered = [...MATERIALS].sort((a, b) => materialOrder(a.id) - materialOrder(b.id));
-    ordered.push(...ordered.map((m) => materialDef(`u_${m.id}` as MaterialId)));
+    // Each Unbound copy, once found, right after its original (which it replaces once the original stops dropping).
+    const ordered = [...MATERIALS].sort((a, b) => materialOrder(a.id) - materialOrder(b.id)).flatMap((m) => [m, materialDef(`u_${m.id}` as MaterialId)]);
     const tiles = ordered.map((m) => {
       const tile = el('button', `mat${m.unboundOf ? ' ub' : ''}`) as HTMLButtonElement;
       tile.addEventListener('click', () => this.openMaterialDetail(m.id));
