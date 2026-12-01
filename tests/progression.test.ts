@@ -557,11 +557,7 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
     }
     if (n < wantNodes.at) return false;
     log(`  ready to regress (day ${(now / 86400).toFixed(2)}): ${g.shardsNow} shards (${budget} to spend) buy ${n} nodes`);
-    if (g.prestigeOpen) {
-      const p = g.state.regression.prestige;
-      const waiting = Object.keys(p.prog).filter((k) => g.prestigeReady(k as never));
-      log(`  prestige: ${p.done.length} Prestiged in all; ${waiting.length} ready but short of materials${waiting.length ? ` (${waiting.map((k) => gearDef(k as never).name).join(', ')})` : ''}; ${Object.keys(p.prog).length - waiting.length} under way`);
-    }
+    logPrestige();
     return true;
   };
   // A resumed run that has already brought the Time Eater down this run carries on from there.
@@ -574,6 +570,13 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
   const farming = !process.env.SIM_NO_FARM && AREAS.some((a) => g.isUnbound(a.id));
   const nextUnbound = REGRESSION_TREE.find((n) => n.id.startsWith('unbound-') && n.area && !g.ownsReg(n.id));
   let lastFarmLog = -1;
+  // At each Regression: Item Prestige so far.
+  const logPrestige = () => {
+    if (!g.prestigeOpen) return;
+    const p = g.state.regression.prestige;
+    const waiting = Object.keys(p.prog).filter((k) => g.prestigeReady(k as never));
+    log(`  prestige: ${p.done.length} Prestiged in all; ${waiting.length} ready but short of materials${waiting.length ? ` (${waiting.map((k) => gearDef(k as never).name).join(', ')})` : ''}; ${Object.keys(p.prog).length - waiting.length} under way`);
+  };
   // This run's shards at the start of each day farmed (for when to bank them).
   const farmDays: number[] = [];
   let lastFarmDay = -1;
@@ -600,6 +603,7 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
       if (lastDay >= farmDays[n - 1] / (n - 1)) return false;
       log(`  saving up: the last day earned ${lastDay} shards, under the run's ${Math.round(farmDays[n - 1] / (n - 1))} a day: regressing to bank ${g.shardsNow} (day ${(now / 86400).toFixed(2)})`);
       log(`  ready to regress (day ${(now / 86400).toFixed(2)}): ${g.shardsNow} shards (${budget} to spend) buy 0 nodes`);
+      logPrestige();
       return true;
     }
     // Shards carried over can pay for a node before this run has earned much: keep farming until the run itself has
