@@ -28,6 +28,7 @@ import {
   type RushMode,
   DIVINE_BEST_ODDS,
   DIVINE_COOLDOWN,
+  divineCooldownOf,
   DIVINE_PAY,
   DIVINE_FIELD_KILLS,
   divineOf,
@@ -1679,9 +1680,15 @@ export class Game {
     this.state.divine.hold = h.includes(uid) ? h.filter((u) => u !== uid) : [...h, uid];
   }
 
+  /** A piece's Divine cooldown in full (by its rarity: an hour on Very Rare gear, down to 15 minutes on Exalted). */
+  divineCooldown(uid: number): number {
+    const it = this.gearItem(uid);
+    return it ? divineCooldownOf(gearDef(it.base)) : DIVINE_COOLDOWN;
+  }
+
   /** It went off: back to its full cooldown. */
   spendDivine(uid: number): void {
-    this.state.divine.cd[uid] = DIVINE_COOLDOWN;
+    this.state.divine.cd[uid] = this.divineCooldown(uid);
   }
 
   /** While a Divine ability plays out, time stands still: the event and Guardian timers too (set by the field). */
@@ -5102,8 +5109,9 @@ export class Game {
             s.divine.cd[d.uid] = left - seconds;
             continue;
           }
-          const n = 1 + Math.floor((seconds - left) / DIVINE_COOLDOWN);
-          s.divine.cd[d.uid] = DIVINE_COOLDOWN - ((seconds - left) % DIVINE_COOLDOWN);
+          const full = this.divineCooldown(d.uid);
+          const n = 1 + Math.floor((seconds - left) / full);
+          s.divine.cd[d.uid] = full - ((seconds - left) % full);
           if (d.dv.effect.kind === 'clear') clears += n * (d.dv.effect.pay ?? 1);
         }
       if (!clears) continue;

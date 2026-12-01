@@ -66,11 +66,18 @@ export const GOLDEN_ODDS = 10_000;
 /**
  * Divine Modifications: 1 in DIVINE_ODDS[i] Refine or Enchant rolls (one chance a roll, however many choices it
  * offers), as the nodes past the Unbound Fey Grove, Ember Mines and Cloud Fortress are owned; blessings' extra tries
- * raise it no further than 1 in DIVINE_BEST_ODDS. A Divine ability goes off every DIVINE_COOLDOWN seconds.
+ * raise it no further than 1 in DIVINE_BEST_ODDS. A Divine ability goes off every DIVINE_COOLDOWNS seconds, by its piece's rarity.
  */
 export const DIVINE_ODDS = [10_000, 9_000, 8_000];
 export const DIVINE_BEST_ODDS = 5_000;
-export const DIVINE_COOLDOWN = 5 * 60;
+/**
+ * How often a Divine ability can go off, by its piece's rarity (seconds): an hour on Very Rare gear (the first that
+ * holds a modifier), down to a quarter of an hour on Exalted, so better gear is worth moving a Divine roll up to.
+ */
+export const DIVINE_COOLDOWNS: Partial<Record<Rarity, number>> = { veryRare: 60 * 60, legendary: 45 * 60, exotic: 35 * 60, relic: 25 * 60, artifact: 20 * 60, exalted: 15 * 60 };
+/** The longest of them (a piece of any other rarity, should one ever hold a Divine). */
+export const DIVINE_COOLDOWN = 60 * 60;
+export const divineCooldownOf = (def: Pick<GearDef, 'rarity'>): number => DIVINE_COOLDOWNS[def.rarity] ?? DIVINE_COOLDOWN;
 /** The odds with Glint of Gold (fourth ring), then Gilded Horde (past the Unbound Frost Peaks) as well. */
 export const GOLDEN_ODDS_NODES = [9_000, 8_000];
 export const GOLDEN_GOLD = 100;
@@ -2044,7 +2051,7 @@ UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('forest')] = {
 UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('glade')] = {
   name: 'Divine Modification',
   icon: 'rpg-items/280',
-  desc: `Refines and Enchants can roll a Divine Modification (1 in ${DIVINE_ODDS[0].toLocaleString('en-US')} rolls): each kind of gear's own ultimate ability, which freezes time and wipes out the field every ${DIVINE_COOLDOWN / 60} minutes.`,
+  desc: `Refines and Enchants can roll a Divine Modification (1 in ${DIVINE_ODDS[0].toLocaleString('en-US')} rolls): each kind of gear's own ultimate ability, which freezes time and wipes out the field: every hour on Very Rare gear, down to every 15 minutes on Exalted.`,
   flag: 'divine1',
 };
 UNBOUND_OUTWARD[UNBOUND_ORDER.indexOf('caves')] = {
@@ -3991,7 +3998,7 @@ export type GearTypeKey = WeaponClass | ArmorType | AccType | TrinketType | 'oth
 export const gearTypeKey = (d: Pick<GearDef, 'weaponClass' | 'armorType' | 'accType'> & { trinket?: TrinketType }): GearTypeKey => d.weaponClass ?? d.armorType ?? d.accType ?? d.trinket ?? 'other';
 /**
  * Divine Modifications: each kind of gear's own ultimate (one per piece, in one of its modifier slots, rolled by a
- * Refine or an Enchant; see DIVINE_ODDS). Every DIVINE_COOLDOWN seconds it goes off by itself (unless held): time
+ * Refine or an Enchant; see DIVINE_ODDS). Every so often (DIVINE_COOLDOWNS, by the piece's rarity) it goes off by itself (unless held): time
  * freezes (the Guardian timer too) while it plays out, then it acts. A field clear slays every monster for
  * DIVINE_PAY × their gold and materials, and takes DIVINE_GUARDIAN_SHARE of a Guardian's health; the others are
  * short, huge buffs and tricks.

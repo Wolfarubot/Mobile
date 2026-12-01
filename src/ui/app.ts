@@ -135,7 +135,7 @@ import {
   REGRESSION_RINGS,
   RUSH_SPOILS,
   divineOf,
-  DIVINE_COOLDOWN,
+  divineCooldownOf,
   LIMITLESS_FLOOR,
   REGRESSION_TREE,
   regNode,
@@ -9354,7 +9354,7 @@ function modName(m: GearMod, gd: GearDef): string {
 function modText(m: GearMod, gd: GearDef): string {
   if (m.kind === 'enchant' && m.id === 'divine') {
     const dv = divineOf(gd);
-    return `✨ <b class="divine-name">Divine: ${dv?.name ?? 'Divine'}</b>: ${dv?.desc ?? ''} (every ${DIVINE_COOLDOWN / 60} minutes)`;
+    return `✨ <b class="divine-name">Divine: ${dv?.name ?? 'Divine'}</b>: ${dv?.desc ?? ''} (every ${divineCooldownOf(gd) / 60} minutes on ${RARITIES[gd.rarity].name} gear)`;
   }
   const v = modValue(m, gd);
   return m.kind === 'refine' ? `${REFINES[m.stat].icon} ${REFINES[m.stat].text(v)}` : `${enchantIcon(ENCHANTS[m.id])} ${ENCHANTS[m.id].name}: ${ENCHANTS[m.id].text(v, modPower(m, gd), enchantTierHit(gd))}`;

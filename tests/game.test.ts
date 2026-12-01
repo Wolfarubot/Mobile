@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWN, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
+import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -7727,7 +7727,7 @@ describe('Divine Modifications', () => {
     f.update(0.016);
     expect(f.divineAct).not.toBeNull();
     expect(g.timeFrozen).toBe(true);
-    expect(g.divineCd(900)).toBe(DIVINE_COOLDOWN);
+    expect(g.divineCd(900)).toBe(g.divineCooldown(900));
     for (let t = 0; t < DIVINE_FREEZE_SEC + 0.1; t += 0.05) f.update(0.05);
     expect(f.divineAct).toBeNull();
     expect(g.timeFrozen).toBe(false);
@@ -7756,14 +7756,19 @@ describe('Divine Modifications', () => {
     expect(g.shooterRate('main')).toBeCloseTo(rate * 3);
     g.tick(21);
     expect(g.shooterRate('main')).toBeCloseTo(rate);
-    // Offline: a sword's Divine ability goes off every 5 minutes away, each paying as 30 kills ×10.
+    // Offline: a sword's Divine ability goes off every cooldown (by the piece's rarity) away, each paying as 30
+    // kills ×10; what's left of its cooldown carries over (time away is capped).
     const plain = new Game(newGame(0), () => 0.5);
     const div = new Game(newGame(0), () => 0.5);
     divineSword(div);
     plain.state.lastSeen = div.state.lastSeen = 0;
-    const a = plain.applyOffline(3600 * 1000);
-    const b = div.applyOffline(3600 * 1000);
-    expect(b.gold).toBeGreaterThan(a.gold * 1.5);
+    const away = 8 * 3600;
+    const a = plain.applyOffline(away * 1000);
+    const b = div.applyOffline(away * 1000);
+    const full = div.divineCooldown(900);
+    expect(b.gold).toBeGreaterThan(a.gold * 1.2);
+    expect(div.divineCd(900)).toBeGreaterThan(0);
+    expect(div.divineCd(900)).toBeLessThanOrEqual(full);
   });
 
   it('an Enchant roll can come up Divine (in one choice), never twice on a piece', () => {
@@ -7893,5 +7898,15 @@ describe('Energy items: Recharge (5..20% faster) and Max Energy (+1..+4)', () =>
     expect(g.energyMax).toBe(15);
     g.state.noAds = true;
     expect(g.energyMax).toBe(30);
+  });
+});
+
+describe('Divine cooldowns by rarity', () => {
+  it('an hour on Very Rare gear, shorter at every rarity up, a quarter of an hour on Exalted', () => {
+    expect(DIVINE_COOLDOWNS.veryRare).toBe(3600);
+    expect(DIVINE_COOLDOWNS.exalted).toBe(900);
+    const order = ['veryRare', 'legendary', 'exotic', 'relic', 'artifact', 'exalted'] as const;
+    for (let i = 1; i < order.length; i++) expect(DIVINE_COOLDOWNS[order[i]]!).toBeLessThan(DIVINE_COOLDOWNS[order[i - 1]]!);
+    expect(divineCooldownOf({ rarity: 'relic' })).toBe(25 * 60);
   });
 });

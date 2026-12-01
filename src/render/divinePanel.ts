@@ -4,7 +4,7 @@
  * going off by itself (✓) and waiting for you (✗). Tap anywhere else, or ✕, to close.
  */
 import { buzz } from '../ui/haptics';
-import { DIVINE_COOLDOWN, DIVINES, gearDef, hunterDef, unboundBase, type DivineDef, type GearDef, type GearTypeKey } from '../core/balance';
+import { DIVINES, gearDef, hunterDef, unboundBase, type DivineDef, type GearDef, type GearTypeKey } from '../core/balance';
 import { GEAR_SPRITES } from '../core/gearSprites';
 import { fmtTime } from '../core/format';
 import type { Field } from '../core/field';
@@ -119,7 +119,7 @@ export class DivinePanel {
       const cd = this.game.divineCd(c.uid);
       const auto = !this.game.divineHeld(c.uid);
       c.el.classList.toggle('ready', cd <= 0);
-      c.fill.style.height = `${Math.min(100, (cd / DIVINE_COOLDOWN) * 100)}%`;
+      c.fill.style.height = `${Math.min(100, (cd / this.game.divineCooldown(c.uid)) * 100)}%`;
       c.state.textContent = cd > 0 ? `Ready in ${fmtTime(cd)}` : auto ? 'Ready · goes off by itself' : 'Ready · tap to use';
       c.auto.classList.toggle('on', auto);
       const mark = c.auto.querySelector<HTMLImageElement>('.dv-mark')!;
