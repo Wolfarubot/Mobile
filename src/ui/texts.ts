@@ -905,6 +905,13 @@ section(
 );
 section(
   M,
+  'prestige',
+  'Prestige',
+  { costEither: 'Each material can be paid in its Unbound copy too (the material itself is spent first).' },
+  { note: 'Under a Prestige cost (Prestige page, gear cards).', labels: { costEither: 'Note under the cost' } },
+);
+section(
+  M,
   'leaderboard',
   'Leaderboards',
   {

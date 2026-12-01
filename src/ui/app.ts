@@ -7074,7 +7074,7 @@ export class AppUI {
                 return `<div class="pc-feat${met ? ' met' : ''}"><div class="hc-train"><span class="hc-lv">${parts.length > 1 ? `${i + 1}.` : '•'}</span><div class="hc-mid"><p>${prestigeFeatText(feat, gd.name)}.</p>${met ? '' : `<div class="train-bar"><i style="width:${Math.min(100, (have / need) * 100).toFixed(1)}%"></i><span>${amount}</span></div>`}</div></div></div>`;
               })
               .join('');
-        const cost = !showCost ? '' : `<div class="hc-train pc-cost"><span class="hc-lv">Cost</span><div class="hc-mid"><div class="fc-cost">${recipeHtml(g, def.cost!, 0)}</div></div><div class="hc-action"><button type="button" class="buy pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>Prestige</button></div></div>`;
+        const cost = !showCost ? '' : `<div class="hc-train pc-cost"><span class="hc-lv">Cost</span><div class="hc-mid"><div class="fc-cost">${recipeHtml(g, def.cost!, 0, (m) => g.prestigeHave(m))}</div><small class="pc-either">${tx('prestige.costEither')}</small></div><div class="hc-action"><button type="button" class="buy pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>Prestige</button></div></div>`;
         const arrow = isDone ? '' : `<button type="button" class="pc-expand${open ? ' open' : ''}" aria-label="${open ? 'Fold' : 'Show everything'}" aria-expanded="${open}">›</button>`;
         c.card.innerHTML = `<div class="hc-top"><div class="hc-art"><div class="hunter-art" style="--hc:${gearColor(gd.id)}">${gearIcon(gd)}</div></div><div class="hc-info">${arrow}<div class="hc-name">${gd.name} <small>${RARITIES[gd.rarity].name}</small></div><div class="hc-ability">${isDone ? `Prestiged: <b>${prestigeBonusText(def.bonus)}</b>` : `Prestige bonus: ${prestigeBonusText(def.bonus)}`}</div></div></div>${feats}${cost}`;
         c.card.querySelector<HTMLButtonElement>('.pc-expand')?.addEventListener('click', () => {
@@ -9253,7 +9253,7 @@ function prestigeHtml(g: Game, gd: GearDef): string {
         })
         .join('');
   // Once every part is done, the Prestige itself costs days of the area's materials.
-  const cost = def.cost && !done ? `<div class="prest-cost"><small>Prestige cost, once ${def.feats.length > 1 ? 'every part is' : 'the feat is'} done:</small><div class="fc-cost">${recipeHtml(g, def.cost, 0)}</div>${g.prestigeReady(gd.id) ? `<button class="buy prest-go" data-prestige="${gd.id}"${g.canPrestige(gd.id) ? '' : ' disabled'}>✨ Prestige</button>` : ''}</div>` : '';
+  const cost = def.cost && !done ? `<div class="prest-cost"><small>Prestige cost, once ${def.feats.length > 1 ? 'every part is' : 'the feat is'} done:</small><div class="fc-cost">${recipeHtml(g, def.cost, 0, (m) => g.prestigeHave(m))}</div><small class="pc-either">${tx('prestige.costEither')}</small>${g.prestigeReady(gd.id) ? `<button class="buy prest-go" data-prestige="${gd.id}"${g.canPrestige(gd.id) ? '' : ' disabled'}>✨ Prestige</button>` : ''}</div>` : '';
   return `<div class="fc-label">Prestige${done ? ' ✓' : ''}</div><div class="prestige-box${done ? ' done' : ''}">
     ${done ? '<p>Prestiged.</p>' : parts}
     ${cost}
@@ -9387,10 +9387,10 @@ function damageTypeHtml(t: DamageType): string {
 }
 
 /** A recipe as one line per material: its gem and name, and how many you hold of how many it takes; gold last. */
-function recipeHtml(g: Game, cost: Partial<Record<MaterialId, number>>, gold = 0): string {
+function recipeHtml(g: Game, cost: Partial<Record<MaterialId, number>>, gold = 0, have: (m: MaterialId) => number = (m) => g.state.materials[m]): string {
   return (
     (Object.entries(cost) as [MaterialId, number][])
-      .map(([m, n]) => `<div class="fc-mat${g.state.materials[m] < n ? ' short' : ''}">${gemHtml(m)}<span>${materialDef(m).name}</span><b>${fmt(g.state.materials[m])} / ${fmt(n)}</b></div>`)
+      .map(([m, n]) => `<div class="fc-mat${have(m) < n ? ' short' : ''}">${gemHtml(m)}<span>${materialDef(m).name}</span><b>${fmt(have(m))} / ${fmt(n)}</b></div>`)
       .join('') + (gold > 0 ? `<div class="fc-mat${g.state.gold < gold ? ' short' : ''}"><span class="gem">🪙</span><span>Gold</span><b>${fmt(g.state.gold)} / ${fmt(gold)}</b></div>` : '')
   );
 }

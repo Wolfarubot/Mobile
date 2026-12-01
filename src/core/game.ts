@@ -2470,15 +2470,29 @@ export class Game {
     return PRESTIGE[this.prestigeKey(id)]?.cost ?? {};
   }
 
+  /**
+   * What a Prestige can pay with for a material in its cost: the material itself and its Unbound copy, either or both
+   * (an Unbound area's own materials stop dropping, so its copies count the same).
+   */
+  prestigeHave(m: MaterialId): number {
+    const held = (id: string) => this.state.materials[id as MaterialId] ?? 0;
+    return held(m) + (isUnboundId(m) ? 0 : held(unboundId(m)));
+  }
+
   canPrestige(id: GearId): boolean {
-    return this.prestigeReady(id) && this.hasMaterials(this.prestigeCost(id));
+    return this.prestigeReady(id) && (Object.entries(this.prestigeCost(id)) as [MaterialId, number][]).every(([m, n]) => this.prestigeHave(m) >= n);
   }
 
   /** Prestiges a piece whose feat is done: pays its cost, and its bonus is yours for good. */
   prestigeItem(id: GearId): boolean {
     if (!this.canPrestige(id)) return false;
     const key = this.prestigeKey(id);
-    this.spend(this.prestigeCost(id));
+    // The material itself first (it no longer drops once its area is Unbound), then its Unbound copy.
+    for (const [m, n] of Object.entries(this.prestigeCost(id)) as [MaterialId, number][]) {
+      const own = Math.min(n, this.state.materials[m] ?? 0);
+      this.state.materials[m] -= own;
+      if (n > own) this.state.materials[unboundId(m) as MaterialId] -= n - own;
+    }
     const p = this.state.regression.prestige;
     delete p.prog[key];
     for (const k of Object.keys(p.hands ?? {})) if (k.startsWith(`${key}#`)) delete p.hands![k];

@@ -97,6 +97,22 @@ describe('Item Prestige', () => {
     });
   });
 
+  it('a Prestige cost can be paid in a material, its Unbound copy, or both (the material itself first)', () => {
+    withFeats({ slimeSword: { feats: [{ kind: 'kills', area: 'forest', enemies: ['greenSlime'], count: 1 }], cost: { goo: 50 } } }, () => {
+      const g = wearing('slimeSword');
+      g.registerKill('greenSlime', false, 'main');
+      g.state.materials.goo = 20;
+      g.state.materials.u_goo = 20;
+      expect(g.prestigeHave('goo')).toBe(40);
+      expect(g.canPrestige('slimeSword')).toBe(false);
+      g.state.materials.u_goo = 100;
+      expect(g.canPrestige('slimeSword')).toBe(true);
+      expect(g.prestigeItem('slimeSword')).toBe(true);
+      expect(g.state.materials.goo).toBe(0);
+      expect(g.state.materials.u_goo).toBe(70);
+    });
+  });
+
   it('every part of a multi-part feat must be done, each with its own progress (kept in a save; an old save’s number is part one)', () => {
     withFeats({ slimeSword: { feats: [{ kind: 'kills', area: 'forest', enemies: ['greenSlime'], count: 1 }, { kind: 'golden', area: 'forest', count: 1 }] } }, () => {
       const g = wearing('slimeSword');

@@ -10260,3 +10260,9 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
     animation: none;
   }
 }
+.pc-either {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.8;
+}
