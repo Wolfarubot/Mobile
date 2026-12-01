@@ -48,3 +48,5 @@ custom/003.png: the Exalted Gem: resources3/096 (a crystal shard) recoloured to 
 custom/013.png: Sapphire: resources3/099 (a teardrop gem) recoloured to Sapphire's blue.
 bows/NNN.png: CraftPix.net's free Bow and Crossbow pixel art icons (48; the versions with effects), in their order (1-24 bows, mirrored left to right to face the same way as the other packs' bows; 25-48 crossbows, as drawn).
 guns/NNN.png: CraftPix.net's free Guns icon 32x32 pixel pack (Icon29_01-40), in their order.
+custom/014.png: the Divine panel's auto switch: status3/030 (a circling arrow) with its reds and orange made grays.
+custom/015.png, custom/016.png: the check mark and the X (Icon_23, Icon_10) from CraftPix.net's Pixel Game User Interface for Platformer pack, coloured green and red with a dark outline.

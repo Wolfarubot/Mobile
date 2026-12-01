@@ -10385,27 +10385,20 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   image-rendering: pixelated;
   opacity: 0.55;
 }
-.dv-auto b {
+.dv-auto .dv-mark {
   position: absolute;
-  right: -5px;
-  bottom: -5px;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  border: 2px solid #000;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  line-height: 1;
-  color: #fff;
-  background: #c83232;
-  text-shadow: none;
+  right: -7px;
+  bottom: -7px;
+  width: 19px;
+  height: 19px;
+  border-radius: 0;
+  opacity: 1;
 }
 .dv-auto.on img {
   opacity: 1;
 }
-.dv-auto.on b {
-  background: #2f9e3a;
+.dv-auto img.dv-mark {
+  opacity: 1;
 }
 .dv-name {
   font-size: 12px;

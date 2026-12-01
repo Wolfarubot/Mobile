@@ -13,6 +13,9 @@ import { gearIconUrl } from './sprites';
 
 /** The circling arrows of the auto switch (status3/030 with its red made gray). */
 const AUTO_ICON = 'custom/014';
+/** The check (it goes off by itself) and the X (it waits for you) over it: a UI pack's marks, coloured green and red. */
+const ON_MARK = 'custom/015';
+const OFF_MARK = 'custom/016';
 
 interface Card {
   uid: number;
@@ -83,7 +86,7 @@ export class DivinePanel {
         const url = gearIconUrl(GEAR_SPRITES[a.def.id as keyof typeof GEAR_SPRITES] ?? GEAR_SPRITES[unboundBase(a.def.id) as keyof typeof GEAR_SPRITES]);
         const owner = a.who === 'main' ? 'You' : hunterDef(a.who).name;
         el.innerHTML = `<button type="button" class="dv-icon" aria-label="Use ${a.dv.name}">${url ? `<img src="${url}" alt="">` : `<span>${a.dv.icon}</span>`}<i class="dv-fill"></i></button>
-          <button type="button" class="dv-auto" aria-label="Goes off by itself"><img src="${gearIconUrl(AUTO_ICON)}" alt=""><b></b></button>
+          <button type="button" class="dv-auto" aria-label="Goes off by itself"><img src="${gearIconUrl(AUTO_ICON)}" alt=""><img class="dv-mark" alt=""></button>
           <span class="dv-name">${a.dv.icon} ${a.dv.name}</span><small class="dv-owner">${owner} · ${gearDef(a.def.id).name}</small><small class="dv-state"></small>`;
         const card: Card = { uid: a.uid, el, fill: el.querySelector('.dv-fill')!, state: el.querySelector('.dv-state')!, auto: el.querySelector('.dv-auto')! };
         el.querySelector('.dv-icon')!.addEventListener('click', () => this.use(a.uid));
@@ -96,7 +99,7 @@ export class DivinePanel {
         return card;
       });
       this.note.textContent = list.length
-        ? 'Tap an ability to use it. The arrows in its corner: ✓ it goes off by itself when ready, ✗ it waits for you.'
+        ? 'Tap an ability to use it. The arrows in its corner: a check, it goes off by itself when ready; an X, it waits for you.'
         : 'No Divine abilities yet: they roll as a modification on gear (Refine or Enchant).';
     }
     for (const c of this.cards) {
@@ -106,7 +109,9 @@ export class DivinePanel {
       c.fill.style.height = `${Math.min(100, (cd / DIVINE_COOLDOWN) * 100)}%`;
       c.state.textContent = cd > 0 ? `Ready in ${fmtTime(cd)}` : auto ? 'Ready · goes off by itself' : 'Ready · tap to use';
       c.auto.classList.toggle('on', auto);
-      c.auto.querySelector('b')!.textContent = auto ? '✓' : '✗';
+      const mark = c.auto.querySelector<HTMLImageElement>('.dv-mark')!;
+      const src = gearIconUrl(auto ? ON_MARK : OFF_MARK)!;
+      if (!mark.src.endsWith(src)) mark.src = src;
       c.auto.setAttribute('aria-label', auto ? 'Goes off by itself (tap to wait for you)' : 'Waits for you (tap to let it go off by itself)');
     }
   }
