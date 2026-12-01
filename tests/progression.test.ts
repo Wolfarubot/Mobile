@@ -324,7 +324,8 @@ function botTree(game: Game): string[] {
   for (let guard = 0; guard < 200; guard++) {
     // Shard nodes first, then the inner web (cheapest first), saving up for it rather than spending on the Unbound
     // ring's perks, which come only once the web is full.
-    const isInner = (n: (typeof REGRESSION_TREE)[number]) => n.ring <= 3 && !/^(unbound-|ring-)/.test(n.id);
+    // (A node marked "coming soon" can't be bought yet: it isn't waited for.)
+    const isInner = (n: (typeof REGRESSION_TREE)[number]) => n.ring <= 3 && !/^(unbound-|ring-)/.test(n.id) && !n.soon;
     const open = REGRESSION_TREE.filter((n) => game.canBuyReg(n.id));
     const innerLeft = REGRESSION_TREE.some((n) => isInner(n) && !game.ownsReg(n.id));
     const choices = innerLeft ? open.filter(isInner) : open;
