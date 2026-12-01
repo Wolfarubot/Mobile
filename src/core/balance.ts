@@ -2223,7 +2223,7 @@ export const REGRESSION_TREE: RegNode[] = [
   spoke(0, 2, 'midasEcho', 'Midas Echo', 'things/004', 'Gold from monsters ×1,000.', 400, { gold: 1000 }),
   // Item Prestige came in from the outer ring (and Second Nature went out to take its place there), so gear starts
   // earning its lasting bonuses mid-web.
-  { id: 'itemPrestige', name: 'Item Prestige', icon: 'rpg-items/317', desc: 'Your gear can be Prestiged: each piece has a feat to achieve with it (its card shows which), and Prestiging it earns a bonus that lasts through every Regression.', ring: 2, angle: SPOKES[1], cost: SPOKE2_LATE, flag: 'itemPrestige', soon: true },
+  { id: 'itemPrestige', name: 'Item Prestige', icon: 'rpg-items/317', desc: 'Your gear can be Prestiged: each piece has a feat to achieve with it (its card shows which), and Prestiging it earns a bonus that lasts through every Regression.', ring: 2, angle: SPOKES[1], cost: SPOKE2_LATE, flag: 'itemPrestige' },
   spoke(2, 2, 'lucidDreams', 'Lucid Dreams', 'wands-books/062', 'Offline gains ×30.', SPOKE2_LATE, { offline: 30 }),
   spoke(3, 2, 'swarmingRecall', 'Swarming Recall', 'resources1/084', 'Monsters spawn ×3 as often.', SPOKE2_LATE, { spawn: 3 }),
   spoke(4, 2, 'scavengersEye', "Scavenger's Eye", 'things/012', 'Material drop chance ×15.', SPOKE2_LATE, { drops: 15 }),

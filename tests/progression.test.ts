@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { EVENTS, AREAS, ENEMIES, enemyUnlockCost, HUNTERS, ITEMS, RARITIES, REGRESSION_TREE, STATION_EFFICIENCY, type AreaId, type Rarity, type HunterId, type ItemId } from '../src/core/balance';
+import { EVENTS, AREAS, ENEMIES, enemyUnlockCost, gearDef, HUNTERS, ITEMS, RARITIES, REGRESSION_TREE, STATION_EFFICIENCY, type AreaId, type Rarity, type HunterId, type ItemId } from '../src/core/balance';
 import { Field } from '../src/core/field';
 import { Game, type Shooter } from '../src/core/game';
 import { mergeSample, runSample, sameGroup, SAMPLE_SETTLED } from '../src/core/sampler';
@@ -511,6 +511,9 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
       }
       if (e.type === 'guardianChallenge') log(`  guardian ${g.state.area} challenged (day ${(now / 86400).toFixed(2)}) · you Lv ${g.levelOf('main')} · ${HUNTERS.filter((h) => g.state.hunters[h.id].recruited).map((h) => `${h.id}:${g.levelOf(h.id)}`).join(' ')}`);
       if (e.type === 'eventComplete' && e.event.startsWith('guardian-')) log(`  guardian ${e.event.slice(9)} beaten (day ${(now / 86400).toFixed(2)})`);
+      // Item Prestige: each piece whose feat is done, and each one Prestiged.
+      if (e.type === 'prestigeReady') log(`  prestige ready: ${gearDef(e.gear).name} (day ${(now / 86400).toFixed(2)})`);
+      if (e.type === 'prestige') log(`  prestiged: ${gearDef(e.gear).name} (day ${(now / 86400).toFixed(2)})`);
     });
   }
   // SIM_SNAP: a checkpoint right before each area's first Guardian challenge (<dir>/<area>-guardian.json), so a
@@ -554,6 +557,11 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
     }
     if (n < wantNodes.at) return false;
     log(`  ready to regress (day ${(now / 86400).toFixed(2)}): ${g.shardsNow} shards (${budget} to spend) buy ${n} nodes`);
+    if (g.prestigeOpen) {
+      const p = g.state.regression.prestige;
+      const waiting = Object.keys(p.prog).filter((k) => g.prestigeReady(k as never));
+      log(`  prestige: ${p.done.length} Prestiged in all; ${waiting.length} ready but short of materials${waiting.length ? ` (${waiting.map((k) => gearDef(k as never).name).join(', ')})` : ''}; ${Object.keys(p.prog).length - waiting.length} under way`);
+    }
     return true;
   };
   // A resumed run that has already brought the Time Eater down this run carries on from there.
@@ -595,6 +603,8 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
       log(`  mastery ${g.state.area}: ${Math.round(ev.unlockKills)} (day ${(start / 86400).toFixed(2)})`);
     }
     botShop(g, start, bot.memo);
+    // Item Prestige: every piece whose feat is done is Prestiged as soon as its materials are in hand.
+    for (const key of Object.keys(g.state.regression.prestige.prog)) if (g.canPrestige(key as never)) g.prestigeItem(key as never);
     takePreset(`${g.state.area}-start`);
     play(g, bot.field, length, start, 1, bot.memo, bot.unlockedAt, () => {
       now = start;
