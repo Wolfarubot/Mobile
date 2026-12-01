@@ -22,6 +22,10 @@ import {
   TAP_EFFECTS,
   tapAbilityDef,
   DIVINE_COOLDOWN,
+  DIVINES,
+  GEAR,
+  gearTypeKey,
+  type GearTypeKey,
   DIVINE_FREEZE_SEC,
   DIVINE_GUARDIAN_SHARE,
   DIVINE_PAY,
@@ -5994,6 +5998,22 @@ export class Field {
   /** A held Divine ability was tapped: it goes off as soon as it's ready (now, if it is). */
   fireDivine(uid: number): void {
     this.divineAsk = uid;
+  }
+
+  /**
+   * Dev: plays the Divine ability of a kind of gear (`type`) now, from your Hunter, as if a stand-in piece of that kind
+   * held it (its animation and its effect; no cooldown spent). False if one is already playing.
+   */
+  previewDivine(type: GearTypeKey): boolean {
+    if (type === 'other' || this.divineAct) return false;
+    const dv = DIVINES[type];
+    const def = GEAR.find((d) => !d.unboundOf && gearTypeKey(d) === type);
+    if (!dv || !def) return false;
+    this.game.timeFrozen = true;
+    const at = this.spotOf(this.lead);
+    this.divineAct = { who: this.lead, uid: -1, dv, def, t: 0, ...at, script: this.divineScript(dv, def, at.x, at.y) };
+    this.events.push({ type: 'say', x: at.x, y: at.y - 46, text: dv.name.toUpperCase(), color: dv.color, size: 14 });
+    return true;
   }
 
   /** Where a Hunter stands on this field. */

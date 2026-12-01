@@ -8040,7 +8040,28 @@ export class AppUI {
       const ub = presets[`${a.id}-unbound`] ? `<div class="dev-row"><div class="dev-area">${a.icon} Unbound ${a.name}</div>${btn(`${a.id}-unbound`, 'Just Unbound')}</div>` : '';
       return `<div class="dev-row"><div class="dev-area">${a.icon} ${a.name}</div>${btn(`${a.id}-start`, 'Start')}${btn(`${a.id}-end`, 'Before Guardian')}</div>${ub}`;
     }).join('');
-    this.showModal(`<h2>🛠️ Progress phases</h2><p>Loading one replaces the game you're playing; your own save is kept until you Restore it.</p><div class="dev-phases">${rows}</div>`, [{ label: 'Close', secondary: true }]);
+    // The Divine showcase: the Unbound Woods with every Divine node owned and a Divine roll on your Hunter's weapon.
+    // Long-press the battlefield for the panel; in dev builds it lists every Divine animation to play.
+    const showcaseKey = ['forest-unbound', 'rift-end'].find((k) => presets[k]);
+    const showcase = showcaseKey
+      ? `<div class="dev-row"><div class="dev-area">✨ Divine showcase</div><button class="secondary dev-showcase" style="grid-column: span 2"><b>Every Divine animation</b><small>Then long-press the battlefield</small></button></div>`
+      : '';
+    this.showModal(`<h2>🛠️ Progress phases</h2><p>Loading one replaces the game you're playing; your own save is kept until you Restore it.</p><div class="dev-phases">${showcase}${rows}</div>`, [{ label: 'Close', secondary: true }]);
+    this.modal.querySelector('.dev-showcase')?.addEventListener('click', () => {
+      const st = phase(showcaseKey!);
+      if (!st) return;
+      for (const n of REGRESSION_TREE) if (n.flag === 'divine1' || n.flag === 'divine2' || n.flag === 'divine3') st.regression.tree[n.id] = 1;
+      // Your Hunter wields a piece of their weapon's class that has modifier slots, with a Divine roll in one.
+      const worn = st.inventory.find((it) => it.uid === st.equipment.main?.[0]);
+      const cls = worn ? gearDef(worn.base).weaponClass : undefined;
+      const base = GEAR.find((d) => !d.unboundOf && !d.starter && d.weaponClass === cls && modSlotCount(d) > 0);
+      if (base && st.equipment.main) {
+        const uid = st.nextGearUid++;
+        st.inventory.push({ uid, base: base.id, stars: 1, mods: [{ kind: 'enchant', id: 'divine', q: 10 }] } as (typeof st.inventory)[number]);
+        st.equipment.main[0] = uid;
+      }
+      void this.hooks.devPhase(st);
+    });
     this.modal.querySelectorAll<HTMLButtonElement>('.dev-phase').forEach((b) =>
       b.addEventListener('click', () => {
         const st = phase(b.dataset.key!);
