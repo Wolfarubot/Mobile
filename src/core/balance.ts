@@ -870,9 +870,26 @@ export const MAIN_MAX_LEVEL = 200;
  */
 export const MAIN_TAPER_GROWTH = 1.03;
 
-/** Cost of `count` of your Hunter's sessions after `done`: ×MAIN_TRAIN_GROWTH to Lv 30, then ×MAIN_TAPER_GROWTH. */
+/**
+ * Past Lv 120, where a level takes the most sessions (TRAINS_PER_LEVEL_MAX), each session costs only this much more
+ * than the last: ×3% a session would make each level 4.4× the last, outrunning even the Unbound areas' gold; ×2%
+ * keeps it to 2.7×.
+ */
+export const MAIN_LATE_GROWTH = 1.02;
+export const MAIN_LATE_LEVEL = 120;
+/** Your Hunter's sessions from Lv 1 to MAIN_LATE_LEVEL. */
+export const MAIN_LATE_SESSIONS = Array.from({ length: MAIN_LATE_LEVEL - 1 }, (_, i) => trainsForLevel(i + 1, MAIN_ASCEND_LEVEL)).reduce((a, b) => a + b, 0);
+
+/** Cost of `count` of your Hunter's sessions after `done`: ×MAIN_TRAIN_GROWTH to Lv 30, ×MAIN_TAPER_GROWTH to Lv 120, then ×MAIN_LATE_GROWTH. */
 export function mainBulkCost(done: number, count: number): number {
-  return taperedBulkCost(MAIN_TRAIN_COST, MAIN_TRAIN_GROWTH, MAIN_TAPER_GROWTH, done, count);
+  if (count <= 0) return 0;
+  const L = MAIN_LATE_SESSIONS;
+  const early = Math.max(0, Math.min(count, L - done));
+  const before = early > 0 ? taperedBulkCost(MAIN_TRAIN_COST, MAIN_TRAIN_GROWTH, MAIN_TAPER_GROWTH, done, early) : 0;
+  const late = count - early;
+  if (late <= 0) return before;
+  const atL = taperedBulkCost(MAIN_TRAIN_COST, MAIN_TRAIN_GROWTH, MAIN_TAPER_GROWTH, L, 1);
+  return before + bulkCost(atL, MAIN_LATE_GROWTH, Math.max(done, L) - L, late);
 }
 
 /** Sessions of a two-speed cost curve: `growth` per session until Lv 30 (HELPER_TAPER_SESSIONS), then `taper`. */
