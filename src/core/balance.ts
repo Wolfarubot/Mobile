@@ -1965,12 +1965,14 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // paying about 3.95B by day 1.6 and gaining about 0.7B a day; ×1.15 (4.25B, the Unbound Venom Caverns about 4.9B) so
 // each run there needs to farm to about day 2.1.
 // Targets from Dec 1: each Unbound area a few days longer than the last, the Woods about 14 days, the Fey Grove about
-// 17, the Graveyard about 20 (as it measured, 20.7). Scaled from the Dec 1 chain's shards: in the Woods, 12.2M of the
-// stretch's 32.9M came in by day 14, and after Enhanced Modification that leaves 9.7M for the Woods' seven nodes (were
-// 27M: ×0.36, flattened to ×1.11 a node so the first stays above the Unbound Woods' own 1M). In the Fey Grove, 115M of
-// 147M came in by day 17; after Glint of Gold, 100M for its seven nodes (were 131M: ×0.77).
-export const UNBOUND_AREA_BASES = [1_050_000, 11_200_000, 41_000_000, 224_000_000, 562_000_000, 4_250_000_000, 10_000_000_000];
-export const UNBOUND_AREA_IN_STEPS = [1.11, 1.1, 1.1, 1.1, 1.18, 1.03, 1.1];
+// 17, the Graveyard about 20 (as it measured, 20.7). Scaled on a run-by-run model of the Dec 1 chain: each run's
+// shards as a 2-day run (×(t/2)^0.2 for a run of t days), stepping up as the bot bought the nodes that lift them (in
+// the Woods, 1.37M a run, then Unbound Bounty ×1.61, Timeless Dreams ×1.31, Wider Horizons ×1.03, Echoes of Eternity
+// ×1.41, Deep Recall ×1.05; in the Fey Grove about 12M a run, Timeless Edge ×1.07), runs ending at day 2 or, once the
+// next node is in reach, from about day 1.7. That model gives the chain's own 23.6 and 21.6 days at the old prices
+// (measured 23.8 and 21.7); 13.9 and 17.6 days with the Woods' nodes ×0.58 and the Fey Grove's ×0.74.
+export const UNBOUND_AREA_BASES = [1_380_000, 10_800_000, 41_000_000, 224_000_000, 562_000_000, 4_250_000_000, 10_000_000_000];
+export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.1, 1.18, 1.03, 1.1];
 export const UNBOUND_IN_STEP = 1.1;
 export const UNBOUND_LATER_STEP = 1.8;
 const unboundAreaBase = (area: number): number =>
