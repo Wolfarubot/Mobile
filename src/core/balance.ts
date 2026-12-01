@@ -1973,15 +1973,20 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // Timeless Dreams ×1.31, Wider Horizons ×1.03, Echoes of Eternity ×1.41, Deep Recall ×1.05; the Fey Grove ×2.68 on
 // arrival, about flat after (Timeless Edge ×1.07); the Graveyard ×1.9 on arrival, then Unbound Bounty II ×1.53,
 // Timeless Dreams II ×1.15, Masterwork ×1.2, Echoes of Eternity II ×1.25. The model gives the chain's own 23.6, 21.6
-// and 21.6 days at the old prices (measured 23.8, 21.7 and 20.7). Past the Graveyard nothing is measured yet: each
-// area ×2 on arrival (its gold ×30, shards ∝ gold^0.2) and each node as its kind did before (Bounty ×1.55, Dreams ×1.2,
-// Echoes ×1.3, Deep Recall ×1.02, Timeless Edge ×1.07). Those later prices hang on that ×2: at ×1.8 or ×2.2 a run the
-// Void Rift's would be about 2.6× lower or 2.3× higher, so the pacing chain should check them.
+// and 21.6 days at the old prices (measured 23.8, 21.7 and 20.7). Past the Graveyard little is measured yet: each
+// area's shards per run on arrival ×2.98 for the Crypt (measured, Dec 1 run 50: 193M a run against the Graveyard's
+// last 65M) and ×2.5 for the rest (the mean of the three measured: the Fey Grove ×2.68, the Graveyard ×1.9, the Crypt
+// ×2.98), and each node as its kind did before (Bounty ×1.55, Dreams ×1.2, Echoes ×1.3, Deep Recall ×1.02, Timeless
+// Edge ×1.07). Each area's base and its climb a node are picked together so the nodes come evenly through the
+// stretch (a node every 2-4 days early on, 4-6 late, as runs run about 2 days), from the middle of the range of
+// prices that land on its target, so a price a few percent off moves it by a run at most. Those later prices hang on
+// the ×2.5: at ×2.3 a run the Void Rift would take about 76 days, at ×2.7 every area about 22, so the pacing chain
+// should check them as it reaches each area.
 export const UNBOUND_AREA_BASES = [
-  1_380_000, 11_200_000, 41_000_000, 170_000_000, 500_000_000, 2_100_000_000, 7_100_000_000, 25_000_000_000, 86_000_000_000,
-  310_000_000_000, 1_000_000_000_000, 4_200_000_000_000,
+  1_380_000, 11_200_000, 41_000_000, 290_000_000, 800_000_000, 4_600_000_000, 19_000_000_000, 95_000_000_000,
+  350_000_000_000, 1_700_000_000_000, 6_000_000_000_000, 38_000_000_000_000,
 ];
-export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.1, 1.18, 1.05, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1];
+export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.2, 1.1];
 export const UNBOUND_IN_STEP = 1.1;
 export const UNBOUND_LATER_STEP = 1.8;
 const unboundAreaBase = (area: number): number =>
