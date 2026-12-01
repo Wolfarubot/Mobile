@@ -520,6 +520,13 @@ describe('Regression Tree', () => {
     const g = withShards(0);
     g.state.regression.tree = { [REGRESSION_TREE.find((n) => n.flag === 'keepHunters')!.id]: 1 };
     expect(regress(g.state, 1).state.hunters.ranger).toMatchObject({ recruited: true, station: null, trains: 120 });
+    // A Guild Hunter recruited in an earlier run (trained, but not recruited this run) comes back too; one never
+    // recruited doesn't.
+    g.state.hunters.blacksmith = { ...g.state.hunters.blacksmith, recruited: false, trains: 300 };
+    g.state.hunters.riftwalker = { ...g.state.hunters.riftwalker, recruited: false, trains: 0 };
+    const next = regress(g.state, 1).state;
+    expect(next.hunters.blacksmith).toMatchObject({ recruited: true, trains: 300 });
+    expect(next.hunters.riftwalker.recruited).toBe(false);
   });
 
   it('Stabilize only opens the web (for 1 shard); Golden Memory multiplies gold, Muscle Memory cuts training, Altered Evolution dearer Empowering; nodes stack', () => {

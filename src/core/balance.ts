@@ -2002,7 +2002,7 @@ export const AUTO_FORGE_SHARE = 0.1;
 export const SECOND_STATION_DAMAGE = 0.5;
 const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | undefined> = [
   // Past the Unbound Wandering Woods.
-  { name: 'Kindred Spirits', icon: 'rpg-items/300', desc: 'Recruited Guild Hunters stay recruited through every Regression.', flag: 'keepHunters' },
+  { name: 'Kindred Spirits', icon: 'rpg-items/300', desc: "Every Guild Hunter you've ever recruited stays recruited through every Regression (and is recruited again at the next one if they weren't this run).", flag: 'keepHunters' },
   // Past the Unbound Fey Grove: with Perpetual Growth, monsters grow on their own.
   { name: 'Wild Awakening', icon: 'resources1/074', desc: `Monsters unlock themselves (cheapest first) whenever unlocking one costs at most ${AUTO_UNLOCK_SHARE * 100}% of your gold. With Perpetual Growth, every monster grows on its own.`, flag: 'autoUnlock' },
   // Restless Graveyard.

@@ -99,10 +99,15 @@ export function regress(old: GameState, now: number): { state: GameState; shards
   const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
   // Your Hunter: training, skills, ascension and tap ability.
   s.main = copy(old.main);
-  // Guild Hunters: training and skills, but not recruited or stationed (Kindred Spirits keeps them recruited).
+  // Guild Hunters: training and skills, but not recruited or stationed. Kindred Spirits keeps every Guild Hunter
+  // you've ever recruited (anyone with training) recruited, whether or not they were recruited this run.
   const owns = (flag: NonNullable<(typeof REGRESSION_TREE)[number]['flag']>) => REGRESSION_TREE.some((n) => n.flag === flag && (old.regression.tree[n.id] ?? 0) > 0);
   const keep = owns('keepHunters');
-  for (const h of HUNTERS) s.hunters[h.id] = { ...copy(old.hunters[h.id]), recruited: keep && old.hunters[h.id].recruited, station: null };
+  for (const h of HUNTERS) {
+    const o = old.hunters[h.id];
+    const ever = o.recruited || o.trains > 0;
+    s.hunters[h.id] = { ...copy(o), recruited: keep && ever, ...(keep && ever ? { met: true } : {}), station: null };
+  }
   // The starting kit again, numbered after every piece ever made so no uid is reused.
   const renumber = new Map<number, number>();
   for (const item of s.inventory) {
