@@ -1943,7 +1943,8 @@ const UNBOUND_HUB = 3;
 export const UNBOUND_BASE_COST = 1_000_000;
 /**
  * Past the Unbound Woods the ring is paced by play time rather than by Regressions: a typical player spends about
- * 14 days in the Unbound Woods before the Unbound Fey Grove, about 17 there, and about 3 more in each area after.
+ * 14 days in the Unbound Woods before the Unbound Fey Grove, about 17 there, about 20 in the Graveyard, and about 2
+ * more in each area after.
  * Each area's six nodes (its five between-nodes, then the next area) start at its base price and climb a
  * little a node, by its UNBOUND_AREA_IN_STEPS (steeper where the area's nodes lift the shards a run pays steeply,
  * as the Woods' Unbound Bounty and Echoes of Eternity do; almost flat where they barely lift it, as in the Ember
@@ -1964,15 +1965,23 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // run there farms to about its second day. Re-measured at 3.7B: still 9.7 days (1.79 + five runs of 1.58), each run
 // paying about 3.95B by day 1.6 and gaining about 0.7B a day; ×1.15 (4.25B, the Unbound Venom Caverns about 4.9B) so
 // each run there needs to farm to about day 2.1.
-// Targets from Dec 1: each Unbound area a few days longer than the last, the Woods about 14 days, the Fey Grove about
-// 17, the Graveyard about 20 (as it measured, 20.7). Scaled on a run-by-run model of the Dec 1 chain: each run's
-// shards as a 2-day run (×(t/2)^0.2 for a run of t days), stepping up as the bot bought the nodes that lift them (in
-// the Woods, 1.37M a run, then Unbound Bounty ×1.61, Timeless Dreams ×1.31, Wider Horizons ×1.03, Echoes of Eternity
-// ×1.41, Deep Recall ×1.05; in the Fey Grove about 12M a run, Timeless Edge ×1.07), runs ending at day 2 or, once the
-// next node is in reach, from about day 1.7. That model gives the chain's own 23.6 and 21.6 days at the old prices
-// (measured 23.8 and 21.7); 13.9 and 17.6 days with the Woods' nodes ×0.58 and the Fey Grove's ×0.74.
-export const UNBOUND_AREA_BASES = [1_380_000, 10_800_000, 41_000_000, 224_000_000, 562_000_000, 4_250_000_000, 10_000_000_000];
-export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.1, 1.18, 1.03, 1.1];
+// Targets from Dec 1: the Woods about 14 days, the Fey Grove about 17, the Graveyard about 20 (as it measured, 20.7),
+// then each area about 2 days longer than the last (the Crypt 22 ... the Void Rift 38): about 320 days round the ring.
+// Set on a run-by-run model of the Dec 1 chain: each run's shards as a 2-day run
+// (×(t/2)^0.2 for a run of t days), stepping up as the bot buys the nodes that lift them, runs ending at day 2 or, once
+// the next node is in reach, from about day 1.7. Measured steps: in the Woods 1.37M a run, then Unbound Bounty ×1.61,
+// Timeless Dreams ×1.31, Wider Horizons ×1.03, Echoes of Eternity ×1.41, Deep Recall ×1.05; the Fey Grove ×2.68 on
+// arrival, about flat after (Timeless Edge ×1.07); the Graveyard ×1.9 on arrival, then Unbound Bounty II ×1.53,
+// Timeless Dreams II ×1.15, Masterwork ×1.2, Echoes of Eternity II ×1.25. The model gives the chain's own 23.6, 21.6
+// and 21.6 days at the old prices (measured 23.8, 21.7 and 20.7). Past the Graveyard nothing is measured yet: each
+// area ×2 on arrival (its gold ×30, shards ∝ gold^0.2) and each node as its kind did before (Bounty ×1.55, Dreams ×1.2,
+// Echoes ×1.3, Deep Recall ×1.02, Timeless Edge ×1.07). Those later prices hang on that ×2: at ×1.8 or ×2.2 a run the
+// Void Rift's would be about 2.6× lower or 2.3× higher, so the pacing chain should check them.
+export const UNBOUND_AREA_BASES = [
+  1_380_000, 11_200_000, 41_000_000, 170_000_000, 500_000_000, 2_100_000_000, 7_100_000_000, 25_000_000_000, 86_000_000_000,
+  310_000_000_000, 1_000_000_000_000, 4_200_000_000_000,
+];
+export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.1, 1.18, 1.05, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1];
 export const UNBOUND_IN_STEP = 1.1;
 export const UNBOUND_LATER_STEP = 1.8;
 const unboundAreaBase = (area: number): number =>
