@@ -98,9 +98,8 @@ export class DivinePanel {
         grid.appendChild(el);
         return card;
       });
-      this.note.textContent = list.length
-        ? 'Tap an ability to use it. The arrows in its corner: a check, it goes off by itself when ready; an X, it waits for you.'
-        : 'No Divine abilities yet: they roll as a modification on gear (Refine or Enchant).';
+      if (list.length) this.note.innerHTML = `Tap an ability when it's charged to use it. Toggle auto use <img class="dv-note-ic" src="${gearIconUrl(AUTO_ICON)}" alt="auto use"> to have abilities go off automatically when fully charged.`;
+      else this.note.textContent = 'No Divine abilities yet: they roll as a modification on gear (Refine or Enchant).';
     }
     for (const c of this.cards) {
       const cd = this.game.divineCd(c.uid);

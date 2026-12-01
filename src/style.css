@@ -10421,3 +10421,9 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   text-align: center;
   opacity: 0.85;
 }
+.dv-note-ic {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  image-rendering: pixelated;
+}
