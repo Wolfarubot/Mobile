@@ -1,0 +1,127 @@
+/**
+ * The Divine abilities panel: a long press on the battlefield darkens it and lays every Divine ability your Hunters
+ * hold over it. Tap one's icon to use it (once it's ready); tap the circling arrows in its corner to switch it between
+ * going off by itself (✓) and waiting for you (✗). Tap anywhere else, or ✕, to close.
+ */
+import { buzz } from '../ui/haptics';
+import { DIVINE_COOLDOWN, gearDef, hunterDef, unboundBase, type DivineDef, type GearDef } from '../core/balance';
+import { GEAR_SPRITES } from '../core/gearSprites';
+import { fmtTime } from '../core/format';
+import type { Field } from '../core/field';
+import type { Game, Shooter } from '../core/game';
+import { gearIconUrl } from './sprites';
+
+/** The circling arrows of the auto switch (an icon from the status pack). */
+const AUTO_ICON = 'status3/012';
+
+interface Card {
+  uid: number;
+  el: HTMLElement;
+  fill: HTMLElement;
+  state: HTMLElement;
+  auto: HTMLElement;
+}
+
+export class DivinePanel {
+  readonly el: HTMLDivElement;
+  private cards: Card[] = [];
+  private shown = '';
+  private note: HTMLElement;
+
+  constructor(
+    parent: HTMLElement,
+    private game: Game,
+    private field: Field,
+  ) {
+    this.el = document.createElement('div');
+    this.el.className = 'dv-panel hidden';
+    this.el.innerHTML = `<div class="dv-box"><div class="dv-head"><b>✨ Divine Abilities</b><button type="button" class="dv-close" aria-label="Close">✕</button></div><div class="dv-grid"></div><p class="dv-note"></p></div>`;
+    parent.appendChild(this.el);
+    this.note = this.el.querySelector('.dv-note')!;
+    this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.el.addEventListener('click', (e) => {
+      if (e.target === this.el || (e.target as HTMLElement).closest('.dv-close')) this.close();
+    });
+  }
+
+  get open(): boolean {
+    return !this.el.classList.contains('hidden');
+  }
+
+  /** Every Divine ability on the field: the Hunters' worn pieces, yours first. */
+  private abilities(): Array<{ who: Shooter; uid: number; def: GearDef; dv: DivineDef }> {
+    const who: Shooter[] = [this.field.lead, ...this.field.helpers.map((h) => h.id)];
+    return who.flatMap((w) => this.game.divinesOf(w).map((d) => ({ who: w, ...d })));
+  }
+
+  /** Opens it (only once Divine Modifications are owned). */
+  show(): boolean {
+    if (!this.game.hasRegFlag('divine1')) return false;
+    this.shown = '';
+    this.el.classList.remove('hidden');
+    this.update();
+    return true;
+  }
+
+  close(): void {
+    this.el.classList.add('hidden');
+  }
+
+  /** Rebuilt when the abilities change, refreshed every frame while open. */
+  update(): void {
+    if (!this.open) return;
+    const list = this.abilities();
+    const key = list.map((a) => a.uid).join(',');
+    if (key !== this.shown) {
+      this.shown = key;
+      const grid = this.el.querySelector('.dv-grid')!;
+      grid.innerHTML = '';
+      this.cards = list.map((a) => {
+        const el = document.createElement('div');
+        el.className = 'dv-card';
+        el.style.setProperty('--dc', a.dv.color);
+        const url = gearIconUrl(GEAR_SPRITES[a.def.id as keyof typeof GEAR_SPRITES] ?? GEAR_SPRITES[unboundBase(a.def.id) as keyof typeof GEAR_SPRITES]);
+        const owner = a.who === 'main' ? 'You' : hunterDef(a.who).name;
+        el.innerHTML = `<button type="button" class="dv-icon" aria-label="Use ${a.dv.name}">${url ? `<img src="${url}" alt="">` : `<span>${a.dv.icon}</span>`}<i class="dv-fill"></i></button>
+          <button type="button" class="dv-auto" aria-label="Goes off by itself"><img src="${gearIconUrl(AUTO_ICON)}" alt=""><b></b></button>
+          <span class="dv-name">${a.dv.icon} ${a.dv.name}</span><small class="dv-owner">${owner} · ${gearDef(a.def.id).name}</small><small class="dv-state"></small>`;
+        const card: Card = { uid: a.uid, el, fill: el.querySelector('.dv-fill')!, state: el.querySelector('.dv-state')!, auto: el.querySelector('.dv-auto')! };
+        el.querySelector('.dv-icon')!.addEventListener('click', () => this.use(a.uid));
+        card.auto.addEventListener('click', () => {
+          this.game.toggleDivineHold(a.uid);
+          buzz();
+          this.update();
+        });
+        grid.appendChild(el);
+        return card;
+      });
+      this.note.textContent = list.length
+        ? 'Tap an ability to use it. The arrows in its corner: ✓ it goes off by itself when ready, ✗ it waits for you.'
+        : 'No Divine abilities yet: they roll as a modification on gear (Refine or Enchant).';
+    }
+    for (const c of this.cards) {
+      const cd = this.game.divineCd(c.uid);
+      const auto = !this.game.divineHeld(c.uid);
+      c.el.classList.toggle('ready', cd <= 0);
+      c.fill.style.height = `${Math.min(100, (cd / DIVINE_COOLDOWN) * 100)}%`;
+      c.state.textContent = cd > 0 ? `Ready in ${fmtTime(cd)}` : auto ? 'Ready · goes off by itself' : 'Ready · tap to use';
+      c.auto.classList.toggle('on', auto);
+      c.auto.querySelector('b')!.textContent = auto ? '✓' : '✗';
+      c.auto.setAttribute('aria-label', auto ? 'Goes off by itself (tap to wait for you)' : 'Waits for you (tap to let it go off by itself)');
+    }
+  }
+
+  /** Its icon tapped: off it goes if it's ready (the panel closes so it can be watched). */
+  private use(uid: number): void {
+    if (this.game.divineCd(uid) > 0) {
+      const c = this.cards.find((x) => x.uid === uid);
+      c?.el.classList.remove('nope');
+      void c?.el.offsetWidth;
+      c?.el.classList.add('nope');
+      return;
+    }
+    this.field.fireDivine(uid);
+    buzz();
+    this.close();
+  }
+}

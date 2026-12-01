@@ -20,6 +20,7 @@ import { tintedIconUrl } from './cdIcons';
 import { HUNTER_ICONS } from '../ui/hunterIcons';
 import { drawFramedBar, TIMER_COLOR } from './hudBars';
 import { outlineOf } from './outline';
+import { DivinePanel } from './divinePanel';
 
 /** Frame heights (in its pixels) of an event's timer, a Guardian's health bar and the Guardian's timer. */
 /**
@@ -118,6 +119,9 @@ function negative(img: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement 
   return c;
 }
 
+/** How long the field is held for the Divine abilities panel. */
+const DIVINE_PRESS_MS = 500;
+
 export class BattleView {
   private g: CanvasRenderingContext2D;
   private fx = new Fx();
@@ -140,6 +144,10 @@ export class BattleView {
   private phantoms: Array<{ weapon: PhantomWeapon; x: number; y: number; a: number; r: number; arc: number; color: string; t: number }> = [];
   /** Ability cooldown icons, overlaid on the battlefield. */
   private cooldownBar: CooldownBar;
+  /** The Divine abilities panel (a long press on the field), and the press being held. */
+  private divinePanel: DivinePanel;
+  private pressTimer = 0;
+  private pressAt: { x: number; y: number; id: number } | null = null;
   /** Melee sweeps and swipes: a fading arc in front of the attacker. */
   /** Each Hunter's last weapon attack (seconds since, and the angle), for the held-weapon animation. */
   private swings = new Map<Shooter, { t: number; a: number }>();
@@ -178,6 +186,7 @@ export class BattleView {
     this.resize = new ResizeObserver(() => (this.cssSize = [canvas.clientWidth, canvas.clientHeight]));
     this.resize.observe(canvas);
     this.cooldownBar = new CooldownBar(canvas.parentElement!, game, field);
+    this.divinePanel = new DivinePanel(canvas.parentElement!, game, field);
     this.fx.textScale = CHAR_SCALE;
     // Static ground detail in normalized coords, so it scales with the view.
     for (let i = 0; i < 70; i++) this.specks.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3 });
@@ -190,7 +199,23 @@ export class BattleView {
       // Screen -> world (the field is drawn zoomed out around the center).
       this.field.tap((e.clientX - r.left - this.w / 2) / Z, (e.clientY - r.top - this.h / 2) / Z);
       buzz();
+      // Held still: the Divine abilities panel.
+      clearTimeout(this.pressTimer);
+      this.pressAt = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      this.pressTimer = window.setTimeout(() => {
+        this.pressAt = null;
+        if (this.active && this.divinePanel.show()) buzz();
+      }, DIVINE_PRESS_MS);
     });
+    const unpress = () => {
+      clearTimeout(this.pressTimer);
+      this.pressAt = null;
+    };
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) canvas.addEventListener(t, unpress);
+    canvas.addEventListener('pointermove', (e) => {
+      if (this.pressAt && e.pointerId === this.pressAt.id && Math.hypot(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 12) unpress();
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     game.on((e) => {
       if (e.type === 'guardianFail') this.showBanner('The Guardian retreats…', '#ffb04d');
@@ -218,6 +243,7 @@ export class BattleView {
   setActive(on: boolean): void {
     this.active = on;
     this.cooldownBar.el.style.visibility = on ? '' : 'hidden';
+    if (!on) this.divinePanel.close();
   }
 
   /** An observer's view is closed: its overlay and listeners go. */
@@ -225,6 +251,7 @@ export class BattleView {
     this.active = false;
     this.resize.disconnect();
     this.cooldownBar.el.remove();
+    this.divinePanel.el.remove();
   }
 
   showBanner(text: string, color: string): void {
@@ -1084,6 +1111,7 @@ export class BattleView {
     this.drawHud(g);
     const boss = this.field.enemies.find((e) => e.boss && e.hp > 0);
     this.cooldownBar.update(boss ? this.bossOnScreen(boss) : null);
+    this.divinePanel.update();
   }
 
   /**
