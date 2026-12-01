@@ -1943,8 +1943,8 @@ const UNBOUND_HUB = 3;
 export const UNBOUND_BASE_COST = 1_000_000;
 /**
  * Past the Unbound Woods the ring is paced by play time rather than by Regressions: a typical player spends about
- * 6-7 days in the Unbound Woods before the Unbound Fey Grove, 7-8 days there, and a day or two more in each area
- * after. Each area's six nodes (its five between-nodes, then the next area) start at its base price and climb a
+ * 14 days in the Unbound Woods before the Unbound Fey Grove, about 17 there, and about 3 more in each area after.
+ * Each area's six nodes (its five between-nodes, then the next area) start at its base price and climb a
  * little a node, by its UNBOUND_AREA_IN_STEPS (steeper where the area's nodes lift the shards a run pays steeply,
  * as the Woods' Unbound Bounty and Echoes of Eternity do; almost flat where they barely lift it, as in the Ember
  * Mines), ×UNBOUND_IN_STEP for areas not yet measured. Each area's base sits a little above what a day's farming there
@@ -1964,8 +1964,13 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // run there farms to about its second day. Re-measured at 3.7B: still 9.7 days (1.79 + five runs of 1.58), each run
 // paying about 3.95B by day 1.6 and gaining about 0.7B a day; ×1.15 (4.25B, the Unbound Venom Caverns about 4.9B) so
 // each run there needs to farm to about day 2.1.
-export const UNBOUND_AREA_BASES = [2_380_000, 14_600_000, 41_000_000, 224_000_000, 562_000_000, 4_250_000_000, 10_000_000_000];
-export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.1, 1.18, 1.03, 1.1];
+// Targets from Dec 1: each Unbound area a few days longer than the last, the Woods about 14 days, the Fey Grove about
+// 17, the Graveyard about 20 (as it measured, 20.7). Scaled from the Dec 1 chain's shards: in the Woods, 12.2M of the
+// stretch's 32.9M came in by day 14, and after Enhanced Modification that leaves 9.7M for the Woods' seven nodes (were
+// 27M: ×0.36, flattened to ×1.11 a node so the first stays above the Unbound Woods' own 1M). In the Fey Grove, 115M of
+// 147M came in by day 17; after Glint of Gold, 100M for its seven nodes (were 131M: ×0.77).
+export const UNBOUND_AREA_BASES = [1_050_000, 11_200_000, 41_000_000, 224_000_000, 562_000_000, 4_250_000_000, 10_000_000_000];
+export const UNBOUND_AREA_IN_STEPS = [1.11, 1.1, 1.1, 1.1, 1.18, 1.03, 1.1];
 export const UNBOUND_IN_STEP = 1.1;
 export const UNBOUND_LATER_STEP = 1.8;
 const unboundAreaBase = (area: number): number =>
