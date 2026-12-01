@@ -10209,3 +10209,54 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
 .ev-foot .ev-board { padding-inline: 8px; }
 .mg-end-buttons { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .mg-rank small { opacity: 0.85; }
+
+/* ---- Hunter icon frames: gold once a Hunter has ascended; a Guild Hunter at Lv 100 wears the Unbound iridescence. ---- */
+.hunter-tile i.hf-asc img.ei,
+.area-tile i.hf-asc img.ei,
+.hunter-art.hf-asc {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.hunter-art.hf-asc {
+  border-color: var(--gold);
+}
+.hunter-tile i.hf-max {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  border-radius: 2px;
+}
+.hunter-tile i.hf-max img.ei {
+  box-shadow: none;
+}
+.hunter-art.hf-max {
+  position: relative;
+  box-shadow: none;
+}
+.hunter-tile i.hf-max::before,
+.hunter-art.hf-max::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 3px;
+  padding: 2px;
+  background: linear-gradient(135deg, #ff7ad9, #7af0ff, #b4ff7a, #ffd27a, #ff7ad9) 0 0 / 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  animation: ub-shimmer 16s linear infinite;
+  animation-delay: var(--ubd, 0s);
+}
+/* The portrait clips what's outside it: its frame sits just inside, over its border. */
+.hunter-art.hf-max::before {
+  inset: 0;
+  border-radius: inherit;
+  padding: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hunter-tile i.hf-max::before,
+  .hunter-art.hf-max::before {
+    animation: none;
+  }
+}

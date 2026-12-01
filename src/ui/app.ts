@@ -571,6 +571,8 @@ export class AppUI {
       setGuardianMoves: (on: boolean) => void;
     },
   ) {
+    // Hunter icons' frames follow the game: gold once ascended, the Unbound iridescence for a Guild Hunter at Lv 100.
+    heroFrame = (who) => (!game.ascended(who) ? '' : who !== 'main' && game.levelOf(who) >= MAX_LEVEL ? 'hf-max' : 'hf-asc');
     document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) =>
       b.addEventListener('click', () => {
         if (b.dataset.tab === 'events' && !game.eventsOpen) this.showEventsLocked();
@@ -1054,6 +1056,11 @@ export class AppUI {
     this.refreshers.push(() => {
       for (const { who, def, tile, lv, dot } of tiles) {
         const joined = !def || g.state.hunters[def.id].recruited;
+        // The icon's frame: gold once ascended, iridescent for a Guild Hunter at Lv 100.
+        const frame = joined ? heroFrame(who) : '';
+        const icon = tile.firstElementChild as HTMLElement;
+        icon.classList.toggle('hf-asc', frame === 'hf-asc');
+        icon.classList.toggle('hf-max', frame === 'hf-max');
         const open = joined || g.hunterAvailable(def!.id);
         tile.classList.toggle('locked', !open);
         let ready = false;
@@ -8932,11 +8939,14 @@ function unlockText(g: Game, def: HunterDef): string {
 /** A monster's name in the plural: Toadstools, Gazing Eyes, Ice Wolves. */
 const plural = (name: string): string => (/f$/.test(name) ? name.replace(/f$/, 'ves') : /[^aeiou]y$/.test(name) ? name.replace(/y$/, 'ies') : `${name}s`);
 
+/** A Hunter's icon frame: 'hf-asc' (gold) once ascended, 'hf-max' (iridescent) for a Guild Hunter at Lv 100. */
+let heroFrame: (who: Wearer) => string = () => '';
+
 /** A Hunter's art: their sprite if one was added, otherwise their icon on their colour. */
 function portraitHtml(who: Wearer, size = ''): string {
   const url = spriteUrl(who === 'main' ? 'hunter' : `hunters/${who}`);
   const color = who === 'main' ? '#7c5cff' : hunterDef(who).color;
-  return `<div class="hunter-art ${size}" style="--hc:${color}">${url ? `<img src="${url}" alt="">` : `<span>${wearerIcon(who)}</span>`}</div>`;
+  return `<div class="hunter-art ${size} ${heroFrame(who)}" style="--hc:${color}">${url ? `<img src="${url}" alt="">` : `<span>${wearerIcon(who)}</span>`}</div>`;
 }
 
 /** Rarities from commonest to rarest. */
