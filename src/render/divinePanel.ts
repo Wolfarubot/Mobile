@@ -10,6 +10,7 @@ import { fmtTime } from '../core/format';
 import type { Field } from '../core/field';
 import type { Game, Shooter } from '../core/game';
 import { gearIconUrl } from './sprites';
+import { devAccess } from '../core/devFlags';
 
 /** The circling arrows of the auto switch (status3/030 with its red made gray). */
 const AUTO_ICON = 'custom/014';
@@ -17,7 +18,7 @@ const AUTO_ICON = 'custom/014';
 const ON_MARK = 'custom/015';
 const OFF_MARK = 'custom/016';
 
-/** Dev builds: a button for every Divine ability, by the kind of gear that holds it. */
+/** With the Dev settings open (dev builds, or the Dev name): a button for every Divine ability, by its kind of gear. */
 const DEV_LIST = `<div class="dv-dev"><b>Dev: every Divine animation</b><small>Tap one to play it from a stand-in piece (no cooldown).</small><div class="dv-dev-grid">${(Object.entries(DIVINES) as Array<[GearTypeKey, DivineDef]>)
   .map(([type, dv]) => `<button type="button" data-dv-type="${type}" style="--dc:${dv.color}"><span>${dv.icon} ${dv.name}</span><small>${type}</small></button>`)
   .join('')}</div></div>`;
@@ -43,10 +44,10 @@ export class DivinePanel {
   ) {
     this.el = document.createElement('div');
     this.el.className = 'dv-panel hidden';
-    this.el.innerHTML = `<div class="dv-box"><div class="dv-head"><b>✨ Divine Abilities</b><button type="button" class="dv-close" aria-label="Close">✕</button></div><div class="dv-grid"></div><p class="dv-note"></p>${import.meta.env.DEV ? DEV_LIST : ''}</div>`;
+    this.el.innerHTML = `<div class="dv-box"><div class="dv-head"><b>✨ Divine Abilities</b><button type="button" class="dv-close" aria-label="Close">✕</button></div><div class="dv-grid"></div><p class="dv-note"></p>${DEV_LIST}</div>`;
     parent.appendChild(this.el);
     this.note = this.el.querySelector('.dv-note')!;
-    // Dev builds: every Divine ability's animation, played from a stand-in piece of its kind.
+    // Dev: every Divine ability's animation, played from a stand-in piece of its kind.
     this.el.querySelectorAll<HTMLElement>('[data-dv-type]').forEach((b) =>
       b.addEventListener('click', () => {
         if (this.field.previewDivine(b.dataset.dvType as GearTypeKey)) this.close();
@@ -68,9 +69,11 @@ export class DivinePanel {
     return who.flatMap((w) => this.game.divinesOf(w).map((d) => ({ who: w, ...d })));
   }
 
-  /** Opens it (only once Divine Modifications are owned; always in dev builds, for the animation list). */
+  /** Opens it (only once Divine Modifications are owned; always with the Dev settings open, for the animation list). */
   show(): boolean {
-    if (!this.game.hasRegFlag('divine1') && !import.meta.env.DEV) return false;
+    const dev = devAccess(this.game.state.settings.name);
+    if (!this.game.hasRegFlag('divine1') && !dev) return false;
+    this.el.querySelector('.dv-dev')!.classList.toggle('hidden', !dev);
     this.shown = null;
     this.el.classList.remove('hidden');
     this.update();

@@ -4040,14 +4040,14 @@ class CooldownBar {
         if (art) void tintedIconUrl(art, c.tint).then((url) => el.querySelectorAll('img').forEach((im) => (im.src = url)));
         ic = { el, color: el.querySelector('.cd-color') as HTMLSpanElement, line: el.querySelector('.cd-line') as HTMLElement, ready: c.progress >= 1 };
         this.icons.set(c.key, ic);
-        // A Divine ability: tap to hold it; held and ready, a tap fires it; held and charging, a tap lets it go.
+        // A Divine ability: with auto use off, a tap once it's charged uses it (auto use is switched in the panel a
+        // long press on the field opens).
         if (c.divine !== undefined) {
           const uid = c.divine;
           el.classList.add('cd-divine');
           el.addEventListener('click', (ev) => {
             ev.stopPropagation();
             if (this.game.divineHeld(uid) && this.game.divineCd(uid) <= 0) this.field.fireDivine(uid);
-            else this.game.toggleDivineHold(uid);
           });
         }
       }
@@ -4062,6 +4062,8 @@ class CooldownBar {
       ic.line.classList.toggle('hidden', st.cooldownStyle !== 'fancy' || c.progress >= 1);
       if (c.divine !== undefined) {
         ic.el.classList.toggle('held', !!c.held);
+        // Charged and waiting for a tap: it glows gold.
+        ic.el.classList.toggle('charged', !!c.held && c.progress >= 1);
         if (ic.el.title !== c.name) ic.el.title = c.name;
       }
       const ready = c.progress >= 1;

@@ -178,7 +178,7 @@ import {
   type Rarity,
 } from '../core/balance';
 import { fmt, fmtDps, fmtTime } from '../core/format';
-import { DEV_FLAGS } from '../core/devFlags';
+import { DEV_FLAGS, DEV_NAME } from '../core/devFlags';
 import { Game, type FarmRates, type Shooter, type TreeKind } from '../core/game';
 import type { OfflineResult } from '../core/offline';
 import { COOLDOWN_POSITIONS, deserialize, newGame, EMPOWER_AMOUNTS, TAB_IDS, TRAIN_AMOUNTS, type GameState, type GearMod, type AudioSettings, type BuyAmount, type CooldownPos, type DpsCorner, type FxKey, type IndicatorStyle, type GearItem, type TabId, type Wearer } from '../core/state';
@@ -358,8 +358,6 @@ const MAX_HOLD_MS = 600;
 const DOUBLE_TAP_MS = 350;
 /** One-time tips wait at least this long after the last popup opened or closed. */
 const POPUP_GAP_MS = 30_000;
-/** Naming your Hunter this opens the Dev settings (in every build). */
-const DEV_NAME = '8675309';
 const devUnlocked = (name: string): boolean => name.trim() === DEV_NAME;
 /** How long a press is held to count as a long press (a worn piece in Inventory: its wearer's slot picker). */
 const LONG_PRESS_MS = 500;

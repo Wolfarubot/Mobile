@@ -10173,15 +10173,31 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   z-index: 3;
 }
 
-/* Divine abilities on the cooldown bar: tappable (hold / fire), a golden glow, a padlock while held. */
+/* Divine abilities on the cooldown bar: a silvery glow, shimmering, so they never pass for a plain cooldown; with
+   auto use off and fully charged, an animated golden glow (tap to use it). A padlock while auto use is off. */
 .cd-icon.cd-divine {
   pointer-events: auto;
   cursor: pointer;
-  box-shadow: 0 0 0 2px #ffd84a, 0 0 10px rgba(255, 216, 74, 0.7);
   border-radius: 4px;
+  box-shadow: 0 0 0 2px #d8dde6, 0 0 8px rgba(220, 228, 240, 0.65);
+  animation: divine-silver 2.6s ease-in-out infinite;
 }
-.cd-icon.cd-divine.held {
-  box-shadow: 0 0 0 2px #9a8ac8, 0 0 6px rgba(154, 138, 200, 0.6);
+@keyframes divine-silver {
+  50% {
+    box-shadow: 0 0 0 2px #f4f7fb, 0 0 12px 2px rgba(235, 242, 255, 0.85);
+  }
+}
+.cd-icon.cd-divine.charged {
+  animation: divine-gold 1.1s ease-in-out infinite;
+}
+@keyframes divine-gold {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #ffd84a, 0 0 8px 1px rgba(255, 210, 60, 0.75);
+  }
+  50% {
+    box-shadow: 0 0 0 3px #ffe98a, 0 0 18px 6px rgba(255, 200, 40, 0.95);
+  }
 }
 .cd-icon.cd-divine.held::after {
   content: '🔒';
@@ -10189,6 +10205,12 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   right: -4px;
   bottom: -4px;
   font-size: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd-icon.cd-divine,
+  .cd-icon.cd-divine.charged {
+    animation: none;
+  }
 }
 .eq-chip.mod-divine,
 .divine-name {

@@ -3454,7 +3454,7 @@ export class Field {
       for (const d of this.game.divinesOf(who)) {
         const held = this.game.divineHeld(d.uid);
         const owner = who === 'main' ? '' : `${hunterDef(who as HunterId).name}'s `;
-        out.push({ key: `divine:${d.uid}`, icon: d.dv.icon, name: `${owner}${d.dv.name} (Divine)${held ? ': held, tap to fire when ready' : ': tap to hold'}`, tint: { hunter: who }, progress: 1 - this.game.divineCd(d.uid) / DIVINE_COOLDOWN, divine: d.uid, held });
+        out.push({ key: `divine:${d.uid}`, icon: d.dv.icon, name: `${owner}${d.dv.name} (Divine)${held ? ': auto use off, tap to use once charged' : ': goes off by itself once charged'}`, tint: { hunter: who }, progress: 1 - this.game.divineCd(d.uid) / DIVINE_COOLDOWN, divine: d.uid, held });
       }
     for (const who of [this.lead, ...this.helpers.map((h) => h.id)]) {
       for (const { uid, def, effect } of this.game.gearEffects(who)) {
