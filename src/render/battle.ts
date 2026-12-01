@@ -1239,7 +1239,8 @@ export class BattleView {
       const slam = Math.max(0, Math.min(1, (p - 0.25) / 0.05));
       const y = Y - 24 - 40 * up + 52 * slam;
       piece(X, y, ICON * 1.4, (type === 'gauntlet' ? 0 : -Math.PI / 4) + (1 - slam) * -0.6 + slam * 0.9);
-      if (p > 0.3) this.drawCracks(g, X, Y + 20, Math.hypot(hw, hh) * Math.min(1, (p - 0.3) / 0.45), fade, col);
+      if (type === 'hammer') this.drawFissures(g, X, Y + 20, hw, hh, p, fade);
+      else if (p > 0.3) this.drawCracks(g, X, Y + 20, Math.hypot(hw, hh) * Math.min(1, (p - 0.3) / 0.45), fade, col);
     } else if (fx === 'nova' && type === 'focus') {
       // The orb held high: its light bursts out, rushes back in, then out again.
       piece(X, Y - 40, ICON * 1.2, 0, fade, 18 + 10 * Math.sin(p * 30));
@@ -1313,6 +1314,73 @@ export class BattleView {
   }
 
   /** Cracks in the ground running out from (x, y) to `r`: dark jagged lines with a glow of the ability's colour. */
+  /**
+   * Worldbreaker's split ground: from where the hammer hit, fissures (public/effects/fissure.png, the Lightning Ball's
+   * burst in earth browns) open one after another along rays out to the field's edges, rock spikes bursting up out of
+   * each as it opens, and spikes erupt under every monster as the split reaches it (the act's path).
+   */
+  private drawFissures(g: CanvasRenderingContext2D, x: number, y: number, hw: number, hh: number, p: number, fade: number): void {
+    const crack = effectImage('fissure');
+    const spikes = effectImage('spikes');
+    if (!crack || !spikes || p < 0.3) return;
+    const rnd = (i: number) => {
+      const v = Math.sin(i * 78.233 + 1.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const reach = Math.hypot(hw, hh);
+    const OPEN = 0.3; // how long (a share of the act) a fissure takes to open and fade
+    const SPIKE = 0.24;
+    // The burst's first frames are a dot gathering: start at the crack.
+    const crackAt = (cx: number, cy: number, size: number, from: number, angle: number) => {
+      const k = (p - from) / OPEN;
+      if (k < 0 || k >= 1) return;
+      g.save();
+      g.globalAlpha = fade * Math.min(1, (1 - k) * 4);
+      g.translate(cx, cy);
+      g.rotate(angle);
+      g.scale(1, 0.6); // flattened to lie on the ground
+      // Twice over, a pixel apart: the thin cracks gape wider.
+      const f = 3 + Math.floor(k * 5);
+      drawEffectFrame(g, crack, 'fissure', f, 0, 0, size, 'center');
+      drawEffectFrame(g, crack, 'fissure', f, 1.5, 1.5, size, 'center');
+      g.restore();
+    };
+    // Spikes go up after every crack is drawn, so they stand on top of the split ground.
+    const rising: Array<[number, number, number, number]> = [];
+    const spikesAt = (sx: number, sy: number, size: number, from: number) => {
+      // Not crowded together where monsters bunch up.
+      if (rising.some(([ox, oy]) => Math.abs(ox - sx) < 34 && Math.abs(oy - sy) < 26)) return;
+      rising.push([sx, sy, size, from]);
+    };
+    crackAt(x, y, 340, 0.3, 0);
+    spikesAt(x, y + 6, 70, 0.3);
+    const RAYS = 7;
+    const STEPS = 5;
+    for (let r = 0; r < RAYS; r++) {
+      let a = (r / RAYS) * Math.PI * 2 + rnd(r) * 0.5;
+      let cx = x;
+      let cy = y;
+      for (let s = 1; s <= STEPS; s++) {
+        a += (rnd(r * 13 + s) - 0.5) * 0.6;
+        const d = (reach / STEPS) * (0.8 + rnd(r * 7 + s) * 0.3);
+        cx += Math.cos(a) * d;
+        cy += Math.sin(a) * d * 0.75;
+        if (Math.abs(cx) > hw + 40 || Math.abs(cy) > hh + 40) break;
+        const from = 0.32 + (s / STEPS) * 0.4;
+        crackAt(cx, cy, 240, from, a);
+        spikesAt(cx + (rnd(r * 5 + s) - 0.5) * 24, cy + 6, 46 + rnd(r + s * 3) * 14, from + 0.02);
+      }
+    }
+    for (const m of this.field.divineAct?.path ?? []) spikesAt(m.x, m.y + 14, 60, m.at);
+    g.save();
+    g.globalAlpha = fade;
+    for (const [sx, sy, size, from] of rising) {
+      const k = (p - from) / SPIKE;
+      if (k >= 0 && k < 1) drawEffectFrame(g, spikes, 'spikes', Math.floor(k * EFFECTS.spikes.frames), sx, sy, size, 'bottom');
+    }
+    g.restore();
+  }
+
   private drawCracks(g: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number, color: string): void {
     const rnd = (i: number) => {
       const v = Math.sin(i * 78.233 + 1.7) * 43758.5453;

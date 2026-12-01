@@ -6132,9 +6132,17 @@ export class Field {
         });
         break;
       case 'quake':
-        // The piece itself (hammer, gauntlet) is raised and slammed down (battle.ts), cracking the ground from there.
-        for (let k = 0; k < 4; k++) add(0.3 + k * 0.12, { type: 'slam', x: X, y: Y, r: (reach * (k + 1)) / 4, color: col });
-        foes.forEach((e, i) => add(0.4 + (Math.hypot(e.x - X, e.y - Y) / reach) * 0.4, { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'physical', kind: 'rock' }));
+        // The piece itself (hammer, gauntlet) is raised and slammed down (battle.ts), cracking the ground from there. A
+        // hammer's slam splits the ground open: fissures run out from it with spikes of rock bursting up along them and
+        // under each monster as the split reaches it (battle.ts draws those, at the path's stops); a gauntlet's sends
+        // shockwaves rolling out.
+        if (gearTypeKey(def) === 'hammer') add(0.3, { type: 'slam', x: X, y: Y, r: reach / 4, color: col });
+        else for (let k = 0; k < 4; k++) add(0.3 + k * 0.12, { type: 'slam', x: X, y: Y, r: (reach * (k + 1)) / 4, color: col });
+        foes.forEach((e, i) => {
+          const at = 0.34 + (Math.hypot(e.x - X, e.y - Y) / reach) * 0.4;
+          path.push({ x: e.x, y: e.y, at });
+          add(at + 0.03, { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'physical', kind: 'rock' });
+        });
         break;
       case 'arrowStorm':
       case 'volley':

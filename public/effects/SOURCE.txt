@@ -31,6 +31,7 @@ More from the same three packs and the traps pack, one row cut from each sheet w
 (src/render/effectSheets.ts):
   boltcast (Elemental Combat Spells, Lightning_ball_cast_front-back, front row): a lightning magic weapon's shot
   lightningball, lightningburst (Lightning_ball_cycle / Lightning_ball_explosion, front rows): the Lightning Ball spell
+  fissure: lightningburst recoloured dark brown and black (Worldbreaker's fissures, with the spikes sheet bursting up)
   rockfist (Stone_fist_front-back, front row): a Physical magic weapon's falling rock (frames 3-5) and its crash (6-10)
   acidsplash (Acid _splash, the right-facing row): Poison Spray
   eyefire (Eyes_of_fire): the Eye of Flame's eye
