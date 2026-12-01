@@ -864,6 +864,12 @@ export type FieldEvent =
  * escaping with its loot if it makes it off-screen. Stationed Hunters fight with their own style.
  * No rendering here: BattleView draws it, and tests run it headless.
  */
+/** Siege Line: how many crossbows line the side of the field, and when (a share of the freeze) they start to fire. */
+export const SIEGE_ROWS = 7;
+export const SIEGE_FIRE = 0.5;
+/** Bulwark Charge: when the Hunter's charge starts and ends crossing the field (shares of the freeze). */
+export const SHIELD_RUSH: [number, number] = [0.15, 0.75];
+
 export class Field {
   enemies: Enemy[] = [];
   bullets: Bullet[] = [];
@@ -876,7 +882,20 @@ export class Field {
   gust = 0;
   freeze = 0;
   /** A Divine ability playing out (time frozen): whose, which piece, its definition, seconds in, where it began. */
-  divineAct: { who: Shooter; uid: number; dv: DivineDef; def: GearDef; t: number; x: number; y: number; script: Array<{ at: number; ev: FieldEvent }> } | null = null;
+  divineAct: {
+    who: Shooter;
+    uid: number;
+    dv: DivineDef;
+    def: GearDef;
+    t: number;
+    x: number;
+    y: number;
+    script: Array<{ at: number; ev: FieldEvent }>;
+    /** The monsters it goes to in turn (thrown dagger, teleports, aim), each with when (a share of DIVINE_FREEZE_SEC). */
+    path: Array<{ x: number; y: number; at: number }>;
+  } | null = null;
+  /** The path the Divine script being built visits (see divineAct.path). */
+  private divinePath: Array<{ x: number; y: number; at: number }> = [];
   /** A held Divine ability tapped: fire it when it's ready (this frame). */
   private divineAsk: number | null = null;
   /** The Time Eater persisting (see PERSIST): it, seconds in, the beats done, and who dealt the blow that brought it to half. */
@@ -6001,16 +6020,17 @@ export class Field {
 
   /**
    * Dev: plays the Divine ability of a kind of gear (`type`) now, from your Hunter, as if a stand-in piece of that kind
-   * held it (its animation and its effect; no cooldown spent). False if one is already playing.
+   * (a Very Rare one, the first rarity that can hold it) held it (its animation and its effect; no cooldown spent). False if one is already playing.
    */
   previewDivine(type: GearTypeKey): boolean {
     if (type === 'other' || this.divineAct) return false;
     const dv = DIVINES[type];
-    const def = GEAR.find((d) => !d.unboundOf && gearTypeKey(d) === type);
+    const def = GEAR.find((d) => !d.unboundOf && d.rarity === 'veryRare' && gearTypeKey(d) === type) ?? GEAR.find((d) => !d.unboundOf && gearTypeKey(d) === type);
     if (!dv || !def) return false;
     this.game.timeFrozen = true;
     const at = this.spotOf(this.lead);
-    this.divineAct = { who: this.lead, uid: -1, dv, def, t: 0, ...at, script: this.divineScript(dv, def, at.x, at.y) };
+    const script = this.divineScript(dv, def, at.x, at.y);
+    this.divineAct = { who: this.lead, uid: -1, dv, def, t: 0, ...at, script, path: this.divinePath };
     this.events.push({ type: 'say', x: at.x, y: at.y - 46, text: dv.name.toUpperCase(), color: dv.color, size: 14 });
     return true;
   }
@@ -6036,7 +6056,8 @@ export class Field {
         g.spendDivine(d.uid);
         g.timeFrozen = true;
         const at = this.spotOf(who);
-        this.divineAct = { who, uid: d.uid, dv: d.dv, def: d.def, t: 0, ...at, script: this.divineScript(d.dv, d.def, at.x, at.y) };
+        const script = this.divineScript(d.dv, d.def, at.x, at.y);
+        this.divineAct = { who, uid: d.uid, dv: d.dv, def: d.def, t: 0, ...at, script, path: this.divinePath };
         this.events.push({ type: 'say', x: at.x, y: at.y - 46, text: d.dv.name.toUpperCase(), color: d.dv.color, size: 14 });
         return;
       }
@@ -6073,6 +6094,9 @@ export class Field {
     const spot = (i: number) => ({ x: (rnd(i) * 2 - 1) * this.halfW * 0.85, y: (rnd(i + 50) * 2 - 1) * this.halfH * 0.85 });
     const element: DamageType = def.damageType ?? 'radiant';
     const tints: DamageType[] = ['fire', 'frost', 'lightning', 'poison', 'acid', 'arcane', 'radiant', 'void', 'decay'];
+    // Where it goes in turn (battle.ts draws the piece itself there: the thrown dagger, the teleports, the aim).
+    const path: Array<{ x: number; y: number; at: number }> = [];
+    this.divinePath = path;
     switch (dv.fx) {
       case 'afterimages':
         // The sword's afterimages (battle.ts draws the Hunter's own sprite at each spot) each sweep their blade.
@@ -6088,6 +6112,7 @@ export class Field {
         let py = Y;
         foes.forEach((e, i) => {
           const t = along(i, 0.1, 0.85);
+          path.push({ x: e.x, y: e.y, at: t });
           add(t, { type: 'beam', x1: px, y1: py, x2: e.x, y2: e.y, color: col, width: dv.fx === 'dash' ? 5 : 2, thrust: true });
           add(t + 0.02, { type: 'sweep', x: e.x, y: e.y, a: rnd(i) * 6.28, arc: 1.2, r: 30, color: col, blade: true });
           add(t + 0.02, { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'physical', kind: 'spark' });
@@ -6107,7 +6132,7 @@ export class Field {
         });
         break;
       case 'quake':
-        add(0.15, { type: 'phantom', weapon: 'hammer', x: X, y: Y, a: Math.PI / 2, r: 70, arc: 1, color: col });
+        // The piece itself (hammer, gauntlet) is raised and slammed down (battle.ts), cracking the ground from there.
         for (let k = 0; k < 4; k++) add(0.3 + k * 0.12, { type: 'slam', x: X, y: Y, r: (reach * (k + 1)) / 4, color: col });
         foes.forEach((e, i) => add(0.4 + (Math.hypot(e.x - X, e.y - Y) / reach) * 0.4, { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'physical', kind: 'rock' }));
         break;
@@ -6124,14 +6149,22 @@ export class Field {
         foes.forEach((e, i) => add(along(i, 0.35, 0.8), { type: 'spell', fx: 'meteor', x: e.x, y: e.y, r: 30, color: '#fff2a8' }));
         break;
       case 'siege':
-        for (let row = 0; row < 7; row++) {
-          const y = -this.halfH + ((row + 0.5) / 7) * 2 * this.halfH;
-          add(0.15 + row * 0.07, { type: 'beam', x1: -this.halfW, y1: y, x2: this.halfW, y2: y, color: col, width: 5, thrust: true });
+        // Crossbows drop into a line down the side of the field one by one (battle.ts, SIEGE_ROWS); once the last has
+        // landed they fire, top to bottom, a bolt across the field each.
+        for (let row = 0; row < SIEGE_ROWS; row++) {
+          const y = -this.halfH + ((row + 0.5) / SIEGE_ROWS) * 2 * this.halfH;
+          add(SIEGE_FIRE + row * 0.05, { type: 'beam', x1: -this.halfW, y1: y, x2: this.halfW, y2: y, color: col, width: 5, thrust: true });
         }
-        foes.forEach((e, i) => add(0.5 + rnd(i) * 0.3, { type: 'impact', x: e.x, y: e.y, a: 0, art: 'physical', kind: 'spark' }));
+        foes.forEach((e) => {
+          const row = Math.min(SIEGE_ROWS - 1, Math.max(0, Math.floor(((e.y + this.halfH) / (2 * this.halfH)) * SIEGE_ROWS)));
+          add(SIEGE_FIRE + row * 0.05 + 0.02, { type: 'impact', x: e.x, y: e.y, a: 0, art: 'physical', kind: 'spark' });
+        });
         break;
       case 'lockon':
-        foes.forEach((e, i) => add(along(i, 0.1, 0.65), { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'fire', kind: 'spark' }));
+        foes.forEach((e, i) => {
+          path.push({ x: e.x, y: e.y, at: along(i, 0.1, 0.65) });
+          add(along(i, 0.1, 0.65), { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'fire', kind: 'spark' });
+        });
         foes.forEach((e) => add(0.82, { type: 'explode', x: e.x, y: e.y, r: e.r * 2.5, color: col }));
         break;
       case 'ricochet':
@@ -6140,6 +6173,7 @@ export class Field {
         let py = Y;
         foes.forEach((e, i) => {
           const t = along(i, 0.1, 0.8);
+          path.push({ x: e.x, y: e.y, at: t });
           add(t, { type: 'beam', x1: px, y1: py, x2: e.x, y2: e.y, color: dv.fx === 'chain' ? '#c8f0ff' : '#fff6c8', width: 3, zigzag: dv.fx === 'chain' });
           add(t, { type: 'impact', x: e.x, y: e.y, a: 0, art: dv.fx === 'chain' ? 'lightning' : 'radiant', kind: 'spell' });
           px = e.x;
@@ -6165,7 +6199,10 @@ export class Field {
         foes.forEach((e) => add(0.8, { type: 'explode', x: e.x, y: e.y, r: e.r * 2, color: col, magic: element }));
         break;
       case 'nova':
-        for (let k = 0; k < 3; k++) add(0.2 + k * 0.15, { type: 'nova', x: X, y: Y, r: reach * (0.4 + k * 0.3), color: col, burst: true });
+        // Out, back in (battle.ts draws the light rushing back to the orb), then out again across the whole field.
+        add(0.15, { type: 'nova', x: X, y: Y, r: reach * 0.6, color: col, burst: true });
+        add(0.62, { type: 'nova', x: X, y: Y, r: reach, color: col, burst: true });
+        add(0.7, { type: 'nova', x: X, y: Y, r: reach * 0.8, color: '#ffffff' });
         break;
       case 'pages':
         add(0.1, { type: 'spell', fx: 'rune', x: X, y: Y, r: 50, color: col });
@@ -6176,11 +6213,12 @@ export class Field {
         foes.forEach((e, i) => add(along(i, 0.35, 0.85), { type: 'spell', fx: 'wings', x: e.x, y: e.y, r: 30, color: col }));
         break;
       case 'shieldRush':
-        for (let k = 0; k < 6; k++) {
-          const x = -this.halfW + ((k + 0.5) / 6) * 2 * this.halfW;
-          add(0.15 + k * 0.1, { type: 'guard', x, y: 0 });
-          add(0.15 + k * 0.1, { type: 'beam', x1: x, y1: -this.halfH, x2: x, y2: this.halfH, color: col, width: 12 });
+        // The Hunter charges across the field behind the shield, twice its size (battle.ts), bowling everything over.
+        for (let k = 0; k < 8; k++) {
+          const x = -this.halfW + ((k + 0.5) / 8) * 2 * this.halfW;
+          add(SHIELD_RUSH[0] + ((SHIELD_RUSH[1] - SHIELD_RUSH[0]) * (k + 0.5)) / 8, { type: 'guard', x, y: Y });
         }
+        foes.forEach((e) => add(SHIELD_RUSH[0] + (SHIELD_RUSH[1] - SHIELD_RUSH[0]) * ((e.x + this.halfW) / (2 * this.halfW)), { type: 'impact', x: e.x, y: e.y, a: 0, art: 'physical', kind: 'rock' }));
         break;
       case 'coins':
         foes.forEach((e, i) => add(along(i, 0.15, 0.75), { type: 'deathBurst', x: e.x, y: e.y, r: e.r * 2.5, color: '#ffd84a' }));

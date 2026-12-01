@@ -8049,10 +8049,12 @@ export class AppUI {
       const st = phase(showcaseKey!);
       if (!st) return;
       for (const n of REGRESSION_TREE) if (n.flag === 'divine1' || n.flag === 'divine2' || n.flag === 'divine3') st.regression.tree[n.id] = 1;
-      // Your Hunter wields a piece of their weapon's class that has modifier slots, with a Divine roll in one.
+      // Your Hunter wields a Very Rare piece of their weapon's class (the first rarity with a modifier slot), with a
+      // Divine roll in it.
       const worn = st.inventory.find((it) => it.uid === st.equipment.main?.[0]);
       const cls = worn ? gearDef(worn.base).weaponClass : undefined;
-      const base = GEAR.find((d) => !d.unboundOf && !d.starter && d.weaponClass === cls && modSlotCount(d) > 0);
+      const fits = (d: (typeof GEAR)[number]) => !d.unboundOf && !d.starter && d.weaponClass === cls && modSlotCount(d) > 0;
+      const base = GEAR.find((d) => fits(d) && d.rarity === 'veryRare') ?? GEAR.find(fits);
       if (base && st.equipment.main) {
         const uid = st.nextGearUid++;
         st.inventory.push({ uid, base: base.id, stars: 1, mods: [{ kind: 'enchant', id: 'divine', q: 10 }] } as (typeof st.inventory)[number]);

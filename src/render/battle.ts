@@ -2,8 +2,8 @@ import { buzz } from '../ui/haptics';
 import { pixelShadow } from './pixelShadow';
 import { battleSfx as sfx } from '../ui/sound';
 import { MAGIC_SFX, SFX } from '../ui/sfxConfig';
-import { areaDef, DIVINE_FREEZE_SEC, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
-import { DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
+import { areaDef, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
+import { SHIELD_RUSH, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
 import type { Game, Shooter } from '../core/game';
@@ -1150,6 +1150,7 @@ export class BattleView {
       else for (const m of [{ who: this.field.lead, x: 0, y: 0 }, ...this.field.helpers.map((x) => ({ who: x.id as Shooter, x: x.x, y: x.y }))]) copy(m.who, m.x + 26, m.y + 6, Math.min(0.9, p * 3), true);
       g.restore();
     }
+    this.drawDivinePiece(g, w, h, p);
     g.save();
     g.globalAlpha = Math.min(1, act.t / 0.2) * (1 - Math.max(0, (p - 0.75) / 0.25));
     g.font = 'bold 22px "Pixelify Sans", monospace';
@@ -1159,6 +1160,194 @@ export class BattleView {
     g.lineWidth = 4;
     g.strokeText(act.dv.name, w / 2, h * 0.18);
     g.fillText(act.dv.name, w / 2, h * 0.18);
+    g.restore();
+  }
+
+  /**
+   * The piece behind a Divine ability, drawn in it (its own icon): a weapon is used (the dagger thrown from monster to
+   * monster, a ranged weapon held out and aimed or swung round, a staff or focus raised, a hammer or gauntlet
+   * slammed into the ground); Siege Line's crossbows line the side of the field; a tome's creatures burst outward; a
+   * shield is carried across the field at twice its size; boots teleport the Hunter from monster to monster; any
+   * other piece (armour, trinkets, accessories) shines above the Hunter's head while its ability goes off.
+   */
+  private drawDivinePiece(g: CanvasRenderingContext2D, w: number, h: number, p: number): void {
+    const act = this.field.divineAct!;
+    const def = act.def;
+    const key = GEAR_SPRITES[def.id as keyof typeof GEAR_SPRITES] ?? GEAR_SPRITES[unboundBase(def.id) as keyof typeof GEAR_SPRITES];
+    const img = gearImage(key);
+    const col = act.dv.color;
+    const hw = w / 2 / Z;
+    const hh = h / 2 / Z;
+    const X = act.x;
+    const Y = act.y;
+    const fx = act.dv.fx;
+    const type = gearTypeKey(def);
+    const fade = Math.min(1, act.t / 0.15) * (1 - Math.max(0, (p - 0.88) / 0.12));
+    /** The piece's icon at (x, y), `size` across, turned by `a` (its art points up-right: +π/4 points it along `a`). */
+    const piece = (x: number, y: number, size: number, a = 0, alpha = fade, glow = 10) => {
+      if (!img || !img.complete || !img.naturalWidth) return;
+      g.save();
+      g.globalAlpha = Math.max(0, Math.min(1, alpha));
+      g.translate(x, y);
+      g.rotate(a);
+      g.imageSmoothingEnabled = false;
+      g.shadowColor = col;
+      g.shadowBlur = glow;
+      g.drawImage(img, -size / 2, -size / 2, size, size);
+      g.restore();
+    };
+    /** Where along its path it is: the stop it's heading for, and how far from the last one. */
+    const along = () => {
+      const path = act.path;
+      let i = path.findIndex((q) => q.at > p);
+      if (i < 0) i = path.length;
+      const from = i === 0 ? { x: X, y: Y, at: 0.05 } : path[i - 1];
+      const to = path[Math.min(i, path.length - 1)] ?? from;
+      const k = i >= path.length ? 1 : Math.max(0, Math.min(1, (p - from.at) / Math.max(0.001, to.at - from.at)));
+      return { from, to, k, done: i >= path.length };
+    };
+    const aimOf = (tx: number, ty: number) => Math.atan2(ty - Y, tx - X);
+    g.save();
+    g.translate(w / 2, h / 2);
+    g.scale(Z, Z);
+    const ICON = 40;
+    if (fx === 'blinks') {
+      // The dagger, thrown from monster to monster (spinning), back to the Hunter's hand at the end.
+      const { from, to, k, done } = along();
+      if (done) piece(X + (to.x - X) * (1 - Math.min(1, (p - to.at) * 6)), Y + (to.y - Y) * (1 - Math.min(1, (p - to.at) * 6)), ICON, p * 40);
+      else piece(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, ICON, p * 40);
+    } else if (fx === 'dash' && type === 'boots') {
+      // The Hunter, boots glowing, flickers from monster to monster: there for a moment, then gone.
+      const { from, to, k, done } = along();
+      const at = done || k > 0.5 ? to : from;
+      this.copyHunter(g, act.who, at.x, at.y, 0.9 * fade, false);
+      piece(at.x, at.y + 14, ICON * 0.8, 0, fade * (0.6 + 0.4 * Math.sin(p * 60)), 14);
+    } else if (fx === 'siege') {
+      // A line of crossbows drops down the field's left side, top to bottom; the Hunter holds theirs out.
+      for (let r = 0; r < SIEGE_ROWS; r++) {
+        const land = 0.08 + (r * (SIEGE_FIRE - 0.12)) / SIEGE_ROWS;
+        if (p < land - 0.05) break;
+        const k = Math.min(1, (p - (land - 0.05)) / 0.05);
+        const y = -hh + ((r + 0.5) / SIEGE_ROWS) * 2 * hh;
+        const kick = p > SIEGE_FIRE + r * 0.05 && p < SIEGE_FIRE + r * 0.05 + 0.04 ? -4 : 0;
+        piece(-hw + 44 + kick, y - (1 - k) * 60, ICON * 1.1, Math.PI / 4, fade * k, 14);
+      }
+      piece(X + 26, Y - 4, ICON, Math.PI / 4);
+    } else if (fx === 'quake') {
+      // Raised over the head, then slammed down: the ground cracks open from where it hit.
+      const up = Math.min(1, p / 0.25);
+      const slam = Math.max(0, Math.min(1, (p - 0.25) / 0.05));
+      const y = Y - 24 - 40 * up + 52 * slam;
+      piece(X, y, ICON * 1.4, (type === 'gauntlet' ? 0 : -Math.PI / 4) + (1 - slam) * -0.6 + slam * 0.9);
+      if (p > 0.3) this.drawCracks(g, X, Y + 20, Math.hypot(hw, hh) * Math.min(1, (p - 0.3) / 0.45), fade, col);
+    } else if (fx === 'nova' && type === 'focus') {
+      // The orb held high: its light bursts out, rushes back in, then out again.
+      piece(X, Y - 40, ICON * 1.2, 0, fade, 18 + 10 * Math.sin(p * 30));
+      if (p > 0.38 && p < 0.6) {
+        const k = (p - 0.38) / 0.22;
+        const r = Math.hypot(hw, hh) * 0.6 * (1 - k);
+        g.save();
+        g.globalAlpha = 0.8 * Math.sin(k * Math.PI) + 0.2;
+        g.strokeStyle = col;
+        g.lineWidth = 6;
+        g.shadowColor = col;
+        g.shadowBlur = 16;
+        g.beginPath();
+        g.arc(X, Y - 40, Math.max(4, r), 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+    } else if (fx === 'pages') {
+      // The tome held open; its creatures burst outward from the Hunter in every direction.
+      piece(X, Y - 36, ICON * 1.2, 0, fade, 16);
+      const look = def.summon?.look ?? 'wisp';
+      const type2 = tomeSummonType(def);
+      const k = Math.max(0, Math.min(1, (p - 0.15) / 0.7));
+      if (k > 0) {
+        const reach = Math.hypot(hw, hh);
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2 + 0.2;
+          const d = 20 + reach * k * (0.8 + 0.2 * ((i * 7) % 5) / 5);
+          const sm = { who: act.who, x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, life: 1.2 * (1 - Math.max(0, (k - 0.8) / 0.2)) + 0.01, maxLife: 2, bite: 0, look, art: def.summon?.art, type: type2, dash: 0, dashHit: false, vx: Math.cos(a), vy: Math.sin(a) } as Summon;
+          this.drawSummon(g, sm);
+        }
+      }
+    } else if (fx === 'shieldRush') {
+      // The Hunter charges across the field behind the shield, twice its size.
+      const k = Math.max(0, Math.min(1, (p - SHIELD_RUSH[0]) / (SHIELD_RUSH[1] - SHIELD_RUSH[0])));
+      const x = p < SHIELD_RUSH[0] ? X : -hw - 30 + (2 * hw + 60) * k;
+      this.copyHunter(g, act.who, x, Y, fade, false);
+      piece(x + 22, Y - 2, ICON * 2, 0, fade, 18);
+    } else if (def.weaponClass) {
+      // A weapon in hand: held out toward what it's hitting (up for a rain from the sky, spun round for a ring of
+      // bolts, raised for a spell); a melee weapon's own phantom does the rest.
+      const melee = ['sword', 'glaive', 'spear', 'dagger', 'hammer'].includes(def.weaponClass);
+      if (!melee) {
+        let a = -Math.PI / 2;
+        if (fx === 'turret') a = -Math.PI / 2 + p * Math.PI * 4;
+        else if (act.path.length) {
+          const { to } = along();
+          a = aimOf(to.x, to.y);
+        }
+        const raise = fx === 'elements' || fx === 'cataclysm' || fx === 'nova';
+        if (raise) piece(X, Y - 40, ICON * 1.2, 0, fade, 16);
+        else piece(X + Math.cos(a) * 28, Y + Math.sin(a) * 28, ICON, a + Math.PI / 4);
+      }
+    } else {
+      // Armour, accessories and trinkets: the piece rises over the Hunter's head and shines while it goes off.
+      const rise = Math.min(1, p / 0.12);
+      piece(X, Y - 30 - 18 * rise + Math.sin(p * 18) * 2, ICON * 1.3, 0, fade, 14 + 8 * Math.sin(p * 20));
+    }
+    g.restore();
+  }
+
+  /** A copy of a Hunter (their own sprite) at (x, y) in field coordinates. */
+  private copyHunter(g: CanvasRenderingContext2D, who: Shooter, x: number, y: number, alpha: number, dark: boolean): void {
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(x, y);
+    g.scale(CHAR_SCALE, CHAR_SCALE);
+    if (dark) g.filter = 'brightness(0.2) saturate(0)';
+    this.drawHunterSheet(g, who, 0, PLAYER_RADIUS);
+    g.restore();
+  }
+
+  /** Cracks in the ground running out from (x, y) to `r`: dark jagged lines with a glow of the ability's colour. */
+  private drawCracks(g: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number, color: string): void {
+    const rnd = (i: number) => {
+      const v = Math.sin(i * 78.233 + 1.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    g.save();
+    g.globalAlpha = alpha;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (let c = 0; c < 11; c++) {
+      let a = (c / 11) * Math.PI * 2 + rnd(c) * 0.4;
+      let px = x;
+      let py = y;
+      const pts: Array<[number, number]> = [[px, py]];
+      const steps = 9;
+      for (let k = 1; k <= steps; k++) {
+        const d = (r / steps) * (0.7 + rnd(c * 31 + k) * 0.6);
+        a += (rnd(c * 17 + k) - 0.5) * 0.8;
+        px += Math.cos(a) * d;
+        py += Math.sin(a) * d * 0.7;
+        pts.push([px, py]);
+      }
+      for (const [lw, stroke, blur] of [
+        [7, color, 12],
+        [3, '#1a0e08', 0],
+      ] as const) {
+        g.lineWidth = lw * (c % 3 === 0 ? 1.3 : 1);
+        g.strokeStyle = stroke;
+        g.shadowColor = color;
+        g.shadowBlur = blur;
+        g.beginPath();
+        pts.forEach(([qx, qy], i) => (i ? g.lineTo(qx, qy) : g.moveTo(qx, qy)));
+        g.stroke();
+      }
+    }
     g.restore();
   }
 
