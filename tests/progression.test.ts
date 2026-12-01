@@ -596,16 +596,18 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
       farmDays.push(g.shardsNow);
       lastFarmDay = day;
     }
-    if (plannedBuys(g, budget) < 1) {
-      const n = farmDays.length;
-      if (n < 3) return false;
-      const lastDay = farmDays[n - 1] - farmDays[n - 2];
-      if (lastDay >= farmDays[n - 1] / (n - 1)) return false;
-      log(`  saving up: the last day earned ${lastDay} shards, under the run's ${Math.round(farmDays[n - 1] / (n - 1))} a day: regressing to bank ${g.shardsNow} (day ${(now / 86400).toFixed(2)})`);
-      log(`  ready to regress (day ${(now / 86400).toFixed(2)}): ${g.shardsNow} shards (${budget} to spend) buy 0 nodes`);
+    // Slowed: the last day earned less than the run's daily average so far.
+    const n = farmDays.length;
+    const lastDay = n >= 3 ? farmDays[n - 1] - farmDays[n - 2] : Infinity;
+    const slowed = n >= 3 && lastDay < farmDays[n - 1] / (n - 1);
+    if (slowed) {
+      const buys = plannedBuys(g, budget);
+      log(`  ${buys ? 'run slowed' : 'saving up'}: the last day earned ${lastDay} shards, under the run's ${Math.round(farmDays[n - 1] / (n - 1))} a day: regressing (day ${(now / 86400).toFixed(2)})`);
+      log(`  ready to regress (day ${(now / 86400).toFixed(2)}): ${g.shardsNow} shards (${budget} to spend) buy ${buys} nodes`);
       logPrestige();
       return true;
     }
+    if (plannedBuys(g, budget) < 1) return false;
     // Shards carried over can pay for a node before this run has earned much: keep farming until the run itself has
     // earned at least as much as was carried in (a run's payout climbs steeply over its first day).
     if (g.shardsNow < g.state.regression.shards) return false;
