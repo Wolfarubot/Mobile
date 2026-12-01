@@ -10174,7 +10174,7 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
 }
 
 /* Divine abilities on the cooldown bar: a silvery glow, shimmering, so they never pass for a plain cooldown; with
-   auto use off and fully charged, an animated golden glow (tap to use it). A padlock while auto use is off. */
+   auto use off and fully charged, an animated golden glow (tap to use it). */
 .cd-icon.cd-divine {
   pointer-events: auto;
   cursor: pointer;
@@ -10198,13 +10198,6 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   50% {
     box-shadow: 0 0 0 3px #ffe98a, 0 0 18px 6px rgba(255, 200, 40, 0.95);
   }
-}
-.cd-icon.cd-divine.held::after {
-  content: '🔒';
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  font-size: 10px;
 }
 @media (prefers-reduced-motion: reduce) {
   .cd-icon.cd-divine,
