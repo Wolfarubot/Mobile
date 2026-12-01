@@ -11,8 +11,8 @@ import type { Field } from '../core/field';
 import type { Game, Shooter } from '../core/game';
 import { gearIconUrl } from './sprites';
 
-/** The circling arrows of the auto switch (an icon from the status pack). */
-const AUTO_ICON = 'status3/012';
+/** The circling arrows of the auto switch (status3/012 with its red made gray). */
+const AUTO_ICON = 'custom/014';
 
 interface Card {
   uid: number;
