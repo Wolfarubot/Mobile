@@ -871,16 +871,16 @@ export const MAIN_MAX_LEVEL = 200;
 export const MAIN_TAPER_GROWTH = 1.03;
 
 /**
- * Past Lv 120, where a level takes the most sessions (TRAINS_PER_LEVEL_MAX), each session costs only this much more
- * than the last: ×3% a session would make each level 4.4× the last, outrunning even the Unbound areas' gold; ×2%
- * keeps it to 2.7×.
+ * Past Lv 100 (ascending to the Slayer), each session costs only this much more than the last: at 50 sessions a level
+ * (from Lv 120), ×3% a session would make each level 4.4× the last, outrunning even the Unbound areas' gold; ×2% keeps
+ * it to 2.7×, so each Unbound area brings a few more levels.
  */
 export const MAIN_LATE_GROWTH = 1.02;
-export const MAIN_LATE_LEVEL = 120;
+export const MAIN_LATE_LEVEL = MAIN_ASCEND_LEVEL;
 /** Your Hunter's sessions from Lv 1 to MAIN_LATE_LEVEL. */
 export const MAIN_LATE_SESSIONS = Array.from({ length: MAIN_LATE_LEVEL - 1 }, (_, i) => trainsForLevel(i + 1, MAIN_ASCEND_LEVEL)).reduce((a, b) => a + b, 0);
 
-/** Cost of `count` of your Hunter's sessions after `done`: ×MAIN_TRAIN_GROWTH to Lv 30, ×MAIN_TAPER_GROWTH to Lv 120, then ×MAIN_LATE_GROWTH. */
+/** Cost of `count` of your Hunter's sessions after `done`: ×MAIN_TRAIN_GROWTH to Lv 30, ×MAIN_TAPER_GROWTH to Lv 100, then ×MAIN_LATE_GROWTH. */
 export function mainBulkCost(done: number, count: number): number {
   if (count <= 0) return 0;
   const L = MAIN_LATE_SESSIONS;
