@@ -5187,7 +5187,7 @@ export class AppUI {
       const normal = row('', b, b > 0 ? g.starsFor(ev.id, b) : 0);
       best.innerHTML = `<div class="ed-best-head">${tx('event.detail.best')}</div>${
         g.expertUnlocked(ev.id)
-          ? row(tx('event.expert.normal'), b, b > 0 ? g.starsFor(ev.id, b) : 0) + row(`⚡ ${tx('event.expert.best')}`, be, be > 0 ? g.starsFor(ev.id, be, true) : 0, 5)
+          ? row(tx('event.expert.normal'), b, b > 0 ? g.starsFor(ev.id, b) : 0) + row(tx('event.expert.best'), be, be > 0 ? g.starsFor(ev.id, be, true) : 0, 5)
           : normal
       }`;
     });
