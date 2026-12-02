@@ -3315,25 +3315,20 @@ export class Game {
   }
 
   /**
-   * A minigame's rewards for a score. Gold: `par` points earn MINIGAME_INCOME_NEW seconds of your gold income while
-   * its area is the furthest you've reached, MINIGAME_INCOME seconds' after that (so it keeps up with your income),
-   * and never less than its old pay of Guardian bounties of the furthest area per point. Materials: one per `per` points.
+   * A minigame's rewards for a score: gold (and its buffs, given in finishMinigame). `par` points earn
+   * MINIGAME_INCOME_NEW seconds of your gold income while its area is the furthest you've reached, MINIGAME_INCOME
+   * seconds' after that (so it keeps up with your income), and never less than its old pay of Guardian bounties of the
+   * furthest area per point. Minigames pay no materials (they stopped mattering past the early areas).
    */
-  minigameReward(id: string, score: number, expert = false): { gold: number; materials: Partial<Record<MaterialId, number>> } {
+  minigameReward(id: string, score: number, expert = false): { gold: number } {
     const def = eventDef(id);
     const r = def.rewards;
-    if (!r || score <= 0) return { gold: 0, materials: {} };
+    if (!r || score <= 0) return { gold: 0 };
     const ex = expert ? EXPERT_MULT : 1;
     const top = this.unlockedAreas[this.unlockedAreas.length - 1];
     const floor = Math.max(this.areaStats(def.area).gold, this.areaStats(top).gold) * GUARDIAN_GOLD_MULT * r.gold * score;
     const income = this.goldPerSecond() * (def.area === top ? MINIGAME_INCOME_NEW : MINIGAME_INCOME) * (score / r.par);
-    const gold = Math.max(floor, income) * (def.echo ? ECHO_MULT : 1) * ex;
-    const materials: Partial<Record<MaterialId, number>> = {};
-    for (const m of r.materials) {
-      const n = Math.floor((score * ex) / m.per);
-      if (n > 0) materials[this.dropIn(m.material, def.area)] = n;
-    }
-    return { gold, materials };
+    return { gold: Math.max(floor, income) * (def.echo ? ECHO_MULT : 1) * ex };
   }
 
   /** A hit landed on the battlefield: counted toward that Hunter's damage. */
@@ -3538,12 +3533,11 @@ export class Game {
   }
 
   /** A minigame ended with `score` (`expert`: its Expert version): pays out its rewards and counts as completed. */
-  finishMinigame(id: string, score: number, expert = false): { gold: number; materials: Partial<Record<MaterialId, number>> } {
+  finishMinigame(id: string, score: number, expert = false): { gold: number } {
     const reward = this.minigameReward(id, score, expert);
     const s = this.state;
     s.gold += reward.gold;
     s.stats.totalGold += reward.gold;
-    for (const [m, n] of Object.entries(reward.materials)) this.gainMaterial(m as MaterialId, n!);
     if (score > 0) {
       this.completeEvent(id);
       this.questEvent(id, this.starsFor(id, score, expert));

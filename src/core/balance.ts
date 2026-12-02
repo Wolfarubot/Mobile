@@ -162,10 +162,9 @@ export interface EventDef {
   hunter?: HunterId;
   /**
    * Minigame rewards for a score: gold (see Game.minigameReward: minutes of your income per `par` points, and at
-   * least `gold` Guardian bounties of the furthest area reached per point), and of each material, `per` points
-   * earn one.
+   * least `gold` Guardian bounties of the furthest area reached per point). Minigames pay no materials.
    */
-  rewards?: { gold: number; par: number; materials: Array<{ material: MaterialId; per: number }> };
+  rewards?: { gold: number; par: number };
   /** Minigame: a blessing on your next Refine or Enchant, by score. */
   blessing?: Blessing;
   /** The Rift Echo: this hour's game (its minigame, Hunter, rewards and blessing follow it), at ECHO_MULT. */
@@ -6708,7 +6707,7 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     blurb: 'Slimes hop across the clearing, faster and faster: tap to aim Galladair\'s arrows. Three that get across end it.',
     minigame: 'huntingPractice',
     hunter: 'ranger',
-    rewards: { gold: MINIGAME_GOLD, par: 30, materials: [{ material: 'royalSlime', per: 4 }, { material: 'goo', per: 1 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 30 },
   },
   glade: {
     id: 'pixieSerenade',
@@ -6717,7 +6716,7 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     blurb: 'Notes fall down three lanes: tap each as it crosses the line. Missed notes and empty taps cost a heart.',
     minigame: 'pixieSerenade',
     hunter: 'bard',
-    rewards: { gold: MINIGAME_GOLD, par: 60, materials: [{ material: 'regalEssence', per: 4 }, { material: 'unicornHorn', per: 5 }, { material: 'dust', per: 1 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 60 },
   },
   graveyard: {
     id: 'graveRobbing',
@@ -6726,7 +6725,7 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     blurb: 'Move Alias between the graves with the arrows to grab loot, and dodge the skeletons bursting out of the ground. Sixty seconds.',
     minigame: 'graveRobbing',
     hunter: 'thief',
-    rewards: { gold: MINIGAME_GOLD, par: 40, materials: [{ material: 'calciumCrystal', per: 4 }, { material: 'vampEssence', per: 3 }, { material: 'bone', per: 1 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 40 },
   },
   crypt: {
     id: 'puppetShow',
@@ -6735,7 +6734,7 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     blurb: 'Watch the puppets dance, then repeat the sequence. One move longer each round.',
     minigame: 'puppetShow',
     hunter: 'puppeteer',
-    rewards: { gold: MINIGAME_GOLD, par: 15, materials: [{ material: 'eldritchText', per: 4 }, { material: 'wrap', per: 3 }, { material: 'string', per: 1 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 15 },
   },
   depths: {
     id: 'shootingGallery',
@@ -6744,28 +6743,18 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     blurb: 'Eyes open in the dark: shoot them before they blink shut, and leave the lanterns be.',
     minigame: 'shootingGallery',
     hunter: 'wilhelm',
-    rewards: { gold: MINIGAME_GOLD, par: 40, materials: [{ material: 'everwatchingEye', per: 4 }, { material: 'umbra', per: 3 }, { material: 'umbralEye', per: 1 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 40 },
   },
   caves: {
     id: 'forgeStrike',
     name: "Kargesh's Forge Strike",
     icon: '⚒️',
-    blurb: 'Strike the metal when the marker is in the sweet spot. Pays in ores and gems, and a good score blesses your next Refine.',
+    blurb: 'Strike the metal when the marker is in the sweet spot. A good score blesses your next Refine.',
     minigame: 'forgeStrike',
     hunter: 'blacksmith',
     rewards: {
       gold: MINIGAME_GOLD,
       par: 140,
-      materials: [
-        { material: 'ironOre', per: 4 },
-        { material: 'quartz', per: 8 },
-        { material: 'silverOre', per: 12 },
-        { material: 'amethyst', per: 20 },
-        { material: 'goldOre', per: 24 },
-        { material: 'topaz', per: 32 },
-        { material: 'emerald', per: 48 },
-        { material: 'diamond', per: 80 },
-      ],
     },
     blessing: { kind: 'refine', tiers: [60, 120, 180] },
   },
@@ -6776,7 +6765,7 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     blurb: 'Remember the cards, then find the pairs once they\'re turned over: the board grows each time you clear it. A good score blesses your next Enchant.',
     minigame: 'runeMatch',
     hunter: 'enchantress',
-    rewards: { gold: MINIGAME_GOLD, par: 50, materials: [{ material: 'venomite', per: 8 }, { material: 'cobaltOre', per: 3 }, { material: 'ore', per: 3 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 50 },
     blessing: { kind: 'enchant', tiers: [50, 85, 120] },
   },
   peaks: {
@@ -6786,7 +6775,7 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     blurb: 'Smash the falling icicles before they reach the camp. Big ones take two blows.',
     minigame: 'icebreaker',
     hunter: 'haunter',
-    rewards: { gold: MINIGAME_GOLD, par: 40, materials: [{ material: 'ecto', per: 4 }, { material: 'coldsteel', per: 5 }, { material: 'frostIron', per: 2 }, { material: 'frost', per: 1 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 40 },
   },
   cliffs: {
     id: 'clockworkTower',
@@ -6795,7 +6784,7 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     blurb: 'Gear rides the conveyor across his workbench: tap a bin to sort each part before it falls off the end. The bins sort by type, then rarity, then element.',
     minigame: 'clockworkTower',
     hunter: 'artificer',
-    rewards: { gold: MINIGAME_GOLD, par: 35, materials: [{ material: 'orichalcum', per: 4 }, { material: 'skysteel', per: 4 }, { material: 'skystone', per: 2 }, { material: 'plume', per: 1 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 35 },
   },
   fortress: {
     id: 'highOrLow',
@@ -6806,7 +6795,7 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     minigame: 'highOrLow',
     hunter: 'gambler',
     // A steady climb scores about 50 to 90 in the minute; runs of next cards take it well past that.
-    rewards: { gold: MINIGAME_GOLD, par: 70, materials: [{ material: 'stormstone', per: 3 }, { material: 'opal', per: 2 }, { material: 'thunder', per: 1 }, { material: 'feather', per: 1 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 70 },
   },
   meteors: {
     id: 'meteorBounce',
@@ -6815,21 +6804,14 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     blurb: 'Slide Norm under the falling meteorites to bounce them back into space. Big ones split in two; three that land end it.',
     minigame: 'meteorBounce',
     hunter: 'spaceslime',
-    rewards: { gold: MINIGAME_GOLD, par: 40, materials: [{ material: 'adamantite', per: 4 }, { material: 'starIron', per: 5 }, { material: 'stardust', per: 2 }, { material: 'meteor', per: 1 }] },
+    rewards: { gold: MINIGAME_GOLD, par: 40 },
   },
 };
 
 /** The Rift Echo pays (gold, materials and minigame buffs) this many times what its game normally does. */
 export const ECHO_MULT = 2;
-/** An Expert play's gold and materials, times a normal play's at the same score (Expert opens with its area Unbound). */
+/** An Expert play's gold, times a normal play's at the same score (Expert opens with its area Unbound). */
 export const EXPERT_MULT = 3;
-/** What a Rift Echo pays in materials, at a par of 40 (scaled to the hour's game's par), before ECHO_MULT. */
-const ECHO_MATERIALS: Array<{ material: MaterialId; per: number }> = [
-  { material: 'voidPrism', per: 4 },
-  { material: 'voidsteel', per: 5 },
-  { material: 'soul', per: 2 },
-  { material: 'shade', per: 1 },
-];
 /** Every minigame, in a fixed order the Rift Echo's hourly shuffle starts from. */
 export const MINIGAME_IDS = Object.keys(MINIGAME_BUFFS) as MinigameId[];
 const HOUR_MS = 3_600_000;
@@ -6963,7 +6945,7 @@ export const EVENTS: EventDef[] = AREAS.flatMap((a): EventDef[] => {
     name: 'Rift Echo',
     icon: '🔮',
     sprite: 'rpg-items/312',
-    blurb: "The Rift echoes another area's minigame, a new one every hour, at double the rewards: twice the gold and materials (in Void Rift materials), and twice the buff, for twice as long.",
+    blurb: "The Rift echoes another area's minigame, a new one every hour, at double the rewards: twice the gold, and twice the buff, for twice as long.",
     unlockKills: 0,
     duration: 0,
     echo: true,
@@ -6976,7 +6958,7 @@ export const EVENTS: EventDef[] = AREAS.flatMap((a): EventDef[] => {
     rewards: {
       get: () => {
         const r = homeEvent(echoGame()).rewards!;
-        return { gold: r.gold, par: r.par, materials: ECHO_MATERIALS.map((m) => ({ material: m.material, per: (m.per * r.par) / 40 / ECHO_MULT })) };
+        return { gold: r.gold, par: r.par };
       },
       enumerable: true,
     },

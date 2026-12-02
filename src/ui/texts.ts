@@ -123,7 +123,7 @@ section(
   'Minigames unlocked',
   {
     title: "Minigames unlocked!",
-    body: '**{game}** is open in the Events tab. Each play costs 🗲 **{cost} energy**.\n\nMinigames pay **gold** and **materials**, and grant a **timed buff**. Score up to **3 stars** for bigger rewards.',
+    body: '**{game}** is open in the Events tab. Each play costs 🗲 **{cost} energy**.\n\nMinigames pay **gold** and grant a **timed buff**. Score up to **3 stars** for bigger rewards.',
     later: "Dismiss",
     go: 'Play now',
   },
@@ -855,7 +855,7 @@ section(
   'Rift Echo',
   {
     now: 'This hour: {game} · next game in {time}',
-    intro: '**Rift Echo:** double the gold, paid with Void Rift materials, and twice the buff for twice as long.',
+    intro: '**Rift Echo:** double the gold, and twice the buff for twice as long.',
     title: 'Rift Echo: {game}',
   },
   {
@@ -870,7 +870,7 @@ section(
   'Expert minigames',
   {
     toggle: 'Expert',
-    tip: 'Play the Expert version: quicker and harder, {mult}× the gold and materials.',
+    tip: 'Play the Expert version: quicker and harder, {mult}× the gold.',
     intro: 'Expert Mode',
     normal: 'Normal',
     best: 'Expert',

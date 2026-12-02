@@ -5060,7 +5060,6 @@ describe('Events', () => {
     const normal = g.minigameReward('huntingPractice', 20);
     const expert = g.minigameReward('huntingPractice', 20, true);
     expect(expert.gold).toBeCloseTo(normal.gold * EXPERT_MULT);
-    for (const [m, n] of Object.entries(normal.materials)) expect(expert.materials[m as MaterialId]!).toBeGreaterThanOrEqual(n! * EXPERT_MULT);
     g.finishMinigame('huntingPractice', 12, true);
     expect(g.state.events.huntingPractice.bestExpert).toBe(12);
     expect(g.state.events.huntingPractice.best ?? 0).toBe(0);
@@ -5109,7 +5108,7 @@ describe('Events', () => {
     expect(g.expertUnlocked('huntingPractice')).toBe(false);
   });
 
-  it("Galladair's Hunting Practice opens with Galladair, pays gold by your income and Royal Slime, and keeps a best score", () => {
+  it("Galladair's Hunting Practice opens with Galladair, pays gold by your income (no materials), and keeps a best score", () => {
     const g = new Game(newGame(0), noCrit);
     const ev = eventDef('huntingPractice');
     expect(ev).toMatchObject({ area: 'forest', kind: 'minigame', hunter: 'ranger' });
@@ -5117,7 +5116,7 @@ describe('Events', () => {
     g.state.hunters.ranger.recruited = true;
     expect(g.eventUnlocked('huntingPractice')).toBe(true);
     // Gold: an hour of your income per par score while the Forest is your furthest area, 20 minutes' after,
-    // and never less than two Guardian bounties (of the furthest area) per 10 points. Royal Slime every 4 points.
+    // and never less than two Guardian bounties (of the furthest area) per 10 points.
     const par = ev.rewards!.par;
     const r = g.minigameReward('huntingPractice', 10);
     expect(g.goldPerSecond()).toBeGreaterThan(0);
@@ -5127,8 +5126,8 @@ describe('Events', () => {
     g.state.areas.graveyard.unlocked = true;
     expect(g.minigameReward('huntingPractice', 10).gold).toBeCloseTo(Math.max(floor('graveyard'), (g.goldPerSecond() * MINIGAME_INCOME * 10) / par));
     g.state.areas.graveyard.unlocked = false;
-    expect(r.materials.royalSlime).toBe(2);
-    expect(g.minigameReward('huntingPractice', 40).materials.royalSlime).toBe(10); // a whole Guardian's worth
+    // No materials: gold and the buffs only.
+    expect(Object.keys(r)).toEqual(['gold']);
     // Nothing starts while a swarm (or a Guardian fight) is on, minigames included. Swarm 1 energy, minigame 3
     // (the day's first minigame play is free: Well Rested).
     g.state.bestiary.greenSlime.kills = 1000;
@@ -5144,7 +5143,7 @@ describe('Events', () => {
     const royal = g.state.materials.royalSlime;
     g.finishMinigame('huntingPractice', 23);
     expect(g.state.gold - gold).toBeCloseTo(r.gold * 2.3);
-    expect(g.state.materials.royalSlime - royal).toBe(5);
+    expect(g.state.materials.royalSlime).toBe(royal); // no materials
     expect(g.state.events.huntingPractice).toMatchObject({ completed: 1, best: 23 });
     expect(g.eventReady('huntingPractice')).toBe(false); // 1 energy left, it needs 3
     g.finishMinigame('huntingPractice', 9);
@@ -7238,8 +7237,6 @@ describe('Late minigames and the Rift Echo', () => {
       const plain = g.minigameReward(home.id, par);
       const echo = g.minigameReward('riftEcho', par);
       expect(echo.gold).toBeCloseTo(plain.gold * ECHO_MULT);
-      expect(Object.keys(echo.materials).sort()).toEqual(['shade', 'soul', 'voidPrism', 'voidsteel'].sort());
-      expect(echo.materials.shade).toBe(ECHO_MULT * 40);
       // Twice the time a play adds, and double strength while that time lasts; the cap doubles too.
       const gain = g.buffGain(mg, home.id, par);
       g.finishMinigame('riftEcho', par);
@@ -7276,8 +7273,7 @@ describe('Late minigames and the Rift Echo', () => {
       expect(g.eventUnlocked(id)).toBe(false);
       g.state.hunters[hunter].recruited = true;
       expect(g.eventUnlocked(id)).toBe(true);
-      const mats = Object.keys(g.minigameReward(id, def.rewards!.par).materials);
-      for (const m of mats) expect(ENEMIES.some((e) => e.area === area && (e.material === m || e.drops?.some((d) => d.material === m)))).toBe(true);
+      expect(g.minigameReward(id, def.rewards!.par).gold).toBeGreaterThan(0);
     }
   });
 });

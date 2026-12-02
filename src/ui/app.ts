@@ -5232,11 +5232,10 @@ export class AppUI {
               : `No ${buff.name} charges`;
         const tier = g.blessingFor(ev.id, score);
         const bless = ev.blessing && tier > 0 ? `<li>✨ ${tier} extra roll${tier > 1 ? 's' : ''} a ${ev.blessing.kind === 'refine' ? 'Refine' : 'Enchant'} (${Math.round(g.perfectChance(tier) * 100)}% perfect, from ${Math.round(g.perfectChance(0) * 100)}%)</li>` : '';
-        const mats = Object.entries(r.materials).map(([m, n]) => `<li>${gemHtml(m as MaterialId)} ${fmt(n!)} ${materialDef(m as MaterialId).name}</li>`).join('');
-        const key = `${score}:${Math.round(r.gold)}:${gain}:${mats}`;
+        const key = `${score}:${Math.round(r.gold)}:${gain}`;
         if (rank.dataset.key === key) return;
         rank.dataset.key = key;
-        rank.innerHTML = `<div class="ed-rank-head">${rankStars(i + 1)}<b>${tx('event.detail.points', { score: fmt(score) })}</b></div><ul><li>${eventGlyph(ev)} ${buffText}</li>${bless}<li>🪙 ${fmt(r.gold)} gold</li>${mats}</ul>`;
+        rank.innerHTML = `<div class="ed-rank-head">${rankStars(i + 1)}<b>${tx('event.detail.points', { score: fmt(score) })}</b></div><ul><li>${eventGlyph(ev)} ${buffText}</li>${bless}<li>🪙 ${fmt(r.gold)} gold</li></ul>`;
       });
     });
     // Expert (once open): its five star ranks.
@@ -8957,9 +8956,9 @@ function rankStars(n: number, of = 3): string {
 }
 
 
-/** A minigame's rewards in words: gold, then each material. */
-function rewardText(r: { gold: number; materials: Partial<Record<MaterialId, number>> }): string {
-  return [`🪙 ${fmt(r.gold)}`, ...Object.entries(r.materials).map(([m, n]) => `${gemHtml(m as MaterialId)} ${fmt(n!)} ${materialDef(m as MaterialId).name}`)].join(' · ');
+/** A minigame's rewards in words: its gold (minigames pay no materials). */
+function rewardText(r: { gold: number }): string {
+  return `🪙 ${fmt(r.gold)}`;
 }
 
 const unlockNoun = (ev: EventDef): string => (ev.unlockArchetype ? `${ARCHETYPES[ev.unlockArchetype].name.toLowerCase()}s` : 'monsters');
