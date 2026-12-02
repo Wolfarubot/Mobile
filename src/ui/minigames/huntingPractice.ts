@@ -15,7 +15,10 @@ import type { MinigameApi, MinigameGame } from './shell';
 
 export const HP_LIVES = 3;
 const SHOT_COOLDOWN = 0.22;
-const ARROW_SPEED = 950;
+/** Galladair's arrows, normal and Expert alike (px/s). */
+const ARROW_SPEED = 1280;
+/** A golden slime's speed, times a green one's: a little slower on Expert, where everything is quicker. */
+const GOLDEN_SPEED = { normal: 1.35, expert: 1.25 };
 const GOLDEN_CHANCE = 0.12;
 /**
  * The slime sheet's frames through one hop, as [up to this far through it, frame]: flat on the ground at both ends
@@ -131,8 +134,6 @@ export function hpDifficulty(t: number, expert = false): { speed: number; gap: n
   if (expert) return { speed: Math.min(580, 80 + 8 * t), gap: Math.max(0.3, 1.25 - 0.02 * t) };
   return { speed: Math.min(430, 40 + 6 * t), gap: Math.max(0.42, 1.7 - 0.022 * t) };
 }
-/** Expert's arrows fly this much faster. */
-export const HP_EXPERT_ARROW = 1.35;
 
 interface Slime {
   x: number;
@@ -249,7 +250,7 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
       base: top + Math.random() * Math.max(40, bottom - top),
       hop: (22 + Math.random() * 30) * api.k,
       phase: Math.random() * Math.PI,
-      vx: (fromLeft ? 1 : -1) * speed * api.k * wideness * (golden ? 1.35 : 0.85 + Math.random() * 0.3),
+      vx: (fromLeft ? 1 : -1) * speed * api.k * wideness * (golden ? GOLDEN_SPEED[api.expert ? 'expert' : 'normal'] : 0.85 + Math.random() * 0.3),
       r,
       golden,
       dead: false,
@@ -264,7 +265,7 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
       if (shotCd > 0) return;
       const a = archer();
       aim = Math.max(-Math.PI + 0.08, Math.min(-0.08, Math.atan2(y - a.y, x - a.x)));
-      const v = ARROW_SPEED * (api.expert ? HP_EXPERT_ARROW : 1);
+      const v = ARROW_SPEED;
       arrows.push({ x: a.x, y: a.y - 20, vx: Math.cos(aim) * v, vy: Math.sin(aim) * v, stuck: 0 });
       shotCd = SHOT_COOLDOWN;
     },
