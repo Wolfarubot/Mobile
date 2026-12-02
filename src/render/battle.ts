@@ -383,6 +383,17 @@ export class BattleView {
           if (e.notes) this.noteRings.push({ x: e.x, y: e.y, max: e.r, time: e.time, t: 0, color: e.color });
           else this.rings.push({ x: e.x, y: e.y, t: 0, r: e.r, color: hexRgb(e.color), max: e.time + 0.1, grow: true });
           break;
+        case 'breakFree':
+          // Your Hunter's shockwave breaking the Bound Time Eater's stopped time: a gold blast bursting out from them,
+          // rings racing to the field's edges, sparks and a jolt.
+          this.shake = Math.max(this.shake, 0.6);
+          sfx('guardianKill');
+          this.playEffect('shockwave', e.x, e.y, 560, 'center', 14, 0, 1, '#ffe36e');
+          this.playEffect('shockwave', e.x, e.y, 300, 'center', 18, 0, 1, '#ffffff');
+          this.rings.push({ x: e.x, y: e.y, t: 0, r: 900, color: '255,227,110', max: 0.7, grow: true });
+          this.rings.push({ x: e.x, y: e.y, t: 0, r: 700, color: '255,255,255', max: 0.5, grow: true });
+          this.fx.burst(e.x, e.y, '#ffe36e', 30, 420, 4, 600, true);
+          break;
         case 'quake': {
           // The Time Eater strikes the ground: a jolt, rubble thrown up, and the ground flashing and cracking.
           this.shake = Math.max(this.shake, e.big ? 0.9 : 0.35);

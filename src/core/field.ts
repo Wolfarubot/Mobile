@@ -196,6 +196,14 @@ const GUARDIAN_STACK = 0.8;
  * last strike shatters every shield and stuns every Hunter; then it glows red for `glow` seconds and fades away.
  */
 export const PERSIST = { first: 0.8, gap: 0.3, slams: 9, rate: 2.5, glow: 1.6 };
+/**
+ * The Bound Time Eater (once the Unbound Void Rift is yours it can die, and must lose all its health) flies into the
+ * same rage at half health, time stopping as it raises its blade, but before its first slam can land a shockwave
+ * bursts from your Hunter (`at` seconds in), throwing it back `knock` (a push, decaying as any knockback: about
+ * 400 across the field) and breaking the stopped time; it staggers for `stagger` seconds, standing and starting no
+ * move. It rages once a fight.
+ */
+export const BREAK_FREE = { at: 0.55, knock: 3200, stagger: 1.5 };
 /** When the last slam lands, and when the Time Eater is gone. */
 const PERSIST_LAST = PERSIST.first + (PERSIST.slams - 1) * PERSIST.gap;
 export const PERSIST_TIME = PERSIST_LAST + PERSIST.glow;
@@ -291,6 +299,8 @@ export interface Enemy {
   anim?: { key: string; at: number; /** Played faster (the Time Eater's sped-up slams). */ rate?: number };
   /** The Time Eater persisting: how brightly it glows red (0 to 1) before it fades away. */
   persist?: number;
+  /** The Bound Time Eater has flown into its rage (see BREAK_FREE): it does so once. */
+  raged?: boolean;
   /** Hunter Hunter (a Forest Wolf evolution): it lunges at Hunters who come close. `dash`: seconds of lunge left; `cd`: until the next. */
   lunge?: { dash: number; cd: number };
   /** A Guardian still charging in (GUARDIAN_RUSH) from where it appeared: it slows to its walk once it reaches a Hunter. */
@@ -825,6 +835,8 @@ export type FieldEvent =
   | { type: 'sweep'; x: number; y: number; a: number; arc: number; r: number; color: string; heavy?: boolean; blade?: boolean }
   /** A focus's wave: a ring growing to `r` over `time` seconds. */
   | { type: 'wave'; x: number; y: number; r: number; time: number; color: string; /** Ba'al's: a ring of music notes. */ notes?: boolean }
+  /** The shockwave from your Hunter (at x, y) that breaks the Bound Time Eater's stopped time (BREAK_FREE). */
+  | { type: 'breakFree'; x: number; y: number }
   /** A hammer's ground slam: a shockwave ring of radius `r`. */
   | { type: 'slam'; x: number; y: number; r: number; color: string }
   /**
@@ -898,8 +910,11 @@ export class Field {
   private divinePath: Array<{ x: number; y: number; at: number }> = [];
   /** A held Divine ability tapped: fire it when it's ready (this frame). */
   private divineAsk: number | null = null;
-  /** The Time Eater persisting (see PERSIST): it, seconds in, the beats done, and who dealt the blow that brought it to half. */
-  persisting: { e: Enemy; t: number; step: number; shooter: Shooter } | null = null;
+  /**
+   * The Time Eater persisting (see PERSIST): it, seconds in, the beats done, and who dealt the blow that brought it to
+   * half. `broken`: the Bound Time Eater's rage, which your Hunter's shockwave breaks (BREAK_FREE).
+   */
+  persisting: { e: Enemy; t: number; step: number; shooter: Shooter; broken?: boolean } | null = null;
   /** The Time Eater's echoes: a ghost of another Guardian, shown where it appears for a moment. */
   echoes: Array<{ type: EnemyId; x: number; y: number; t: number; max: number; /** The ghost, until it has done its move. */ ghost?: Enemy; move?: GuardianMove }> = [];
   puddles: Puddle[] = [];
@@ -2079,9 +2094,9 @@ export class Field {
   }
 
   /** The Time Eater, brought to half its health while it can't die: it persists (see PERSIST). */
-  private persist(e: Enemy, shooter: Shooter): void {
+  private persist(e: Enemy, shooter: Shooter, broken = false): void {
     if (this.persisting) return;
-    this.persisting = { e, t: 0, step: 0, shooter };
+    this.persisting = { e, t: 0, step: 0, shooter, ...(broken ? { broken } : {}) };
     e.gm = e.gm && { ...e.gm, move: null, t: 0, step: 0, hit: [] };
     e.held = 0;
     this.hazards = [];
@@ -2103,6 +2118,23 @@ export class Field {
       p.step = at + 1e-6;
       return true;
     };
+    // The Bound Time Eater's rage: it glows red as it raises its blade, then your Hunter's shockwave throws it back
+    // and time runs again, before its first slam (BREAK_FREE).
+    if (p.broken) {
+      e.persist = 0.7 * Math.min(1, p.t / BREAK_FREE.at);
+      if (p.t < BREAK_FREE.at) return;
+      const d = Math.hypot(e.x, e.y) || 1;
+      this.events.push({ type: 'breakFree', x: 0, y: 0 });
+      e.kx += (e.x / d) * BREAK_FREE.knock;
+      e.ky += (e.y / d) * BREAK_FREE.knock;
+      e.held = BREAK_FREE.stagger;
+      if (e.gm) for (const m of Object.keys(GUARDIAN_MOVE) as GuardianMove[]) e.gm.cd[m] = Math.max(e.gm.cd[m] ?? 0, BREAK_FREE.stagger);
+      e.persist = 0;
+      e.anim = undefined;
+      this.persisting = null;
+      this.freeze = 0;
+      return;
+    }
     // The swing's blade meets the ground about a third of the way in (12 frames a second, sped up).
     const lead = 4 / (12 * PERSIST.rate);
     for (let i = 0; i < PERSIST.slams; i++) {
@@ -5872,8 +5904,14 @@ export class Field {
     }
     this.events.push({ type: 'hit', x: e.x, y: e.y - e.r, dmg, crit, dtype, affinity: affinity(dtype, e.type) });
     // Some Guardians are beaten before their HP runs out (the Time Eater: at half).
-    // (The Time Eater fights to the death once the Unbound Void Rift is yours.)
+    // (The Time Eater fights to the death once the Unbound Void Rift is yours, raging once at half: BREAK_FREE.)
     const winAt = enemyDef(e.type).winAt ?? 0;
+    if (e.type === 'timeEater' && this.game.timeEaterMortal && !e.raged && e.hp > 0 && winAt && e.hp <= e.maxHp * winAt) {
+      e.raged = true;
+      e.hp = e.maxHp * winAt;
+      this.persist(e, shooter, true);
+      return;
+    }
     if (e.boss && e.hp > 0 && winAt && !(e.type === 'timeEater' && this.game.timeEaterMortal) && e.hp <= e.maxHp * winAt) {
       // The Time Eater doesn't simply fall: it persists (see PERSIST), and counts as beaten once it has faded away.
       if (e.type === 'timeEater') {

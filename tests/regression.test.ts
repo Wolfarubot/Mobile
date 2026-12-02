@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { areaDef, ENEMIES, enemyUnlockKills, EVENTS, SPOKE2_LATE, GEAR, unboundCostMult, weaponHit, UNBOUND_GEAR, UNBOUND_GEAR_TIERS, gearTier, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, MATERIAL_WORTH, MATERIALS, regNode, REGRESSION_LINKS, REGRESSION_TREE, shardsFor, SHARD_POWER, TIME_EATER_GROWTH, timeEaterGrowth, type MaterialId } from '../src/core/balance';
 import { Game } from '../src/core/game';
-import { Field, PERSIST, PERSIST_TIME } from '../src/core/field';
+import { BREAK_FREE, Field, PERSIST, PERSIST_TIME } from '../src/core/field';
 import { estimateInvested, gearInvested, regress, runWorth } from '../src/core/regression';
 import { deserialize, newGame, serialize, type GameState } from '../src/core/state';
 
@@ -704,6 +704,54 @@ describe('The Time Eater', () => {
     const mortal = run(true);
     expect(mortal.left).toBeGreaterThan(0);
     expect(mortal.events.some((e) => e.type === 'finalGuardian')).toBe(false);
+  });
+
+  it("the Bound Time Eater rages at half its health: time stops, but your Hunter's shockwave throws it back before a slam lands", () => {
+    const s = newGame(0);
+    s.area = 'rift';
+    s.areas.rift.unlocked = true;
+    s.regression.tree['unbound-rift'] = 1;
+    s.stats.guardiansWon = ['u-rift']; // already beaten: no hyper armor to get in the way
+    const g = new Game(s, noCrit);
+    const f = new Field(g);
+    f.setView(390, 420);
+    s.areas.rift.kills = 1e12;
+    s.events.shadowTide.completed = 1;
+    s.energy = 10;
+    expect(g.challengeGuardian()).toBe(true);
+    for (let i = 0; i < 5 && !f.enemies.some((e) => e.boss); i++) f.update(0.05);
+    const boss = f.enemies.find((e) => e.boss)!;
+    // Up close, as it is by the time a fight gets this far.
+    boss.x = 0;
+    boss.y = -120;
+    boss.rush = false;
+    boss.hp = boss.maxHp * 0.5 + 0.01;
+    f.tap(boss.x, boss.y);
+    // Time stops as it rages, held at half.
+    expect(f.persisting?.e).toBe(boss);
+    expect(f.freeze).toBeGreaterThan(0);
+    expect(boss.hp).toBe(boss.maxHp * 0.5);
+    const from = Math.hypot(boss.x, boss.y);
+    const seen: string[] = [];
+    for (let t = 0; t < BREAK_FREE.at + 0.1; t += 0.05) {
+      f.update(0.05);
+      seen.push(...f.events.map((e) => e.type));
+      f.events = [];
+    }
+    // The shockwave: no slam landed, nobody down, time runs again, and it's thrown back from your Hunter.
+    expect(seen).toContain('breakFree');
+    expect(seen).not.toContain('quake');
+    expect(f.stun).toBe(0);
+    expect(f.persisting).toBeNull();
+    expect(f.freeze).toBe(0);
+    expect(boss.persist).toBe(0);
+    for (let t = 0; t < 0.5; t += 0.05) f.update(0.05);
+    expect(Math.hypot(boss.x, boss.y)).toBeGreaterThan(from + 60);
+    // It rages once: the fight goes on, and taking it under half again starts nothing.
+    boss.hp = boss.maxHp * 0.3;
+    f.tap(boss.x, boss.y);
+    expect(f.persisting).toBeNull();
+    expect(boss.hp).toBeGreaterThan(0);
   });
 });
 
