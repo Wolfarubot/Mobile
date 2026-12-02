@@ -17,6 +17,11 @@ export const HP_LIVES = 3;
 const SHOT_COOLDOWN = 0.22;
 /** Galladair's arrows, normal and Expert alike (px/s). */
 const ARROW_SPEED = 1280;
+/**
+ * A slime's speed by how far up the clearing it hops (from Galladair): the nearest rows go a little faster than the
+ * pace, the farthest (at the top) slower, so a far slime, small in your sights, isn't as hard to hit.
+ */
+const HP_DEPTH_SPEED = { near: 1.1, far: 0.7 };
 /** A golden slime's speed, times a green one's: a little slower on Expert, where everything is quicker. */
 const GOLDEN_SPEED = { normal: 1.35, expert: 1.25 };
 const GOLDEN_CHANCE = 0.12;
@@ -245,12 +250,16 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
     const r = (golden ? 27 : 32) * api.k;
     const top = 90;
     const bottom = api.H - 190;
+    const base = top + Math.random() * Math.max(40, bottom - top);
+    // 0 at the top of the clearing (farthest from Galladair), 1 at the bottom (nearest).
+    const near = Math.min(1, Math.max(0, (base - top) / Math.max(40, bottom - top)));
+    const depth = HP_DEPTH_SPEED.far + (HP_DEPTH_SPEED.near - HP_DEPTH_SPEED.far) * near;
     slimes.push({
       x: fromLeft ? -r : api.W + r,
-      base: top + Math.random() * Math.max(40, bottom - top),
+      base,
       hop: (22 + Math.random() * 30) * api.k,
       phase: Math.random() * Math.PI,
-      vx: (fromLeft ? 1 : -1) * speed * api.k * wideness * (golden ? GOLDEN_SPEED[api.expert ? 'expert' : 'normal'] : 0.85 + Math.random() * 0.3),
+      vx: (fromLeft ? 1 : -1) * speed * api.k * wideness * depth * (golden ? GOLDEN_SPEED[api.expert ? 'expert' : 'normal'] : 0.85 + Math.random() * 0.3),
       r,
       golden,
       dead: false,

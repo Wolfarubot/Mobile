@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, EXPERT_BUFFS, EXPERT_BUFF_CAP, EXPERT_CHARGES, EXPERT_CURTAIN, EXPERT_GIANT_MULT, EXPERT_LUCKY_CHARGES, EXPERT_TUNING, EXPERT_BUFF_PER, EXPERT_STAR_PAR, GEAR, PRESTIGE_SPECIALS, UNBOUND_GEAR, areaEnemies, eventDef, minigameStars, MOD_QUALITY_STEPS, WORN_FEATS, type GearId, type PrestigeDef } from '../src/core/balance';
+import { ENEMIES, EVENTS, EXPERT_BUFFS, EXPERT_BUFF_CAP, EXPERT_CHARGES, EXPERT_CURTAIN, EXPERT_GIANT_MULT, EXPERT_LUCKY_CHARGES, EXPERT_TUNING, EXPERT_BUFF_PER, EXPERT_STAR_PAR, GEAR, PRESTIGE_SPECIALS, UNBOUND_GEAR, areaEnemies, eventDef, minigameStars, MOD_QUALITY_STEPS, WORN_FEATS, type GearId, type PrestigeDef } from '../src/core/balance';
 import { Field } from '../src/core/field';
 import { Game } from '../src/core/game';
 import { PRESTIGE, PRESTIGE_SETS } from '../src/core/prestige';
@@ -264,7 +264,13 @@ describe('Expert minigames', () => {
     const g = new Game(newGame(0), () => 0.99);
     const ev = eventDef('huntingPractice');
     const par = ev.rewards!.par;
-    expect(minigameStars(ev, true)).toEqual(EXPERT_STAR_PAR.map((k) => Math.round(par * k)));
+    expect(minigameStars(ev, true)).toEqual(EXPERT_STAR_PAR.map((k) => Math.round((par * k) / 5) * 5));
+    // Every star's score, normal or Expert, every minigame, ends in 5 or 0, and each is past the last.
+    for (const e of EVENTS.filter((x) => x.kind === 'minigame' && !x.echo))
+      for (const xs of [minigameStars(e), minigameStars(e, true)]) {
+        for (const v of xs) expect(v % 5).toBe(0);
+        for (let i = 1; i < xs.length; i++) expect(xs[i]).toBeGreaterThan(xs[i - 1]);
+      }
     expect(minigameStars(ev, true)[0]).toBeGreaterThan(minigameStars(ev)[0]);
     expect(g.starsFor('huntingPractice', par * 3, true)).toBe(5);
     expect(g.buffGain('huntingPractice', 'huntingPractice', par * 3, true)).toBeGreaterThan(g.buffGain('huntingPractice', 'huntingPractice', par * 3));

@@ -6982,13 +6982,19 @@ export const EXPERT_STAR_PAR = [0.75, 1.25, 1.75, 2.25, 2.75];
  * otherwise a share of par (3 stars is where its timed buff stops growing); an Expert play, five (EXPERT_STAR_PAR).
  */
 export function minigameStars(def: EventDef, expert = false): number[] {
+  // Every star's score ends in 5 or 0 (the nearest such, at least 5, each at least 5 past the last).
+  const fives = (xs: number[]) => {
+    const out: number[] = [];
+    for (const x of xs) out.push(Math.max(out.length ? out[out.length - 1] + 5 : 5, Math.round(x / 5) * 5));
+    return out;
+  };
   if (expert) {
     const par = def.blessing ? def.blessing.tiers[1] : (def.rewards?.par ?? 1);
-    return EXPERT_STAR_PAR.map((k) => Math.max(1, Math.round(par * k)));
+    return fives(EXPERT_STAR_PAR.map((k) => par * k));
   }
-  if (def.blessing) return def.blessing.tiers;
+  if (def.blessing) return fives(def.blessing.tiers);
   const par = def.rewards?.par ?? 1;
-  return MINIGAME_STAR_PAR.map((k) => Math.max(1, Math.round(par * k)));
+  return fives(MINIGAME_STAR_PAR.map((k) => par * k));
 }
 
 /**
