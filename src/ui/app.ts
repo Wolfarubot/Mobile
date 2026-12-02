@@ -1180,7 +1180,8 @@ export class AppUI {
     const lv = $('.lv-tag', card);
     const gearEl = $('.hc-gear', card);
     const status = $('.hc-status', card);
-    // One chip per slot; a slot's partner (Wilhelm's Secondary, a second slot) peeks out behind it, up to the left.
+    // One chip per slot; a slot's partner (Wilhelm's Secondary, a second slot) is its icon alone, framed and joined to
+    // the end of the chip.
     const gearHtml = (items: Array<GearItem | null>) => {
       const slots = g.slotsOf(who);
       const order = g.slotOrder(who);
@@ -1200,7 +1201,7 @@ export class AppUI {
           const chip = it
             ? `<span class="gear-chip rar${gearDef(it.base).unboundOf ? ' ubg' : ''}" style="--rc:${gearColor(it.base)}">${gearIcon(gearDef(it.base))} ${gearDef(it.base).name}</span>`
             : `<span class="gear-chip empty">${GEAR_KINDS[slot.kind].icon} ${slot.label}</span>`;
-          return subs ? `<span class="gear-pair">${subs}${chip}</span>` : chip;
+          return subs ? `<span class="gear-pair">${chip}${subs}</span>` : chip;
         })
         .join('');
     };

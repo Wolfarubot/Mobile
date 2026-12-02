@@ -1226,7 +1226,7 @@ button {
 }
 .gear-chip {
   min-width: 0;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   padding: 5px 4px;
   letter-spacing: -0.01em;
@@ -1247,34 +1247,34 @@ button {
   color: var(--fg);
   opacity: 0.6;
 }
-/* A chip's partner slot (Wilhelm's Secondary, a second slot): a small icon peeking out behind it, up to the left. */
+/* A chip's partner slot (Wilhelm's Secondary, a second slot): just its icon, in a frame joined to the end of the chip. */
 .gear-pair {
-  position: relative;
-  display: grid;
+  display: flex;
+  align-items: stretch;
   min-width: 0;
-  isolation: isolate;
 }
 .gear-pair > .gear-chip {
-  position: relative;
-  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 .gear-sub {
-  position: absolute;
-  left: -7px;
-  top: -8px;
-  width: 20px;
-  height: 20px;
+  flex: none;
+  width: 24px;
   display: grid;
   place-items: center;
+  padding: 2px;
   font-size: 12px;
-  border-radius: 4px;
-  border: 1.5px dashed color-mix(in srgb, var(--fg) 40%, transparent);
+  border-radius: 0 8px 8px 0;
+  border: 1px dashed color-mix(in srgb, var(--fg) 40%, transparent);
+  border-left-width: 0;
   background: var(--sunk);
-  z-index: 0;
 }
 .gear-sub.rar {
-  border: 1.5px solid var(--rc);
-  background: color-mix(in srgb, var(--rc) 22%, #fff);
+  border: 1px solid var(--rc);
+  border-left-width: 0;
+  background: color-mix(in srgb, var(--rc) 14%, var(--sunk));
 }
 .gear-sub img {
   width: 100%;
@@ -5058,6 +5058,7 @@ body.ui-parchment .filter-btn:active {
 }
 body.ui-parchment .equip-row > *,
 body.ui-parchment .gear-chip,
+body.ui-parchment .gear-sub,
 body.ui-parchment .inv-tile,
 body.ui-parchment .craft-tile,
 body.ui-parchment .hunter-art,
@@ -5235,7 +5236,7 @@ body.ui-parchment .mat {
 }
 .hunter-dock .gear-chip {
   padding: 5px 4px;
-  font-size: 12px;
+  font-size: 11px;
 }
 /* Parchment frames on the pinned card: a little thinner than a full card's. */
 body.ui-parchment .hunter-dock .hunter-card,
@@ -10536,4 +10537,8 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
 /* A minigame's intro card: Cancel in the Details buttons' steel blue, so Start stands out beside it. */
 .mg-card .buy.mg-cancel {
   background: #2f4f73;
+}
+/* Parchment: the partner slot's frame overlaps the chip's, so the two read as one tag. */
+body.ui-parchment .gear-pair > .gear-sub {
+  margin-left: -3px;
 }
