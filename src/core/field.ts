@@ -14,6 +14,7 @@ import {
   typeMult,
   type DamageType,
   BULLET_SPEED,
+  CHEKHOV,
   enemyDef,
   fieldZoom,
   screenZoom,
@@ -525,7 +526,7 @@ const HELPER_SPOTS = [
   { x: 0, y: -80 },
 ];
 
-export type BulletKind = 'slash' | 'bigDagger' | 'rock' | 'spell' | 'blood' | 'bolt' | 'spark' | 'arrow' | 'fireball' | 'potion' | 'pellet' | 'dagger' | 'pistol' | 'ricochet' | 'hammer' | 'riftbolt' | 'note';
+export type BulletKind = 'mass' | 'slash' | 'bigDagger' | 'rock' | 'spell' | 'blood' | 'bolt' | 'spark' | 'arrow' | 'fireball' | 'potion' | 'pellet' | 'dagger' | 'pistol' | 'ricochet' | 'hammer' | 'riftbolt' | 'note';
 
 export interface Bullet {
   shooter: Shooter;
@@ -2892,6 +2893,11 @@ export class Field {
         const k = i >= cls.volley + extra ? gearDmg : 1;
         this.shoot(who, cls.projectile ?? 'bolt', x, y, a, BULLET_SPEED, range, { pierce: g.pierceOf(who, mode), volley, stack: cls.stack, mode: m, bounces: cls.bounces, ...withShare(arts(), k) });
       }
+    } else if (cls?.creep) {
+      // Chekhov's Gun: one massive round crawling across the whole field (out past its far edge), crushing every
+      // monster it touches, once each (CHEKHOV).
+      const across = Math.hypot(this.halfW, this.halfH) * 2.2;
+      this.shoot(who, 'mass', x, y, aim, CHEKHOV.speed, across, { pierce: Infinity, size: CHEKHOV.size, mode: m });
     } else {
       // A longbow's follow-through grows with the Hunter's range.
       const follow = cls?.followThrough ? cls.followThrough * (range / (MAIN_RANGE * cls.range)) : undefined;

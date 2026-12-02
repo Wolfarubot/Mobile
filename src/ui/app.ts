@@ -8960,7 +8960,8 @@ function featureTags(gd: GearDef, stars = 1, modSlots = false): string {
   }
   // Its archetype, always (the standard one too, with its own name): what this take on its class is, then the class's
   // own description. (The class itself is beside its rarity.)
-  if (gd.weaponClass) {
+  // (Chekhov's Gun is a take of its own, told by its Ability.)
+  if (gd.weaponClass && !gd.tweak?.creep) {
     const a = weaponArchetype(gd)!;
     const cls = WEAPON_CLASSES[gd.weaponClass];
     tags.push(featTag(FEATURE_TAG_ICONS.archetype, a.name, `${tx('tip.gear.archetype', { name: a.name, weapon: cls.name.toLowerCase(), desc: archetypeText(a, advancedTips) })}<br>${advancedTips ? cls.describe : cls.simple}`));

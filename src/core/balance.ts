@@ -4365,6 +4365,7 @@ export type BaseGearId =
   | 'crystalFocus'
   | 'voidScepter'
   | 'soulfireStaff'
+  | 'chekhovGun'
   | 'silkTunic'
   | 'gloomLeathers'
   | 'hauntedPlate'
@@ -4433,7 +4434,7 @@ export interface GearDef {
    * Tweaks to its weapon class: a dagger's stabs per attack (and its attack speed, × `rate`), a staff's bolts
    * before its big spell, or a focus that sends out an expanding `wave` instead of bursting around the Hunter.
    */
-  tweak?: { thrusts?: number; rate?: number; bolts?: number; wave?: boolean };
+  tweak?: { thrusts?: number; rate?: number; bolts?: number; wave?: boolean; creep?: boolean };
   /** Projectile weapons with several types: each projectile deals one type at full damage, taking turns, instead of splitting. */
   perShot?: boolean;
   /**
@@ -4494,6 +4495,15 @@ export interface GearDef {
   hit?: number;
 }
 
+/**
+ * Chekhov's Gun (a rifle whose tweak is `creep`): a magazine of one massive round and a reload of `reload` shots' worth,
+ * each round ×`damage` a rifle shot's. The round is `size` across (hitting everything it touches) and crawls at `speed`
+ * (px/s) across the whole field, hitting each monster in its path once; `farm` is how much more that does to a crowd,
+ * for damage estimates. Over its long cycle one target takes a little more than from a plain rifle (×1.3); a crowd in
+ * its path takes it all.
+ */
+export const CHEKHOV = { reload: 11, damage: 9, size: 30, speed: 70, farm: 1.6 };
+
 // ---- Weapon damage: every hit starts from the weapon's own damage ----
 /**
  * A weapon's base damage per hit at 1★ by its area tier (1 = Wandering Woods … 12 = Void Rift), before its
@@ -4528,13 +4538,16 @@ export function weaponBoost(def: GearDef): number {
       const bestAt = new Map<number, number>();
       // On through the Unbound areas (13 on): the Unbound Woods' best of each class a step past the Void Rift's.
       for (let t = 1; t <= AREAS.length + UNBOUND_TIERS; t++) {
-        const group = (t <= AREAS.length ? GEAR : UNBOUND_GEAR).filter((g) => g.weaponClass === c && gearArea(g) === t);
+        // (Chekhov's Gun's huge rounds stay out of the chain: they'd lift every later rifle with them.)
+        const group = (t <= AREAS.length ? GEAR : UNBOUND_GEAR).filter((g) => g.weaponClass === c && gearArea(g) === t && !g.tweak?.creep);
         if (!group.length) continue;
         const jump = t > 1 ? Math.max(WEAPON_STEP, TIER_HIT[t - 1] / TIER_HIT[t - 2]) : 1;
         const top = Math.max(...group.map(catalogHit));
         const area = AREA_WEAPON_LIFT[t] ?? 1;
         const lift = area * (best && top < best * jump ? (best * jump) / top : 1);
         for (const g of group) WEAPON_BOOST.set(g.id, best ? Math.max(lift, (best * WEAPON_FLOOR) / catalogHit(g)) : 1);
+        // Chekhov's Gun takes its area's rifles' lift, so its rounds stay ×CHEKHOV.damage theirs.
+        for (const g of (t <= AREAS.length ? GEAR : UNBOUND_GEAR).filter((x) => x.weaponClass === c && gearArea(x) === t && x.tweak?.creep)) WEAPON_BOOST.set(g.id, lift);
         best = Math.max(best, top * lift);
         bestAt.set(t, top * lift);
       }
@@ -4567,7 +4580,8 @@ function catalogHit(def: GearDef): number {
   const t = Math.max(1, Math.min(TIER_HIT.length, gearTier(def)));
   const lo = Math.floor(t);
   const tierHit = lo >= TIER_HIT.length ? TIER_HIT[TIER_HIT.length - 1] : TIER_HIT[lo - 1] * (TIER_HIT[lo] / TIER_HIT[lo - 1]) ** (t - lo);
-  const raw = tierHit * WEAPON_CLASSES[def.weaponClass].damage * (weaponArchetype(def)?.damage ?? 1);
+  // (Chekhov's Gun: each of its rare rounds ×CHEKHOV.damage.)
+  const raw = tierHit * WEAPON_CLASSES[def.weaponClass].damage * (weaponArchetype(def)?.damage ?? 1) * (def.tweak?.creep ? CHEKHOV.damage : 1);
   return def.hit ?? (raw >= 10 ? Math.round(raw) : Math.round(raw * 10) / 10);
 }
 /** A weapon's damage for display (e.g. "1.3 damage"). */
@@ -5231,6 +5245,7 @@ export const GEAR_STUN_CAP = 0.7;
 
 export type WeaponClass = 'tome' | 'dagger' | 'sword' | 'glaive' | 'spear' | 'hammer' | 'shortbow' | 'longbow' | 'crossbow' | 'pistol' | 'rifle' | 'repeater' | 'wand' | 'staff' | 'focus' | 'scepter';
 
+
 export interface WeaponClassDef {
   name: string;
   /**
@@ -5243,6 +5258,8 @@ export interface WeaponClassDef {
    * creature (see `summon`).
    */
   attack: 'shot' | 'sweep' | 'stab' | 'dagger' | 'nova' | 'slam' | 'summon';
+  /** Chekhov's Gun: its rounds are massive and creep across the field (CHEKHOV). */
+  creep?: boolean;
   /** Projectile look for shots and throws. */
   projectile?: 'bolt' | 'arrow' | 'spark' | 'pistol' | 'dagger';
   range: number;
@@ -5713,6 +5730,9 @@ export const GEAR: GearDef[] = [
     summon: { look: 'wolf', name: 'wolf spirit', dash: { cooldown: 4, range: 150, speed: 520, damage: 2.5 } },
     ability: 'Every 4 seconds, its wolves lunge into a faster charge, and everything they strike in it takes ×2.5.',
   },
+  // Chekhov's Gun: one massive round, then a very long reload; the round creeps across the whole field, crushing every
+  // monster in its path (CHEKHOV).
+  { id: 'chekhovGun', name: "Chekhov's Gun", icon: '🔫', kind: 'weapon', rarity: 'exalted', weaponClass: 'rifle', tier: 12, damageType: 'physical', stats: {}, tweak: { creep: true }, ability: 'Fires one massive round, then a very long reload. The round creeps slowly across the whole field, crushing every monster in its path for an enormous hit.', recipe: { voidsteel: 6, void: 12, timeShard: 2 } },
   { id: 'soulfireStaff', name: 'Soulfire Staff', icon: '🌟', kind: 'magic', rarity: 'exalted', weaponClass: 'staff', tier: 12, damageType: 'radiant', proc: 0.2, stats: { rate: 0.15 }, tweak: { bolts: 8 }, recipe: { soul: 8, void: 4 } },
   // A weapon for every area tier (ranged, melee and magic), crafted from that area's materials.
   { id: 'thornLongbow', name: 'Thorn Longbow', icon: '🌿', kind: 'weapon', rarity: 'uncommon', weaponClass: 'longbow', tier: 2, damageType: 'physical', stats: {}, recipe: { thorn: 10, sap: 5 } },

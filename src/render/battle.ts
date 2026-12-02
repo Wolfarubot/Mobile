@@ -4005,6 +4005,35 @@ function drawBullet(g: CanvasRenderingContext2D, b: Bullet, t: number, basic = f
       g.fillRect(-1.5, -1.5, 3, 3);
       break;
     }
+    case 'mass': {
+      // Chekhov's Gun: the pack's lead ball, enormous, with a heavy shadow under it and a faint dark wake (CHEKHOV).
+      const r = b.size ?? 30;
+      g.fillStyle = 'rgba(20,16,30,0.28)';
+      g.beginPath();
+      g.ellipse(0, r * 0.75, r * 0.95, r * 0.32, 0, 0, Math.PI * 2);
+      g.fill();
+      g.save();
+      g.rotate(a);
+      for (let i = 1; i <= 3; i++) {
+        g.fillStyle = `rgba(40,30,60,${0.16 / i})`;
+        g.beginPath();
+        g.arc(-r * 0.7 * i, 0, r * (1 - i * 0.18), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+      const shot = gearImage(SHOT_ICON);
+      if (shot) {
+        const [sx, sy, sw, sh] = SHOT_BOX;
+        g.imageSmoothingEnabled = false;
+        g.drawImage(shot, sx, sy, sw, sh, -r, -r * (sh / sw), r * 2, r * 2 * (sh / sw));
+      } else {
+        g.fillStyle = '#4a4a58';
+        g.beginPath();
+        g.arc(0, 0, r, 0, Math.PI * 2);
+        g.fill();
+      }
+      break;
+    }
     case 'pellet':
     case 'pistol':
       // An Opening or Closing Shot (a round that hits harder) is bigger, with a gold glow.

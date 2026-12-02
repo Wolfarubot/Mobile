@@ -396,6 +396,7 @@ export const GEAR_SPRITES: Record<string, string> = {
   soulCrossbow: 'bows/045',
   voidPistol: 'guns/031',
   lichRifle: 'weapons5/010',
+  chekhovGun: 'guns/001',
   abyssRepeater: 'guns/034',
   horrorFang: 'weapons-free/062',
   darkKnightSword: 'weapons-free/054',

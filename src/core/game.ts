@@ -177,6 +177,7 @@ import {
   BASE_DROP_CHANCE,
   BASE_FIRE_RATE,
   BOSS_MATERIAL_DROP,
+  CHEKHOV,
   DEFAULT_SLOTS,
   BOSS_STUN_TIME,
   bulkCost,
@@ -970,6 +971,14 @@ export class Game {
       if (tw.wave) {
         cls.wave = true;
         cls.reach = (cls.reach ?? 110) * 2;
+      }
+      // Chekhov's Gun: one massive round, then a long reload (CHEKHOV).
+      if (tw.creep) {
+        cls.creep = true;
+        cls.mag = 1;
+        cls.reload = CHEKHOV.reload;
+        cls.pierce = 0;
+        cls.farm = (cls.farm ?? 1) * CHEKHOV.farm;
       }
     }
     // Refined knockback and magazine size change the class's own numbers for this piece.
