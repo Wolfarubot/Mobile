@@ -90,6 +90,28 @@ function propHit(p: Prop, x: number, y: number): boolean {
   return p.mask[iy * w + ix] > 200;
 }
 
+/**
+ * Lines of fire always kept clear: from Galladair's bow straight up the middle, and to the far corners at the top.
+ * Nothing that stops arrows stands within `clear` (px at a 400px-wide screen) of them; where the props sit still
+ * varies from game to game.
+ */
+export const HP_LANES = { ends: [0, 0.5, 1], clear: 16 };
+
+/** Does a prop that stops arrows stand in any of the clear lanes from (ax, ay) to the top of the screen? */
+export function blocksLane(p: Prop, ax: number, ay: number, w: number, k: number): boolean {
+  const c = HP_LANES.clear * k;
+  for (const end of HP_LANES.ends) {
+    const tx = end * w;
+    const len = Math.hypot(tx - ax, ay);
+    const ux = (tx - ax) / len;
+    const uy = -ay / len;
+    // Along the lane in short steps, and across it (both sides of the line and on it).
+    for (let d = 0; d <= len; d += 3)
+      for (const o of [-c, -c / 2, 0, c / 2, c]) if (propHit(p, ax + ux * d - uy * o, ay + uy * d + ux * o)) return true;
+  }
+  return false;
+}
+
 export const HP_INTRO = `<p>Slimes hop across the clearing, faster and faster. <b>Tap</b> to send Galladair's arrows at them.</p><p>Green slimes are 1 point, golden ones 3. Let ${HP_LIVES} get across and practice is over.</p>`;
 
 /**
@@ -126,7 +148,11 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
   const slimes: Slime[] = [];
   const arrows: Array<{ x: number; y: number; vx: number; vy: number; stuck: number }> = [];
   let props: Prop[] | null = null;
-  /** Lays out the clearing once its pieces are in: trees toward the sides, rocks and bushes anywhere, none touching. */
+  /**
+   * Lays out the clearing once its pieces are in: trees toward the sides, rocks and bushes anywhere, none touching,
+   * and nothing that stops arrows in the three clear lanes (HP_LANES): a tree or rock with no room left out of them
+   * is left out.
+   */
   const layout = (): Prop[] | null => {
     const want = PROPS.flatMap(([files, n, scale, solid]) => Array.from({ length: n }, (_, i) => ({ files, scale, solid, i })));
     const imgs = want.map((w) => scenePiece('forest', w.files[Math.floor(Math.random() * w.files.length)]));
@@ -145,9 +171,12 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
         const box: [number, number, number, number] = [cx - pw / 2, bottom - ph, pw, ph];
         const pad = 12;
         if (tries < 59 && boxes.some((b) => box[0] < b[0] + b[2] + pad && b[0] < box[0] + box[2] + pad && box[1] < b[1] + b[3] + pad && b[1] < box[1] + box[3] + pad)) continue;
-        boxes.push(box);
         const m = maskOf(img);
-        out.push({ img, x: box[0], y: box[1], scale, solid: w.solid, foot: box[1] + m.foot * scale, mask: m.alpha });
+        const prop: Prop = { img, x: box[0], y: box[1], scale, solid: w.solid, foot: box[1] + m.foot * scale, mask: m.alpha };
+        const bow = archer();
+        if (w.solid && blocksLane(prop, bow.x, bow.y - 20, api.W, api.k)) continue;
+        boxes.push(box);
+        out.push(prop);
         break;
       }
     });
