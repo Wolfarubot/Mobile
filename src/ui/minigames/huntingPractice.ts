@@ -41,8 +41,8 @@ const SUN_PATCHES: Array<[number, number, number]> = [
 /** Only the Woods' small ground details, and fewer of them: the clearing's trees, rocks and bushes are the game's. */
 export const HP_DECOR = { bands: 1, density: 0.5 };
 /**
- * The woods around the clearing: trees lining the top and both sides at the very edges, drawn behind everything
- * (a slime at the very edge stays in sight) and never stopping arrows. `scale` as the clearing's trees are drawn;
+ * The woods around the clearing: trees lining the top and both sides at the very edges. A slime passing behind one
+ * is hidden by it, as by the clearing's trees, but they never stop arrows. `scale` as the clearing's trees are drawn;
  * `step` how far apart along the edge (a share of a tree's size); `clear` the height kept open at the bottom for
  * Galladair (px at a 400px-wide screen).
  */
@@ -157,17 +157,18 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
   const slimes: Slime[] = [];
   const arrows: Array<{ x: number; y: number; vx: number; vy: number; stuck: number }> = [];
   let props: Prop[] | null = null;
-  let border: Array<{ img: HTMLImageElement; x: number; y: number; w: number; h: number }> | null = null;
+  let border: Array<{ img: HTMLImageElement; x: number; y: number; w: number; h: number; foot: number }> | null = null;
   /** The trees lining the clearing (HP_BORDER), once their pieces are in: along the top, then down each side. */
   const lineEdges = () => {
     const imgs = TREES.map((t) => scenePiece('forest', t));
     if (imgs.some((x) => !x)) return null;
     const pick = () => imgs[Math.floor(Math.random() * imgs.length)]!;
-    const out: Array<{ img: HTMLImageElement; x: number; y: number; w: number; h: number }> = [];
+    const out: Array<{ img: HTMLImageElement; x: number; y: number; w: number; h: number; foot: number }> = [];
     const put = (img: HTMLImageElement, cx: number, bottom: number) => {
       const w = img.naturalWidth * HP_BORDER.scale * api.k;
       const h = img.naturalHeight * HP_BORDER.scale * api.k;
-      out.push({ img, x: cx - w / 2, y: bottom - h, w, h });
+      // Where it stands (its trunk's foot), for drawing a slime behind it or in front.
+      out.push({ img, x: cx - w / 2, y: bottom - h, w, h, foot: bottom - h + maskOf(img).foot * HP_BORDER.scale * api.k });
     };
     const size = (img: HTMLImageElement) => img.naturalWidth * HP_BORDER.scale * api.k;
     // Down the sides, their trunks at the very edge, from the top to above Galladair.
@@ -186,8 +187,7 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
       put(img, x + (Math.random() - 0.5) * s * 0.15, s * (0.6 + Math.random() * 0.12));
       x += s * HP_BORDER.step * (0.85 + Math.random() * 0.3);
     }
-    // Nearer ones over farther ones.
-    return out.sort((a, b) => a.y + a.h - (b.y + b.h));
+    return out;
   };
   /**
    * Lays out the clearing once its pieces are in: trees toward the sides, rocks and bushes anywhere, none touching,
@@ -381,10 +381,10 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
         g.fillRect(x - r, y - r, r * 2, r * 2);
       }
       g.restore();
-      // The woods around the clearing, behind everything (HP_BORDER).
-      for (const t of border ?? []) g.drawImage(t.img, t.x, t.y, t.w, t.h);
-      // Slimes and the clearing's objects, farthest first, so a slime behind a tree is hidden by it.
+      // Slimes, the clearing's objects and the trees around it (HP_BORDER), farthest first, so a slime behind a tree
+      // is hidden by it.
       const scene: Array<{ foot: number; draw: () => void }> = [
+        ...(border ?? []).map((t) => ({ foot: t.foot, draw: () => g.drawImage(t.img, t.x, t.y, t.w, t.h) })),
         ...(props ?? []).map((p) => ({ foot: p.foot, draw: () => g.drawImage(p.img, p.x, p.y, p.img.naturalWidth * p.scale, p.img.naturalHeight * p.scale) })),
         ...slimes.map((s) => ({ foot: slimeFoot(s), draw: () => drawSlime(s) })),
       ].sort((a, b) => a.foot - b.foot);
