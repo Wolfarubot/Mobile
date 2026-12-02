@@ -3194,6 +3194,23 @@ export class Game {
     return this.eventUnlocked(id) && this.energyWait(id) <= 0 && !this.eventRunning;
   }
 
+  /** The minigame started last, until it's played or cancelled: what starting it spent, for cancelMinigame. */
+  private minigameStart: { id: string; spent: number; freePlayDay: string } | null = null;
+
+  /**
+   * A minigame backed out of before it began (Cancel on its intro card): its energy comes back, a free play stays
+   * unused, and it doesn't count as played.
+   */
+  cancelMinigame(id: string): void {
+    const m = this.minigameStart;
+    this.minigameStart = null;
+    if (!m || m.id !== id) return;
+    this.state.energy += m.spent;
+    this.state.freePlayDay = m.freePlayDay;
+    const st = this.state.events[id];
+    if (st && st.runs > 0) st.runs--;
+  }
+
   /** Starts an event, travelling to its area first, and spends its energy. */
   startEvent(id: string): boolean {
     if (!this.eventReady(id)) return false;
@@ -3201,11 +3218,13 @@ export class Game {
     const st = this.state.events[id];
     // Well Rested: the day's first minigame play is free.
     const free = def.kind === 'minigame' && this.wellRested;
+    const before = { energy: this.state.energy, freePlayDay: this.state.freePlayDay };
     if (!DEV_FLAGS.energy) this.state.energy = Math.max(0, this.state.energy - this.energyCost(id));
     if (free) this.state.freePlayDay = dayKey(this.clock());
     if (def.kind === 'minigame') {
-      // Played on its own screen; its rewards come from finishMinigame.
+      // Played on its own screen; its rewards come from finishMinigame (or cancelMinigame takes it back).
       st.runs++;
+      this.minigameStart = { id, spent: before.energy - this.state.energy, freePlayDay: before.freePlayDay };
       this.emit({ type: 'eventStart', event: id });
       return true;
     }
@@ -3538,6 +3557,7 @@ export class Game {
    * wilhelmHunt); otherwise it goes after the one picked last. `hunt` says it's waiting.
    */
   finishMinigame(id: string, score: number, expert = false, pickHunt = false): { gold: number; hunt?: boolean } {
+    this.minigameStart = null;
     const reward: { gold: number; hunt?: boolean } = this.minigameReward(id, score, expert);
     let hunt = false;
     const s = this.state;

@@ -5347,6 +5347,10 @@ export class AppUI {
         return `${record}<p>${score > 0 ? rewardText(r) : tx('minigame.screen.none')}</p>${buffLine}${xLine}${blessed}${ranks}`;
       },
       board: ACCOUNTS_READY ? { label: txt('leaderboard.button'), pick: () => (wantsBoard = true) } : undefined,
+      onCancel: () => {
+        g.cancelMinigame(ev.id);
+        this.hooks.save();
+      },
       onClose: () => {
         pinEcho(null);
         this.refresh();

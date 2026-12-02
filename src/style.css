@@ -1929,7 +1929,8 @@ body.ui-parchment .ev-foot .buy.ev-expert.on {
 }
 /* Details: framed like Start, in its own steel-blue shade (and without Start's ready glow). */
 body.ui-parchment .buy.ev-details,
-body.ui-parchment .hunter-dock .buy.ev-details {
+body.ui-parchment .hunter-dock .buy.ev-details,
+body.ui-parchment .mg-card .buy.mg-cancel {
   border-image: var(--img-btn-steel, var(--img-btn)) 3 fill / 8px / 0 stretch !important;
   background: #2f4f73 padding-box !important;
   filter: brightness(1.12) !important;
@@ -10531,4 +10532,8 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
 .target-picker .area-tile.selected {
   outline: 3px solid #ffe36e;
   outline-offset: 1px;
+}
+/* A minigame's intro card: Cancel in the Details buttons' steel blue, so Start stands out beside it. */
+.mg-card .buy.mg-cancel {
+  background: #2f4f73;
 }

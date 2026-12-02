@@ -7278,6 +7278,37 @@ describe('Late minigames and the Rift Echo', () => {
   });
 });
 
+describe('Cancelling a minigame', () => {
+  it('backing out before it begins gives back its energy, keeps the free play unused, and does not count it', () => {
+    const g = new Game(newGame(0), noCrit);
+    g.state.hunters.ranger.recruited = true;
+    g.state.energy = 10;
+    // The day's free play first: Cancel keeps it free.
+    expect(g.wellRested).toBe(true);
+    expect(g.startEvent('huntingPractice')).toBe(true);
+    expect(g.wellRested).toBe(false);
+    g.cancelMinigame('huntingPractice');
+    expect(g.wellRested).toBe(true);
+    expect(g.state.energy).toBe(10);
+    expect(g.state.events.huntingPractice.runs).toBe(0);
+    // The free play used, a paid one: its energy comes back.
+    expect(g.startEvent('huntingPractice')).toBe(true);
+    g.finishMinigame('huntingPractice', 10);
+    const full = g.state.energy;
+    expect(g.startEvent('huntingPractice')).toBe(true);
+    expect(g.state.energy).toBeLessThan(full);
+    g.cancelMinigame('huntingPractice');
+    expect(g.state.energy).toBe(full);
+    expect(g.state.events.huntingPractice.runs).toBe(1);
+    // Once played, there's nothing to take back.
+    expect(g.startEvent('huntingPractice')).toBe(true);
+    g.finishMinigame('huntingPractice', 10);
+    const after = g.state.energy;
+    g.cancelMinigame('huntingPractice');
+    expect(g.state.energy).toBe(after);
+  });
+});
+
 describe('Quests', () => {
   it('dailies count only their own event (a minigame at a star or better, the Rift Echo as its game); weeklies count stars, variety and battles', () => {
     const g = new Game(newGame(0), noCrit);

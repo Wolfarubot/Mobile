@@ -85,6 +85,8 @@ export interface MinigameSpec {
   /** When it's over: pays out and returns the results text (HTML). */
   onEnd(score: number): string;
   onClose(): void;
+  /** Backed out before it began (Cancel, or Quit before Start): takes the play back. Then onClose, as ever. */
+  onCancel?(): void;
   /** Its own music while it's open. */
   music?: TrackId;
   /** How it lays out on a landscape screen (center if not given). */
@@ -127,7 +129,7 @@ export function runMinigame(spec: MinigameSpec): void {
     <canvas></canvas>
     <i class="mg-safe"></i>
     <div class="mg-hud"><span class="mg-score">0</span><span class="mg-lives"></span><button class="mg-quit">${tx('minigame.screen.quit')}</button></div>
-    <div class="mg-intro"><div class="mg-card"><h2>${spec.title}</h2>${spec.intro}<p class="mg-best">${spec.best > 0 ? tx('minigame.screen.best', { score: spec.best }) : ''}</p><button class="buy mg-go">${tx('minigame.screen.start')}</button></div></div>`;
+    <div class="mg-intro"><div class="mg-card"><h2>${spec.title}</h2>${spec.intro}<p class="mg-best">${spec.best > 0 ? tx('minigame.screen.best', { score: spec.best }) : ''}</p><div class="mg-end-buttons"><button class="buy secondary-btn mg-cancel">${tx('minigame.screen.cancel')}</button><button class="buy mg-go">${tx('minigame.screen.start')}</button></div></div></div>`;
   document.body.appendChild(root);
   // The screen stays the way round it opened (portrait or landscape) until the game closes.
   holdOrientation();
@@ -280,8 +282,14 @@ export function runMinigame(spec: MinigameSpec): void {
     setBattleSfx(true);
     spec.onClose();
   };
-  // Quit mid-round ends it (and pays what you've scored); before starting, it just closes.
-  root.querySelector('.mg-quit')!.addEventListener('click', () => (running ? end() : over ? undefined : close()));
+  // Cancel on the intro card (or Quit before starting) backs out: the play is taken back (its energy returned) and
+  // the game closes. Quit mid-round ends it (and pays what you've scored).
+  const cancel = () => {
+    spec.onCancel?.();
+    close();
+  };
+  root.querySelector('.mg-cancel')!.addEventListener('click', cancel);
+  root.querySelector('.mg-quit')!.addEventListener('click', () => (running ? end() : over ? undefined : cancel()));
   root.querySelector('.mg-go')!.addEventListener('click', () => {
     root.querySelector('.mg-intro')!.remove();
     game = spec.create(api);
