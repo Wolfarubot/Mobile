@@ -10498,3 +10498,15 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   font-size: 9px;
   opacity: 0.8;
 }
+.event-detail .ed-ranks .ed-gold {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 2px solid rgba(0, 0, 0, 0.12);
+}
+.event-detail .ed-ranks ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}

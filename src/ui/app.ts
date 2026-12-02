@@ -5216,35 +5216,26 @@ export class AppUI {
       body.append(head, list);
       return list;
     };
-    const normalRanks = fold('normal', txt('event.detail.normal'));
-    const stars = minigameStars(ev);
-    stars.forEach((score, i) => {
-      const rank = el('div', 'card ed-rank');
-      normalRanks.appendChild(rank);
+    // Each version's ranks in one card: the score for each star, then the gold a play pays from the first star's
+    // score to the top star's (it keeps growing with every point past that).
+    const rankCard = (into: HTMLElement, expert: boolean) => {
+      const scores = minigameStars(ev, expert);
+      const of = expert ? 5 : 3;
+      const card = el('div', 'card ed-text ed-ranks');
+      into.appendChild(card);
       refreshers.push(() => {
-        const r = g.minigameReward(ev.id, score);
-        const gain = g.buffGain(mg, ev.id, score);
-        const buffText =
-          buff.kind === 'timed'
-            ? `+${span(gain)} ${buff.name}`
-            : gain > 0
-              ? `+${Math.round(gain)} ${buff.name} charge${Math.round(gain) === 1 ? '' : 's'}`
-              : `No ${buff.name} charges`;
-        const tier = g.blessingFor(ev.id, score);
-        const bless = ev.blessing && tier > 0 ? `<li>✨ ${tier} extra roll${tier > 1 ? 's' : ''} a ${ev.blessing.kind === 'refine' ? 'Refine' : 'Enchant'} (${Math.round(g.perfectChance(tier) * 100)}% perfect, from ${Math.round(g.perfectChance(0) * 100)}%)</li>` : '';
-        const key = `${score}:${Math.round(r.gold)}:${gain}`;
-        if (rank.dataset.key === key) return;
-        rank.dataset.key = key;
-        rank.innerHTML = `<div class="ed-rank-head">${rankStars(i + 1)}<b>${tx('event.detail.points', { score: fmt(score) })}</b></div><ul><li>${eventGlyph(ev)} ${buffText}</li>${bless}<li>🪙 ${fmt(r.gold)} gold</li></ul>`;
+        const lo = g.minigameReward(ev.id, scores[0], expert).gold;
+        const hi = g.minigameReward(ev.id, scores[scores.length - 1], expert).gold;
+        const html = `<ul>${scores.map((sc, i) => `<li>${rankStars(i + 1, of)} ${tx('event.detail.points', { score: fmt(sc) })}</li>`).join('')}</ul><p class="ed-gold">${tx('event.detail.goldRange', { low: `🪙 ${fmt(lo)}`, high: `🪙 ${fmt(hi)}`, top: `${of}★` })}</p>`;
+        if (card.innerHTML !== html) card.innerHTML = html;
       });
-    });
+    };
+    rankCard(fold('normal', txt('event.detail.normal')), false);
     // Expert (once open): its five star ranks.
     if (expertOpen) {
       const expertRanks = fold('expert', txt('event.detail.expert'));
       expertRanks.appendChild(el('p', 'hd-note', txt('event.detail.expertNote')));
-      const xr = el('div', 'card ed-text');
-      xr.innerHTML = `<ul>${minigameStars(ev, true).map((sc, i) => `<li>${rankStars(i + 1, 5)} ${tx('event.detail.points', { score: fmt(sc) })}</li>`).join('')}</ul>`;
-      expertRanks.appendChild(xr);
+      rankCard(expertRanks, true);
     }
 
     body.appendChild(sectionTitle(`${eventGlyph(ev)} ${buff.name}`));
