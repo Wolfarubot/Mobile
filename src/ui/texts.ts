@@ -832,7 +832,7 @@ section(
     swarm: 'It lasts {time} seconds. Everything slain drops loot as usual, so twice the monsters means twice the gold and materials.',
     joins: '{hunter} joins after {how}.',
     completed: 'Completed {n} time{s}.',
-    best: 'Your best',
+    best: 'Best Score',
     ranks: 'Star rankings',
     ranksNote: 'Rewards grow with every point you score. Here is what a play earns at each rank.',
     points: '{score}+ points',
@@ -846,7 +846,7 @@ section(
   {
     note: "An event's Details page.",
     vars: { hunter: 'the Hunter', area: 'an area', gold: 'bounty gold', material: 'its material', time: 'seconds', how: 'how they unlock', n: 'times', score: 'score', par: 'par score', new: 'e.g. 1 h', old: 'e.g. 20 min', list: 'the drop rates', what: 'Refine or Enchant' },
-    labels: { with: 'Who and where', rewards: 'Heading', opens: 'Guardian: opens', opened: 'Guardian: opened', bounty: 'Guardian: bounty', time: 'Guardian: time', swarm: 'Swarm', joins: 'Hunter joins', completed: 'Times completed', best: 'Best label', ranks: 'Heading', ranksNote: 'Ranks note', points: 'Rank score', gold: 'Gold note', drops: 'Drops note', timedNote: 'Timed buff note', blessingNote: 'Blessing note', slayerNote: 'Giant Slayer note', stardustNote: 'Stardust note' },
+    labels: { with: 'Who and where', rewards: 'Heading', opens: 'Guardian: opens', opened: 'Guardian: opened', bounty: 'Guardian: bounty', time: 'Guardian: time', swarm: 'Swarm', joins: 'Hunter joins', completed: 'Times completed', best: 'Best Score heading', ranks: 'Heading', ranksNote: 'Ranks note', points: 'Rank score', gold: 'Gold note', drops: 'Drops note', timedNote: 'Timed buff note', blessingNote: 'Blessing note', slayerNote: 'Giant Slayer note', stardustNote: 'Stardust note' },
   },
 );
 section(
@@ -872,13 +872,13 @@ section(
     toggle: 'Expert',
     tip: 'Play the Expert version: quicker and harder, {mult}× the gold and materials.',
     intro: 'Expert Mode',
-    best: 'Your Expert best',
-    note: 'Expert opened when this area became Unbound: the same game, quicker and harder, paying {mult}× the gold and materials at the same score. Pick it with the Expert switch beside Play.',
+    normal: 'Normal',
+    best: 'Expert',
   },
   {
-    note: "A minigame's Expert version, open once its area is Unbound: the switch beside Play, the intro card's extra line, and the Details page's Expert best.",
+    note: "A minigame's Expert version, open once its area is Unbound: the switch beside Play, the intro card's extra line, and the Details page's Expert row under Best Score.",
     vars: { mult: 'reward multiplier' },
-    labels: { toggle: 'Switch', tip: 'Switch tooltip', intro: 'Intro card heading (gold)', best: 'Expert best label', note: 'Details note' },
+    labels: { toggle: 'Switch', tip: 'Switch tooltip', intro: 'Intro card heading (gold)', normal: 'Best Score: normal row (once Expert is open)', best: 'Best Score: Expert row' },
   },
 );
 section(
