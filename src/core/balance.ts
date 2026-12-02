@@ -7004,6 +7004,8 @@ export interface ExpertBuff {
   kind: 'timed' | 'charges' | 'instant';
   cap?: number;
   target?: 'monster' | 'area' | 'guardian';
+  /** An aimed buff: what its target picker says at the top (at `stars`, the latest play's). */
+  pick?: (stars: number) => string;
   desc: (stars: number) => string;
 }
 export const EXPERT_BUFF_PER = 15 * 60;
@@ -7024,11 +7026,11 @@ export const EXPERT_LUCKY_FREE = 0.2;
 /** Stardust: a charge doubles an hour away; a Starfall charge (Expert) triples one. */
 export const STARDUST_HOUR = 60 * 60;
 export const EXPERT_BUFFS: Partial<Record<MinigameId, ExpertBuff>> = {
-  huntingPractice: { name: 'Marked Quarry', kind: 'timed', target: 'monster', desc: () => 'The monster you mark: each kill counts twice toward Item Prestige kill feats.' },
-  pixieSerenade: { name: 'Echoing Hymn', kind: 'timed', target: 'area', desc: (n) => `In the area you choose: every kill has a ${Math.round(EXPERT_HYMN_DOUBLE * n * 100)}% chance to count twice toward Item Prestige kill feats.` },
+  huntingPractice: { name: 'Marked Quarry', kind: 'timed', target: 'monster', pick: () => 'Select a monster as the target. All kills against this monster are counted twice for Item Prestige feats.', desc: () => 'The monster you mark: each kill counts twice toward Item Prestige kill feats.' },
+  pixieSerenade: { name: 'Echoing Hymn', kind: 'timed', target: 'area', pick: (n) => `Select an area as the target. Every kill there has a ${Math.round(EXPERT_HYMN_DOUBLE * Math.max(1, n) * 100)}% chance to count twice for Item Prestige kill feats.`, desc: (n) => `In the area you choose: every kill has a ${Math.round(EXPERT_HYMN_DOUBLE * n * 100)}% chance to count twice toward Item Prestige kill feats.` },
   graveRobbing: { name: 'Gilded Graves', kind: 'timed', desc: (n) => `Gold monsters appear ×${(1 + EXPERT_GILDED * n).toFixed(1)} as often, in every area.` },
-  puppetShow: { name: 'Curtain Call', kind: 'timed', target: 'monster', desc: (n) => `The monster you choose: each kill has a ${Math.round(EXPERT_CURTAIN * n * 100)}% chance of double gold and materials.` },
-  shootingGallery: { name: "Wilhelm's Hunt", kind: 'instant', target: 'guardian', desc: () => 'Wilhelm slays a Guardian you have beaten (the one you choose) on his own: its gold, materials and piece drop at once, and it counts toward every Item Prestige feat that asks for that Guardian, worn or not.' },
+  puppetShow: { name: 'Curtain Call', kind: 'timed', target: 'monster', pick: (n) => `Select a monster as the target. Each kill against it has a ${Math.round(EXPERT_CURTAIN * Math.max(1, n) * 100)}% chance of double gold and materials.`, desc: (n) => `The monster you choose: each kill has a ${Math.round(EXPERT_CURTAIN * n * 100)}% chance of double gold and materials.` },
+  shootingGallery: { name: "Wilhelm's Hunt", kind: 'instant', target: 'guardian', pick: () => 'Select a Guardian you have beaten. Wilhelm slays it on his own: its gold, materials and piece drop at once, and it counts toward every Item Prestige feat that asks for that Guardian.', desc: () => 'Wilhelm slays a Guardian you have beaten (the one you choose) on his own: its gold, materials and piece drop at once, and it counts toward every Item Prestige feat that asks for that Guardian, worn or not.' },
   forgeStrike: { name: 'Immaculate Blessing', kind: 'charges', desc: () => 'The Forge Blessing charges this play earns are Immaculate (gold on the bar): each rolls one more time for a perfect Refine.' },
   runeMatch: { name: 'Immaculate Blessing', kind: 'charges', desc: () => 'The Rune Blessing charges this play earns are Immaculate (gold on the bar): each rolls one more time for a perfect Enchant.' },
   icebreaker: { name: "Giant's Bane", kind: 'charges', cap: 3, desc: () => `Each charge: your next Guardian kill counts ×${EXPERT_GIANT_MULT}, in gold, materials and kills.` },

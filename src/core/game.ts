@@ -3532,9 +3532,14 @@ export class Game {
     else delete st.expert;
   }
 
-  /** A minigame ended with `score` (`expert`: its Expert version): pays out its rewards and counts as completed. */
-  finishMinigame(id: string, score: number, expert = false): { gold: number } {
-    const reward = this.minigameReward(id, score, expert);
+  /**
+   * A minigame ended with `score` (`expert`: its Expert version): pays out its rewards and counts as completed.
+   * `pickHunt`: Wilhelm's Hunt waits for its Guardian to be picked (the game screen asks once it closes, then calls
+   * wilhelmHunt); otherwise it goes after the one picked last. `hunt` says it's waiting.
+   */
+  finishMinigame(id: string, score: number, expert = false, pickHunt = false): { gold: number; hunt?: boolean } {
+    const reward: { gold: number; hunt?: boolean } = this.minigameReward(id, score, expert);
+    let hunt = false;
     const s = this.state;
     s.gold += reward.gold;
     s.stats.totalGold += reward.gold;
@@ -3559,7 +3564,10 @@ export class Game {
     if (eb && xs > 0) {
       const mg = def.minigame!;
       if (eb.kind === 'timed') s.expertBuffs[mg] = { left: Math.min(EXPERT_BUFF_CAP, this.expertLeft(mg) + EXPERT_BUFF_PER * xs), stars: xs };
-      else if (eb.kind === 'instant') this.wilhelmHunt(this.expertTarget(mg) as AreaId);
+      else if (eb.kind === 'instant') {
+        if (pickHunt && this.huntableGuardians.length) hunt = true;
+        else this.wilhelmHunt(this.expertTarget(mg) as AreaId);
+      }
       // Immaculate Blessings: as many of the blessing's charges as the play earned.
       else if (def.blessing) this.addExpertCharges(mg, Math.max(this.buffGain(mg, id, score, expert), this.buffLeft(mg) - blessed));
       else this.addExpertCharges(mg, mg === 'highOrLow' ? EXPERT_LUCKY_CHARGES * xs : EXPERT_CHARGES[xs]);
@@ -3574,6 +3582,7 @@ export class Game {
       if (hs && expert) hs.bestExpert = Math.max(hs.bestExpert ?? 0, score);
       else if (hs) hs.best = Math.max(hs.best ?? 0, score);
     }
+    if (hunt) reward.hunt = true;
     return reward;
   }
 

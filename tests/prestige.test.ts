@@ -342,6 +342,12 @@ describe('Expert minigames', () => {
       expect(g.state.stats.guardians).toBe(1);
       expect(g.state.inventory.length).toBeGreaterThanOrEqual(gear);
       expect(g.prestigeProgress('slimeSword').have).toBe(1);
+      // On the game screen its Guardian is picked once the play is over: the hunt waits for it.
+      const r = g.finishMinigame('shootingGallery', par * 3, true, true);
+      expect(r.hunt).toBe(true);
+      expect(g.state.stats.guardians).toBe(1);
+      expect(g.wilhelmHunt('forest')).toBe(true);
+      expect(g.state.stats.guardians).toBe(2);
     } finally {
       PRESTIGE.slimeSword = saved;
     }

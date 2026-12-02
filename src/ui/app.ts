@@ -5249,28 +5249,20 @@ export class AppUI {
     if (!expertOpen) return;
     const xb = EXPERT_BUFFS[mg];
     if (!xb) return;
-    body.appendChild(sectionTitle(`⚡ ${xb.name}`));
+    body.appendChild(sectionTitle(`${eventGlyph(ev)} ${xb.name}`));
     const xc = el('div', 'card ed-text');
     body.appendChild(xc);
-    let pick: HTMLSelectElement | null = null;
-    if (xb.target) {
-      pick = el('select', 'xb-target') as HTMLSelectElement;
-      const opts =
-        xb.target === 'monster'
-          ? g.unlockedAreas.flatMap((a) => areaEnemies(a).filter((e) => g.isUnlocked(e.id)).map((e) => [e.id, `${e.name} (${areaDef(a).name})`]))
-          : xb.target === 'guardian'
-            ? g.huntableGuardians.map((a) => [a, `${enemyDef(GUARDIAN_ENEMY[a]).name} (${areaDef(a).name})`])
-            : g.unlockedAreas.map((a) => [a, g.areaStats(a).name]);
-      if (!opts.length) opts.push(['', 'No Guardian beaten yet']);
-      pick.innerHTML = opts.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
-      pick.value = g.expertTarget(mg);
-      pick.addEventListener('change', () => {
-        g.setExpertTarget(mg, pick!.value);
-        this.hooks.save();
+    // An aimed timed buff: what it's aimed at, and a button to pick again (Wilhelm's Hunt picks after each play).
+    if (xb.target && xb.kind === 'timed') {
+      const row = el('div', 'card xb-aim');
+      row.innerHTML = `<span class="xb-aim-name"></span><button class="buy secondary-btn">Change</button>`;
+      $('button', row).addEventListener('click', () => this.openTargetPicker(ev, () => this.openEventDetail(ev)));
+      body.appendChild(row);
+      refreshers.push(() => {
+        const t = g.expertTarget(mg);
+        const name = xb.target === 'monster' ? enemyDef(t as EnemyId).name : g.areaStats(t as AreaId).name;
+        setHtml($('.xb-aim-name', row), `${xb.target === 'monster' ? 'Marked monster' : 'Chosen area'}: <b>${esc(name)}</b>`);
       });
-      const label = el('label', 'xb-label', xb.target === 'monster' ? 'Marked monster: ' : xb.target === 'guardian' ? 'Guardian to hunt: ' : 'Chosen area: ');
-      label.appendChild(pick);
-      body.appendChild(label);
     }
     refreshers.push(() => {
       const n = g.expertStars(mg);
@@ -5311,7 +5303,7 @@ export class AppUI {
     this.refresh();
     const best = expert ? (g.state.events[ev.echo ? homeEvent(ev.minigame!).id : ev.id]?.bestExpert ?? 0) : this.bestScore(ev);
     const bless = ev.blessing;
-    let played: { home: string; expert: boolean; score: number } | null = null;
+    let played: Played | null = null;
     let wantsBoard = false;
     runMinigame({
       title: ev.echo ? `${eventGlyph(ev)} ${txt('event.echo.title', { game: mg.title.replace(/^[^\p{L}]+/u, '') })}` : mg.title,
@@ -5328,21 +5320,21 @@ export class AppUI {
       music: MINIGAME_MUSIC[ev.minigame!],
       onEnd: (score) => {
         const before = g.buffLeft(ev.minigame!);
-        const r = g.finishMinigame(ev.id, score, expert);
+        const r = g.finishMinigame(ev.id, score, expert, true);
         const buff = MINIGAME_BUFFS[ev.minigame!];
         const gained = g.buffLeft(ev.minigame!) - before;
         const buffLine = gained > 0 ? `<p class="mg-bless">${eventGlyph(ev)} ${buff.name} +${buff.kind === 'timed' ? fmtTime(gained) : `${Math.round(gained)} charge${Math.round(gained) > 1 ? 's' : ''}`} (now ${this.buffAmount(ev.minigame!)})</p>` : '';
         const xb = expert ? EXPERT_BUFFS[ev.minigame!] : undefined;
         const xs = g.starsFor(ev.id, score, expert);
         const xNow = !xb ? '' : xb.kind === 'timed' ? ` (${xs}★) now ${fmtTime(g.expertLeft(ev.minigame!))}` : xb.kind === 'charges' ? `: ${g.expertCharges(ev.minigame!)} charge${g.expertCharges(ev.minigame!) === 1 ? '' : 's'}` : '';
-        const xLine = xb && xs > 0 ? `<p class="mg-bless">⚡ ${xb.name}${xNow}: ${xb.desc(xs)}</p>` : '';
+        const xLine = xb && xs > 0 ? `<p class="mg-bless">${eventGlyph(ev)} ${xb.name}${xNow}: ${xb.desc(xs)}</p>` : '';
         const record = `<p class="mg-stars">${rankStars(xs, expert ? 5 : 3)}</p>${score > best && best > 0 ? `<p class="mg-best">${tx('minigame.screen.newBest')}</p>` : ''}`;
         const tier = g.blessingFor(ev.id, score);
         const held = bless ? g.state.blessings[bless.kind] : 0;
         const blessed = bless && tier > 0 ? `<p class="mg-bless">✨ Blessed: your ${bless.kind === 'refine' ? 'Refines' : 'Enchants'} roll ${held} extra time${held > 1 ? 's' : ''} (${Math.round(g.perfectChance(held) * 100)}% perfect a roll)</p>` : '';
         // Where this score places on the leaderboards (once it's gone up, when uploads are on).
         const home = ev.echo ? homeEvent(ev.minigame!).id : ev.id;
-        played = { home, expert, score };
+        played = { home, expert, score, ev, aim: !!xb?.target && xs > 0, hunt: !!r.hunt };
         let ranks = '';
         if (score > 0 && ACCOUNTS_READY) {
           const note = uploadsOn() && !signedIn() ? `<br><small>${tx('leaderboard.signInPlay')}</small>` : g.state.settings.lbUpload === false ? `<br><small>${tx('leaderboard.offPlay')}</small>` : '';
@@ -5367,12 +5359,121 @@ export class AppUI {
    * A minigame closed (Collect or Leaderboard): the first time, whether to put scores on the leaderboards is asked
    * first; then the board opens, if that's what was picked.
    */
-  private afterMinigame(played: { home: string; expert: boolean; score: number } | null, board: boolean): void {
+  private afterMinigame(played: Played | null, board: boolean): void {
     const go = () => {
       if (board && played) this.openLeaderboards(boardFor(played.home, played.expert)?.id);
     };
-    if (ACCOUNTS_READY && played && played.score > 0 && this.game.state.settings.lbUpload === null) return this.askUploads(go);
-    go();
+    const next = () => {
+      if (ACCOUNTS_READY && played && played.score > 0 && this.game.state.settings.lbUpload === null) return this.askUploads(go);
+      go();
+    };
+    // An Expert play that earned an aimed buff: its target is picked first (Wilhelm's Hunt goes once it is).
+    if (played?.aim) {
+      const p = played;
+      return this.openTargetPicker(p.ev, (picked) => {
+        if (p.hunt) this.wilhelmPicked(picked ?? this.game.expertTarget('shootingGallery'));
+        next();
+      });
+    }
+    next();
+  }
+
+  /** Wilhelm's Hunt, its Guardian picked: he slays it, and says so. */
+  private wilhelmPicked(area: string): void {
+    const g = this.game;
+    if (!g.wilhelmHunt(area as AreaId)) return;
+    this.toast(`🎯 Wilhelm slew the ${guardianName(area as AreaId)}`);
+    this.hooks.save();
+    this.refresh();
+  }
+
+  /**
+   * An aimed Expert buff's target, picked on a page of its own (after an Expert play that earns the buff, or from its
+   * Details page), headed like the Item Prestige page: the minigame's icon, the buff's name and what the pick does.
+   * Below, a monster buff lists the monsters of every unlocked area in the Bestiary's layout (each area folding, as
+   * there), an area buff every unlocked area's card, Wilhelm's Hunt the areas whose Guardian you've beaten. Tapping
+   * one picks it and closes the page; `then` runs once it's closed, with the pick (null if closed without one).
+   */
+  private openTargetPicker(ev: EventDef, then?: (picked: string | null) => void): void {
+    const g = this.game;
+    const mg = ev.minigame!;
+    const xb = EXPERT_BUFFS[mg];
+    if (!xb?.target) return then?.(null);
+    if (this.detail) this.dropDetail();
+    const stars = xb.kind === 'timed' ? (g.state.expertBuffs[mg]?.stars ?? 1) : 1;
+    const view = el('div', 'hunter-detail settings prestige-page floating-close target-picker');
+    view.innerHTML = `
+      <div class="hd-scroll">
+        <div class="hd-hero hero-head">
+          <div class="hunter-art big" style="--hc:#ffb03a">${ev.sprite ? sprite(ev.sprite) : `<i>${ev.icon}</i>`}</div>
+          <div class="hd-title hero-plate">
+            <h2>${esc(xb.name)}</h2>
+            <div class="hd-sub"><span>${esc(xb.pick?.(stars) ?? xb.desc(stars))}</span></div>
+          </div>
+        </div>
+      </div>
+      <button class="hd-close hd-float-close" aria-label="Close">✕</button>`;
+    document.body.appendChild(view);
+    const body = $('.hd-scroll', view);
+    let done = false;
+    const close = (picked: string | null) => {
+      if (done) return;
+      done = true;
+      if (picked) {
+        g.setExpertTarget(mg, picked);
+        this.hooks.save();
+      }
+      this.closeHunterDetail();
+      then?.(picked);
+    };
+    $('.hd-close', view).addEventListener('click', () => close(null));
+    this.detail = { el: view, refreshers: [] };
+    const current = g.expertTarget(mg);
+    const areas = AREAS.map((a) => a.id).filter((a) => g.isAreaUnlocked(a));
+    if (xb.target === 'monster') {
+      for (const areaId of areas) {
+        const title = el('button', 'section-title settings-cat beast-area') as HTMLButtonElement;
+        title.type = 'button';
+        title.innerHTML = `<span class="sc-name">${g.areaStats(areaId).name}</span><span class="sc-arrow">›</span>`;
+        title.classList.toggle('ub', g.isUnbound(areaId));
+        const grid = el('div', 'hunter-grid');
+        const draw = () => {
+          const open = !closedBeastAreas.has(areaId);
+          title.classList.toggle('open', open);
+          title.setAttribute('aria-expanded', String(open));
+          grid.classList.toggle('hidden', !open);
+        };
+        title.addEventListener('click', () => {
+          if (!closedBeastAreas.delete(areaId)) closedBeastAreas.add(areaId);
+          saveClosedBeastAreas();
+          draw();
+        });
+        draw();
+        for (const def of areaEnemies(areaId)) {
+          const open = g.isUnlocked(def.id);
+          const tile = el('button', `hunter-tile beast-tile${g.isUnbound(areaId) ? ' ub' : ''}${open ? '' : ' beast-locked'}${def.id === current ? ' selected' : ''}`) as HTMLButtonElement;
+          tile.innerHTML = `<canvas class="bt-portrait"></canvas><span class="ht-name">${def.name}</span>`;
+          tile.disabled = !open;
+          tile.addEventListener('click', () => close(def.id));
+          grid.appendChild(tile);
+          queuePortrait($<HTMLCanvasElement>('canvas', tile), def.id);
+        }
+        body.append(title, grid);
+      }
+      return;
+    }
+    // Area cards: every unlocked area (Wilhelm's Hunt: those whose Guardian you've beaten).
+    const pickable = xb.target === 'guardian' ? g.huntableGuardians : areas;
+    const grid = el('div', 'area-grid tp-areas');
+    for (const id of pickable) {
+      const a = areaDef(id);
+      const tile = el('button', `area-tile${id === current ? ' selected' : ''}`) as HTMLButtonElement;
+      tile.style.setProperty('--ac', a.palette[2]);
+      tile.innerHTML = `<i>${a.icon}</i><span>${xb.target === 'guardian' ? guardianName(id) : g.areaStats(id).name}</span>`;
+      tile.addEventListener('click', () => close(id));
+      grid.appendChild(tile);
+    }
+    body.appendChild(grid);
   }
 
   /** Turn on leaderboard uploads? (Asked once, after a first minigame; Settings changes it after.) */
@@ -8946,6 +9047,9 @@ function rankStars(n: number, of = 3): string {
   return `<span class="stars rank-stars">${'★'.repeat(n)}<span class="off">${'★'.repeat(Math.max(0, of - n))}</span></span>`;
 }
 
+
+/** A finished minigame play, for what follows it closing (its target pick, the leaderboard question, its board). */
+type Played = { home: string; expert: boolean; score: number; ev: EventDef; aim: boolean; hunt: boolean };
 
 /** A minigame's rewards in words: its gold (minigames pay no materials). */
 function rewardText(r: { gold: number }): string {

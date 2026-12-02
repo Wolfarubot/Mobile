@@ -10510,3 +10510,25 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   display: grid;
   gap: 4px;
 }
+/* An aimed Expert buff on its minigame's Details page: what it's aimed at, and Change. */
+.event-detail .xb-aim {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.event-detail .xb-aim .xb-aim-name {
+  flex: 1;
+  min-width: 0;
+}
+/* The Expert target picker: the area cards (Echoing Hymn, Wilhelm's Hunt). */
+.target-picker .tp-areas {
+  margin-top: 12px;
+}
+.target-picker .hunter-grid {
+  margin-top: 4px;
+}
+.target-picker .hunter-tile.selected,
+.target-picker .area-tile.selected {
+  outline: 3px solid #ffe36e;
+  outline-offset: 1px;
+}
