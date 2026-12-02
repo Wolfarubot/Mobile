@@ -1967,11 +1967,19 @@ body.ui-parchment .hunter-dock .buy.ev-details {
 }
 .event-detail .ed-best {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.event-detail .ed-best-row {
+  display: flex;
   align-items: center;
   gap: 10px;
 }
-.event-detail .ed-best span:first-child {
+.event-detail .ed-best-row span:first-child {
   flex: 1;
+}
+.event-detail .ed-best .hd-note {
+  margin: 0;
 }
 .event-detail .ed-rank-head {
   display: flex;

@@ -5181,8 +5181,9 @@ export class AppUI {
     refreshers.push(() => {
       const b = this.bestScore(ev);
       const be = g.state.events[ev.echo ? homeEvent(ev.minigame!).id : ev.id]?.bestExpert ?? 0;
-      const expertLine = g.expertUnlocked(ev.id) ? `<span>⚡ ${tx('event.expert.best')}</span><b>${be > 0 ? fmt(be) : tx('event.card.notPlayed')}</b>${rankStars(be > 0 ? g.starsFor(ev.id, be, true) : 0, 5)}<p class="hd-note">${tx('event.expert.note', { mult: EXPERT_MULT })}</p>` : '';
-      best.innerHTML = `<span>${tx('event.detail.best')}</span><b>${b > 0 ? fmt(b) : tx('event.card.notPlayed')}</b>${rankStars(b > 0 ? g.starsFor(ev.id, b) : 0)}${expertLine}`;
+      // Your best, and under it your Expert best (each on its own row) with Expert's note below.
+      const expertLine = g.expertUnlocked(ev.id) ? `<div class="ed-best-row"><span>⚡ ${tx('event.expert.best')}</span><b>${be > 0 ? fmt(be) : tx('event.card.notPlayed')}</b>${rankStars(be > 0 ? g.starsFor(ev.id, be, true) : 0, 5)}</div><p class="hd-note">${tx('event.expert.note', { mult: EXPERT_MULT })}</p>` : '';
+      best.innerHTML = `<div class="ed-best-row"><span>${tx('event.detail.best')}</span><b>${b > 0 ? fmt(b) : tx('event.card.notPlayed')}</b>${rankStars(b > 0 ? g.starsFor(ev.id, b) : 0)}</div>${expertLine}`;
     });
 
     body.appendChild(sectionTitle(txt('event.detail.ranks')));
