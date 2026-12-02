@@ -6688,16 +6688,16 @@ export const BUFF_LOOT_TWO_STAR = 0.1;
 export const STARDUST_MIN_AWAY = 15 * 60;
 const TIMED = { kind: 'timed' as const, per: 30 * 60, cap: 2 * 60 * 60 };
 export const MINIGAME_BUFFS: Record<MinigameId, MinigameBuff> = {
-  huntingPractice: { name: 'Keen Eye',...TIMED, desc: `+${BUFF_KEEN_EYE * 100}% material drop chance, in every area.` },
-  pixieSerenade: { name: 'Alluring Hymn',...TIMED, desc: `Monsters spawn ${BUFF_ALLURE * 100}% more often, in every area: more to slay on the way to each Guardian.` },
-  graveRobbing: { name: 'Sticky Fingers',...TIMED, desc: `+${BUFF_GOLD * 100}% gold from every kill.` },
-  puppetShow: { name: 'Encore',...TIMED, desc: `Every Hunter's abilities and specials recharge ${BUFF_ENCORE * 100}% faster.` },
-  shootingGallery: { name: 'Dead Eye',...TIMED, desc: `+${BUFF_CRIT * 100}% crit chance and +${BUFF_CRIT_DMG * 100}% crit damage for every Hunter.` },
+  huntingPractice: { name: 'Keen Eye',...TIMED, desc: `+${BUFF_KEEN_EYE * 100}% material drop chance across every area. Continues while offline.` },
+  pixieSerenade: { name: 'Alluring Hymn',...TIMED, desc: `Monsters spawn ${BUFF_ALLURE * 100}% more often, in every area: more to slay on the way to each Guardian. Continues while offline.` },
+  graveRobbing: { name: 'Sticky Fingers',...TIMED, desc: `+${BUFF_GOLD * 100}% gold from every kill. Continues while offline.` },
+  puppetShow: { name: 'Encore',...TIMED, desc: `Every Hunter's abilities and specials recharge ${BUFF_ENCORE * 100}% faster. Continues while offline.` },
+  shootingGallery: { name: 'Dead Eye',...TIMED, desc: `+${BUFF_CRIT * 100}% crit chance and +${BUFF_CRIT_DMG * 100}% crit damage for every Hunter. Continues while offline.` },
   forgeStrike: { name: 'Forge Blessing', kind: 'charges', per: 2, cap: 6, desc: 'Each charge blesses one Refine: every choice rolls its quality 1 to 3 extra times (by your best score) and keeps the best.' },
   runeMatch: { name: 'Rune Blessing', kind: 'charges', per: 2, cap: 6, desc: 'Each charge blesses one Enchant: every choice rolls its quality 1 to 3 extra times (by your best score) and keeps the best.' },
   icebreaker: { name: 'Giant Slayer', kind: 'charges', per: 1, cap: 3, desc: 'Each charge pays for your next Guardian Challenge: it costs no energy.' },
-  clockworkTower: { name: 'Overclock',...TIMED, desc: 'Every Hunter uses their gear as if it had one more star (gear at 5★ gets what a 6th would give).' },
-  highOrLow: { name: 'Loaded Dice',...TIMED, desc: `Loot drops twice as often, and ${BUFF_LOOT_TWO_STAR * 100}% more of it comes as 2★.` },
+  clockworkTower: { name: 'Overclock',...TIMED, desc: 'Every Hunter uses their gear as if it had one more star (gear at 5★ gets what a 6th would give). Continues while offline.' },
+  highOrLow: { name: 'Loaded Dice',...TIMED, desc: `Loot drops twice as often, and ${BUFF_LOOT_TWO_STAR * 100}% more of it comes as 2★. Continues while offline.` },
   meteorBounce: { name: 'Stardust', kind: 'charges', per: 1, cap: 3, desc: 'Each charge doubles the gold and materials of an hour of your next time away (of 15 minutes or more).' },
 };
 const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'unlockKills' | 'duration'>>> = {

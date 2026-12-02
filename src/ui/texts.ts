@@ -834,11 +834,11 @@ section(
     completed: 'Completed {n} time{s}.',
     best: 'Best Score',
     ranks: 'Star rankings',
-    ranksNote: 'Rewards grow with every point you score. Here is what a play earns at each rank.',
+    ranksNote: 'Rewards grow with every point you score and stay relevant to wherever you are in the game.',
+    normal: 'Normal',
+    expert: 'Expert',
+    expertNote: 'Expert plays are rated out of five stars: harder to earn the first, but each star past it fills the buffs more and pays more.',
     points: '{score}+ points',
-    gold: "Gold is measured against your income, so it's always worth playing wherever you are. A par score ({par} points) pays {new} of your gold income while {area} is the furthest area you've reached, and {old} after that.",
-    drops: 'Drops: {list}.',
-    timedNote: "It keeps working while you're away (your Hunters' gains while you're gone count it), and runs down as it does.",
     blessingNote: 'Each {what} you roll uses one charge.',
     slayerNote: 'Starting a Guardian Challenge uses one charge, instead of energy.',
     stardustNote: 'Coming back after 15 minutes or more away uses a charge for each hour you were gone (part of an hour uses a whole one).',
@@ -846,7 +846,7 @@ section(
   {
     note: "An event's Details page.",
     vars: { hunter: 'the Hunter', area: 'an area', gold: 'bounty gold', material: 'its material', time: 'seconds', how: 'how they unlock', n: 'times', score: 'score', par: 'par score', new: 'e.g. 1 h', old: 'e.g. 20 min', list: 'the drop rates', what: 'Refine or Enchant' },
-    labels: { with: 'Who and where', rewards: 'Heading', opens: 'Guardian: opens', opened: 'Guardian: opened', bounty: 'Guardian: bounty', time: 'Guardian: time', swarm: 'Swarm', joins: 'Hunter joins', completed: 'Times completed', best: 'Best Score heading', ranks: 'Heading', ranksNote: 'Ranks note', points: 'Rank score', gold: 'Gold note', drops: 'Drops note', timedNote: 'Timed buff note', blessingNote: 'Blessing note', slayerNote: 'Giant Slayer note', stardustNote: 'Stardust note' },
+    labels: { with: 'Who and where', rewards: 'Heading', opens: 'Guardian: opens', opened: 'Guardian: opened', bounty: 'Guardian: bounty', time: 'Guardian: time', swarm: 'Swarm', joins: 'Hunter joins', completed: 'Times completed', best: 'Best Score heading', ranks: 'Heading', ranksNote: 'Ranks note', normal: 'Normal ranks heading (once Expert is open)', expert: 'Expert ranks heading', expertNote: 'Expert ranks note', points: 'Rank score', blessingNote: 'Blessing note', slayerNote: 'Giant Slayer note', stardustNote: 'Stardust note' },
   },
 );
 section(

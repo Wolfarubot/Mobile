@@ -156,8 +156,6 @@ import {
   BOSS_MATERIAL_DROP,
   GUARDIAN_GOLD_MULT,
   GUARDIAN_TIME,
-  MINIGAME_INCOME,
-  MINIGAME_INCOME_NEW,
   EXPERT_MULT,
   type MinigameId,
   isUniqueEnchant,
@@ -5193,11 +5191,36 @@ export class AppUI {
     });
 
     body.appendChild(sectionTitle(txt('event.detail.ranks')));
-    body.appendChild(el('p', 'hd-note', txt('event.detail.ranksNote')));
+    const ranksNote = el('div', 'card ed-text ed-ranks-note');
+    ranksNote.innerHTML = `<p>${txt('event.detail.ranksNote')}</p>`;
+    body.appendChild(ranksNote);
+    // Once Expert is open, the normal ranks and the Expert ranks each sit under a header that folds them away.
+    const expertOpen = g.expertUnlocked(ev.id);
+    const fold = (key: string, title: string): HTMLElement => {
+      if (!expertOpen) return body;
+      const head = el('button', 'section-title settings-cat ed-fold') as HTMLButtonElement;
+      head.type = 'button';
+      head.innerHTML = `<span class="sc-name">${title}</span><span class="sc-arrow">›</span>`;
+      const list = el('div', 'settings-cat-body');
+      const draw = () => {
+        const open = !closedRankFolds.has(key);
+        head.classList.toggle('open', open);
+        head.setAttribute('aria-expanded', String(open));
+        list.hidden = !open;
+      };
+      head.addEventListener('click', () => {
+        if (!closedRankFolds.delete(key)) closedRankFolds.add(key);
+        draw();
+      });
+      draw();
+      body.append(head, list);
+      return list;
+    };
+    const normalRanks = fold('normal', txt('event.detail.normal'));
     const stars = minigameStars(ev);
     stars.forEach((score, i) => {
       const rank = el('div', 'card ed-rank');
-      body.appendChild(rank);
+      normalRanks.appendChild(rank);
       refreshers.push(() => {
         const r = g.minigameReward(ev.id, score);
         const gain = g.buffGain(mg, ev.id, score);
@@ -5216,25 +5239,24 @@ export class AppUI {
         rank.innerHTML = `<div class="ed-rank-head">${rankStars(i + 1)}<b>${tx('event.detail.points', { score: fmt(score) })}</b></div><ul><li>${eventGlyph(ev)} ${buffText}</li>${bless}<li>🪙 ${fmt(r.gold)} gold</li>${mats}</ul>`;
       });
     });
-    const per = ev.rewards!.materials.map((m) => `${gemHtml(m.material)} 1 ${materialDef(m.material).name} every ${m.per} point${m.per === 1 ? '' : 's'}`).join(', ');
-    const how = el('div', 'card ed-text');
-    how.innerHTML = txp('event.detail.gold', { par: ev.rewards!.par, new: span(MINIGAME_INCOME_NEW), area: areaDef(ev.area).name, old: span(MINIGAME_INCOME) }) + txp('event.detail.drops', { list: per });
-    body.appendChild(how);
+    // Expert (once open): its five star ranks.
+    if (expertOpen) {
+      const expertRanks = fold('expert', txt('event.detail.expert'));
+      expertRanks.appendChild(el('p', 'hd-note', txt('event.detail.expertNote')));
+      const xr = el('div', 'card ed-text');
+      xr.innerHTML = `<ul>${minigameStars(ev, true).map((sc, i) => `<li>${rankStars(i + 1, 5)} ${tx('event.detail.points', { score: fmt(sc) })}</li>`).join('')}</ul>`;
+      expertRanks.appendChild(xr);
+    }
 
     body.appendChild(sectionTitle(`${eventGlyph(ev)} ${buff.name}`));
     const bb = el('div', 'card ed-text');
     body.appendChild(bb);
     refreshers.push(() => {
-      const html = `<p>${buff.desc}</p><p>${txt(buff.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b> (holds up to ${buff.kind === 'timed' ? span(g.buffCap(mg)) : g.buffCap(mg)})</p><p>${buff.kind === 'timed' ? tx('event.detail.timedNote') : ev.blessing ? tx('event.detail.blessingNote', { what: ev.blessing.kind === 'refine' ? 'Refine' : 'Enchant' }) : tx(mg === 'meteorBounce' ? 'event.detail.stardustNote' : 'event.detail.slayerNote')}</p>`;
+      const html = `<p>${buff.desc}</p><p>${txt(buff.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b> (holds up to ${buff.kind === 'timed' ? span(g.buffCap(mg)) : g.buffCap(mg)})</p>${buff.kind === 'timed' ? '' : `<p>${ev.blessing ? tx('event.detail.blessingNote', { what: ev.blessing.kind === 'refine' ? 'Refine' : 'Enchant' }) : tx(mg === 'meteorBounce' ? 'event.detail.stardustNote' : 'event.detail.slayerNote')}</p>`}`;
       if (bb.innerHTML !== html) bb.innerHTML = html;
     });
-    // Expert (once open): its five star ranks, and its Expert buff (aimed at a monster or an area, for the ones that are).
-    if (!g.expertUnlocked(ev.id)) return;
-    body.appendChild(sectionTitle('⚡ Expert ranks'));
-    body.appendChild(el('p', 'hd-note', 'Expert plays are rated out of five stars: harder to earn the first, but each star past it fills the buffs more and pays more.'));
-    const xr = el('div', 'card ed-text');
-    xr.innerHTML = `<ul>${minigameStars(ev, true).map((sc, i) => `<li>${rankStars(i + 1, 5)} ${tx('event.detail.points', { score: fmt(sc) })}</li>`).join('')}</ul>`;
-    body.appendChild(xr);
+    // Expert (once open): its Expert buff (aimed at a monster or an area, for the ones that are).
+    if (!expertOpen) return;
     const xb = EXPERT_BUFFS[mg];
     if (!xb) return;
     body.appendChild(sectionTitle(`⚡ ${xb.name}`));
@@ -8738,6 +8760,8 @@ const PRIVACY_URL = 'https://variette-studios.github.io/pocket-hunter/privacy.ht
 /** Its terms of service, beside the policy. */
 const TERMS_URL = 'https://variette-studios.github.io/pocket-hunter/terms.html';
 const openSettingsCats = new Set<string>();
+/** A minigame's Details page: the star-rank lists (Normal, Expert) folded away (for this session). */
+const closedRankFolds = new Set<string>();
 
 /**
  * A weapon's status effect for one of its damage types, for its tag's popup: in plain words, or (advanced) the
