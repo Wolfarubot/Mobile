@@ -40,6 +40,15 @@ const SUN_PATCHES: Array<[number, number, number]> = [
 
 /** Only the Woods' small ground details, and fewer of them: the clearing's trees, rocks and bushes are the game's. */
 export const HP_DECOR = { bands: 1, density: 0.5 };
+/**
+ * The woods around the clearing: trees lining the top and both sides at the very edges, drawn behind everything
+ * (a slime at the very edge stays in sight) and never stopping arrows. `scale` as the clearing's trees are drawn;
+ * `step` how far apart along the edge (a share of a tree's size); `clear` the height kept open at the bottom for
+ * Galladair (px at a 400px-wide screen).
+ */
+const HP_BORDER = { scale: 1.3, step: 0.62, clear: 170 };
+const TREES = ['Tree1', 'Tree2', 'Tree3', 'Tree4'];
+
 /** The clearing's objects: [pieces, how many, drawn scale, whether they stop arrows]. */
 const PROPS: Array<[string[], number, number, boolean]> = [
   [['Tree1', 'Tree2', 'Tree3', 'Tree4'], 2, 1.4, true],
@@ -148,6 +157,38 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
   const slimes: Slime[] = [];
   const arrows: Array<{ x: number; y: number; vx: number; vy: number; stuck: number }> = [];
   let props: Prop[] | null = null;
+  let border: Array<{ img: HTMLImageElement; x: number; y: number; w: number; h: number }> | null = null;
+  /** The trees lining the clearing (HP_BORDER), once their pieces are in: along the top, then down each side. */
+  const lineEdges = () => {
+    const imgs = TREES.map((t) => scenePiece('forest', t));
+    if (imgs.some((x) => !x)) return null;
+    const pick = () => imgs[Math.floor(Math.random() * imgs.length)]!;
+    const out: Array<{ img: HTMLImageElement; x: number; y: number; w: number; h: number }> = [];
+    const put = (img: HTMLImageElement, cx: number, bottom: number) => {
+      const w = img.naturalWidth * HP_BORDER.scale * api.k;
+      const h = img.naturalHeight * HP_BORDER.scale * api.k;
+      out.push({ img, x: cx - w / 2, y: bottom - h, w, h });
+    };
+    const size = (img: HTMLImageElement) => img.naturalWidth * HP_BORDER.scale * api.k;
+    // Down the sides, their trunks at the very edge, from the top to above Galladair.
+    for (const side of [0, 1]) {
+      for (let y = 0; y < api.H - HP_BORDER.clear * api.k; ) {
+        const img = pick();
+        const s = size(img);
+        put(img, side ? api.W - s * 0.08 + (Math.random() - 0.5) * s * 0.12 : s * 0.08 + (Math.random() - 0.5) * s * 0.12, y + s * 0.55);
+        y += s * HP_BORDER.step * (0.85 + Math.random() * 0.3);
+      }
+    }
+    // Along the top, their crowns hanging into the clearing.
+    for (let x = 0; x < api.W + 20; ) {
+      const img = pick();
+      const s = size(img);
+      put(img, x + (Math.random() - 0.5) * s * 0.15, s * (0.6 + Math.random() * 0.12));
+      x += s * HP_BORDER.step * (0.85 + Math.random() * 0.3);
+    }
+    // Nearer ones over farther ones.
+    return out.sort((a, b) => a.y + a.h - (b.y + b.h));
+  };
   /**
    * Lays out the clearing once its pieces are in: trees toward the sides, rocks and bushes anywhere, none touching,
    * and nothing that stops arrows in the three clear lanes (HP_LANES): a tree or rock with no room left out of them
@@ -230,6 +271,7 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
     step(dt) {
       shotCd = Math.max(0, shotCd - dt);
       if (!props) props = layout();
+      if (!border) border = lineEdges();
       spawnIn -= dt;
       if (spawnIn <= 0) {
         spawn();
@@ -339,6 +381,8 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
         g.fillRect(x - r, y - r, r * 2, r * 2);
       }
       g.restore();
+      // The woods around the clearing, behind everything (HP_BORDER).
+      for (const t of border ?? []) g.drawImage(t.img, t.x, t.y, t.w, t.h);
       // Slimes and the clearing's objects, farthest first, so a slime behind a tree is hidden by it.
       const scene: Array<{ foot: number; draw: () => void }> = [
         ...(props ?? []).map((p) => ({ foot: p.foot, draw: () => g.drawImage(p.img, p.x, p.y, p.img.naturalWidth * p.scale, p.img.naturalHeight * p.scale) })),
