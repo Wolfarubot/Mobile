@@ -37,6 +37,7 @@ describe("Chekhov's Gun", () => {
     expect(b.pierce).toBe(Infinity);
     expect(b.size).toBe(CHEKHOV.size);
     // It lives long enough to cross the whole field.
-    expect(b.life * CHEKHOV.speed).toBeGreaterThan(Math.hypot(f.halfW, f.halfH) * 2);
+    const { halfW, halfH } = f as unknown as { halfW: number; halfH: number };
+    expect(b.life * CHEKHOV.speed).toBeGreaterThan(Math.hypot(halfW, halfH) * 2);
   });
 });
