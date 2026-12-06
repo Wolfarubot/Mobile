@@ -917,6 +917,7 @@ section(
   'Leaderboards',
   {
     title: 'Leaderboards',
+    pickGame: 'Choose a game',
     day: 'Today',
     week: 'This week',
     all: 'All-time',

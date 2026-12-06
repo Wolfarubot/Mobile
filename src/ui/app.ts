@@ -210,7 +210,7 @@ import { playCutscene, TIME_EATER_CUTSCENE } from './cutscene';
 import { regress } from '../core/regression';
 import { Capacitor } from '@capacitor/core';
 import { FEEDBACK_KINDS, FEEDBACK_MAX, feedbackReady, feedbackWait, sendFeedback, type FeedbackKind } from './feedback';
-import { BOARDS, boardDef, boardFor, boardName, periodEnds, type Period } from '../core/leaderboards';
+import { BOARDS, boardDef, boardFor, boardName, periodEnds, type Board, type Period } from '../core/leaderboards';
 import { loadBoard, myBoardName, rerollName, scoreRanks, setUploads, signedIn, uploadsOn, type BoardView } from './leaderboard';
 import { ACCOUNTS_READY, AccountError, currentUser, deleteAccount, resetPassword, signIn, signInEmail, signOut, type AuthProvider } from './account';
 import { cloudSaveNow, cloudStatus, type SaveSummary } from './cloudSave';
@@ -5952,6 +5952,33 @@ export class AppUI {
     return boardFor(home.id, ev.kind === 'minigame' && this.game.playsExpert(ev.id))?.id;
   }
 
+  /**
+   * The Leaderboards page's list of games, over it: each game (minigame or Boss Rush event) a card, its icon on the
+   * left, its name across and an arrow; tapping one picks it (and goes back to its board). ‹ goes back as it was.
+   */
+  private lbGamePicker(bases: Board[], current: string, pick: (id: string) => void): void {
+    const view = el('div', 'hunter-detail settings leaderboards lb-games');
+    view.innerHTML = `
+      <div class="hd-top"><button class="hd-close" aria-label="Back">‹</button><span>${tx('leaderboard.pickGame')}</span></div>
+      <div class="hd-scroll"></div>`;
+    document.body.appendChild(view);
+    $('.hd-close', view).addEventListener('click', () => view.remove());
+    const body = $('.hd-scroll', view);
+    for (const b of bases) {
+      const ev = eventDef(b.event);
+      const icon = this.eventIcon(ev, 'ec-icon');
+      const card = el('button', `card lb-game lb-game-card${b.id === current ? ' on' : ''}`) as HTMLButtonElement;
+      card.type = 'button';
+      card.innerHTML = `${icon.html}<b class="lb-game-name">${esc(ev.name)}</b><span class="lb-arrow">›</span>`;
+      icon.draw(card);
+      card.addEventListener('click', () => {
+        view.remove();
+        pick(b.id);
+      });
+      body.appendChild(card);
+    }
+  }
+
   /** "🏆 Today #3 · This week #12 · All-time #140": where a score places. */
   private rankLine(rk: Record<Period, number>, thisScore = false): string {
     const key = { day: 'leaderboard.rankDay', week: 'leaderboard.rankWeek', all: 'leaderboard.rankAll' } as const;
@@ -6017,16 +6044,20 @@ export class AppUI {
     const drawPick = () => {
       const base = cur.expert ? cur.id.slice(0, -2) : cur.id;
       const mg = !!eventDef(cur.event).minigame;
-      pick.innerHTML = `<select class="lb-game">${bases.map((b) => `<option value="${b.id}"${b.id === base ? ' selected' : ''}>${eventGlyph(eventDef(b.event))} ${esc(eventDef(b.event).name)}</option>`).join('')}</select>
+      // The game: its icon and name, an arrow to the list of games (lbGamePicker).
+      const icon = this.eventIcon(eventDef(cur.event), 'ec-icon');
+      pick.innerHTML = `<button type="button" class="lb-game">${icon.html}<b class="lb-game-name">${esc(eventDef(cur.event).name)}</b><span class="lb-arrow">›</span></button>
         ${mg ? `<div class="segmented lb-mode"><button type="button" data-x="0" class="${cur.expert ? '' : 'on'}">${tx('leaderboard.normal')}</button><button type="button" data-x="1" class="${cur.expert ? 'on' : ''}">${tx('leaderboard.expert')}</button></div>` : ''}
         <div class="subtabs lb-periods">${(['day', 'week', 'all'] as Period[]).map((p) => `<button type="button" data-p="${p}" class="${p === per ? 'on' : ''}">${tx(`leaderboard.${p}`)}</button>`).join('')}</div>
         <small class="lb-resets"></small>`;
-      $<HTMLSelectElement>('.lb-game', pick).addEventListener('change', (e) => {
-        const id = (e.target as HTMLSelectElement).value;
-        cur = boardDef(cur.expert && boardDef(`${id}-x`) ? `${id}-x` : id)!;
-        drawPick();
-        void drawList();
-      });
+      icon.draw($('.lb-game', pick));
+      $('.lb-game', pick).addEventListener('click', () =>
+        this.lbGamePicker(bases, base, (id) => {
+          cur = boardDef(cur.expert && boardDef(`${id}-x`) ? `${id}-x` : id)!;
+          drawPick();
+          void drawList();
+        }),
+      );
       pick.querySelectorAll<HTMLElement>('.lb-mode button').forEach((b) =>
         b.addEventListener('click', () => {
           cur = boardDef(b.dataset.x === '1' ? `${base}-x` : base)!;

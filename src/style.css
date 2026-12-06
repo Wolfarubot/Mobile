@@ -10231,7 +10231,15 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
 .lb-who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
 .lb-who p { margin: 0; flex: 1 1 12em; }
 .lb-pick { display: flex; flex-direction: column; gap: 8px; }
-.lb-game { width: 100%; font: inherit; text-shadow: none; padding: 6px 8px; border: 2px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); }
+/* The game picked (and each game in the list of games): its icon, its name across, an arrow on the far right. */
+.lb-game { width: 100%; display: flex; align-items: center; gap: 10px; font: inherit; text-align: left; padding: 6px 10px; border: 2px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); cursor: pointer; }
+.lb-game .ec-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; font-size: 26px; font-style: normal; }
+.lb-game .ec-icon img { width: 100%; height: 100%; image-rendering: pixelated; }
+.lb-game-name { flex: 1; min-width: 0; font-size: 15px; }
+.lb-arrow { flex: none; font-size: 22px; font-weight: 800; opacity: 0.7; }
+.lb-games .hd-scroll { display: flex; flex-direction: column; gap: 8px; }
+.lb-games .lb-game-card { margin: 0; }
+.lb-games .lb-game-card.on { outline: 3px solid var(--gold, #ffd34d); outline-offset: 1px; }
 .lb-pick .subtabs, .lb-pick .segmented { margin: 0; }
 .lb-resets { color: var(--muted); text-shadow: none; text-align: center; min-height: 1em; }
 .lb-list { display: flex; flex-direction: column; gap: 2px; padding: 6px; }
