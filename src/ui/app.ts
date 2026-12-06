@@ -207,6 +207,7 @@ import { decodeSaveCode, encodeSaveCode } from '../core/saveCode';
 import { applyAreaTheme, applyUiStyle } from './theme';
 import './texts';
 import { plural, tx, txp, txt } from '../core/textRegistry';
+import { chooseLanguage, language, LANGUAGES } from '../core/lang';
 import { playCutscene, TIME_EATER_CUTSCENE } from './cutscene';
 import { regress, startGold } from '../core/regression';
 import { Capacitor } from '@capacitor/core';
@@ -4647,7 +4648,7 @@ export class AppUI {
     return card;
   }
 
-  /** True while a full-screen menu or view covers the battlefield (main.ts skips drawing it); an overlay doesn't. */
+  /** True while a full-screen menu or view covers the battlefield (boot.ts skips drawing it); an overlay doesn't. */
   battleHidden(): boolean {
     if (this.landscape) return false; // views open over the menu's side only
     return this.menuFull || !!this.picker || (!!this.detail && !this.detail.el.classList.contains('overlay'));
@@ -6550,7 +6551,7 @@ export class AppUI {
       scroll.scrollTop = 0;
     };
     tabs.querySelectorAll<HTMLElement>('button').forEach((b) => b.addEventListener('click', () => show(b.dataset.page as 'shop' | 'gems')));
-    // The goods arrive through the store's delivery (main.ts), which toasts and saves; here only what went wrong.
+    // The goods arrive through the store's delivery (boot.ts), which toasts and saves; here only what went wrong.
     let buying = false;
     const buy = (p: Product) => {
       if (buying) return;
@@ -7771,6 +7772,19 @@ export class AppUI {
       },
     );
     section('text', txt('app.openSettings.section.text'));
+    // Language: each listed in its own words; switching saves and restarts the game in it.
+    choices(
+      txt('ui.settings.language'),
+      txt('ui.settings.languageNote'),
+      LANGUAGES.map((l) => [l.id, l.name]),
+      () => language().id,
+      (v) => {
+        if (v === language().id) return;
+        chooseLanguage(v);
+        this.hooks.save();
+        location.reload();
+      },
+    );
     const fontCard = el('div', 'card setting');
     fontCard.innerHTML = `<div class="setting-name">${txt('app.openSettings.font')}</div><p>${txt('app.openSettings.theLetteringUsedIn')}</p><div class="font-options"></div>`;
     const fontList = $('.font-options', fontCard);

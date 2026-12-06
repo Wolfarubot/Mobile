@@ -2665,3 +2665,7 @@ section(M, 'menu.regression.perk', 'Regression · Total bonuses: abilities (shor
   fullStation: 'Stationed Hunters deal +50% damage',
   bossRush: 'Boss Rush is open',
 }, { label: 'Short line' });
+section(Screens, 'ui.settings', 'Settings · Language', {
+  language: 'Language',
+  languageNote: 'The language the game is written in. Changing it restarts the game (your progress is saved first).',
+}, { label: 'Text' });

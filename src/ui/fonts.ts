@@ -1,5 +1,5 @@
 import { editableTree } from '../core/textRegistry';
-// Fonts the player can choose in Settings. All are bundled (see main.ts), so they work offline.
+// Fonts the player can choose in Settings. All are bundled (see boot.ts), so they work offline.
 import '@fontsource/vt323/400.css';
 import '@fontsource/jersey-10/400.css';
 import '@fontsource/nunito/400.css';

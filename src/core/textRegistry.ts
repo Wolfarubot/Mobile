@@ -1,3 +1,4 @@
+import { packText } from './lang';
 import { TEXT_OVERRIDES } from './textOverrides';
 
 /**
@@ -39,7 +40,7 @@ export function pseudo(text: string): string {
   return `[${text.replace(/(\{\w+\}|<[^>]*>|&\w+;)|[A-Za-z]/g, (m, keep: string | undefined) => keep ?? ACCENT[m] ?? m)}]`;
 }
 const live = (key: string, base: string): string => {
-  const text = TEXT_OVERRIDES[key] ?? base;
+  const text = packText(key, base) ?? TEXT_OVERRIDES[key] ?? base;
   return PSEUDO ? pseudo(text) : text;
 };
 

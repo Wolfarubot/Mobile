@@ -3,7 +3,7 @@
  * to find what to speed up on a real phone. Off by default; remembered per device (not in the save).
  */
 const KEY = 'ph.perfMeter';
-/** The parts of a frame main.ts times separately. */
+/** The parts of a frame boot.ts times separately. */
 export type PerfPart = 'tick' | 'field' | 'render' | 'ui';
 const PARTS: PerfPart[] = ['tick', 'field', 'render', 'ui'];
 /** A frame this long or longer shows as a hitch (under 30 fps). */
