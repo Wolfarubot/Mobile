@@ -237,6 +237,8 @@ interface TreeAdapter {
   inactiveText: string;
   waitText: () => string;
   pointName: string;
+  /** The same in the plural ("skill points"). */
+  pointNames: string;
   reachable: (id: string) => boolean;
   canLearn: (id: string) => boolean;
   learn: (id: string) => boolean;
@@ -1525,6 +1527,7 @@ export class AppUI {
           ? txt('app.hunterTree_waitText.everySkillPointIs')
           : `${txt('app.hunterTree_waitText.nextSkillPointAt', { v: g.levelOf(who) + 1 })}`,
       pointName: txt('app.hunterTree.skillPoint'),
+      pointNames: txt('ui.hunterTree.skillPoints'),
       reachable: (id) => g.nodeReachable(who, id, which),
       rowGate: (row) => {
         const need = g.rowGate(who, row, which);
@@ -1568,6 +1571,7 @@ export class AppUI {
       inactiveText: txt('app.monsterTree.unlockItToStart'),
       waitText: () => `${txt('app.monsterTree_waitText.nextEvolutionPointAt', { v: g.monsterLevelInfo(id).level + 1 })}`,
       pointName: txt('app.monsterTree.evolutionPoint'),
+      pointNames: txt('ui.monsterTree.evolutionPoints'),
       reachable: (n) => g.evoReachable(id, n),
       rowGate: (row) => {
         const need = g.evoRowGate(row);
@@ -1675,8 +1679,8 @@ export class AppUI {
       // Points nothing in reach can be bought with yet (every node costs more): greyed out, and said so.
       const spendable = points > 0 && buttons.some(({ n }) => !t.hidden?.(n.id) && t.canLearn(n.id));
       if (!active) setHtml(head, esc(t.inactiveText));
-      else if (points > 0 && spendable) setHtml(head, `<b>${points}</b> ${txt('app.treeView.toSpendTapA', { pointName: t.pointName, v: points > 1 ? 's' : '' })}`);
-      else if (points > 0) setHtml(head, `<b>${points}</b> ${txt('app.treeView.notEnoughForAny', { pointName: t.pointName, v: points > 1 ? 's' : '' })}`);
+      else if (points > 0 && spendable) setHtml(head, `<b>${points}</b> ${txt('app.treeView.toSpendTapA', { pointName: points > 1 ? t.pointNames : t.pointName })}`);
+      else if (points > 0) setHtml(head, `<b>${points}</b> ${txt('app.treeView.notEnoughForAny', { pointName: points > 1 ? t.pointNames : t.pointName })}`);
       else setHtml(head, esc(t.waitText()));
       head.classList.toggle('has', active && spendable);
       head.classList.toggle('stuck', active && points > 0 && !spendable);
@@ -1726,7 +1730,7 @@ export class AppUI {
             : !t.reachable(n.id)
               ? `<p>${txt('app.draw.needsAPointIn', { v: needs.join(' or ') })}</p>`
               : ''}${t.gate?.(n.id) ? `<p>${txt('app.draw.toOpenThisEvolution', { v: t.gate(n.id) })}</p>` : ''}`;
-        btn.innerHTML = maxed ? txt('app.draw.maxed') : `${n.id === ASCEND_NODE.id ? txt('app.draw.ascend') : t.verb}<small>${cost} ${t.pointName}${cost === 1 ? '' : 's'}</small>`;
+        btn.innerHTML = maxed ? txt('app.draw.maxed') : `${n.id === ASCEND_NODE.id ? txt('app.draw.ascend') : t.verb}<small>${cost} ${cost === 1 ? t.pointName : t.pointNames}</small>`;
         btn.disabled = !t.canLearn(n.id);
         body.appendChild(btn);
       };
@@ -9182,7 +9186,7 @@ function rewardText(r: { gold: number }): string {
   return `🪙 ${fmt(r.gold)}`;
 }
 
-const unlockNoun = (ev: EventDef): string => (ev.unlockArchetype ? `${ARCHETYPES[ev.unlockArchetype].name.toLowerCase()}s` : 'monsters');
+const unlockNoun = (ev: EventDef): string => (ev.unlockArchetype ? plural(ARCHETYPES[ev.unlockArchetype].name).toLowerCase() : txt('prestigeText.words.monsters'));
 
 /** How many not-yet-recruited Hunters the Hunters tab shows. */
 const NEXT_HUNTERS_SHOWN = 3;

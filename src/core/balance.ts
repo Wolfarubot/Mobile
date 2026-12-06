@@ -633,7 +633,7 @@ export function perkLine(stat: TreeStat, v: number): string | null {
     case 'greatLibrary': return `${txt('game.perkLine.recallsCarryCapstones')}`;
     case 'overtune': return `${txt('game.perkLine.cooldownsInHisArea', { v: pctOf(v) })}`;
     case 'reinforce': return `${txt('game.perkLine.shieldForTheOthers', { v })}`;
-    case 'turret': return `${v} turret${v === 1 ? '' : 's'}`;
+    case 'turret': return txt(v === 1 ? 'game.perkLine.turret' : 'game.perkLine.turrets', { v });
     case 'ammoFeed': return `${txt('game.perkLine.turretAttackSpeed', { v: pct(v) })}`;
   }
   return null;

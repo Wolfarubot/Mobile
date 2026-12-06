@@ -495,3 +495,4 @@ section("Game text", 'game.titleOf', "Title of (titleOf)", {
 }, { label: 'Text' });
 section("Game text", 'prestigeText.bigText', 'Big numbers in feats (bigText)', { million: '{v} million' }, { vars: { v: 'millions, e.g. 7.5' } });
 section("Game text", 'prestigeText.words', 'Words in Item Prestige feats', { monsters: 'monsters', golems: 'golems', or: 'or', set: 'set' });
+section("Game text", 'game.perkLine', 'Perk line (perkLine): turrets', { turret: '{v} turret', turrets: '{v} turrets' });

@@ -1343,8 +1343,8 @@ section(Screens, 'app.monsterTree_waitText', "Monster tree · wait text (monster
     nextEvolutionPointAt: "Next evolution point at Lv {v}. Empower to level up.",
 }, { vars: { v: "g.monsterLevelInfo(id).level + 1" }, label: 'Text' });
 section(Screens, 'app.treeView', "Tree view (treeView)", {
-    toSpendTapA: "{pointName}{v} to spend. Tap a glowing node.",
-    notEnoughForAny: "{pointName}{v}: not enough for any node yet.",
+    toSpendTapA: "{pointName} to spend. Tap a glowing node.",
+    notEnoughForAny: "{pointName}: not enough for any node yet.",
 }, { vars: { pointName: "t.pointName", v: "points > 1 ? 's' : ''" }, label: 'Text' });
 section(Screens, 'app.draw', "Draw (draw)", {
     rank: "Rank {v} / {maxRank}",
@@ -2669,3 +2669,5 @@ section(Screens, 'ui.settings', 'Settings · Language', {
   language: 'Language',
   languageNote: 'The language the game is written in. Changing it restarts the game (your progress is saved first).',
 }, { label: 'Text' });
+section(Screens, 'ui.hunterTree', 'Skill trees · points', { skillPoints: 'skill points' }, { label: 'Plural' });
+section(Screens, 'ui.monsterTree', 'Evolution trees · points', { evolutionPoints: 'evolution points' }, { label: 'Plural' });
