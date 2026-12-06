@@ -140,6 +140,7 @@ import {
   REGRESSION_TREE,
   regNode,
   type RegNode,
+  type RegKind,
   GEAR_WORTH_WEIGHT,
   AUTO_EMPOWER_SHARES,
   MERCHANT_GEMS,
@@ -207,7 +208,7 @@ import { applyAreaTheme, applyUiStyle } from './theme';
 import './texts';
 import { plural, tx, txp, txt } from '../core/textRegistry';
 import { playCutscene, TIME_EATER_CUTSCENE } from './cutscene';
-import { regress } from '../core/regression';
+import { regress, startGold } from '../core/regression';
 import { Capacitor } from '@capacitor/core';
 import { FEEDBACK_KINDS, FEEDBACK_MAX, feedbackReady, feedbackWait, sendFeedback, type FeedbackKind } from './feedback';
 import { BOARDS, boardDef, boardFor, boardName, periodEnds, type Board, type Period } from '../core/leaderboards';
@@ -592,6 +593,11 @@ export class AppUI {
     });
     $('#questBtn .qb-icon').innerHTML = sprite(MENU_SPRITES.quests);
     $('#questBtn').addEventListener('click', () => this.openQuests());
+    // Gold (and, once you've regressed, the shards a Regression would pay) opens the Regression menu.
+    $('#goldBox').addEventListener('click', () => {
+      if (this.game.canRegress) this.openRegression(this.game.state.regression.runs > 0 ? 'regress' : 'tree');
+    });
+    setHtml($('#shardLine .sl-icon'), sprite(SHARD_ICON));
     $('#mailBtn').addEventListener('click', () => this.openMailbox());
     // The boosts running (Shop → Boosts), each with its time left; tapping one opens the Shop.
     $('#boostDock').addEventListener('click', (e) => (e.target as HTMLElement).closest('.bd-chip') && this.openShop());
@@ -688,7 +694,9 @@ export class AppUI {
         // which still go to the Inventory.
         if (!game.guardianActive) {
           // The piece's own icon (the one in your inventory), not its kind's.
-          if (game.state.settings.lootPopups && !quick)
+          // Only over the battlefield: while a menu covers it, the piece joins the pick-ups instead.
+          const covered = (this.menuFull || this.picker || this.detail) && !this.landscape;
+          if (game.state.settings.lootPopups && !quick && !covered)
             this.toast(e.salvaged ? txt('toast.gear.salvaged', { item: `${pieceIcon} ${d.name}` }) : txt('toast.gear.loot', { item: `${pieceIcon} ${d.name}${e.stars > 1 ? ` ${e.stars}★` : ''}` }), true);
           else if (game.state.settings.pickups) pops.addLoot(`${emojiImg('🎒', 'gem-ic')}${pieceIcon}`);
         }
@@ -716,6 +724,8 @@ export class AppUI {
   private preloading = false;
   /** The Regression web's pinch zoom, kept while the view is rebuilt. */
   private regZoom = 1;
+  /** The Regress page's breakdown of the run's worth: folded away until opened (for as long as the game runs). */
+  private regWorthOpen = false;
 
   /**
    * Behind the loading screen: builds the heavy tabs and pages once (the Bestiary, Events, Areas, a monster's and a
@@ -786,6 +796,12 @@ export class AppUI {
     const s = g.state;
     const area = g.areaStats(g.area); // its Unbound name once it's Unbound
     $('#gold').textContent = fmt(s.gold);
+    // After the first Regression: the shards regressing now would pay, under the gold (which shrinks to make room).
+    const shardsOn = s.regression.runs > 0;
+    $('#goldBox').classList.toggle('with-shards', shardsOn);
+    $('#goldBox').classList.toggle('opens', g.canRegress);
+    $('#shardLine').classList.toggle('hidden', !shardsOn);
+    if (shardsOn) $('#shardsNext').textContent = fmt(g.shardsNow);
     $('#dps').textContent = fmtDps(g.dps);
     $('#dpsMeter').className = `dps-meter dps-${s.settings.dpsCorner}${s.settings.dps ? '' : ' hidden'}`;
     $('#gainPops').className = `gain-pops gp-${s.settings.pickupCorner}${s.settings.pickups ? '' : ' hidden'}`;
@@ -6993,8 +7009,23 @@ export class AppUI {
       const body = regressPane;
       const note = el('div', 'hd-note reg-note');
       body.appendChild(note);
+      // Everything the tree gives a run, once it gives anything: its abilities first, then each bonus in all.
+      const bonuses = el('div', 'card reg-bonuses');
+      body.appendChild(bonuses);
+      // The run's worth: just the shards it would pay, until opened for the breakdown.
       const card = el('div', 'card reg-worth');
+      card.innerHTML = `<button type="button" class="rw-toggle"><span class="rw-sum-label"></span><b class="rw-sum"></b><i class="rw-arrow">›</i></button><div class="rw-more"></div>`;
       body.appendChild(card);
+      const toggle = $('.rw-toggle', card);
+      const drawOpen = () => {
+        card.classList.toggle('open', this.regWorthOpen);
+        toggle.setAttribute('aria-expanded', String(this.regWorthOpen));
+      };
+      toggle.addEventListener('click', () => {
+        this.regWorthOpen = !this.regWorthOpen;
+        drawOpen();
+      });
+      drawOpen();
       const btn = el('button', 'buy reg-go') as HTMLButtonElement;
       body.appendChild(btn);
       btn.addEventListener('click', () => this.confirmRegress());
@@ -7002,15 +7033,19 @@ export class AppUI {
         const w = g.runWorth;
         const shards = g.shardsNow;
         setHtml(note, txp('menu.regression.regressNote', { shards: fmt(shards) }));
+        const bonusHtml = this.regBonusesHtml();
+        bonuses.classList.toggle('hidden', !bonusHtml);
+        if (bonusHtml) setHtml(bonuses, `<h3>${tx('menu.regression.bonusesTitle')}</h3>${bonusHtml}`);
         const row = (label: string, v: string) => `<div class="rw-row"><span>${label}</span><b>${v}</b></div>`;
+        setHtml($('.rw-sum-label', card), tx('menu.regression.worthSummary'));
+        setHtml($('.rw-sum', card), this.shardsHtml(shards));
         setHtml(
-          card,
+          $('.rw-more', card),
           `<h3>${tx('menu.regression.worth')}</h3>` +
             row(txt('menu.regression.gold'), `🪙 ${fmt(w.gold)}`) +
             row(txt('menu.regression.materials'), `🪙 ${fmt(w.materials)}`) +
             row(txt('menu.regression.gear', { weight: GEAR_WORTH_WEIGHT }), `🪙 ${fmt(w.gear)}`) +
             row(txt('menu.regression.total'), `🪙 ${fmt(w.total)}`) +
-            row(txt('menu.regression.shardsNow'), this.shardsHtml(shards)) +
             row(txt('menu.regression.runs'), fmt(g.state.regression.runs)) +
             row(txt('menu.regression.runTime'), fmtWait(g.clock() - g.state.regression.runStart)),
         );
@@ -7023,6 +7058,38 @@ export class AppUI {
   }
 
   /** A Regression Tree node: what it does, whether it's owned, and Buy (Perpetual Growth also picks its share of gold). */
+  /**
+   * The Regress page's Total bonuses: the abilities owned nodes give (each with its node's icon, name and a short
+   * line; one a later node outdoes is left out), then every bonus the tree gives in all, as a percentage. '' while
+   * the tree gives nothing yet.
+   */
+  private regBonusesHtml(): string {
+    const g = this.game;
+    const owned = REGRESSION_TREE.filter((n) => g.ownsReg(n.id));
+    const OUTDONE: Partial<Record<string, string>> = { keepEmpower: 'keepEmpowerMore', moreChoices1: 'moreChoices2', divine1: 'divine2', divine2: 'divine3', goldenOdds1: 'goldenOdds2', enhancedMods: 'ultimateMods' };
+    const flags = new Set(owned.map((n) => n.flag).filter(Boolean) as string[]);
+    const perks = owned
+      .filter((n) => n.flag && !(OUTDONE[n.flag] && flags.has(OUTDONE[n.flag]!)))
+      .map((n) => `<div class="rb-perk">${sprite(n.icon)}<span><b>${esc(n.name)}</b><small>${txt(`menu.regression.perk.${n.flag}`)}</small></span></div>`)
+      .join('');
+    // Bonuses that make things cheaper (or monsters tougher) read as a cut (or a rise) in that thing.
+    const KINDS: RegKind[] = ['gold', 'damage', 'shards', 'spawn', 'drops', 'offline', 'energy', 'station', 'trainCost', 'recruitCost', 'empowerCost', 'enemyHp'];
+    const pct = (m: number): string => {
+      const p = Math.abs(m - 1) * 100;
+      // A cut near 100% never rounds up to it (the ÷ beside it says how deep it goes).
+      const n = p >= 1000 ? fmt(p) : m < 1 && p >= 99.5 ? (Math.floor(p * 100) / 100).toFixed(2) : `${+p.toFixed(p < 10 ? 1 : 0)}`;
+      return `${m >= 1 ? '+' : '−'}${n}%`;
+    };
+    const times = (m: number): string => (m >= 1 ? `×${fmt(m)}` : `÷${fmt(1 / m)}`);
+    const rows = KINDS.map((k) => [k, g.regMult(k)] as const)
+      .filter(([, m]) => Math.abs(m - 1) > 1e-9)
+      .map(([k, m]) => `<div class="rw-row"><span>${txt(`menu.regression.bonus.${k}`)}</span><b>${pct(m)} <small>${times(m)}</small></b></div>`);
+    const start = startGold(g.state);
+    if (start > 0) rows.push(`<div class="rw-row"><span>${txt('menu.regression.bonus.startGold')}</span><b>🪙 ${fmt(start)}</b></div>`);
+    if (!perks && !rows.length) return '';
+    return `${perks ? `<div class="rb-perks">${perks}</div>` : ''}${rows.join('')}`;
+  }
+
   /** What Memory Shards and the Regression Tree are, from the shards bar on the tree page. */
   private showShardsInfo(): void {
     const g = this.game;

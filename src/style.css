@@ -10550,3 +10550,144 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
 body.ui-parchment .gear-pair > .gear-sub {
   margin-left: -3px;
 }
+
+/* Top bar gold: once you've regressed, the shards a Regression would pay sit under it, indented behind an arrow,
+   and the gold shrinks to make room. Either one opens the Regression menu. */
+.stat.gold {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.stat.gold .gold-line {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.stat.gold.opens {
+  cursor: pointer;
+}
+.stat.gold.with-shards .gold-line {
+  font-size: 15px;
+  line-height: 1.05;
+}
+.shard-line {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 6px;
+  font-size: 13px;
+  line-height: 1.05;
+}
+.shard-line .sl-arrow {
+  opacity: 0.8;
+}
+.shard-line .sl-icon img {
+  width: 14px;
+  height: 14px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+.shard-line b {
+  color: #e9b8ff;
+}
+.topbar:has(.with-shards) {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+/* The Regression menu's header: taller, its shard count bigger and easy to read at a glance. */
+.hunter-detail.regression > .hd-top {
+  padding-top: calc(16px + var(--safe-top));
+  padding-bottom: 16px;
+  font-size: 14px;
+}
+.hunter-detail.regression > .hd-top .shard-count {
+  margin-left: auto;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+.hunter-detail.regression > .hd-top .shard-count img.ei,
+.hunter-detail.regression > .hd-top .shard-count img {
+  width: 24px;
+  height: 24px;
+  vertical-align: -5px;
+}
+/* Regress page: Total bonuses (abilities first, each with its node's icon) and the run's worth, folded by default. */
+.reg-bonuses h3,
+.reg-worth .rw-more h3 {
+  margin: 0 0 6px;
+}
+.rb-perks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.rb-perk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rb-perk > img,
+.rb-perk > .ei {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  image-rendering: pixelated;
+}
+.rb-perk span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.rb-perk small {
+  opacity: 0.85;
+}
+.reg-bonuses .rw-row b small {
+  font-weight: 400;
+  opacity: 0.7;
+  margin-left: 4px;
+}
+.rw-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rw-toggle .rw-sum-label {
+  flex: 1;
+  min-width: 0;
+}
+.rw-toggle .rw-sum img.ei,
+.rw-toggle .rw-sum img {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+}
+.rw-toggle .rw-arrow {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 20px;
+  transition: transform 0.15s;
+}
+.reg-worth.open .rw-arrow {
+  transform: rotate(90deg);
+}
+.reg-worth .rw-more {
+  display: none;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.reg-worth.open .rw-more {
+  display: block;
+}
