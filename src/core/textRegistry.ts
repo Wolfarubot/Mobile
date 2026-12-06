@@ -168,7 +168,8 @@ export function setDecimalMark(mark: string): void {
 function localNumber(v: unknown): string {
   const s = String(v);
   if (DECIMAL_MARK === '.' || (typeof v !== 'number' && /[<=]/.test(s))) return s;
-  return s.replace(/(\d)\.(\d)/g, `$1${DECIMAL_MARK}$2`);
+  // A dot before one or two digits is a decimal ("73.5", "1.32"); before three it groups thousands ("10.000").
+  return s.replace(/(\d)\.(\d{1,2})(?!\d)/g, `$1${DECIMAL_MARK}$2`);
 }
 
 function markup(text: string, paras: boolean): string {

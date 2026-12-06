@@ -176,7 +176,7 @@ import {
   type MaterialId,
   type Rarity,
 } from '../core/balance';
-import { fmt, fmtDps, fmtTime } from '../core/format';
+import { fmt, fmtDps, fmtTime, grouped } from '../core/format';
 import { DEV_FLAGS, DEV_NAME } from '../core/devFlags';
 import { Game, type FarmRates, type Shooter, type TreeKind } from '../core/game';
 import type { OfflineResult } from '../core/offline';
@@ -6748,7 +6748,7 @@ export class AppUI {
 
   /** Memory Shards counted out in full (1,209 rather than 1.21K), up to the millions. */
   private shardsExact(n: number): string {
-    return n < 1e7 ? Math.floor(n).toLocaleString('en-US') : fmt(n);
+    return n < 1e7 ? grouped(Math.floor(n)) : fmt(n);
   }
 
   /**
@@ -8825,7 +8825,7 @@ function boostDur(minutes: number): string {
 }
 
 /** A whole number with thousands separators (gem counts). */
-const gemsText = (n: number): string => Math.floor(n).toLocaleString('en-US');
+const gemsText = (n: number): string => grouped(Math.floor(n));
 
 function nextMidnight(t: number): number {
   const d = new Date(t);

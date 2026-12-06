@@ -7,6 +7,10 @@ const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'D
 /** The decimal mark ("1.23K"; some languages write "1,23K"). */
 const DECIMAL = unit('decimal', 'Decimal mark', '.');
 setDecimalMark(DECIMAL);
+/** The thousands separator in counts written out in full ("10,000"; some languages write "10.000"). */
+const THOUSANDS = unit('thousands', 'Thousands separator', ',');
+/** A whole number written out in full, its thousands grouped: 10000 -> "10,000". */
+export const grouped = (n: number): string => Math.round(n).toLocaleString('en-US').replace(/,/g, THOUSANDS);
 const dec = (s: string): string => (DECIMAL === '.' ? s : s.replace('.', DECIMAL));
 const TIME_H = unit('timeHours', 'Hours and minutes ({h}, {m})', '{h}h {m}m');
 const TIME_M = unit('timeMinutes', 'Minutes and seconds ({m}, {sec})', '{m}m {sec}s');

@@ -1,4 +1,5 @@
 import { plural, txt } from './textRegistry';
+import { grouped } from './format';
 import './gameTexts';
 import { ACC_TYPES, ARCHETYPES, ARMOR_TYPES, areaDef, DAMAGE_TYPES, enemyDef, GUARDIAN_ENEMY, gearDef, homeEvent, materialDef, PRESTIGE_SPECIALS, TRINKET_TYPES, WEAPON_CLASSES, type GearStat, type GearTypeKey, type PrestigeBonus, type PrestigeFeat, type WeaponGroup } from './balance';
 import { PRESTIGE_SETS } from './prestige';
@@ -7,7 +8,10 @@ const pctText = (v: number): string => `${+(v * 100).toFixed(1)}%`;
 /** Item Prestige in words: a piece's feat and its bonus. */
 
 const pluralOf = plural;
-export const bigText = (n: number): string => (n >= 1e6 ? txt('prestigeText.bigText.million', { v: Number((n / 1e6).toFixed(1)) }) : Math.round(n).toLocaleString('en-US'));
+/** A count in a progress readout ("7.5 million", "12,000"). */
+export const bigText = (n: number): string => (n >= 1e6 ? txt(n < 1.05e6 ? 'prestigeText.bigText.millionOne' : 'prestigeText.bigText.million', { v: Number((n / 1e6).toFixed(1)) }) : grouped(n));
+/** A count with a noun after it, in a feat ("Defeat 10 million Green Slimes": Spanish "10 millones de Limos Verdes"). */
+const countText = (n: number): string => (n >= 1e6 ? txt(n < 1.05e6 ? 'prestigeText.bigText.millionOneOf' : 'prestigeText.bigText.millionOf', { v: Number((n / 1e6).toFixed(1)) }) : grouped(n));
 /** A type of gear in the plural ("Rings", "Light armor pieces"). */
 export function gearTypeName(t: GearTypeKey): string {
   if (t in WEAPON_CLASSES) return pluralOf(WEAPON_CLASSES[t as keyof typeof WEAPON_CLASSES].name);
@@ -32,43 +36,43 @@ export function prestigeFeatText(f: PrestigeFeat, item: string): string {
       return `${txt('prestigeText.prestigeFeatText.regressTimes', { count: f.count })}`;
     case 'kills': {
       const who = !f.enemies ? txt('prestigeText.words.monsters') : f.enemies.every((e) => /olem$/.test(e)) && f.enemies.length > 1 ? txt('prestigeText.words.golems') : f.enemies.map((e) => pluralOf(enemyDef(e).name)).join(` ${txt('prestigeText.words.or')} `);
-      return `${txt('prestigeText.prestigeFeatText.defeatInThe', { v: bigText(f.count), who, areaDef: areaDef(f.area).name, worn })}`;
+      return `${txt('prestigeText.prestigeFeatText.defeatInThe', { v: countText(f.count), who, areaDef: areaDef(f.area).name, worn })}`;
     }
     case 'minigame':
       return f.measure === 'plays'
-        ? `${txt('prestigeText.prestigeFeatText.playTimes', { v: gameName(f.game), v2: bigText(f.count) })}`
+        ? `${txt('prestigeText.prestigeFeatText.playTimes', { v: gameName(f.game), v2: countText(f.count) })}`
         : f.measure === 'stars'
-          ? `${txt('prestigeText.prestigeFeatText.earnStarsIn', { v: bigText(f.count), v2: gameName(f.game) })}`
-          : `${txt('prestigeText.prestigeFeatText.scorePointsInAll', { v: bigText(f.count), v2: gameName(f.game) })}`;
+          ? `${txt('prestigeText.prestigeFeatText.earnStarsIn', { v: countText(f.count), v2: gameName(f.game) })}`
+          : `${txt('prestigeText.prestigeFeatText.scorePointsInAll', { v: countText(f.count), v2: gameName(f.game) })}`;
     case 'golden':
-      return `${txt('prestigeText.prestigeFeatText.defeatGoldMonstersIn', { v: bigText(f.count), areaDef: areaDef(f.area).name, worn })}`;
+      return `${txt('prestigeText.prestigeFeatText.defeatGoldMonstersIn', { v: countText(f.count), areaDef: areaDef(f.area).name, worn })}`;
     case 'untouchable':
-      return `${txt('prestigeText.prestigeFeatText.winSwarmsOrGuardian', { v: bigText(f.count), areaDef: areaDef(f.area).name, worn })}`;
+      return `${txt('prestigeText.prestigeFeatText.winSwarmsOrGuardian', { v: countText(f.count), areaDef: areaDef(f.area).name, worn })}`;
     case 'guardian':
-      return `${txt('prestigeText.prestigeFeatText.slayTheTheS', { enemyDef: enemyDef(GUARDIAN_ENEMY[f.area]).name, areaDef: areaDef(f.area).name, v: bigText(f.count), worn })}`;
+      return `${txt('prestigeText.prestigeFeatText.slayTheTheS', { enemyDef: enemyDef(GUARDIAN_ENEMY[f.area]).name, areaDef: areaDef(f.area).name, v: countText(f.count), worn })}`;
     case 'overkill':
-      return `${txt('prestigeText.prestigeFeatText.landHitsOfA', { v: bigText(f.count), mult: f.mult, worn })}`;
+      return `${txt('prestigeText.prestigeFeatText.landHitsOfA', { v: countText(f.count), mult: f.mult, worn })}`;
     case 'crowd':
-      return `${txt('prestigeText.prestigeFeatText.hitOrMoreMonsters', { targets: f.targets, v: bigText(f.count), worn })}`;
+      return `${txt('prestigeText.prestigeFeatText.hitOrMoreMonsters', { targets: f.targets, v: countText(f.count), worn })}`;
     case 'bane':
-      return `${txt('prestigeText.prestigeFeatText.defeatMonsters', { v: bigText(f.count), v2: ARCHETYPES[f.archetype].name, worn })}`;
+      return `${txt('prestigeText.prestigeFeatText.defeatMonsters', { v: countText(f.count), v2: ARCHETYPES[f.archetype].name, worn })}`;
     case 'status':
-      return `${txt('prestigeText.prestigeFeatText.causeStatusEffects', { v: bigText(f.count), v2: statusName(f.dtype), v3: DAMAGE_TYPES[f.dtype].name, worn })}`;
+      return `${txt('prestigeText.prestigeFeatText.causeStatusEffects', { v: countText(f.count), v2: statusName(f.dtype), v3: DAMAGE_TYPES[f.dtype].name, worn })}`;
     case 'handDown':
-      return `${txt('prestigeText.prestigeFeatText.defeatMonstersInThe', { v: bigText(f.count), areaDef: areaDef(f.area).name, hunters: f.hunters, worn })}`;
+      return `${txt('prestigeText.prestigeFeatText.defeatMonstersInThe', { v: countText(f.count), areaDef: areaDef(f.area).name, hunters: f.hunters, worn })}`;
     case 'farAfield':
-      return `${txt('prestigeText.prestigeFeatText.keepOnAHunter', { it, v: bigText(f.count) })}`;
+      return `${txt('prestigeText.prestigeFeatText.keepOnAHunter', { it, v: countText(f.count) })}`;
     case 'set': {
       const set = PRESTIGE_SETS[f.set];
       const names = set ? set.pieces.map((p) => gearDef(p).name) : [];
-      return `${txt('prestigeText.prestigeFeatText.defeatMonstersInThe2', { v: bigText(f.count), areaDef: areaDef(f.area).name, name: set?.name ?? txt('prestigeText.words.set'), v2: names.join(', ') })}`;
+      return `${txt('prestigeText.prestigeFeatText.defeatMonstersInThe2', { v: countText(f.count), areaDef: areaDef(f.area).name, name: set?.name ?? txt('prestigeText.words.set'), v2: names.join(', ') })}`;
     }
     case 'perfected':
       return `${txt('prestigeText.prestigeFeatText.takeTo5With', { it })}`;
     case 'salvage':
-      return `${txt('prestigeText.prestigeFeatText.salvage', { v: bigText(f.count), v2: gearTypeName(f.type) })}`;
+      return `${txt('prestigeText.prestigeFeatText.salvage', { v: countText(f.count), v2: gearTypeName(f.type) })}`;
     case 'hoard':
-      return `${txt('prestigeText.prestigeFeatText.gatherAcrossEveryRun', { v: bigText(f.count), materialDef: materialDef(f.material).name })}`;
+      return `${txt('prestigeText.prestigeFeatText.gatherAcrossEveryRun', { v: countText(f.count), materialDef: materialDef(f.material).name })}`;
     case 'ages':
       return `${txt('prestigeText.prestigeFeatText.wearItsUnboundCopy', { it, count: f.count })}`;
   }

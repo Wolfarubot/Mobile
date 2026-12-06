@@ -1,5 +1,6 @@
 import { editableData, editableRecord, editableTree, plural, registerPlurals, registerText, txt } from './textRegistry';
 import './gameTexts';
+import { grouped } from './format';
 import { GEAR_CATALOG, type CatalogGearId, type CatalogSpec, type CatalogAccEffect } from './gearCatalog';
 import { TRINKETS } from './trinkets';
 
@@ -328,7 +329,7 @@ export function questText(q: Pick<Quest, 'kind' | 'need' | 'event' | 'stars'>): 
     case 'guardian':
       return ev ? `${txt('game.questText.beatTheGuardian', { where })}` : `${txt('game.questText.beatGuardianChallenge', { n, s })}`;
     case 'kills':
-      return `${txt('game.questText.slayMonsters', { v: n.toLocaleString('en-US') })}`;
+      return `${txt('game.questText.slayMonsters', { v: grouped(n) })}`;
     case 'dailies':
       return `${txt('game.questText.finishAllYourDaily', { n, s })}`;
     case 'stars':
