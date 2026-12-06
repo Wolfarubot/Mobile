@@ -27,7 +27,7 @@ export interface AccountUser {
 }
 
 /** Why a sign-in (or other account action) didn't go through. */
-export type AccountErrorCode = 'unavailable' | 'cancelled' | 'wrongPassword' | 'noAccount' | 'emailInUse' | 'weakPassword' | 'badEmail' | 'network' | 'recentLogin' | 'tooMany' | 'failed';
+export type AccountErrorCode = 'unavailable' | 'cancelled' | 'wrongPassword' | 'providerFailed' | 'noAccount' | 'emailInUse' | 'weakPassword' | 'badEmail' | 'network' | 'recentLogin' | 'tooMany' | 'failed';
 
 export class AccountError extends Error {
   constructor(readonly code: AccountErrorCode) {
@@ -115,6 +115,9 @@ async function call<T>(f: (x: Awaited<ReturnType<typeof firebase>>) => Promise<T
 
 const backend: Backend = FIREBASE_CONFIGURED
   ? {
+      // A sign-in with Google or Apple that Firebase turns away as an invalid credential isn't a wrong password: it's
+      // the provider's settings (for Apple, most often the Team ID, Key ID or private key in Firebase's Apple
+      // settings, or the key's App ID), so it says so.
       signIn: (provider) =>
         call(async ({ fb, auth }) => {
           if (!Capacitor.isNativePlatform()) {
@@ -188,7 +191,9 @@ export function onAccountChange(f: () => void): () => void {
 }
 
 export async function signIn(provider: 'google' | 'apple'): Promise<AccountUser> {
-  const u = await backend.signIn(provider);
+  const u = await backend.signIn(provider).catch((e: unknown) => {
+    throw e instanceof AccountError && e.code === 'wrongPassword' ? new AccountError('providerFailed') : e;
+  });
   changed(u);
   return u;
 }

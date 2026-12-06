@@ -6298,6 +6298,7 @@ export class AppUI {
     const key: Record<string, string> = {
       unavailable: 'menu.account.comingSoon',
       wrongPassword: 'menu.account.errWrongPassword',
+      providerFailed: 'menu.account.errProvider',
       noAccount: 'menu.account.errNoAccount',
       emailInUse: 'menu.account.errEmailInUse',
       weakPassword: 'menu.account.errWeakPassword',

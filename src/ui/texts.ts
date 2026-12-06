@@ -1031,6 +1031,7 @@ section(
     deleted: 'Your account has been deleted.',
     failed: 'That didn\'t work. Check your connection and try again.',
     errWrongPassword: 'That email and password don\'t match. Check them, or tap Forgot password.',
+    errProvider: 'That sign-in didn\'t go through. Try again, or sign in another way.',
     errNoAccount: 'No account uses that email yet. Tap Create account to make one.',
     errEmailInUse: 'An account already uses that email. Sign in instead, or tap Forgot password.',
     errWeakPassword: 'Pick a longer password: at least 6 characters.',
@@ -1047,7 +1048,7 @@ section(
   {
     note: 'Menu → Account: signing in, your lifetime stats, and deleting the account.',
     vars: { provider: 'Google, Apple or email', email: 'the address typed' },
-    labels: { signedOutNote: 'Under "Not signed in"', chooseNote: 'Sign-in choices: note', comingSoon: 'Shown while sign-in is not connected', resetSent: 'After Forgot password', deleteConfirm: 'Delete: confirm', deleted: 'Toast after deleting', failed: 'Error toast', errWrongPassword: 'Error: wrong password', errNoAccount: 'Error: no account', errEmailInUse: 'Error: email taken', errWeakPassword: 'Error: weak password', errBadEmail: 'Error: bad email', errNetwork: 'Error: offline', errRecentLogin: 'Error: delete needs a fresh sign-in', errTooMany: 'Error: too many tries', cloudSaved: 'Cloud save: last saved', cloudSyncing: 'Cloud save: checking', cloudError: 'Cloud save: offline', cloudOff: 'Cloud save: not synced yet', cloudSaveNow: 'Save to cloud button' },
+    labels: { signedOutNote: 'Under "Not signed in"', chooseNote: 'Sign-in choices: note', comingSoon: 'Shown while sign-in is not connected', resetSent: 'After Forgot password', deleteConfirm: 'Delete: confirm', deleted: 'Toast after deleting', failed: 'Error toast', errWrongPassword: 'Error: wrong password', errProvider: 'Error: Google or Apple sign-in turned away', errNoAccount: 'Error: no account', errEmailInUse: 'Error: email taken', errWeakPassword: 'Error: weak password', errBadEmail: 'Error: bad email', errNetwork: 'Error: offline', errRecentLogin: 'Error: delete needs a fresh sign-in', errTooMany: 'Error: too many tries', cloudSaved: 'Cloud save: last saved', cloudSyncing: 'Cloud save: checking', cloudError: 'Cloud save: offline', cloudOff: 'Cloud save: not synced yet', cloudSaveNow: 'Save to cloud button' },
   },
 );
 section(
