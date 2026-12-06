@@ -182,7 +182,7 @@ import type { OfflineResult } from '../core/offline';
 import { COOLDOWN_POSITIONS, deserialize, newGame, EMPOWER_AMOUNTS, TAB_IDS, TRAIN_AMOUNTS, type GameState, type GearMod, type AudioSettings, type BuyAmount, type CooldownPos, type DpsCorner, type FxKey, type IndicatorStyle, type GearItem, type TabId, type Wearer } from '../core/state';
 import { drawEventBackdrop, loadMonsterArt, portraitsDrawn, queuePortrait } from '../render/battle';
 import { drawFramedBar, drawFramedSegments, TIMER_COLOR } from '../render/hudBars';
-import { showRewardedAd } from './ads';
+import { adStatus, showRewardedAd } from './ads';
 import { GEM_PACKS, loadPrices, purchase, REMOVE_ADS, restorePurchases, STORE_TEST_MODE, type Product } from './store';
 import { gearIconUrl, spriteUrl } from '../render/sprites';
 import { emojiImg } from './emojiIcons';
@@ -8034,6 +8034,13 @@ export class AppUI {
       perfLabel();
     });
     body.appendChild(perf);
+    // Ads: why none loaded, in AdMob's own words (TestFlight and store builds included, with the Dev name).
+    const ads = el('div', 'card setting');
+    ads.innerHTML = `<div class="setting-name">Ads</div><p class="ads-status"></p><button class="secondary ads-try">Try an ad</button>`;
+    const adsLine = () => ($('.ads-status', ads).textContent = adStatus());
+    adsLine();
+    $('.ads-try', ads).addEventListener('click', () => void showRewardedAd('checkIn').then(adsLine));
+    body.appendChild(ads);
     const dev = el('div', 'card setting dev-progress');
     dev.innerHTML = `<div class="setting-name">${txt('app.openSettings.progress')}</div><p>${txt('app.openSettings.loadASavedPoint')}</p><button class="buy dev-load">${txt('app.openSettings.loadAPhase')}</button><button class="secondary dev-mats">${txt('app.openSettings.materialsForEveryPiece')}</button><button class="secondary dev-restore hidden">${txt('app.openSettings.restoreMySave')}</button>`;
     $('.dev-load', dev).addEventListener('click', () => void this.openDevPhases());

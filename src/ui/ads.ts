@@ -41,6 +41,21 @@ let unavailable: () => void = () => {};
 /** Ad units with an ad loaded and waiting. */
 const loaded = new Set<string>();
 
+/** What went wrong with the ads last (AdMob's own error), for Settings → Dev: '' while nothing has. */
+let lastError = '';
+const note = (what: string, e?: unknown): void => {
+  const err = e as { code?: unknown; message?: unknown; errorMessage?: unknown } | undefined;
+  const detail = err ? [err.code !== undefined ? `code ${String(err.code)}` : '', String(err.message ?? err.errorMessage ?? e)].filter(Boolean).join(': ') : '';
+  lastError = `${new Date().toLocaleTimeString()} · ${what}${detail ? ` (${detail})` : ''}`;
+};
+
+/** The ads' state for Settings → Dev: real or test ads, which ads are loaded, and the last error. */
+export function adStatus(): string {
+  const p = platform();
+  if (!p) return `No ads on this platform (${Capacitor.getPlatform()}${Capacitor.isPluginAvailable('AdMob') ? '' : ', AdMob plugin missing'}).`;
+  return [`${TESTING ? 'Test ads' : 'Real ads'} on ${p}.`, `Loaded: ${loaded.size} of ${new Set(Object.values(AD_UNITS[p])).size}.`, lastError ? `Last error: ${lastError}` : 'No errors so far.'].join(' ');
+}
+
 /** Called when an ad was asked for but none could be shown (no connection, or none to fill the spot). */
 export function onAdUnavailable(f: () => void): void {
   unavailable = f;
@@ -66,7 +81,10 @@ export function initAds(): Promise<AdMobModule | null> {
       const { AdMob, AdmobConsentStatus } = m;
       let consent = await AdMob.requestConsentInfo().catch(() => null);
       if (consent?.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) consent = await AdMob.showConsentForm().catch(() => consent);
-      if (consent && !consent.canRequestAds) return null;
+      if (consent && !consent.canRequestAds) {
+        note(`consent says ads can't be requested (status ${String(consent.status)})`);
+        return null;
+      }
       // iOS: Apple's App Tracking Transparency question, once, after any consent message (iOS remembers the answer and
       // won't show it again). Declining only makes the ads less personal; the game is the same either way.
       if (platform() === 'ios') {
@@ -77,7 +95,8 @@ export function initAds(): Promise<AdMobModule | null> {
       // Have the first ad of each spot ready before it's asked for.
       for (const spot of ['checkIn', 'energy', 'offline'] as AdSpot[]) void prepare(m, spot);
       return m;
-    } catch {
+    } catch (e) {
+      note('starting AdMob failed', e);
       return null;
     }
   })();
@@ -92,7 +111,8 @@ async function prepare(m: AdMobModule, spot: AdSpot): Promise<boolean> {
     await m.AdMob.prepareRewardVideoAd({ adId, isTesting: TESTING, immersiveMode: true });
     loaded.add(adId);
     return true;
-  } catch {
+  } catch (e) {
+    note(`loading the ${spot} ad failed`, e);
     return false;
   }
 }
@@ -118,7 +138,10 @@ export async function showRewardedAd(spot: AdSpot): Promise<boolean> {
       void Promise.all([
         on(RewardAdPluginEvents.Rewarded, () => (earned = true)),
         on(RewardAdPluginEvents.Dismissed, () => resolve(earned)),
-        on(RewardAdPluginEvents.FailedToShow, () => resolve(false)),
+        on(RewardAdPluginEvents.FailedToShow, () => {
+          note(`showing the ${spot} ad failed`);
+          resolve(false);
+        }),
       ]).then(() => {
         loaded.delete(adId);
         // The call itself settles on the reward (or fails to show); closing the ad settles the promise above.
