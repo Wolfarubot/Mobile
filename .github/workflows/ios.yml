@@ -7,6 +7,10 @@ name: iOS
 #   and uploads it to TestFlight, where it installs on iPhones. Signing is managed by Xcode with the App Store Connect
 #   API key, so no certificate or provisioning profile is stored here.
 #
+# Versions go 1.0, 1.1, 1.2…: before each TestFlight run, step the version up with
+#   node tools/release/bump-version.mjs
+# and commit it (iOS, Android and package.json together). The build number is this workflow's run number.
+#
 # Secrets for TestFlight (Settings -> Secrets and variables -> Actions):
 #   APPLE_TEAM_ID          the 10-character Team ID (developer.apple.com -> Account -> Membership details)
 #   ASC_KEY_ID             the App Store Connect API key's Key ID

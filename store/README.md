@@ -18,3 +18,11 @@ loading screen and in the game's text.
 
 The App Store takes up to 10 iPhone screenshots per size; one 6.9" set (1290×2796) is enough, and Apple scales it down
 for smaller iPhones. The game is iPhone only, so no iPad set is needed.
+
+## Version numbers
+
+The app's version goes **1.0, 1.1, 1.2…**: every TestFlight build gets the next one. Before starting a TestFlight
+run, `node tools/release/bump-version.mjs` steps the last number up by one in the iOS project, the Android project
+and `package.json` (npm writes it as 1.1.0), and the change is committed with the build. The build number under each
+version is the workflow's run number. In App Store Connect, the version page you submit must carry the same version
+as the build you pick.
