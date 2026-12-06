@@ -75,14 +75,14 @@ export function prestigeFeatText(f: PrestigeFeat, item: string): string {
 }
 /** A piece's whole feat: its parts in a list. */
 export const prestigeFeatsText = (feats: PrestigeFeat[], item: string): string[] => feats.map((f) => prestigeFeatText(f, item));
-const STAT_WORDS: Partial<Record<GearStat, string>> = { gold: 'gold', crit: txt('prestigeText.STAT_WORDS.critChance'), critDamage: txt('prestigeText.STAT_WORDS.critDamage'), rate: txt('prestigeText.STAT_WORDS.attackSpeed'), radius: txt('prestigeText.STAT_WORDS.areaSize'), damage: 'damage', abilityPower: txt('prestigeText.STAT_WORDS.abilityPower'), duration: txt('prestigeText.STAT_WORDS.effectDuration'), cooldown: txt('prestigeText.STAT_WORDS.cooldownSpeed'), knockback: 'knockback', statusChance: txt('prestigeText.STAT_WORDS.statusEffectChance'), meleeDamage: txt('prestigeText.STAT_WORDS.meleeDamage'), bowDamage: txt('prestigeText.STAT_WORDS.bowAndCrossbowDamage'), gunDamage: txt('prestigeText.STAT_WORDS.gunDamage'), magicDamage: txt('prestigeText.STAT_WORDS.magicDamage') };
-const GROUP_WORDS: Record<WeaponGroup, string> = { bow: txt('prestigeText.GROUP_WORDS.bowsAndCrossbows'), gun: 'guns', melee: txt('prestigeText.GROUP_WORDS.meleeWeapons'), magic: txt('prestigeText.GROUP_WORDS.magicWeapons') };
+const STAT_WORDS: Partial<Record<GearStat, string>> = { gold: txt('prestigeText.STAT_WORDS.gold'), crit: txt('prestigeText.STAT_WORDS.critChance'), critDamage: txt('prestigeText.STAT_WORDS.critDamage'), rate: txt('prestigeText.STAT_WORDS.attackSpeed'), radius: txt('prestigeText.STAT_WORDS.areaSize'), damage: txt('prestigeText.STAT_WORDS.damage'), abilityPower: txt('prestigeText.STAT_WORDS.abilityPower'), duration: txt('prestigeText.STAT_WORDS.effectDuration'), cooldown: txt('prestigeText.STAT_WORDS.cooldownSpeed'), knockback: txt('prestigeText.STAT_WORDS.knockback'), statusChance: txt('prestigeText.STAT_WORDS.statusEffectChance'), meleeDamage: txt('prestigeText.STAT_WORDS.meleeDamage'), bowDamage: txt('prestigeText.STAT_WORDS.bowAndCrossbowDamage'), gunDamage: txt('prestigeText.STAT_WORDS.gunDamage'), magicDamage: txt('prestigeText.STAT_WORDS.magicDamage') };
+const GROUP_WORDS: Record<WeaponGroup, string> = { bow: txt('prestigeText.GROUP_WORDS.bowsAndCrossbows'), gun: txt('prestigeText.GROUP_WORDS.guns'), melee: txt('prestigeText.GROUP_WORDS.meleeWeapons'), magic: txt('prestigeText.GROUP_WORDS.magicWeapons') };
 /** A piece's Prestige bonus ("Swords deal +3.3% damage"). */
 export function prestigeBonusText(b: PrestigeBonus): string {
   if (b.kind === 'damage') return `${txt('prestigeText.prestigeBonusText.dealDamage', { v: pluralOf(WEAPON_CLASSES[b.cls].name), v2: pctText(b.v) })}`;
   if (b.kind === 'special') return PRESTIGE_SPECIALS[b.id].replace('{v}', pctText(b.v));
   if (b.kind === 'typeStats') {
-    const name = b.armor ? `${ARMOR_TYPES[b.armor].name} pieces` : b.acc ? pluralOf(ACC_TYPES[b.acc].name) : pluralOf(TRINKET_TYPES[b.trinket!].name);
+    const name = b.armor ? txt('prestigeText.GROUP_WORDS.armorPieces', { v: ARMOR_TYPES[b.armor].name }) : b.acc ? pluralOf(ACC_TYPES[b.acc].name) : pluralOf(TRINKET_TYPES[b.trinket!].name);
     return `${txt('prestigeText.prestigeBonusText.giveMoreOfTheir', { v: name.replace(/ies$/, 'ies').replace(/sses$/, 'sses'), v2: pctText(b.v) })}`;
   }
   const what =

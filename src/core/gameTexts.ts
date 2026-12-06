@@ -461,11 +461,25 @@ section("Game text", 'prestigeText.STAT_WORDS', "Stat words (STAT_WORDS)", {
     bowAndCrossbowDamage: "bow and crossbow damage",
     gunDamage: "gun damage",
     magicDamage: "magic damage",
+    gold: "gold",
+    damage: "damage",
+    knockback: "knockback",
 }, { label: 'Text' });
 section("Game text", 'prestigeText.GROUP_WORDS', "Group words (GROUP_WORDS)", {
     bowsAndCrossbows: "bows and crossbows",
     meleeWeapons: "melee weapons",
     magicWeapons: "magic weapons",
+    guns: "guns",
+    armorPieces: "{v} pieces",
+}, { label: 'Text' });
+section("Game text", 'game.hunterName', "Hunter names with titles", {
+    titled: "{name} the {title}",
+    title: "the {title}",
+    titleLevel: "the {title} · Lv {lv}",
+}, { label: 'Text' });
+section("Game text", 'game.hitText', "Weapon damage", {
+    damage: "{v} damage",
+    baseDamage: "{v} base damage",
 }, { label: 'Text' });
 section("Game text", 'prestigeText.prestigeBonusText', "Prestige bonus text (prestigeBonusText)", {
     dealDamage: "{v} deal +{v2} damage",

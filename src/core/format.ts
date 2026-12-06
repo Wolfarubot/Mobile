@@ -1,4 +1,4 @@
-import { registerText } from './textRegistry';
+import { registerText, setDecimalMark } from './textRegistry';
 
 /** Registers one of the number and time formats for the Text editor and returns the text in use. */
 const unit = (key: string, label: string, base: string): string =>
@@ -6,6 +6,7 @@ const unit = (key: string, label: string, base: string): string =>
 const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'].map((s, i) => (s ? unit(`suffix${i}`, `Suffix for 10^${i * 3}`, s) : ''));
 /** The decimal mark ("1.23K"; some languages write "1,23K"). */
 const DECIMAL = unit('decimal', 'Decimal mark', '.');
+setDecimalMark(DECIMAL);
 const dec = (s: string): string => (DECIMAL === '.' ? s : s.replace('.', DECIMAL));
 const TIME_H = unit('timeHours', 'Hours and minutes ({h}, {m})', '{h}h {m}m');
 const TIME_M = unit('timeMinutes', 'Minutes and seconds ({m}, {sec})', '{m}m {sec}s');

@@ -4590,7 +4590,7 @@ function catalogHit(def: GearDef): number {
   return def.hit ?? (raw >= 10 ? Math.round(raw) : Math.round(raw * 10) / 10);
 }
 /** A weapon's damage for display (e.g. "1.3 damage"). */
-export const hitText = (v: number): string => `${Number(v.toFixed(v < 10 ? 2 : 1))} damage`;
+export const hitText = (v: number): string => txt('game.hitText.damage', { v: Number(v.toFixed(v < 10 ? 2 : 1)) });
 /** Everything a piece does at a star count: a weapon's base damage, then its stat bonuses. */
 export function gearSummary(def: GearDef, stars: number): string {
   const hit = weaponHit(def, stars);
@@ -4989,7 +4989,7 @@ export interface EnchantDef {
   text: (chance: number, power: number, tierHit: number) => string;
 }
 
-const dmg = (v: number, t: number) => `${Math.round(v * t * 10) / 10} base damage`;
+const dmg = (v: number, t: number) => txt('game.hitText.baseDamage', { v: Math.round(v * t * 10) / 10 });
 const infusion = (t: DamageType, icon: string): EnchantDef => ({
   name: `${DAMAGE_TYPES[t].name} Infusion`,
   icon,

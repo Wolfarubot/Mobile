@@ -1450,7 +1450,7 @@ export class AppUI {
       spCount.classList.toggle('hidden', points <= 0);
       const station = def ? g.state.hunters[def.id].station : g.area;
       const html = [
-        `<span>the ${g.titleOf(who)}${recruited ? ` · Lv ${g.levelOf(who)}` : ''}</span>`,
+        `<span>${recruited ? txt('game.hunterName.titleLevel', { title: g.titleOf(who), lv: g.levelOf(who) }) : txt('game.hunterName.title', { title: g.titleOf(who) })}</span>`,
         recruited ? `<button class="where where-btn">${station ? `📍 ${areaDef(station).name}` : '💤 Resting'} <b>›</b></button>` : '',
       ].join('');
       // Only redrawn when it changes, so a tap on the location button isn't lost mid-press.
@@ -4869,7 +4869,7 @@ export class AppUI {
           : tx('popup.buff.charges', { n: b.per + g.premiumBonus('charges'), great: Math.round(b.per * 1.5) + g.premiumBonus('charges'), cap: g.buffCap(mg) });
     const tier = ev.blessing && g.blessingCharges(ev.blessing.kind) > 0 ? g.state.blessings[ev.blessing.kind] : 0;
     this.showModal(
-      `<h2>${eventGlyph(ev)} ${b.name}</h2><p>${b.desc}</p><p class="buff-left">${txt(b.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b>${tier ? ` ${txt('app.showBuff.extraRollEach', { tier, v: tier > 1 ? 's' : '' })}` : ''}</p><p>${tx('popup.buff.from', { event: ev.name, hunter: `${h.name} the ${h.title}` })} ${fill}</p>`,
+      `<h2>${eventGlyph(ev)} ${b.name}</h2><p>${b.desc}</p><p class="buff-left">${txt(b.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b>${tier ? ` ${txt('app.showBuff.extraRollEach', { tier, v: tier > 1 ? 's' : '' })}` : ''}</p><p>${tx('popup.buff.from', { event: ev.name, hunter: txt('game.hunterName.titled', { name: h.name, title: h.title }) })} ${fill}</p>`,
       [{ label: txt('popup.buff.close') }],
     );
   }
@@ -5145,7 +5145,7 @@ export class AppUI {
     const body = $('.hd-scroll', view);
     const icon = this.eventIcon(ev, 'ec-icon');
     const head = el('div', 'card ed-head');
-    const who = ev.hunter ? `<small>${wearerIcon(ev.hunter)} ${tx('event.detail.with', { hunter: `${hunterDef(ev.hunter).name} the ${hunterDef(ev.hunter).title}`, area: areaDef(ev.area).name })}</small>` : `<small>${areaDef(ev.area).name}</small>`;
+    const who = ev.hunter ? `<small>${wearerIcon(ev.hunter)} ${tx('event.detail.with', { hunter: txt('game.hunterName.titled', { name: hunterDef(ev.hunter).name, title: hunterDef(ev.hunter).title }), area: areaDef(ev.area).name })}</small>` : `<small>${areaDef(ev.area).name}</small>`;
     head.innerHTML = `<div class="beast-head">${icon.html}<div class="info"><div class="name">${ev.name}</div>${who}</div></div><p>${ev.blurb}</p>${ev.echo ? '<p class="ed-echo"></p>' : ''}`;
     icon.draw(head);
     body.appendChild(head);
@@ -5165,7 +5165,7 @@ export class AppUI {
       } else {
         lines.push(tx('event.detail.swarm', { time: ev.duration }));
       }
-      for (const h of g.huntersUnlockedBy(ev.id)) lines.push(`${wearerIcon(h)} ${tx('event.detail.joins', { hunter: `<b>${hunterDef(h).name} the ${hunterDef(h).title}</b>`, how: unlockText(g, hunterDef(h)).replace(/^./, (c) => c.toLowerCase()) })}`);
+      for (const h of g.huntersUnlockedBy(ev.id)) lines.push(`${wearerIcon(h)} ${tx('event.detail.joins', { hunter: `<b>${txt('game.hunterName.titled', { name: hunterDef(h).name, title: hunterDef(h).title })}</b>`, how: unlockText(g, hunterDef(h)).replace(/^./, (c) => c.toLowerCase()) })}`);
       box.innerHTML = lines.map((l) => `<p>${l}</p>`).join('');
       body.appendChild(box);
       const done = g.eventCompletions(ev.id);

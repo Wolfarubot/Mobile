@@ -156,7 +156,19 @@ export function txt(key: string, vars: Record<string, unknown> = {}): string {
 /** Fills in {placeholders}. {s} is "s" unless {n} is 1 (for "piece{s}"), when the game doesn't give its own. */
 function fill(text: string, vars: Record<string, unknown>): string {
   if ('n' in vars && !('s' in vars)) vars = { ...vars, s: Number(String(vars.n).replace(/,/g, '')) === 1 ? '' : 's' };
-  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? localNumber(vars[k]) : m));
+}
+
+let DECIMAL_MARK = '.';
+/** Sets the decimal mark the filled-in numbers use (format.ts, from the language's "Decimal mark"). */
+export function setDecimalMark(mark: string): void {
+  DECIMAL_MARK = mark;
+}
+/** A filled-in value as text, its decimals in the language's mark ("73.5%" → "73,5%"); HTML is left alone. */
+function localNumber(v: unknown): string {
+  const s = String(v);
+  if (DECIMAL_MARK === '.' || (typeof v !== 'number' && /[<=]/.test(s))) return s;
+  return s.replace(/(\d)\.(\d)/g, `$1${DECIMAL_MARK}$2`);
 }
 
 function markup(text: string, paras: boolean): string {
