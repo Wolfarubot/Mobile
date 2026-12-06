@@ -11,6 +11,7 @@
  * showRewardedAd() resolves true only once the player has watched far enough to earn the reward.
  */
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
+import { holdAudio } from './sound';
 
 export type AdSpot = 'checkIn' | 'energy' | 'offline';
 
@@ -130,6 +131,8 @@ export async function showRewardedAd(spot: AdSpot): Promise<boolean> {
       return false;
     }
     const { AdMob, RewardAdPluginEvents } = m;
+    // The game goes quiet while the ad plays (the ad has its own sound), and carries on once it's closed.
+    holdAudio(true);
     const handles: PluginListenerHandle[] = [];
     const result = await new Promise<boolean>((resolve) => {
       let earned = false;
@@ -156,6 +159,7 @@ export async function showRewardedAd(spot: AdSpot): Promise<boolean> {
     void prepare(m, spot);
     return result;
   } finally {
+    holdAudio(false);
     showing = false;
   }
 }

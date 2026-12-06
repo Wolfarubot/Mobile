@@ -48,6 +48,7 @@ export function initSound(): void {
       void ctx.suspend().catch(() => {});
     }
   };
+  resync = sync;
   const start = () => {
     if (!ctx) {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -82,9 +83,18 @@ export function initSound(): void {
   setInterval(sync, 2000);
 }
 
-/** Whether the game may be heard: on screen, and in a browser its window is the one in use. */
+/** Re-checks whether the game may be heard (set once sound starts). */
+let resync: () => void = () => {};
+/** Silences the game while something else is playing (a full-screen ad): its music and sound pause, then carry on. */
+let held = false;
+export function holdAudio(on: boolean): void {
+  held = on;
+  resync();
+}
+
+/** Whether the game may be heard: on screen, not held, and in a browser its window is the one in use. */
 function audible(): boolean {
-  if (document.hidden) return false;
+  if (document.hidden || held) return false;
   return Capacitor.isNativePlatform() || document.hasFocus();
 }
 
