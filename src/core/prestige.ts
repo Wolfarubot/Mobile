@@ -5,6 +5,8 @@
  * kills at the pace a player has when the node opens; the bonuses add up to the same total for every type in a
  * category (a type with fewer pieces gives more for each). From the Item Forge.
  */
+import { txt } from './textRegistry';
+import './gameTexts';
 import type { PrestigeDef, PrestigeSet } from './balance';
 
 export const PRESTIGE: Record<string, PrestigeDef> = {
@@ -609,14 +611,14 @@ export const PRESTIGE: Record<string, PrestigeDef> = {
 
 /** Full sets: three thematic pieces of one area, all three worn by one Hunter for their shared feat. */
 export const PRESTIGE_SETS: Record<string, PrestigeSet> = {
-  graveyardBone: {name: 'Bone set', area: 'graveyard', pieces: ['boneCrossbow', 'bonePlate', 'boneShield']},
-  cryptBone: {name: 'Bone Knight set', area: 'crypt', pieces: ['knightGlaive', 'boneKnightPlate', 'boneSignet']},
-  depthsGloom: {name: 'Gloom set', area: 'depths', pieces: ['gloomPistol', 'gloomLeathers', 'gloomHood']},
-  cavesEmber: {name: 'Ember set', area: 'caves', pieces: ['emberLongbow', 'emberRobe', 'emberOrb']},
-  minesMithril: {name: 'Mithril set', area: 'mines', pieces: ['mithrilCrossbow', 'mithrilMail', 'mithrilBand']},
-  peaksFrost: {name: 'Frostbound set', area: 'peaks', pieces: ['spriteFocus', 'frostMail', 'frostRing']},
-  cliffsAscendant: {name: 'Ascendant set', area: 'cliffs', pieces: ['ascendantScepter', 'ascendantRobe', 'ascendantCirclet']},
-  fortressValkyrie: {name: 'Valkyrie set', area: 'fortress', pieces: ['valkyrieSpear', 'valkyrieMail', 'valkyrieHorn']},
-  meteorsMeteor: {name: 'Meteor set', area: 'meteors', pieces: ['meteorRifle', 'meteorPlate', 'meteorCore']},
-  riftVoid: {name: 'Void set', area: 'rift', pieces: ['voidRepeater', 'voidPlate', 'voidRing']},
+  graveyardBone: {name: txt('prestige.PRESTIGE_SETS.boneSet'), area: 'graveyard', pieces: ['boneCrossbow', 'bonePlate', 'boneShield']},
+  cryptBone: {name: txt('prestige.PRESTIGE_SETS.boneKnightSet'), area: 'crypt', pieces: ['knightGlaive', 'boneKnightPlate', 'boneSignet']},
+  depthsGloom: {name: txt('prestige.PRESTIGE_SETS.gloomSet'), area: 'depths', pieces: ['gloomPistol', 'gloomLeathers', 'gloomHood']},
+  cavesEmber: {name: txt('prestige.PRESTIGE_SETS.emberSet'), area: 'caves', pieces: ['emberLongbow', 'emberRobe', 'emberOrb']},
+  minesMithril: {name: txt('prestige.PRESTIGE_SETS.mithrilSet'), area: 'mines', pieces: ['mithrilCrossbow', 'mithrilMail', 'mithrilBand']},
+  peaksFrost: {name: txt('prestige.PRESTIGE_SETS.frostboundSet'), area: 'peaks', pieces: ['spriteFocus', 'frostMail', 'frostRing']},
+  cliffsAscendant: {name: txt('prestige.PRESTIGE_SETS.ascendantSet'), area: 'cliffs', pieces: ['ascendantScepter', 'ascendantRobe', 'ascendantCirclet']},
+  fortressValkyrie: {name: txt('prestige.PRESTIGE_SETS.valkyrieSet'), area: 'fortress', pieces: ['valkyrieSpear', 'valkyrieMail', 'valkyrieHorn']},
+  meteorsMeteor: {name: txt('prestige.PRESTIGE_SETS.meteorSet'), area: 'meteors', pieces: ['meteorRifle', 'meteorPlate', 'meteorCore']},
+  riftVoid: {name: txt('prestige.PRESTIGE_SETS.voidSet'), area: 'rift', pieces: ['voidRepeater', 'voidPlate', 'voidRing']},
 };

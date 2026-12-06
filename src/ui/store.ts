@@ -12,6 +12,8 @@
  * The web version has no store: in development builds a purchase goes through at once without charging anything
  * (STORE_TEST_MODE, and the shop says so); the released web build says purchases are in the app.
  */
+import { txt } from '../core/textRegistry';
+import './texts';
 import { Capacitor } from '@capacitor/core';
 
 const NATIVE = Capacitor.isNativePlatform();
@@ -32,17 +34,17 @@ export interface Product {
 }
 
 /** The product ids must match those set up in App Store Connect and the Play Console. */
-export const REMOVE_ADS: Product = { id: 'remove_ads', name: 'Remove Ads', price: '$5.99' };
+export const REMOVE_ADS: Product = { id: 'remove_ads', name: txt('store.REMOVE_ADS.removeAds'), price: '$5.99' };
 
 export const GEM_PACKS: Product[] = [
   // The art grows with the pack: a pouch, a bag of treasure, a chest, a gilded chest, one spilling over, a crate
   // brimming with it.
-  { id: 'gems_50', name: 'Pouch of Gems', price: '$0.99', gems: 50, icon: 'things/011' },
-  { id: 'gems_275', name: 'Bag of Gems', price: '$4.99', gems: 250, bonus: 25, icon: 'things/005' },
-  { id: 'gems_600', name: 'Chest of Gems', price: '$9.99', gems: 500, bonus: 100, icon: 'things/066' },
-  { id: 'gems_1300', name: 'Trove of Gems', price: '$19.99', gems: 1000, bonus: 300, icon: 'things/069' },
-  { id: 'gems_3500', name: 'Hoard of Gems', price: '$49.99', gems: 2500, bonus: 1000, icon: 'things/010' },
-  { id: 'gems_7500', name: 'Vault of Gems', price: '$99.99', gems: 5000, bonus: 2500, icon: 'things/009' },
+  { id: 'gems_50', name: txt('store.GEM_PACKS.pouchOfGems'), price: '$0.99', gems: 50, icon: 'things/011' },
+  { id: 'gems_275', name: txt('store.GEM_PACKS.bagOfGems'), price: '$4.99', gems: 250, bonus: 25, icon: 'things/005' },
+  { id: 'gems_600', name: txt('store.GEM_PACKS.chestOfGems'), price: '$9.99', gems: 500, bonus: 100, icon: 'things/066' },
+  { id: 'gems_1300', name: txt('store.GEM_PACKS.troveOfGems'), price: '$19.99', gems: 1000, bonus: 300, icon: 'things/069' },
+  { id: 'gems_3500', name: txt('store.GEM_PACKS.hoardOfGems'), price: '$49.99', gems: 2500, bonus: 1000, icon: 'things/010' },
+  { id: 'gems_7500', name: txt('store.GEM_PACKS.vaultOfGems'), price: '$99.99', gems: 5000, bonus: 2500, icon: 'things/009' },
 ];
 
 const ALL = [REMOVE_ADS, ...GEM_PACKS];

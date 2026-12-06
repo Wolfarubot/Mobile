@@ -1,3 +1,5 @@
+import { txt } from '../../core/textRegistry';
+import '../texts';
 import { GEAR, RARITIES, type DamageType, type GearDef, type Rarity } from '../../core/balance';
 import { GEAR_SPRITES } from '../../core/gearSprites';
 import { canvasFont } from '../../render/fx';
@@ -27,16 +29,16 @@ export const WS_INTRO =
 
 type Rule = 'type' | 'rarity' | 'element';
 const RULES: Rule[] = ['type', 'rarity', 'element'];
-const RULE_NAMES: Record<Rule, string> = { type: 'Sort by type', rarity: 'Sort by rarity', element: 'Sort by element' };
+const RULE_NAMES: Record<Rule, string> = { type: txt('workbenchSort.RULE_NAMES.sortByType'), rarity: txt('workbenchSort.RULE_NAMES.sortByRarity'), element: txt('workbenchSort.RULE_NAMES.sortByElement') };
 
 /** The three rarity bins: which rarities go in each, and the bin's colour. */
 const RARITY_BINS: Array<{ name: string; rarities: Rarity[]; color: string }> = [
-  { name: 'Common', rarities: ['common', 'uncommon'], color: RARITIES.uncommon.color },
-  { name: 'Rare', rarities: ['rare', 'veryRare', 'legendary'], color: RARITIES.rare.color },
-  { name: 'Mythic', rarities: ['exotic', 'relic', 'artifact', 'exalted'], color: RARITIES.exotic.color },
+  { name: txt('workbenchSort.RARITY_BINS.common'), rarities: ['common', 'uncommon'], color: RARITIES.uncommon.color },
+  { name: txt('workbenchSort.RARITY_BINS.rare'), rarities: ['rare', 'veryRare', 'legendary'], color: RARITIES.rare.color },
+  { name: txt('workbenchSort.RARITY_BINS.mythic'), rarities: ['exotic', 'relic', 'artifact', 'exalted'], color: RARITIES.exotic.color },
 ];
 const ELEMENTS: DamageType[] = ['fire', 'frost', 'lightning'];
-const ELEMENT_NAMES: Record<string, string> = { fire: 'Fire', frost: 'Frost', lightning: 'Lightning' };
+const ELEMENT_NAMES: Record<string, string> = { fire: txt('workbenchSort.ELEMENT_NAMES.fire'), frost: txt('workbenchSort.ELEMENT_NAMES.frost'), lightning: txt('workbenchSort.ELEMENT_NAMES.lightning') };
 
 /** Which bin a piece belongs in under a rule (0, 1 or 2). */
 export function sortBin(gd: GearDef, rule: Rule): number {
@@ -195,10 +197,10 @@ export function workbenchSort(api: MinigameApi): MinigameGame {
           if (p.fly.ok) {
             streak++;
             api.addScore(1 + (streak % 5 === 0 ? 1 : 0), bx, by - 20 * k());
-            if (streak % 5 === 0) api.pop(bx, by - 46 * k(), `×${streak} in a row!`, '#ffe08a');
+            if (streak % 5 === 0) api.pop(bx, by - 46 * k(), `${txt('workbenchSort.step.inARow', { streak })}`, '#ffe08a');
           } else {
             streak = 0;
-            api.pop(bx, by - 20 * k(), 'Wrong bin!', '#ff8080');
+            api.pop(bx, by - 20 * k(), txt('workbenchSort.step.wrongBin'), '#ff8080');
             api.loseLife(bx, by);
           }
           p.fly.bin = -2; // landed
@@ -255,7 +257,7 @@ export function workbenchSort(api: MinigameApi): MinigameGame {
       for (let i = 0; i < 3; i++) {
         const glow = glows.filter((f) => f.bin === i).pop();
         const press = glow && glow.t < 0.12 ? 3 * K : 0;
-        const label = r === 'type' ? ['Weapons', 'Armor', 'Accessories'][i] : r === 'rarity' ? RARITY_BINS[i].name : ELEMENT_NAMES[ELEMENTS[i]];
+        const label = r === 'type' ? [txt('workbenchSort.draw.weapons'), txt('workbenchSort.draw.armor'), txt('workbenchSort.draw.accessories')][i] : r === 'rarity' ? RARITY_BINS[i].name : ELEMENT_NAMES[ELEMENTS[i]];
         const icon = r === 'type' ? [GEAR_SPRITES.shortSword, GEAR_SPRITES.commonClothes, GEAR_SPRITES.mithrilBand][i] : r === 'element' ? DAMAGE_TAG_ICONS[ELEMENTS[i]] : null;
         const x = binX(i) + 5 * K;
         const w = binW() - 10 * K;
@@ -378,7 +380,7 @@ export function workbenchSort(api: MinigameApi): MinigameGame {
       g.lineWidth = 3;
       g.strokeStyle = '#000';
       const left = Math.ceil(WS_RULE_TIME - (api.t % WS_RULE_TIME));
-      const text = `${RULE_NAMES[r]}${api.t < WS_TIME - WS_RULE_TIME ? `  ·  next in ${left}s` : ''}`;
+      const text = `${RULE_NAMES[r]}${api.t < WS_TIME - WS_RULE_TIME ? `  ${txt('workbenchSort.draw.nextInS', { left })}` : ''}`;
       const ty = by + BH / 2 + 22 * K;
       g.strokeText(text, mid, ty);
       g.fillStyle = '#ffe08a';

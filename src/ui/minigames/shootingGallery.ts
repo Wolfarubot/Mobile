@@ -1,3 +1,5 @@
+import { txt } from '../../core/textRegistry';
+import '../texts';
 import { drawEffect } from './art';
 import { pixelShadow } from '../../render/pixelShadow';
 import { TITLE_Y, type MinigameApi, type MinigameGame } from './shell';
@@ -129,7 +131,7 @@ export function shootingGallery(api: MinigameApi): MinigameGame {
   };
 
   return {
-    titleSuffix: () => `${SG_EYES - spawned + targets.filter((o) => o.kind !== 'lantern' && !o.done).length} eyes left`,
+    titleSuffix: () => `${txt('shootingGallery.shootingGallery_titleSuffix.eyesLeft', { v: SG_EYES - spawned + targets.filter((o) => o.kind !== 'lantern' && !o.done).length })}`,
     tap(x, y) {
       // Wilhelm turns and fires (only upward, toward the dark).
       const s = shoulder();

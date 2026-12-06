@@ -1,3 +1,5 @@
+import { txt } from './textRegistry';
+import './gameTexts';
 import { GATED, gateWalls } from './gates';
 import {
   MAIN_RANGE,
@@ -134,10 +136,10 @@ export const SLAM_OFFSET = 0.85;
 const PUDDLE_TICK = 0.5;
 /** What a Hunter calls out when a potion kicks in. */
 const POTION_WORD: Record<GearStat, string> = {
-  damage: 'MIGHT!', rate: 'HASTE!', range: 'FARSIGHT!', crit: 'KEEN!', stun: 'STEADY!', guard: 'SHIELDED!', gold: 'GREED!', drops: 'FORTUNE!', radius: 'SURGE!', pierce: 'PIERCE!',
-  cooldown: 'QUICKEN!', critDamage: 'FURY!', duration: 'FESTER!', abilityPower: 'EMPOWER!', statusChance: 'AFFLICT!',
-  bowDamage: 'TRUE AIM!', gunDamage: 'HOT SHOT!', meleeDamage: 'BRAWN!', magicDamage: 'ARCANA!',
-  knockback: 'HEAVE!', flurry: 'FLURRY!', rally: 'RALLY!',
+  damage: txt('field.POTION_WORD.might'), rate: txt('field.POTION_WORD.haste'), range: txt('field.POTION_WORD.farsight'), crit: txt('field.POTION_WORD.keen'), stun: txt('field.POTION_WORD.steady'), guard: txt('field.POTION_WORD.shielded'), gold: txt('field.POTION_WORD.greed'), drops: txt('field.POTION_WORD.fortune'), radius: txt('field.POTION_WORD.surge'), pierce: txt('field.POTION_WORD.pierce'),
+  cooldown: txt('field.POTION_WORD.quicken'), critDamage: txt('field.POTION_WORD.fury'), duration: txt('field.POTION_WORD.fester'), abilityPower: txt('field.POTION_WORD.empower'), statusChance: txt('field.POTION_WORD.afflict'),
+  bowDamage: txt('field.POTION_WORD.trueAim'), gunDamage: txt('field.POTION_WORD.hotShot'), meleeDamage: txt('field.POTION_WORD.brawn'), magicDamage: txt('field.POTION_WORD.arcana'),
+  knockback: txt('field.POTION_WORD.heave'), flurry: txt('field.POTION_WORD.flurry'), rally: txt('field.POTION_WORD.rally'),
 };
 /**
  * Where the Beholden Watcher's eye beam starts, from its middle, in its radii: the centre of the ring round its eye in
@@ -1350,7 +1352,7 @@ export class Field {
   private rise(e: Enemy): void {
     const hp = e.maxHp * RISE_HP;
     this.enemies.push({ id: this.nextId++, type: e.type, x: e.x, y: e.y, hp, maxHp: hp, r: e.r, speed: e.speed, boss: false, fleeing: false, flash: 0, kx: 0, ky: 0, phase: this.game.rng() * 10, scale: e.scale, half: true });
-    this.say(e.x, e.y - e.r - 6, 'RISES!', '#b8f0c0', 9);
+    this.say(e.x, e.y - e.r - 6, txt('field.rise.rises'), '#b8f0c0', 9);
   }
 
   /** A kill effect's chance at the current depth of the chain: taken once more for each step (0 for a plain hit). */
@@ -2296,7 +2298,7 @@ export class Field {
         if (beat(0)) {
           gm.x = e.x >= 0 ? 1 : -1; // the side he starts from
           gm.y = nearest.y;
-          this.events.push({ type: 'say', x: e.x, y: e.y - e.r - 10, text: 'CHARGE!', color: '#ffd84a', size: 12 });
+          this.events.push({ type: 'say', x: e.x, y: e.y - e.r - 10, text: txt('field.stepMove.charge'), color: '#ffd84a', size: 12 });
         }
         if (gm.t < def.windup!) {
           // Into position at the edge, his lane shown across the field.
@@ -3373,7 +3375,7 @@ export class Field {
       const { x1: x, y1: y } = d;
       const hit = (o: Enemy, m: number) => this.hitWith(d.by, o, m, x, y, undefined, undefined, true, true, d.only);
       if (total === 2) {
-        this.say(x, y, 'SNAKE EYES', '#b8b8c8', 12);
+        this.say(x, y, txt('field.runDice.snakeEyes'), '#b8b8c8', 12);
         const who = d.by;
         const caster = who === this.lead ? this : this.helpers.find((h) => h.id === who);
         // Dazed, as if knocked out briefly (not through immunity: it's his own bad luck). Poker Face: not him.
@@ -3384,12 +3386,12 @@ export class Field {
         continue;
       }
       if (total === 12) {
-        this.say(x, y, 'JACKPOT!', '#ffd84a', 16);
+        this.say(x, y, txt('field.runDice.jackpot'), '#ffd84a', 16);
         this.events.push({ type: 'explode', x, y, r: d.radius * 2.5, color: '#ffd84a' });
         for (const o of [...this.enemies]) if (o.hp > 0) hit(o, d.dmg * 3);
         continue;
       }
-      this.say(x, y, doubles ? `${total}! DOUBLES` : `${total}!`, total >= 10 ? '#ffd84a' : '#f4f4f4', total >= 10 || doubles ? 13 : 11);
+      this.say(x, y, doubles ? `${txt('field.runDice.doubles', { total })}` : `${total}!`, total >= 10 ? '#ffd84a' : '#f4f4f4', total >= 10 || doubles ? 13 : 11);
       if (doubles) {
         // Hot Hand: doubles bring the next throw closer; High Roller: any doubles hit the whole field.
         const hot = this.perk(d.by, 'hotHand');
@@ -3477,9 +3479,9 @@ export class Field {
     const def = hunterDef(who);
     const step = (key: string, count: number, every: number) => (this.countFired.has(`${who}:${key}`) ? 1 : count / every);
     if (def.songWave)
-      out.push({ key: `song:${who}`, icon: '🎵', name: `${def.name}'s Sound Wave`, art: COUNTER_ART.song, tint: { hunter: who }, progress: step('song', this.songCount.get(who) ?? 0, this.songEvery(who)) });
+      out.push({ key: `song:${who}`, icon: '🎵', name: `${txt('field.counterCooldowns.sSoundWave', { name: def.name })}`, art: COUNTER_ART.song, tint: { hunter: who }, progress: step('song', this.songCount.get(who) ?? 0, this.songEvery(who)) });
     if (def.holySpear)
-      out.push({ key: `spear:${who}`, icon: '🔱', name: `${def.name}'s Holy Spear`, art: COUNTER_ART.spear, tint: 'radiant', progress: step('spear', this.spearCount.get(who) ?? 0, this.spearEvery(who)) });
+      out.push({ key: `spear:${who}`, icon: '🔱', name: `${txt('field.counterCooldowns.sHolySpear', { name: def.name })}`, art: COUNTER_ART.spear, tint: 'radiant', progress: step('spear', this.spearCount.get(who) ?? 0, this.spearEvery(who)) });
   }
 
   cooldowns(): CooldownView[] {
@@ -3498,9 +3500,9 @@ export class Field {
       this.counterCooldowns(this.lead, out);
       const wall = def.wall;
       if (wall) out.push({ key: `wall:${this.lead}`, icon: '🦴', name: `${def.name}'s ${wall.name}`, art: WALL_ART, tint: 'physical', progress: 1 - this.leadWallCd / wall.cooldown });
-    } else if (this.game.tapAbility === 'flame') out.push({ key: 'tap:flame', icon: '🔥', name: 'Flame Burst', art: TAP_ART.flame, tint: 'fire', progress: 1 - this.flameCd / (FLAME_BURST_COOLDOWN * this.game.cooldownMult('main')) });
-    else if (this.game.tapAbility === 'frost') out.push({ key: 'tap:frost', icon: '❄️', name: 'Frost Nova', art: TAP_ART.frost, tint: 'frost', progress: 1 - this.frostCd / (FROST_NOVA.cooldown * this.game.cooldownMult('main')) });
-    else if (this.game.tapAbility === 'miasma') out.push({ key: 'tap:miasma', icon: '🧪', name: 'Melting Miasma', art: TAP_ART.miasma, tint: 'acid', progress: 1 - this.miasmaCd / (MIASMA_PUDDLE.cooldown * this.game.cooldownMult('main')) });
+    } else if (this.game.tapAbility === 'flame') out.push({ key: 'tap:flame', icon: '🔥', name: txt('field.cooldowns.flameBurst'), art: TAP_ART.flame, tint: 'fire', progress: 1 - this.flameCd / (FLAME_BURST_COOLDOWN * this.game.cooldownMult('main')) });
+    else if (this.game.tapAbility === 'frost') out.push({ key: 'tap:frost', icon: '❄️', name: txt('field.cooldowns.frostNova'), art: TAP_ART.frost, tint: 'frost', progress: 1 - this.frostCd / (FROST_NOVA.cooldown * this.game.cooldownMult('main')) });
+    else if (this.game.tapAbility === 'miasma') out.push({ key: 'tap:miasma', icon: '🧪', name: txt('field.cooldowns.meltingMiasma'), art: TAP_ART.miasma, tint: 'acid', progress: 1 - this.miasmaCd / (MIASMA_PUDDLE.cooldown * this.game.cooldownMult('main')) });
     else if (this.game.tapAbility) {
       const t = tapAbilityDef(this.game.tapAbility);
       if (t.cooldown) out.push({ key: `tap:${t.id}`, icon: t.icon, name: t.name, art: TAP_ART[t.id], tint: t.damageType, progress: 1 - this.tapCd / (t.cooldown * this.game.cooldownMult('main')) });
@@ -3510,7 +3512,7 @@ export class Field {
       for (const d of this.game.divinesOf(who)) {
         const held = this.game.divineHeld(d.uid);
         const owner = who === 'main' ? '' : `${hunterDef(who as HunterId).name}'s `;
-        out.push({ key: `divine:${d.uid}`, icon: d.dv.icon, name: `${owner}${d.dv.name} (Divine)${held ? ': auto use off, tap to use once charged' : ': goes off by itself once charged'}`, tint: { hunter: who }, progress: 1 - this.game.divineCd(d.uid) / this.game.divineCooldown(d.uid), divine: d.uid, held });
+        out.push({ key: `divine:${d.uid}`, icon: d.dv.icon, name: `${txt('field.cooldowns.divine', { owner, name: d.dv.name, held: held ? txt('field.cooldowns.autoUseOffTap') : txt('field.cooldowns.goesOffByItself') })}`, tint: { hunter: who }, progress: 1 - this.game.divineCd(d.uid) / this.game.divineCooldown(d.uid), divine: d.uid, held });
       }
     for (const who of [this.lead, ...this.helpers.map((h) => h.id)]) {
       for (const { uid, def, effect } of this.game.gearEffects(who)) {
@@ -3555,10 +3557,10 @@ export class Field {
       const h = who === this.lead ? null : this.helpers.find((x) => x.id === who);
       const acc = h ? h.fireAcc : this.fireAcc;
       const stunned = h ? h.stun > 0 : this.stunned;
-      return acc < 1 && !stunned ? { text: 'SUMMONING!', progress: Math.max(0, acc) } : null;
+      return acc < 1 && !stunned ? { text: txt('field.weaponStatus.summoning'), progress: Math.max(0, acc) } : null;
     }
     if (!cls.mag || gun.reload <= 0 || !gun.total) return null;
-    return { text: cls.spell ? 'RECHARGING!' : 'RELOADING!', progress: 1 - gun.reload / gun.total };
+    return { text: cls.spell ? txt('field.weaponStatus.recharging') : txt('field.weaponStatus.reloading'), progress: 1 - gun.reload / gun.total };
   }
 
   // ---- Attacks ----
@@ -3806,7 +3808,7 @@ export class Field {
         // The rest of the magazine, all at once, sprayed around the aim; the reload follows.
         for (let i = 1; i < gun.ammo; i++) this.shoot(who, cls.projectile ?? 'bolt', x, y, aim + (g.rng() - 0.5) * MELEE_ARTS.fanSpread, BULLET_SPEED, range, { pierce: g.pierceOf(who, mode), mode: m, ...opts() });
         gun.ammo = 1;
-        this.say(x, y - 34, 'FAN!', '#ffe9a0', 10);
+        this.say(x, y - 34, txt('field.extraShots.fan'), '#ffe9a0', 10);
       } else if (a.art === 'doubleNock' && g.rng() < a.chance) {
         const other = this.nearest(x, y, range, [target.id]);
         if (other) this.shoot(who, cls.projectile ?? 'bolt', x, y, Math.atan2(other.y - y, other.x - x), BULLET_SPEED, range, { pierce: g.pierceOf(who, mode), mode: m, ...opts() });
@@ -4964,7 +4966,7 @@ export class Field {
           e.kx += ((e.x - hx) / d) * 700;
           e.ky += ((e.y - hy) / d) * 700;
           e.held = Math.max(e.held ?? 0, 0.6);
-          this.events.push({ type: 'say', x: e.x, y: e.y - e.r - 8, text: 'Snatched!', color: '#ffe08a', size: 8 });
+          this.events.push({ type: 'say', x: e.x, y: e.y - e.r - 8, text: txt('field.runSummonAbility.snatched'), color: '#ffe08a', size: 8 });
         }
         break;
       }
@@ -5054,7 +5056,7 @@ export class Field {
     state.immune = Math.max(state.immune, STUN_IMMUNITY);
     this.events.push({ type: 'guard', x: hx, y: hy });
     this.events.push({ type: 'spell', fx: 'wings', x: hx, y: hy, r: 30, color: '#ffe08a' });
-    this.events.push({ type: 'say', x: hx, y: hy - 30, text: 'Guarded!', color: '#ffe08a', size: 9 });
+    this.events.push({ type: 'say', x: hx, y: hy - 30, text: txt('field.valkyrieWard.guarded'), color: '#ffe08a', size: 9 });
     this.shove(hx, hy, GUARD_PUSH_RANGE, GUARD_BOUNCE);
     return true;
   }
@@ -5952,7 +5954,7 @@ export class Field {
     this.game.noteFieldGold(reward.gold);
     // A summoner that dies with minions to spare bursts into them (a Broodmother's brood).
     if (!e.minion && !e.boss && enemyDef(e.type).summoner?.onDeath) this.summonMinions(e, enemyDef(e.type).summoner!.onDeath!);
-    if (e.golden) this.say(e.x, e.y - 18, `×${GOLDEN_GOLD} GOLD!`, '#ffd84a', 12);
+    if (e.golden) this.say(e.x, e.y - 18, `${txt('field.slain.gold', { gOLDEN_GOLD: GOLDEN_GOLD })}`, '#ffd84a', 12);
     if (this.zones.length) this.raiseFallen(e);
     if (!e.boss && !e.minion) {
       const st = this.game.enemyStats(e.type);
@@ -5979,7 +5981,7 @@ export class Field {
     this.events.push({ type: 'kill', x: e.x, y: e.y, enemy: e.type, boss: e.boss, reward, ...(e.boss ? { foe: e } : {}) });
     // Double or Nothing (Ted in this area).
     if (reward.luck === 'double') this.say(e.x, e.y - 14, '×2!', '#ffd84a', 11);
-    else if (reward.luck === 'bust') this.say(e.x, e.y - 14, 'BUST', '#9a9aa8', 9);
+    else if (reward.luck === 'bust') this.say(e.x, e.y - 14, txt('field.slain.bust'), '#9a9aa8', 9);
   }
 
   /** Tap blast at a world position: damages every enemy in the radius. Works even while stunned. */
@@ -6362,7 +6364,7 @@ export class Field {
         break;
       case 'offline': {
         const got = g.skipTime(ef.sec);
-        this.say(act.x, act.y - 30, `+${Math.round(ef.sec / 60)} min of earnings`, act.dv.color, 12);
+        this.say(act.x, act.y - 30, `${txt('field.landDivine.minOfEarnings', { v: Math.round(ef.sec / 60) })}`, act.dv.color, 12);
         if (got.gold > 0) g.noteFieldGold(got.gold);
         break;
       }

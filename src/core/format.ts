@@ -1,10 +1,22 @@
-const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+import { registerText } from './textRegistry';
+
+/** Registers one of the number and time formats for the Text editor and returns the text in use. */
+const unit = (key: string, label: string, base: string): string =>
+  registerText({ key: `format.${key}`, group: 'Game text', section: 'Numbers and times', label, base, plain: true });
+const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'].map((s, i) => (s ? unit(`suffix${i}`, `Suffix for 10^${i * 3}`, s) : ''));
+/** The decimal mark ("1.23K"; some languages write "1,23K"). */
+const DECIMAL = unit('decimal', 'Decimal mark', '.');
+const dec = (s: string): string => (DECIMAL === '.' ? s : s.replace('.', DECIMAL));
+const TIME_H = unit('timeHours', 'Hours and minutes ({h}, {m})', '{h}h {m}m');
+const TIME_M = unit('timeMinutes', 'Minutes and seconds ({m}, {sec})', '{m}m {sec}s');
+const TIME_S = unit('timeSeconds', 'Seconds ({sec})', '{sec}s');
+const fill = (t: string, v: Record<string, string | number>): string => t.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
 
 /** Formats large numbers compactly: 1234 -> "1.23K", 5.6e15 -> "5.60Qa". */
 export function fmt(n: number): string {
   if (!Number.isFinite(n)) return '∞';
   if (n < 0) return '-' + fmt(-n);
-  if (n < 1000) return n < 10 && n % 1 !== 0 ? n.toFixed(1) : Math.floor(n).toString();
+  if (n < 1000) return n < 10 && n % 1 !== 0 ? dec(n.toFixed(1)) : Math.floor(n).toString();
 
   let tier = Math.floor(Math.log10(n) / 3);
   let scaled = n / 10 ** (tier * 3);
@@ -15,7 +27,7 @@ export function fmt(n: number): string {
   }
   if (tier >= SUFFIXES.length) return n.toExponential(2).replace('+', '');
   const digits = scaled < 10 ? 2 : scaled < 100 ? 1 : 0;
-  return scaled.toFixed(digits) + SUFFIXES[tier];
+  return dec(scaled.toFixed(digits)) + SUFFIXES[tier];
 }
 
 /**
@@ -24,7 +36,7 @@ export function fmt(n: number): string {
  */
 export function fmtDps(n: number): string {
   if (!Number.isFinite(n)) return '∞';
-  if (n < 1000) return n < 100 ? n.toFixed(n < 10 ? 2 : 1) : Math.floor(n).toString();
+  if (n < 1000) return n < 100 ? dec(n.toFixed(n < 10 ? 2 : 1)) : Math.floor(n).toString();
   let tier = Math.floor(Math.log10(n) / 3);
   let scaled = n / 10 ** (tier * 3);
   const digits = (v: number) => 3 - (v < 10 ? 1 : v < 100 ? 2 : 3);
@@ -33,7 +45,7 @@ export function fmtDps(n: number): string {
     scaled /= 1000;
   }
   if (tier >= SUFFIXES.length) return n.toExponential(2).replace('+', '');
-  return scaled.toFixed(digits(scaled)) + SUFFIXES[tier];
+  return dec(scaled.toFixed(digits(scaled))) + SUFFIXES[tier];
 }
 
 /** Formats a duration in seconds as e.g. "2h 05m", "4m 09s" or "12s". */
@@ -42,7 +54,7 @@ export function fmtTime(seconds: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
-  if (m > 0) return `${m}m ${String(sec).padStart(2, '0')}s`;
-  return `${sec}s`;
+  if (h > 0) return fill(TIME_H, { h, m: String(m).padStart(2, '0') });
+  if (m > 0) return fill(TIME_M, { m, sec: String(sec).padStart(2, '0') });
+  return fill(TIME_S, { sec });
 }

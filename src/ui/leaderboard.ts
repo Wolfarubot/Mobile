@@ -11,6 +11,8 @@
  * up too, so records set before the boards existed count. Anyone can look at the boards; only signed-in players
  * are on them.
  */
+import { txt } from '../core/textRegistry';
+import './texts';
 import { ACCOUNTS_READY, currentUser, firebaseApp, onAccountChange, onBeforeDelete } from './account';
 import { BOARDS, PERIODS, boardDef, boardFor, boardKey, boardName, better, periodEnds, periodKey, validScore, type Board, type Period } from '../core/leaderboards';
 import { eventDef } from '../core/balance';
@@ -255,7 +257,7 @@ export async function loadBoard(boardId: string, period: Period): Promise<BoardV
 export function boardTitle(boardId: string): string {
   const b = boardDef(boardId);
   if (!b) return boardId;
-  return `${eventDef(b.event).name}${b.expert ? ' · Expert' : ''}`;
+  return `${eventDef(b.event).name}${b.expert ? txt('leaderboard.boardTitle.expert') : ''}`;
 }
 
 /** Starts the boards: backfills an account's records when it signs in on this device. */

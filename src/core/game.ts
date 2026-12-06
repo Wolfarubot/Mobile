@@ -1,3 +1,5 @@
+import { txt } from './textRegistry';
+import './gameTexts';
 import { PRESTIGE, PRESTIGE_SETS } from './prestige';
 import { JOURNAL, type JournalEntry } from './journal';
 import { DEV_FLAGS } from './devFlags';
@@ -4492,7 +4494,7 @@ export class Game {
 
   /** Their title: Guild Hunters take a new one when they ascend; your Hunter becomes the Slayer. */
   titleOf(who: Wearer): string {
-    if (who === 'main') return this.ascended(who) ? 'Slayer' : 'Hunter';
+    if (who === 'main') return this.ascended(who) ? txt('game.titleOf.slayer') : txt('game.titleOf.hunter');
     const def = hunterDef(who);
     return this.ascended(who) ? def.ascendedTitle : def.title;
   }

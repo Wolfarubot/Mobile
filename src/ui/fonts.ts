@@ -1,3 +1,4 @@
+import { editableTree } from '../core/textRegistry';
 // Fonts the player can choose in Settings. All are bundled (see main.ts), so they work offline.
 import '@fontsource/vt323/400.css';
 import '@fontsource/jersey-10/400.css';
@@ -23,6 +24,9 @@ export const FONTS: FontDef[] = [
   { id: 'rounded', name: 'Rounded', family: "'Nunito', system-ui, sans-serif", aspect: 0.5 },
   { id: 'system', name: 'System', family: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", aspect: 0.52 },
 ];
+
+// Font names in Settings → Font, for the Text editor and translations.
+editableTree('Settings', 'font', FONTS, { name: 'Name' }, () => 'Fonts');
 
 /** The x-height every font is drawn at: Pixel's, which the UI was sized for. (Terminal, first, is the default.) */
 const BASE_ASPECT = 0.45;

@@ -1,4 +1,5 @@
-import { editableData } from './textRegistry';
+import { editableData, editableRecord, editableTree, plural, registerPlurals, registerText, txt } from './textRegistry';
+import './gameTexts';
 import { GEAR_CATALOG, type CatalogGearId, type CatalogSpec, type CatalogAccEffect } from './gearCatalog';
 import { TRINKETS } from './trinkets';
 
@@ -220,14 +221,14 @@ export interface PremiumDef {
   text: (v: number) => string;
 }
 export const PREMIUM_UPGRADES: Record<PremiumId, PremiumDef> = {
-  offline: { name: 'Offline Gains', names: ['Lullaby Flute', 'Dreamcatcher', 'Moonstone Pendant', "Sandman's Pouch"], icons: ['instruments/023', 'jewelry/097', 'jewelry/095', 'things/013'], icon: 'status5/084', values: [0.25, 0.5, 0.75, 1], costs: [100, 200, 350, 500], text: (v) => `+${pctOf(v)} offline gains` },
-  gold: { name: 'Kill Gold', names: ['Lucky Coin', "Merchant's Purse", 'Gold Hoard', 'Treasure Map', 'Midas Ring'], icons: ['things/001', 'things/015', 'things/004', 'wands-books/088', 'jewelry/017'], icon: 'things/004', values: [0.1, 0.2, 0.3, 0.4, 0.5], costs: [80, 150, 250, 400, 600], text: (v) => `+${pctOf(v)} gold from kills` },
-  drops: { name: 'Material Drops', names: ['Sturdy Satchel', 'Skinning Knife', "Scavenger's Pack", 'Bottomless Bag', "Collector's Chest"], icons: ['things/034', 'nature/002', 'things/024', 'things/019', 'things/069'], icon: 'things/024', values: [0.1, 0.2, 0.3, 0.4, 0.5], costs: [80, 150, 250, 400, 600], text: (v) => `+${pctOf(v)} material drop chance` },
-  damage: { name: 'Damage', names: ['Sharpening Oil', 'War Drum', 'War Horn', "Champion's Crest", 'Dragonbone Charm'], icons: ['rpg-items/101', 'instruments/045', 'instruments/036', 'rpg-items/274', 'jewelry/041'], icon: 'status5/009', values: [0.1, 0.2, 0.3, 0.4, 0.5], costs: [100, 200, 350, 550, 800], text: (v) => `+${pctOf(v)} damage for every Hunter` },
-  buffTime: { name: 'Minigame Buff Time', names: ['Scroll of Patience', 'Tome of Patience', 'Eternal Flame', 'Timeless Tome'], icons: ['wands-books/085', 'wands-books/054', 'rpg-items/127', 'wands-books/058'], icon: 'status2/004', values: [0.25, 0.5, 0.75, 1], costs: [60, 120, 200, 300], text: (v) => `Timed minigame buffs gain and hold ${pctOf(v)} more` },
-  charges: { name: 'Minigame Charges', names: ['Overflowing Flask', 'Bottomless Vial'], icons: ['rpg-items/241', 'rpg-items/257'], icon: 'ab-gunslinger-druid/023', values: [1, 2], costs: [150, 300], text: (v) => `Charge minigame buffs gain ${v} more charge${v === 1 ? '' : 's'} a play and hold ${3 * v} more` },
-  recharge: { name: 'Energy Recharge', names: ['Second Wind', 'Stamina Tonic', 'Vigor Draught', 'Phoenix Feather'], icons: ['resources1/073', 'rpg-items/041', 'things/058', 'resources1/088'], icon: 'status5/091', values: [0.05, 0.1, 0.15, 0.2], costs: [75, 150, 250, 350], text: (v) => `Energy comes back ${pctOf(v)} faster` },
-  vigor: { name: 'Max Energy', names: ['Sturdy Canteen', 'Spirit Gourd', 'Wellspring Charm', 'Heart of Vigor'], icons: ['things/012', 'things/052', 'jewelry/087', 'rpg-items/272'], icon: 'things/052', values: [1, 2, 3, 4], costs: [100, 200, 300, 400], text: (v) => `Energy bar holds ${v} more` },
+  offline: { name: 'Offline Gains', names: ['Lullaby Flute', 'Dreamcatcher', 'Moonstone Pendant', "Sandman's Pouch"], icons: ['instruments/023', 'jewelry/097', 'jewelry/095', 'things/013'], icon: 'status5/084', values: [0.25, 0.5, 0.75, 1], costs: [100, 200, 350, 500], text: (v) => `${txt('game.PREMIUM_UPGRADES_text.offlineGains', { v: pctOf(v) })}` },
+  gold: { name: 'Kill Gold', names: ['Lucky Coin', "Merchant's Purse", 'Gold Hoard', 'Treasure Map', 'Midas Ring'], icons: ['things/001', 'things/015', 'things/004', 'wands-books/088', 'jewelry/017'], icon: 'things/004', values: [0.1, 0.2, 0.3, 0.4, 0.5], costs: [80, 150, 250, 400, 600], text: (v) => `${txt('game.PREMIUM_UPGRADES_text.goldFromKills', { v: pctOf(v) })}` },
+  drops: { name: 'Material Drops', names: ['Sturdy Satchel', 'Skinning Knife', "Scavenger's Pack", 'Bottomless Bag', "Collector's Chest"], icons: ['things/034', 'nature/002', 'things/024', 'things/019', 'things/069'], icon: 'things/024', values: [0.1, 0.2, 0.3, 0.4, 0.5], costs: [80, 150, 250, 400, 600], text: (v) => `${txt('game.PREMIUM_UPGRADES_text.materialDropChance', { v: pctOf(v) })}` },
+  damage: { name: 'Damage', names: ['Sharpening Oil', 'War Drum', 'War Horn', "Champion's Crest", 'Dragonbone Charm'], icons: ['rpg-items/101', 'instruments/045', 'instruments/036', 'rpg-items/274', 'jewelry/041'], icon: 'status5/009', values: [0.1, 0.2, 0.3, 0.4, 0.5], costs: [100, 200, 350, 550, 800], text: (v) => `${txt('game.PREMIUM_UPGRADES_text.damageForEveryHunter', { v: pctOf(v) })}` },
+  buffTime: { name: 'Minigame Buff Time', names: ['Scroll of Patience', 'Tome of Patience', 'Eternal Flame', 'Timeless Tome'], icons: ['wands-books/085', 'wands-books/054', 'rpg-items/127', 'wands-books/058'], icon: 'status2/004', values: [0.25, 0.5, 0.75, 1], costs: [60, 120, 200, 300], text: (v) => `${txt('game.PREMIUM_UPGRADES_text.timedMinigameBuffsGain', { v: pctOf(v) })}` },
+  charges: { name: 'Minigame Charges', names: ['Overflowing Flask', 'Bottomless Vial'], icons: ['rpg-items/241', 'rpg-items/257'], icon: 'ab-gunslinger-druid/023', values: [1, 2], costs: [150, 300], text: (v) => `${txt('game.PREMIUM_UPGRADES_text.chargeMinigameBuffsGain', { v, s: v === 1 ? '' : 's', v2: 3 * v })}` },
+  recharge: { name: 'Energy Recharge', names: ['Second Wind', 'Stamina Tonic', 'Vigor Draught', 'Phoenix Feather'], icons: ['resources1/073', 'rpg-items/041', 'things/058', 'resources1/088'], icon: 'status5/091', values: [0.05, 0.1, 0.15, 0.2], costs: [75, 150, 250, 350], text: (v) => `${txt('game.PREMIUM_UPGRADES_text.energyComesBackFaster', { v: pctOf(v) })}` },
+  vigor: { name: 'Max Energy', names: ['Sturdy Canteen', 'Spirit Gourd', 'Wellspring Charm', 'Heart of Vigor'], icons: ['things/012', 'things/052', 'jewelry/087', 'rpg-items/272'], icon: 'things/052', values: [1, 2, 3, 4], costs: [100, 200, 300, 400], text: (v) => `${txt('game.PREMIUM_UPGRADES_text.energyBarHoldsMore', { v })}` },
 };
 export const PREMIUM_IDS = Object.keys(PREMIUM_UPGRADES) as PremiumId[];
 
@@ -263,9 +264,9 @@ export const SHOP_DAILY_ITEMS = 6;
 export type BoostId = 'gold' | 'damage' | 'drops';
 export const BOOST_IDS: BoostId[] = ['gold', 'damage', 'drops'];
 export const BOOSTS: Record<BoostId, { name: string; icon: string; text: (v: number) => string }> = {
-  gold: { name: 'Gold Boost', icon: PREMIUM_UPGRADES.gold.icon, text: (v) => `+${pctOf(v)} gold from kills` },
-  damage: { name: 'Damage Boost', icon: PREMIUM_UPGRADES.damage.icon, text: (v) => `+${pctOf(v)} damage for every Hunter` },
-  drops: { name: 'Drop Boost', icon: PREMIUM_UPGRADES.drops.icon, text: (v) => `+${pctOf(v)} material drop chance` },
+  gold: { name: 'Gold Boost', icon: PREMIUM_UPGRADES.gold.icon, text: (v) => `${txt('game.BOOSTS_text.goldFromKills', { v: pctOf(v) })}` },
+  damage: { name: 'Damage Boost', icon: PREMIUM_UPGRADES.damage.icon, text: (v) => `${txt('game.BOOSTS_text.damageForEveryHunter', { v: pctOf(v) })}` },
+  drops: { name: 'Drop Boost', icon: PREMIUM_UPGRADES.drops.icon, text: (v) => `${txt('game.BOOSTS_text.materialDropChance', { v: pctOf(v) })}` },
 };
 /** The tiers: gems paid (the bonus in percent) and minutes it lasts. */
 export const BOOST_TIERS: Array<{ gems: number; minutes: number }> = [
@@ -321,19 +322,19 @@ export function questText(q: Pick<Quest, 'kind' | 'need' | 'event' | 'stars'>): 
   const rank = `${q.stars ?? 1}★`;
   switch (q.kind) {
     case 'minigame':
-      return ev ? `Play ${ev.name} and earn ${rank} or better` : `Play ${n} minigame${s} (earn ${rank} or better)`;
+      return ev ? `${txt('game.questText.playAndEarnOr', { name: ev.name, rank })}` : `${txt('game.questText.playMinigameEarnOr', { n, s, rank })}`;
     case 'swarm':
-      return ev ? `Survive the ${ev.name} (${where})` : `Survive ${n} swarm${s}`;
+      return ev ? `${txt('game.questText.surviveThe', { name: ev.name, where })}` : `${txt('game.questText.surviveSwarm', { n, s })}`;
     case 'guardian':
-      return ev ? `Beat the ${where} Guardian` : `Beat ${n} Guardian Challenge${s}`;
+      return ev ? `${txt('game.questText.beatTheGuardian', { where })}` : `${txt('game.questText.beatGuardianChallenge', { n, s })}`;
     case 'kills':
-      return `Slay ${n.toLocaleString('en-US')} monsters`;
+      return `${txt('game.questText.slayMonsters', { v: n.toLocaleString('en-US') })}`;
     case 'dailies':
-      return `Finish all your daily quests on ${n} day${s}`;
+      return `${txt('game.questText.finishAllYourDaily', { n, s })}`;
     case 'stars':
-      return `Earn ${rank} or better in minigames ${n} time${s}`;
+      return `${txt('game.questText.earnOrBetterIn', { rank, n, s })}`;
     case 'variety':
-      return `Earn ${rank} or better in ${n} different minigame${s}`;
+      return `${txt('game.questText.earnOrBetterIn2', { rank, n, s })}`;
   }
 }
 
@@ -548,92 +549,92 @@ export const POSSESSION_REACH = 90;
 export function perkLine(stat: TreeStat, v: number): string | null {
   const pct = (x: number) => `+${pctOf(x)}`;
   switch (stat) {
-    case 'extra': return `+${v} more at once`;
-    case 'twin': return v >= 1 ? `${+v.toFixed(2)} more cast${v === 1 ? '' : 's'}` : `${pct(v)} chance of a second cast`;
-    case 'twinPower': return `${pct(v)} strength of extra casts`;
-    case 'reverb': return `notes at ${pctOf(v * REVERB_NOTE)} of the wave`;
-    case 'songEvery': return `a wave ${v} attack${v === 1 ? '' : 's'} sooner`;
-    case 'inspire': return `${pct(v)} song speed for others`;
-    case 'lull': return `${+v.toFixed(2)}s slow from waves`;
-    case 'potionCdr': return `−${pctOf(v)} potion cooldowns`;
-    case 'corrode': return `${pct(v)} damage taken in puddles`;
-    case 'burst': return `${pct(v)} landing burst`;
-    case 'rainMore': return `${pct(v)} rain arrows`;
-    case 'rainBounce': return `${v} rain ricochet${v === 1 ? '' : 's'}`;
-    case 'pin': return `${+v.toFixed(2)}s slow`;
-    case 'rainMark': return `${pct(v)} damage to rained-on monsters`;
-    case 'fangs': return `bleed at ${pctOf(v)} of a strike`;
-    case 'feral': return `${pct(v)} attack speed per wolf`;
-    case 'summonLife': return `${pct(v)} summon duration`;
-    case 'dire': return `a big summon every 3rd call`;
-    case 'scorch': return `burning ground (${pctOf(v)}/s)`;
-    case 'kindle': return `${pct(v)} damage to burning`;
-    case 'combust': return `${pctOf(v)} death blasts`;
-    case 'knives': return `+${v} dagger${v === 1 ? '' : 's'}`;
-    case 'knifeBounce': return `+${v} dagger bounce${v === 1 ? '' : 's'}`;
-    case 'critMark': return `${pct(v)} damage taken when marked`;
-    case 'knifeDepth': return `+${v} flurry depth`;
-    case 'knifePierce': return `+${v} dagger pierce`;
-    case 'spearEvery': return `spear ${v} attack${v === 1 ? '' : 's'} sooner`;
-    case 'retribution': return `blocks strike back`;
-    case 'sanctuary': return `${pct(v)} Oath shield recharge`;
-    case 'judgement': return `${pct(v)} Radiant burst chance`;
-    case 'aegis': return `Oath blocks strike back`;
-    case 'stagehand': return `−${pctOf(v)} summon gear cooldowns`;
-    case 'finalBow': return `${pctOf(v)} parting burst`;
-    case 'seams': return `${pct(v)} crits on cracked armour`;
-    case 'aftershock': return `aftershock at ${pctOf(v)}`;
-    case 'sparks': return `+${v} spark${v === 1 ? '' : 's'}`;
-    case 'exposeLong': return `×${1 + v} cracked time`;
-    case 'reload': return `−${pctOf(v)} reload time`;
-    case 'mag': return `+${v} round${v === 1 ? '' : 's'}`;
-    case 'swapShot': return `${v} Swap Shot${v === 1 ? '' : 's'}`;
-    case 'copyLife': return `${pct(v)} copy duration`;
-    case 'mindLink': return `${pct(v)} attack speed with a copy out`;
-    case 'copyBurst': return `×${1 + v} copy explosions`;
-    case 'astral': return `${pct(v)} copy damage`;
-    case 'crash': return `crashes at ${pctOf(v)}`;
-    case 'momentum': return `−${+v.toFixed(2)}s per strike`;
-    case 'palm': return `${+v.toFixed(2)}s stun`;
-    case 'fistCircle': return `strikes all round`;
-    case 'holdLong': return `+${+v.toFixed(2)}s hold`;
-    case 'prison': return `${pct(v)} damage taken while held`;
-    case 'wallLong': return `+${v}s wall`;
-    case 'wallSpikes': return `a spiked wall`;
-    case 'harvest': return `${pct(v)} spike from a kill`;
-    case 'ghostCap': return `+${v} ghost${v === 1 ? '' : 's'} at once`;
-    case 'possession': return `ghosts seek crowds`;
-    case 'soulChain': return `ghosts haunt ${v} more spot${v === 1 ? '' : 's'}`;
-    case 'siphon': return `${pct(v)} attack speed per ghost`;
-    case 'feast': return `−${+v.toFixed(2)}s per bleeding kill`;
-    case 'veins': return `${pct(v)} damage to bleeding`;
-    case 'runePulses': return `+${v} pulse${v === 1 ? '' : 's'}`;
-    case 'runeVuln': return `${pct(v)} damage taken in runes`;
-    case 'stormGlyph': return `a Lightning pulse`;
-    case 'loveBites': return `${pct(v)} charmed damage`;
-    case 'heartbreak': return `${pctOf(v)} heartbreak burst`;
-    case 'charmBoss': return `dazes Guardians ${v}s`;
-    case 'hotHand': return `−${+v.toFixed(2)}s on doubles`;
-    case 'noDaze': return `no snake-eyes daze`;
-    case 'threeDice': return `a third die`;
-    case 'allDoubles': return `any doubles hit everything`;
-    case 'raiseDead': return `${pct(v)} chance to raise`;
-    case 'boneBurst': return `${pctOf(v)} crumbling burst`;
-    case 'deathKnight': return `a Death Knight`;
-    case 'scorchLine': return `burning line (${pctOf(v)}/s)`;
-    case 'sweep': return `${Math.round((v * 180) / Math.PI)}° sweep`;
-    case 'beamLinger': return `a lingering beam`;
-    case 'overheat': return `${pct(v)} damage taken after the beam`;
-    case 'quicken': return `${pct(v)} Time Slip`;
-    case 'riftPull': return `rifts pull`;
-    case 'riftLife': return `${pct(v)} rift duration`;
-    case 'bestseller': return `favours the strongest`;
-    case 'marginNotes': return `${pct(v)} damage taken after a recall`;
-    case 'greatLibrary': return `recalls carry capstones`;
-    case 'overtune': return `−${pctOf(v)} cooldowns in his area`;
-    case 'reinforce': return `+${v} shield for the others here`;
+    case 'extra': return `${txt('game.perkLine.moreAtOnce', { v })}`;
+    case 'twin': return v >= 1 ? `${txt('game.perkLine.moreCast', { v: +v.toFixed(2), s: v === 1 ? '' : 's' })}` : `${txt('game.perkLine.chanceOfASecond', { v: pct(v) })}`;
+    case 'twinPower': return `${txt('game.perkLine.strengthOfExtraCasts', { v: pct(v) })}`;
+    case 'reverb': return `${txt('game.perkLine.notesAtOfThe', { v: pctOf(v * REVERB_NOTE) })}`;
+    case 'songEvery': return `${txt('game.perkLine.aWaveAttackSooner', { v, s: v === 1 ? '' : 's' })}`;
+    case 'inspire': return `${txt('game.perkLine.songSpeedForOthers', { v: pct(v) })}`;
+    case 'lull': return `${txt('game.perkLine.sSlowFromWaves', { v: +v.toFixed(2) })}`;
+    case 'potionCdr': return `${txt('game.perkLine.potionCooldowns', { v: pctOf(v) })}`;
+    case 'corrode': return `${txt('game.perkLine.damageTakenInPuddles', { v: pct(v) })}`;
+    case 'burst': return `${txt('game.perkLine.landingBurst', { v: pct(v) })}`;
+    case 'rainMore': return `${txt('game.perkLine.rainArrows', { v: pct(v) })}`;
+    case 'rainBounce': return `${txt('game.perkLine.rainRicochet', { v, s: v === 1 ? '' : 's' })}`;
+    case 'pin': return `${txt('game.perkLine.sSlow', { v: +v.toFixed(2) })}`;
+    case 'rainMark': return `${txt('game.perkLine.damageToRainedOn', { v: pct(v) })}`;
+    case 'fangs': return `${txt('game.perkLine.bleedAtOfA', { v: pctOf(v) })}`;
+    case 'feral': return `${txt('game.perkLine.attackSpeedPerWolf', { v: pct(v) })}`;
+    case 'summonLife': return `${txt('game.perkLine.summonDuration', { v: pct(v) })}`;
+    case 'dire': return `${txt('game.perkLine.aBigSummonEvery')}`;
+    case 'scorch': return `${txt('game.perkLine.burningGroundS', { v: pctOf(v) })}`;
+    case 'kindle': return `${txt('game.perkLine.damageToBurning', { v: pct(v) })}`;
+    case 'combust': return `${txt('game.perkLine.deathBlasts', { v: pctOf(v) })}`;
+    case 'knives': return `${txt('game.perkLine.dagger', { v, s: v === 1 ? '' : 's' })}`;
+    case 'knifeBounce': return `${txt('game.perkLine.daggerBounce', { v, s: v === 1 ? '' : 's' })}`;
+    case 'critMark': return `${txt('game.perkLine.damageTakenWhenMarked', { v: pct(v) })}`;
+    case 'knifeDepth': return `${txt('game.perkLine.flurryDepth', { v })}`;
+    case 'knifePierce': return `${txt('game.perkLine.daggerPierce', { v })}`;
+    case 'spearEvery': return `${txt('game.perkLine.spearAttackSooner', { v, s: v === 1 ? '' : 's' })}`;
+    case 'retribution': return `${txt('game.perkLine.blocksStrikeBack')}`;
+    case 'sanctuary': return `${txt('game.perkLine.oathShieldRecharge', { v: pct(v) })}`;
+    case 'judgement': return `${txt('game.perkLine.radiantBurstChance', { v: pct(v) })}`;
+    case 'aegis': return `${txt('game.perkLine.oathBlocksStrikeBack')}`;
+    case 'stagehand': return `${txt('game.perkLine.summonGearCooldowns', { v: pctOf(v) })}`;
+    case 'finalBow': return `${txt('game.perkLine.partingBurst', { v: pctOf(v) })}`;
+    case 'seams': return `${txt('game.perkLine.critsOnCrackedArmour', { v: pct(v) })}`;
+    case 'aftershock': return `${txt('game.perkLine.aftershockAt', { v: pctOf(v) })}`;
+    case 'sparks': return `${txt('game.perkLine.spark', { v, s: v === 1 ? '' : 's' })}`;
+    case 'exposeLong': return `${txt('game.perkLine.crackedTime', { v: 1 + v })}`;
+    case 'reload': return `${txt('game.perkLine.reloadTime', { v: pctOf(v) })}`;
+    case 'mag': return `${txt('game.perkLine.round', { v, s: v === 1 ? '' : 's' })}`;
+    case 'swapShot': return `${txt('game.perkLine.swapShot', { v, s: v === 1 ? '' : 's' })}`;
+    case 'copyLife': return `${txt('game.perkLine.copyDuration', { v: pct(v) })}`;
+    case 'mindLink': return `${txt('game.perkLine.attackSpeedWithA', { v: pct(v) })}`;
+    case 'copyBurst': return `${txt('game.perkLine.copyExplosions', { v: 1 + v })}`;
+    case 'astral': return `${txt('game.perkLine.copyDamage', { v: pct(v) })}`;
+    case 'crash': return `${txt('game.perkLine.crashesAt', { v: pctOf(v) })}`;
+    case 'momentum': return `${txt('game.perkLine.sPerStrike', { v: +v.toFixed(2) })}`;
+    case 'palm': return `${txt('game.perkLine.sStun', { v: +v.toFixed(2) })}`;
+    case 'fistCircle': return `${txt('game.perkLine.strikesAllRound')}`;
+    case 'holdLong': return `${txt('game.perkLine.sHold', { v: +v.toFixed(2) })}`;
+    case 'prison': return `${txt('game.perkLine.damageTakenWhileHeld', { v: pct(v) })}`;
+    case 'wallLong': return `${txt('game.perkLine.sWall', { v })}`;
+    case 'wallSpikes': return `${txt('game.perkLine.aSpikedWall')}`;
+    case 'harvest': return `${txt('game.perkLine.spikeFromAKill', { v: pct(v) })}`;
+    case 'ghostCap': return `${txt('game.perkLine.ghostAtOnce', { v, s: v === 1 ? '' : 's' })}`;
+    case 'possession': return `${txt('game.perkLine.ghostsSeekCrowds')}`;
+    case 'soulChain': return `${txt('game.perkLine.ghostsHauntMoreSpot', { v, s: v === 1 ? '' : 's' })}`;
+    case 'siphon': return `${txt('game.perkLine.attackSpeedPerGhost', { v: pct(v) })}`;
+    case 'feast': return `${txt('game.perkLine.sPerBleedingKill', { v: +v.toFixed(2) })}`;
+    case 'veins': return `${txt('game.perkLine.damageToBleeding', { v: pct(v) })}`;
+    case 'runePulses': return `${txt('game.perkLine.pulse', { v, s: v === 1 ? '' : 's' })}`;
+    case 'runeVuln': return `${txt('game.perkLine.damageTakenInRunes', { v: pct(v) })}`;
+    case 'stormGlyph': return `${txt('game.perkLine.aLightningPulse')}`;
+    case 'loveBites': return `${txt('game.perkLine.charmedDamage', { v: pct(v) })}`;
+    case 'heartbreak': return `${txt('game.perkLine.heartbreakBurst', { v: pctOf(v) })}`;
+    case 'charmBoss': return `${txt('game.perkLine.dazesGuardiansS', { v })}`;
+    case 'hotHand': return `${txt('game.perkLine.sOnDoubles', { v: +v.toFixed(2) })}`;
+    case 'noDaze': return `${txt('game.perkLine.noSnakeEyesDaze')}`;
+    case 'threeDice': return `${txt('game.perkLine.aThirdDie')}`;
+    case 'allDoubles': return `${txt('game.perkLine.anyDoublesHitEverything')}`;
+    case 'raiseDead': return `${txt('game.perkLine.chanceToRaise', { v: pct(v) })}`;
+    case 'boneBurst': return `${txt('game.perkLine.crumblingBurst', { v: pctOf(v) })}`;
+    case 'deathKnight': return `${txt('game.perkLine.aDeathKnight')}`;
+    case 'scorchLine': return `${txt('game.perkLine.burningLineS', { v: pctOf(v) })}`;
+    case 'sweep': return `${txt('game.perkLine.sweep', { v: Math.round((v * 180) / Math.PI) })}`;
+    case 'beamLinger': return `${txt('game.perkLine.aLingeringBeam')}`;
+    case 'overheat': return `${txt('game.perkLine.damageTakenAfterThe', { v: pct(v) })}`;
+    case 'quicken': return `${txt('game.perkLine.timeSlip', { v: pct(v) })}`;
+    case 'riftPull': return `${txt('game.perkLine.riftsPull')}`;
+    case 'riftLife': return `${txt('game.perkLine.riftDuration', { v: pct(v) })}`;
+    case 'bestseller': return `${txt('game.perkLine.favoursTheStrongest')}`;
+    case 'marginNotes': return `${txt('game.perkLine.damageTakenAfterA', { v: pct(v) })}`;
+    case 'greatLibrary': return `${txt('game.perkLine.recallsCarryCapstones')}`;
+    case 'overtune': return `${txt('game.perkLine.cooldownsInHisArea', { v: pctOf(v) })}`;
+    case 'reinforce': return `${txt('game.perkLine.shieldForTheOthers', { v })}`;
     case 'turret': return `${v} turret${v === 1 ? '' : 's'}`;
-    case 'ammoFeed': return `${pct(v)} turret attack speed`;
+    case 'ammoFeed': return `${txt('game.perkLine.turretAttackSpeed', { v: pct(v) })}`;
   }
   return null;
 }
@@ -2408,7 +2409,7 @@ export const GUARDIAN_ENEMY: Record<AreaId, EnemyId> = {
  */
 export const guardianName = (area: AreaId): string => {
   const def = enemyDef(GUARDIAN_ENEMY[area]);
-  return def.guardianOnly ? def.name : `Ancient ${def.name}`;
+  return def.guardianOnly ? def.name : `${txt('game.guardianName.ancient', { name: def.name })}`;
 };
 /** Gold to unlock a monster (`areaGold`: its area's gold per kill, an Unbound area's when it is one). */
 export const enemyUnlockCost = (def: EnemyDef, areaGold = areaDef(def.area).gold): number => def.unlock * areaGold;
@@ -3641,16 +3642,16 @@ export const hunterDef = (id: HunterId): HunterDef => byId(HUNTERS, id);
 
 export function hunterPerk(h: HunterDef): string {
   const parts: string[] = [];
-  if (h.bane) parts.push(`+${Math.round((h.bane.mult - 1) * 100)}% damage vs ${ARCHETYPES[h.bane.archetype].name}`);
-  if (h.gold) parts.push(`+${Math.round((h.gold - 1) * 100)}% gold`);
-  if (h.drops) parts.push(`+${Math.round((h.drops - 1) * 100)}% drops`);
-  if (h.summonBonus) parts.push(`×${h.summonBonus.mult} damage from ${SUMMON_TYPES[h.summonBonus.type].name} summons`);
-  if (h.inspire) parts.push(`+${Math.round(h.inspire * 100)}% attack speed to Hunters beside him`);
-  if (h.areaGold) parts.push(`+${Math.round(h.areaGold * 100)}% gold in his area`);
-  if (h.areaLoot) parts.push(`×${1 + h.areaLoot} loot in his area`);
-  if (h.gamble) parts.push(`kills in his area pay double (${Math.round(h.gamble.double * 100)}%) or nothing (${Math.round(h.gamble.bust * 100)}%)`);
-  if (h.tinker) parts.push(`+${h.tinker}★ to the gear of every Hunter in his area`);
-  if (h.quicken) parts.push(`${Math.round(h.quicken * 100)}% shorter cooldowns for every Hunter in his area`);
+  if (h.bane) parts.push(`${txt('game.hunterPerk.damageVs', { v: Math.round((h.bane.mult - 1) * 100), v2: ARCHETYPES[h.bane.archetype].name })}`);
+  if (h.gold) parts.push(`${txt('game.hunterPerk.gold', { v: Math.round((h.gold - 1) * 100) })}`);
+  if (h.drops) parts.push(`${txt('game.hunterPerk.drops', { v: Math.round((h.drops - 1) * 100) })}`);
+  if (h.summonBonus) parts.push(`${txt('game.hunterPerk.damageFromSummons', { mult: h.summonBonus.mult, v: SUMMON_TYPES[h.summonBonus.type].name })}`);
+  if (h.inspire) parts.push(`${txt('game.hunterPerk.attackSpeedToHunters', { v: Math.round(h.inspire * 100) })}`);
+  if (h.areaGold) parts.push(`${txt('game.hunterPerk.goldInHisArea', { v: Math.round(h.areaGold * 100) })}`);
+  if (h.areaLoot) parts.push(`${txt('game.hunterPerk.lootInHisArea', { v: 1 + h.areaLoot })}`);
+  if (h.gamble) parts.push(`${txt('game.hunterPerk.killsInHisArea', { v: Math.round(h.gamble.double * 100), v2: Math.round(h.gamble.bust * 100) })}`);
+  if (h.tinker) parts.push(`${txt('game.hunterPerk.toTheGearOf', { tinker: h.tinker })}`);
+  if (h.quicken) parts.push(`${txt('game.hunterPerk.shorterCooldownsForEvery', { v: Math.round(h.quicken * 100) })}`);
   return parts.join(', ');
 }
 
@@ -3680,15 +3681,19 @@ export function hunterAbilities(h: HunterDef): HunterAbility[] {
   const out: HunterAbility[] = [];
   const own = HUNTER_ABILITIES[h.id] ?? [];
   out.push(...own.filter((a) => a.kind === 'active'));
-  if (h.bane) out.push({ name: BANE_NAMES[h.bane.archetype], kind: 'passive', text: `Deal ${Math.round((h.bane.mult - 1) * 100)}% bonus damage to ${ARCHETYPES[h.bane.archetype].name} type monsters (more through their skill trees).` });
+  if (h.bane) out.push({ name: BANE_NAMES[h.bane.archetype], kind: 'passive', text: `${txt('game.hunterAbilities.dealBonusDamageTo', { v: Math.round((h.bane.mult - 1) * 100), v2: ARCHETYPES[h.bane.archetype].name })}` });
   out.push(...own.filter((a) => a.kind === 'passive'));
   return out;
 }
 
 /** The weapons a Hunter can use, as their ability text puts it ("Uses ranged or magic weapons."), if it says. */
 export function hunterWeaponsNote(h: HunterDef): string {
-  return /(?:Uses|Wields|Fights with)[^.]*\./.exec(h.ability)?.[0] ?? '';
+  return WEAPONS_NOTES[h.id] ?? '';
 }
+/** Each Hunter's weapons sentence, taken from their ability text while it's still the game's own English. */
+const WEAPONS_NOTES: Record<string, string> = Object.fromEntries(
+  HUNTERS.map((h) => [h.id, /(?:Uses|Wields|Fights with)[^.]*\./.exec(h.ability)?.[0] ?? '']).filter(([, v]) => v),
+);
 
 /** Every Guild Hunter's named abilities besides their bane (which hunterAbilities adds from `bane`). */
 const HUNTER_ABILITIES: Partial<Record<HunterId, HunterAbility[]>> = {
@@ -3743,9 +3748,9 @@ const HUNTER_ABILITIES: Partial<Record<HunterId, HunterAbility[]>> = {
 export const MAIN_ABILITIES: HunterAbility[] = [{ name: 'Tap Blast', kind: 'active', text: 'Tap the Battle Field to damage Monsters!' }];
 
 /** Your own Hunter's card blurb. */
-export const MAIN_ABILITY = 'Tap the Battle Field to damage Monsters!';
+export const MAIN_ABILITY = registerText({ key: 'hunter.main.ability', group: 'Hunters', section: 'Your Hunter', label: 'Ability', base: 'Tap the Battle Field to damage Monsters!', plain: true });
 /** Your Hunter's one line on their card. */
-export const MAIN_SHORT = 'Tap the field to blast monsters.';
+export const MAIN_SHORT = registerText({ key: 'hunter.main.short', group: 'Hunters', section: 'Your Hunter', label: 'Card line', base: 'Tap the field to blast monsters.', plain: true });
 
 /** Hunters fire a little slower than you and train with gold. */
 export const HELPER_FIRE_RATE = 1.2;
@@ -3887,9 +3892,9 @@ for (const h of HUNTERS)
 /** What a Hunter's second slot holds, in words (for the node that opens it). */
 export function bonusSlotText(who: 'main' | HunterId): string {
   const sl = BONUS_SLOTS[who];
-  if (sl.role === 'off') return `an off-hand weapon slot (${sl.only!.replace(' only', '')}), which attacks on its own at half speed with its full stats`;
-  if (sl.kind === 'armor') return 'a second armor slot: both armors count in full';
-  return sl.only ? `a second accessory slot (${sl.only.replace(' only', '')})` : 'a second accessory slot (any accessory)';
+  if (sl.role === 'off') return `${txt('game.bonusSlotText.anOffHandWeapon', { v: sl.only!.replace(' only', '') })}`;
+  if (sl.kind === 'armor') return txt('game.bonusSlotText.aSecondArmorSlot');
+  return sl.only ? `${txt('game.bonusSlotText.aSecondAccessorySlot', { v: sl.only.replace(' only', '') })}` : txt('game.bonusSlotText.aSecondAccessorySlot2');
 }
 
 // ---- Summons: every summoned creature has a type, which some Hunters are better at commanding ----
@@ -4274,32 +4279,32 @@ export const DEFAULT_SLOTS: SlotDef[] = [
 export type GearStat = 'damage' | 'rate' | 'range' | 'crit' | 'stun' | 'guard' | 'gold' | 'drops' | 'radius' | 'pierce' | 'cooldown' | 'critDamage' | 'duration' | 'abilityPower' | 'statusChance' | 'bowDamage' | 'gunDamage' | 'meleeDamage' | 'magicDamage' | 'knockback' | 'flurry' | 'rally';
 
 export const GEAR_STATS: Record<GearStat, (v: number) => string> = {
-  damage: (v) => `+${Math.round(v * 100)}% damage`,
-  rate: (v) => `+${Math.round(v * 100)}% attack speed`,
-  range: (v) => `+${Math.round(v)} range`,
-  crit: (v) => `+${Math.round(v * 100)}% crit`,
-  stun: (v) => `−${Math.round(v * 100)}% stun time`,
-  guard: (v) => `+${Math.floor(v)} shield`,
-  gold: (v) => `+${Math.round(v * 100)}% gold`,
-  drops: (v) => `+${Math.round(v * 100)}% drops`,
-  radius: (v) => `+${Math.round(v * 100)}% area size`,
-  pierce: (v) => `+${Math.floor(v)} pierce`,
-  cooldown: (v) => `−${Math.round(v * 100)}% ability cooldowns`,
-  critDamage: (v) => `+${Math.round(v * 100)}% crit damage`,
+  damage: (v) => `${txt('game.GEAR_STATS.damage', { v: Math.round(v * 100) })}`,
+  rate: (v) => `${txt('game.GEAR_STATS.attackSpeed', { v: Math.round(v * 100) })}`,
+  range: (v) => `${txt('game.GEAR_STATS.range', { v: Math.round(v) })}`,
+  crit: (v) => `${txt('game.GEAR_STATS.crit', { v: Math.round(v * 100) })}`,
+  stun: (v) => `${txt('game.GEAR_STATS.stunTime', { v: Math.round(v * 100) })}`,
+  guard: (v) => `${txt('game.GEAR_STATS.shield', { v: Math.floor(v) })}`,
+  gold: (v) => `${txt('game.GEAR_STATS.gold', { v: Math.round(v * 100) })}`,
+  drops: (v) => `${txt('game.GEAR_STATS.drops', { v: Math.round(v * 100) })}`,
+  radius: (v) => `${txt('game.GEAR_STATS.areaSize', { v: Math.round(v * 100) })}`,
+  pierce: (v) => `${txt('game.GEAR_STATS.pierce', { v: Math.floor(v) })}`,
+  cooldown: (v) => `${txt('game.GEAR_STATS.abilityCooldowns', { v: Math.round(v * 100) })}`,
+  critDamage: (v) => `${txt('game.GEAR_STATS.critDamage', { v: Math.round(v * 100) })}`,
   // 'duration' is Status power: the status effects a Hunter sets off last longer and hit harder (a chill slows more).
-  duration: (v) => `+${Math.round(v * 100)}% status power`,
+  duration: (v) => `${txt('game.GEAR_STATS.statusPower', { v: Math.round(v * 100) })}`,
   // Ability power: gear abilities, enchantment abilities and Hunter specials hit harder and last longer.
-  abilityPower: (v) => `+${Math.round(v * 100)}% ability power`,
-  statusChance: (v) => `+${Math.round(v * 100)}% status chance`,
-  bowDamage: (v) => `+${Math.round(v * 100)}% damage with bows`,
-  gunDamage: (v) => `+${Math.round(v * 100)}% damage with guns`,
-  meleeDamage: (v) => `+${Math.round(v * 100)}% damage with melee weapons`,
-  magicDamage: (v) => `+${Math.round(v * 100)}% damage with magic weapons`,
+  abilityPower: (v) => `${txt('game.GEAR_STATS.abilityPower', { v: Math.round(v * 100) })}`,
+  statusChance: (v) => `${txt('game.GEAR_STATS.statusChance', { v: Math.round(v * 100) })}`,
+  bowDamage: (v) => `${txt('game.GEAR_STATS.damageWithBows', { v: Math.round(v * 100) })}`,
+  gunDamage: (v) => `${txt('game.GEAR_STATS.damageWithGuns', { v: Math.round(v * 100) })}`,
+  meleeDamage: (v) => `${txt('game.GEAR_STATS.damageWithMeleeWeapons', { v: Math.round(v * 100) })}`,
+  magicDamage: (v) => `${txt('game.GEAR_STATS.damageWithMagicWeapons', { v: Math.round(v * 100) })}`,
   // Heavy armor's push: every hit knocks monsters further back.
-  knockback: (v) => `+${Math.round(v * 100)}% knockback`,
+  knockback: (v) => `${txt('game.GEAR_STATS.knockback', { v: Math.round(v * 100) })}`,
   // Light armor's Flurry: a chance each attack goes off twice in a row (and after every dodge).
-  flurry: (v) => `${Math.round(v * 100)}% Flurry`,
-  rally: (v) => `+${Math.round(v * 100)}% Rally damage`,
+  flurry: (v) => `${txt('game.GEAR_STATS.flurry', { v: Math.round(v * 100) })}`,
+  rally: (v) => `${txt('game.GEAR_STATS.rallyDamage', { v: Math.round(v * 100) })}`,
 };
 
 export type BaseGearId =
@@ -4659,25 +4664,25 @@ const hasCooldown = (d: GearDef) => (!!d.effect && 'cooldown' in d.effect) || (!
 
 /** Refine modifiers: stat bonuses. `range` is at Legendary (see MOD_POWER); `fits` says which pieces take it. */
 export const REFINES: Record<RefineStat, { name: string; icon: string; range: [number, number]; int?: boolean; text: (v: number) => string; fits: (def: GearDef) => boolean }> = {
-  rate: { name: 'Attack Speed', icon: '⚡', range: [0.05, 0.1], text: (v) => `+${pct(v)} attack speed`, fits: () => true },
-  damage: { name: 'Damage', icon: '💥', range: [0.06, 0.12], text: (v) => `+${pct(v)} damage`, fits: () => true },
-  crit: { name: 'Critical', icon: '🎯', range: [0.02, 0.04], text: (v) => `+${pct(v)} crit chance`, fits: (d) => !isArmor(d) },
-  knock: { name: 'Knockback', icon: '🥊', range: [0.2, 0.4], text: (v) => `+${pct(v)} knockback`, fits: (d) => isWeapon(d) && (WEAPON_CLASSES[d.weaponClass!].knock ?? 0) > 0 },
+  rate: { name: 'Attack Speed', icon: '⚡', range: [0.05, 0.1], text: (v) => `${txt('game.REFINES_text.attackSpeed', { v: pct(v) })}`, fits: () => true },
+  damage: { name: 'Damage', icon: '💥', range: [0.06, 0.12], text: (v) => `${txt('game.REFINES_text.damage', { v: pct(v) })}`, fits: () => true },
+  crit: { name: 'Critical', icon: '🎯', range: [0.02, 0.04], text: (v) => `${txt('game.REFINES_text.critChance', { v: pct(v) })}`, fits: (d) => !isArmor(d) },
+  knock: { name: 'Knockback', icon: '🥊', range: [0.2, 0.4], text: (v) => `${txt('game.REFINES_text.knockback', { v: pct(v) })}`, fits: (d) => isWeapon(d) && (WEAPON_CLASSES[d.weaponClass!].knock ?? 0) > 0 },
   // Ranged weapons pierce; magic weapons ricochet instead (either can have the other as a built-in effect).
-  pierce: { name: 'Piercing', icon: '🏹', range: [1, 2], int: true, text: (v) => `+${v} pierce`, fits: (d) => firesShots(d) && d.kind === 'weapon' },
-  ricochet: { name: 'Ricochet', icon: '💫', range: [1, 2], int: true, text: (v) => `projectiles bounce on to ${v} more monster${v === 1 ? '' : 's'} nearby`, fits: (d) => firesShots(d) && d.kind === 'magic' },
+  pierce: { name: 'Piercing', icon: '🏹', range: [1, 2], int: true, text: (v) => `${txt('game.REFINES_text.pierce', { v })}`, fits: (d) => firesShots(d) && d.kind === 'weapon' },
+  ricochet: { name: 'Ricochet', icon: '💫', range: [1, 2], int: true, text: (v) => `${txt('game.REFINES_text.projectilesBounceOnTo', { v, s: v === 1 ? '' : 's' })}`, fits: (d) => firesShots(d) && d.kind === 'magic' },
   // One more projectile per shot, at a share of the shot's damage (a full-damage one would double it).
-  multishot: { name: 'Multishot', icon: '🔱', range: [0.3, 0.5], text: (v) => `+1 projectile per shot, at ${pct(v)} of its damage`, fits: firesShots },
-  mag: { name: 'Magazine Size', icon: '🔋', range: [0.15, 0.3], text: (v) => `+${pct(v)} magazine size`, fits: (d) => isWeapon(d) && !!WEAPON_CLASSES[d.weaponClass!].mag },
-  guard: { name: 'Bulwark', icon: '🛡️', range: [1, 2], int: true, text: (v) => `+${v} shield charge${v === 1 ? '' : 's'}`, fits: isArmor },
-  stun: { name: 'Steadfast', icon: '🪨', range: [0.05, 0.1], text: (v) => `−${pct(v)} stun time`, fits: isArmor },
-  radius: { name: 'Expanse', icon: '🌐', range: [0.15, 0.3], text: (v) => `+${pct(v)} area size`, fits: (d) => isAccessory(d) || d.armorType === 'robe' || d.weaponClass === 'hammer' || (isWeapon(d) && !!WEAPON_CLASSES[d.weaponClass!].spell) },
-  range: { name: 'Reach', icon: '📏', range: [10, 20], int: true, text: (v) => `+${v} range`, fits: (d) => isAccessory(d) || (isWeapon(d) && d.kind !== 'melee') },
-  size: { name: 'Size', icon: '📐', range: [0.1, 0.2], text: (v) => `+${pct(v)} melee reach`, fits: (d) => d.kind === 'melee' },
-  gold: { name: 'Fortune', icon: '🪙', range: [0.06, 0.12], text: (v) => `+${pct(v)} gold`, fits: isAccessory },
-  drops: { name: 'Plunder', icon: '💎', range: [0.06, 0.12], text: (v) => `+${pct(v)} materials`, fits: isAccessory },
-  reload: { name: 'Quick Reload', icon: '🔄', range: [0.1, 0.2], text: (v) => `−${pct(v)} reload and recharge time`, fits: (d) => isWeapon(d) && !!WEAPON_CLASSES[d.weaponClass!].mag },
-  critDmg: { name: 'Brutal', icon: '💢', range: [0.15, 0.3], text: (v) => `+${pct(v)} crit damage`, fits: (d) => !isArmor(d) },
+  multishot: { name: 'Multishot', icon: '🔱', range: [0.3, 0.5], text: (v) => `${txt('game.REFINES_text.t1ProjectilePerShot', { v: pct(v) })}`, fits: firesShots },
+  mag: { name: 'Magazine Size', icon: '🔋', range: [0.15, 0.3], text: (v) => `${txt('game.REFINES_text.magazineSize', { v: pct(v) })}`, fits: (d) => isWeapon(d) && !!WEAPON_CLASSES[d.weaponClass!].mag },
+  guard: { name: 'Bulwark', icon: '🛡️', range: [1, 2], int: true, text: (v) => `${txt('game.REFINES_text.shieldCharge', { v, s: v === 1 ? '' : 's' })}`, fits: isArmor },
+  stun: { name: 'Steadfast', icon: '🪨', range: [0.05, 0.1], text: (v) => `${txt('game.REFINES_text.stunTime', { v: pct(v) })}`, fits: isArmor },
+  radius: { name: 'Expanse', icon: '🌐', range: [0.15, 0.3], text: (v) => `${txt('game.REFINES_text.areaSize', { v: pct(v) })}`, fits: (d) => isAccessory(d) || d.armorType === 'robe' || d.weaponClass === 'hammer' || (isWeapon(d) && !!WEAPON_CLASSES[d.weaponClass!].spell) },
+  range: { name: 'Reach', icon: '📏', range: [10, 20], int: true, text: (v) => `${txt('game.REFINES_text.range', { v })}`, fits: (d) => isAccessory(d) || (isWeapon(d) && d.kind !== 'melee') },
+  size: { name: 'Size', icon: '📐', range: [0.1, 0.2], text: (v) => `${txt('game.REFINES_text.meleeReach', { v: pct(v) })}`, fits: (d) => d.kind === 'melee' },
+  gold: { name: 'Fortune', icon: '🪙', range: [0.06, 0.12], text: (v) => `${txt('game.REFINES_text.gold', { v: pct(v) })}`, fits: isAccessory },
+  drops: { name: 'Plunder', icon: '💎', range: [0.06, 0.12], text: (v) => `${txt('game.REFINES_text.materials', { v: pct(v) })}`, fits: isAccessory },
+  reload: { name: 'Quick Reload', icon: '🔄', range: [0.1, 0.2], text: (v) => `${txt('game.REFINES_text.reloadAndRechargeTime', { v: pct(v) })}`, fits: (d) => isWeapon(d) && !!WEAPON_CLASSES[d.weaponClass!].mag },
+  critDmg: { name: 'Brutal', icon: '💢', range: [0.15, 0.3], text: (v) => `${txt('game.REFINES_text.critDamage', { v: pct(v) })}`, fits: (d) => !isArmor(d) },
 };
 
 // ---- Spells: each element's magic, cast by staffs and by Spell enchantments ----
@@ -4993,7 +4998,7 @@ const infusion = (t: DamageType, icon: string): EnchantDef => ({
   weight: 0.4,
   infuse: t,
   fits: isWeapon,
-  text: (c, p) => `adds ${DAMAGE_TYPES[t].name} damage (+${pct(p)}; hits split between the weapon's types)${DAMAGE_TYPES[t].effect ? `, ${pct(c)} chance to ${DAMAGE_TYPES[t].effect!.split(':')[0].toLowerCase()}` : ''}`,
+  text: (c, p) => `${txt('game.infusion_text.addsDamageHitsSplit', { v: DAMAGE_TYPES[t].name, v2: pct(p), v3: DAMAGE_TYPES[t].effect ? `${txt('game.infusion_text.chanceTo', { v: pct(c), v2: DAMAGE_TYPES[t].effect!.split(':')[0].toLowerCase() })}` : '' })}`,
 });
 
 /**
@@ -5011,12 +5016,12 @@ const spellEnchant = (id: SpellId): EnchantDef => ({
   weight: 0.3,
   onAttack: { kind: 'spell', spell: id, base: 1, damageType: SPELLS[id].damageType },
   fits: castsSpells,
-  text: (c, p, t) => `${pct(c)} chance on attack to cast ${SPELLS[id].name}: ${SPELLS[id].desc.charAt(0).toLowerCase()}${SPELLS[id].desc.slice(1, -1)} (${dmg(p, t)})`,
+  text: (c, p, t) => `${txt('game.spellEnchant_text.chanceOnAttackTo', { v: pct(c), v2: SPELLS[id].name, v3: SPELLS[id].desc.charAt(0).toLowerCase(), v4: SPELLS[id].desc.slice(1, -1), v5: dmg(p, t) })}`,
 });
 const melee = (cls: WeaponClass) => (d: GearDef) => d.weaponClass === cls;
 const gun = (d: GearDef) => d.weaponClass === 'pistol' || d.weaponClass === 'rifle' || d.weaponClass === 'repeater';
 const bow = (d: GearDef) => d.weaponClass === 'shortbow' || d.weaponClass === 'longbow' || d.weaponClass === 'crossbow';
-const hits = (p: number) => `${Math.round(p * 100) / 100}× a hit`;
+const hits = (p: number) => `${txt('game.hits.aHit', { v: Math.round(p * 100) / 100 })}`;
 export const spellEnchantId = (id: SpellId): SpellEnchantId => `spell${id.charAt(0).toUpperCase()}${id.slice(1)}` as SpellEnchantId;
 
 /**
@@ -5033,7 +5038,7 @@ const baneEnchant = (a: Archetype): EnchantDef => ({
   weight: 0.15,
   bane: a,
   fits: (d) => isWeapon(d) || d.kind === 'accessory',
-  text: (v) => `+${pct(v)} damage against ${ARCHETYPES[a].name}s${summonOf(a) ? ` (and from ${ARCHETYPES[a].name} summons)` : ''}`,
+  text: (v) => `${txt('game.baneEnchant_text.damageAgainstS', { v: pct(v), v2: ARCHETYPES[a].name, v3: summonOf(a) ? ` ${txt('game.baneEnchant_text.andFromSummons', { v: ARCHETYPES[a].name })}` : '' })}`,
 });
 const summonOf = (a: Archetype): SummonType | undefined => (Object.keys(SUMMON_ARCHETYPE) as SummonType[]).find((t) => SUMMON_ARCHETYPE[t] === a);
 
@@ -5068,7 +5073,7 @@ const uniqueEnchant = (id: UniqueId): EnchantDef => {
     builtInOnly: true,
     effect: { kind: 'unique', id, base: 1, damageType: u.damageType, cooldown: u.cooldown },
     fits: () => true,
-    text: (_c, p, t) => `Every ${u.cooldown} seconds, ${u.desc} (${dmg(p, t)})`,
+    text: (_c, p, t) => `${txt('game.uniqueEnchant_text.everySeconds', { cooldown: u.cooldown, desc: u.desc, v: dmg(p, t) })}`,
   };
 };
 
@@ -5088,63 +5093,63 @@ export const ENCHANTS: Record<EnchantId, EnchantDef> = {
   infuseVoid: infusion('void', '🌀'),
   // Shot effects: built in only, on ranged and magic weapons; Piercing on a magic weapon or Ricochet on a ranged
   // one is the special case (their refinements are the other way round).
-  shotMultishot: { name: 'Multishot', icon: '🔱', range: [0.4, 0.6], weight: 0, builtInOnly: true, builtInPool: true, shot: 'multishot', fits: firesShots, text: (c) => `+1 projectile per shot, at ${pct(c)} of its damage` },
-  shotPierce: { name: 'Piercing Shots', icon: '🏹', range: [1, 2], int: true, weight: 0, builtInOnly: true, builtInPool: true, shot: 'pierce', fits: firesShots, text: (c) => `projectiles pierce ${c} more monster${c === 1 ? '' : 's'}` },
-  shotRicochet: { name: 'Ricochet Shots', icon: '💫', range: [1, 2], int: true, weight: 0, builtInOnly: true, builtInPool: true, shot: 'ricochet', fits: firesShots, text: (c) => `projectiles bounce on to ${c} more monster${c === 1 ? '' : 's'} nearby` },
-  potency: { name: 'Potency', icon: '🧫', range: [0.08, 0.15], weight: 1, potency: true, fits: isWeapon, text: (c) => `+${pct(c)} status effect chance` },
-  fireburst: { name: 'Fireburst', icon: '💥', range: [0.25, 0.5], power: [0.6, 1], weight: 1, onKill: { radius: 70, damageType: 'fire' }, fits: isWeapon, text: (c, p, t) => `${pct(c)} chance a monster the wearer kills bursts into flame (${dmg(p, t)})` },
-  thunderCall: { name: 'Thunder Call', icon: '🌩️', range: [0.05, 0.12], power: [0.5, 0.8], weight: 1, onAttack: { kind: 'strike', base: 1, damageType: 'lightning', targets: 2, cooldown: 0, range: 300 }, fits: () => true, text: (c, p, t) => `${pct(c)} chance on attack to call lightning on 2 monsters (${dmg(p, t)})` },
-  frostPulse: { name: 'Frost Pulse', icon: '🧊', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'frost', radius: 90, cooldown: 0 }, fits: () => true, text: (c, p, t) => `${pct(c)} chance on attack for a burst of frost around the wearer (${dmg(p, t)})` },
-  emberPulse: { name: 'Ember Pulse', icon: '🔥', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'fire', radius: 90, cooldown: 0 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${pct(c)} chance on attack for a burst of fire around the wearer (${dmg(p, t)})` },
+  shotMultishot: { name: 'Multishot', icon: '🔱', range: [0.4, 0.6], weight: 0, builtInOnly: true, builtInPool: true, shot: 'multishot', fits: firesShots, text: (c) => `${txt('game.ENCHANTS_text.t1ProjectilePerShot', { v: pct(c) })}` },
+  shotPierce: { name: 'Piercing Shots', icon: '🏹', range: [1, 2], int: true, weight: 0, builtInOnly: true, builtInPool: true, shot: 'pierce', fits: firesShots, text: (c) => `${txt('game.ENCHANTS_text.projectilesPierceMoreMonster', { c, s: c === 1 ? '' : 's' })}` },
+  shotRicochet: { name: 'Ricochet Shots', icon: '💫', range: [1, 2], int: true, weight: 0, builtInOnly: true, builtInPool: true, shot: 'ricochet', fits: firesShots, text: (c) => `${txt('game.ENCHANTS_text.projectilesBounceOnTo', { c, s: c === 1 ? '' : 's' })}` },
+  potency: { name: 'Potency', icon: '🧫', range: [0.08, 0.15], weight: 1, potency: true, fits: isWeapon, text: (c) => `${txt('game.ENCHANTS_text.statusEffectChance', { v: pct(c) })}` },
+  fireburst: { name: 'Fireburst', icon: '💥', range: [0.25, 0.5], power: [0.6, 1], weight: 1, onKill: { radius: 70, damageType: 'fire' }, fits: isWeapon, text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceAMonsterThe', { v: pct(c), v2: dmg(p, t) })}` },
+  thunderCall: { name: 'Thunder Call', icon: '🌩️', range: [0.05, 0.12], power: [0.5, 0.8], weight: 1, onAttack: { kind: 'strike', base: 1, damageType: 'lightning', targets: 2, cooldown: 0, range: 300 }, fits: () => true, text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceOnAttackTo', { v: pct(c), v2: dmg(p, t) })}` },
+  frostPulse: { name: 'Frost Pulse', icon: '🧊', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'frost', radius: 90, cooldown: 0 }, fits: () => true, text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceOnAttackFor', { v: pct(c), v2: dmg(p, t) })}` },
+  emberPulse: { name: 'Ember Pulse', icon: '🔥', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'fire', radius: 90, cooldown: 0 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceOnAttackFor2', { v: pct(c), v2: dmg(p, t) })}` },
   // More on-attack abilities for accessories and armor (weapons have their spells and arts), so Thunder Call and
   // the two Pulses aren't all they draw.
-  acidPulse: { name: 'Acid Pulse', icon: '🫧', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'acid', radius: 90, cooldown: 0 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${pct(c)} chance on attack for a splash of acid around the wearer (${dmg(p, t)})` },
-  toxicPulse: { name: 'Toxic Pulse', icon: '☠️', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'poison', radius: 90, cooldown: 0 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${pct(c)} chance on attack for a cloud of poison around the wearer (${dmg(p, t)})` },
-  voidPulse: { name: 'Void Pulse', icon: '🌀', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'void', radius: 90, cooldown: 0 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${pct(c)} chance on attack for a burst of void around the wearer, drawing the monsters together (${dmg(p, t)})` },
-  smite: { name: 'Smite', icon: '☀️', range: [0.05, 0.12], power: [0.5, 0.8], weight: 1, onAttack: { kind: 'strike', base: 1, damageType: 'radiant', targets: 2, cooldown: 0, range: 300 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${pct(c)} chance on attack to call holy light down on 2 monsters (${dmg(p, t)})` },
-  thorns: { name: 'Thorns', icon: '🌵', range: [0.3, 0.6], power: [0.8, 1.2], weight: 1, effect: { kind: 'thorns', base: 1, damageType: 'physical' }, fits: isArmor, text: (c, p, t) => `${pct(c)} chance a monster that reaches the wearer takes damage (${dmg(p, t)})` },
-  evasion: { name: 'Evasion', icon: '💨', range: [0.05, 0.1], weight: 1, effect: { kind: 'evade', chance: 1 }, fits: isArmor, text: (c) => `${pct(c)} chance to slip a monster entirely` },
-  virulence: { name: 'Virulence', icon: '🧫', range: [0.1, 0.25], weight: 1, boost: 'status', fits: isWeapon, text: (v) => `+${pct(v)} status effect strength (damaging effects hit harder; the others last longer or pull harder)` },
-  haste: { name: 'Haste', icon: '⏱️', range: [0.08, 0.16], weight: 1, boost: 'cooldown', fits: hasCooldown, text: (v) => `−${pct(v)} ability cooldowns` },
-  amplify: { name: 'Amplify', icon: '🌀', range: [0.2, 0.4], weight: 1, boost: 'radius', fits: () => true, text: (v) => `+${pct(v)} area size (every area effect: specials, blasts, puddles, slams, auras)` },
-  binding: { name: 'Binding', icon: '⏳', range: [0.15, 0.3], weight: 1, boost: 'summonDur', fits: summons, text: (v) => `+${pct(v)} summon duration` },
-  lingering: { name: 'Lingering', icon: '⌛', range: [0.15, 0.3], weight: 1, boost: 'duration', fits: () => true, text: (v) => `+${pct(v)} effect duration (status effects, summons, puddles, orbs, zones, Arrow Rain and every other effect that lasts)` },
+  acidPulse: { name: 'Acid Pulse', icon: '🫧', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'acid', radius: 90, cooldown: 0 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceOnAttackFor3', { v: pct(c), v2: dmg(p, t) })}` },
+  toxicPulse: { name: 'Toxic Pulse', icon: '☠️', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'poison', radius: 90, cooldown: 0 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceOnAttackFor4', { v: pct(c), v2: dmg(p, t) })}` },
+  voidPulse: { name: 'Void Pulse', icon: '🌀', range: [0.05, 0.12], power: [0.6, 0.9], weight: 1, onAttack: { kind: 'pulse', base: 1, damageType: 'void', radius: 90, cooldown: 0 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceOnAttackFor5', { v: pct(c), v2: dmg(p, t) })}` },
+  smite: { name: 'Smite', icon: '☀️', range: [0.05, 0.12], power: [0.5, 0.8], weight: 1, onAttack: { kind: 'strike', base: 1, damageType: 'radiant', targets: 2, cooldown: 0, range: 300 }, fits: (d) => !isWeapon(d), text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceOnAttackTo2', { v: pct(c), v2: dmg(p, t) })}` },
+  thorns: { name: 'Thorns', icon: '🌵', range: [0.3, 0.6], power: [0.8, 1.2], weight: 1, effect: { kind: 'thorns', base: 1, damageType: 'physical' }, fits: isArmor, text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceAMonsterThat', { v: pct(c), v2: dmg(p, t) })}` },
+  evasion: { name: 'Evasion', icon: '💨', range: [0.05, 0.1], weight: 1, effect: { kind: 'evade', chance: 1 }, fits: isArmor, text: (c) => `${txt('game.ENCHANTS_text.chanceToSlipA', { v: pct(c) })}` },
+  virulence: { name: 'Virulence', icon: '🧫', range: [0.1, 0.25], weight: 1, boost: 'status', fits: isWeapon, text: (v) => `${txt('game.ENCHANTS_text.statusEffectStrengthDamaging', { v: pct(v) })}` },
+  haste: { name: 'Haste', icon: '⏱️', range: [0.08, 0.16], weight: 1, boost: 'cooldown', fits: hasCooldown, text: (v) => `${txt('game.ENCHANTS_text.abilityCooldowns', { v: pct(v) })}` },
+  amplify: { name: 'Amplify', icon: '🌀', range: [0.2, 0.4], weight: 1, boost: 'radius', fits: () => true, text: (v) => `${txt('game.ENCHANTS_text.areaSizeEveryArea', { v: pct(v) })}` },
+  binding: { name: 'Binding', icon: '⏳', range: [0.15, 0.3], weight: 1, boost: 'summonDur', fits: summons, text: (v) => `${txt('game.ENCHANTS_text.summonDuration', { v: pct(v) })}` },
+  lingering: { name: 'Lingering', icon: '⌛', range: [0.15, 0.3], weight: 1, boost: 'duration', fits: () => true, text: (v) => `${txt('game.ENCHANTS_text.effectDurationStatusEffects', { v: pct(v) })}` },
  ...(Object.fromEntries((Object.keys(SPELLS) as SpellId[]).map((id) => [spellEnchantId(id), spellEnchant(id)])) as Record<SpellEnchantId, EnchantDef>),
  ...(Object.fromEntries((Object.keys(ARCHETYPES) as Archetype[]).map((a) => [baneEnchantId(a), baneEnchant(a)])) as Record<BaneEnchantId, EnchantDef>),
-  artWave: { name: 'Elemental Wave', icon: '🌊', range: [0.1, 0.2], power: [0.8, 1.2], weight: 1, melee: 'wave', fits: melee('sword'), text: (c, p) => `${pct(c)} chance on attack to send out a wave of the sword's element, through every monster in its path (${hits(p)})` },
-  artPhantomSword: { name: 'Phantom Sword', icon: '⚔️', range: [0.1, 0.2], power: [1.1, 1.6], weight: 1, melee: 'phantomSword', fits: melee('sword'), text: (c, p) => `${pct(c)} chance on attack for a giant phantom sword of its element to cleave a wide arc far out (${hits(p)})` },
-  artPhantomHammer: { name: 'Phantom Hammer', icon: '🔨', range: [0.1, 0.2], power: [1.2, 1.8], weight: 1, melee: 'phantomHammer', fits: melee('hammer'), text: (c, p) => `${pct(c)} chance on attack for a giant phantom hammer of its element to slam down out in front, knocking monsters far back (${hits(p)})` },
-  artSpear: { name: 'Phantom Spear', icon: '🔱', range: [0.1, 0.2], power: [1.2, 1.8], weight: 1, melee: 'spear', fits: melee('spear'), text: (c, p) => `${pct(c)} chance on attack for a giant spear of its element to stab out twice as far and wide (${hits(p)})` },
-  artGlaive: { name: 'Phantom Glaive', icon: '🪓', range: [0.1, 0.2], power: [1, 1.5], weight: 1, melee: 'glaive', fits: melee('glaive'), text: (c, p) => `${pct(c)} chance on attack for a giant glaive of its element to cleave much further out (${hits(p)})` },
-  artAftershock: { name: 'Aftershock', icon: '💥', range: [0.15, 0.3], power: [0.6, 1], weight: 1, melee: 'aftershock', fits: melee('hammer'), text: (c, p) => `${pct(c)} chance a slam is followed at once by a second slam of the hammer's element (${hits(p)})` },
-  artBigDagger: { name: 'Spectral Dagger', icon: '🗡️', range: [0.1, 0.2], power: [1.5, 2.5], weight: 1, melee: 'bigDagger', fits: melee('dagger'), text: (c, p) => `${pct(c)} chance on attack to throw a big dagger of its element that pierces everything in its path (${hits(p)})` },
-  artBlastDaggers: { name: 'Blast Daggers', icon: '💣', range: [0.25, 0.5], power: [0.5, 0.9], weight: 1, melee: 'blastDaggers', fits: melee('dagger'), text: (c, p) => `${pct(c)} chance each thrown dagger explodes where it hits, in its element (${hits(p)} to everything around)` },
-  artWhirlwind: { name: 'Whirlwind', icon: '🌪️', range: [0.08, 0.15], power: [1, 1.4], weight: 1, melee: 'whirlwind', fits: (d) => d.weaponClass === 'sword' || d.weaponClass === 'glaive', text: (c, p) => `${pct(c)} chance on attack to spin, hitting everything all the way around and drawing monsters in (${hits(p)})` },
-  artRiposte: { name: 'Riposte', icon: '🤺', range: [0.2, 0.4], power: [1, 1.5], weight: 1, melee: 'riposte', fits: (d) => d.kind === 'melee', text: (c, p) => `${pct(c)} chance to strike a monster that reaches the wearer with a critical hit first (${hits(p)}); if it dies, no stun` },
-  artExecutioner: { name: 'Executioner', icon: '🪓', range: [0.04, 0.08], power: [0.5, 1], weight: 1, melee: 'executioner', fits: (d) => d.weaponClass === 'dagger' || d.weaponClass === 'sword', text: (c, p) => `+${pct(p)} damage to monsters below ${MELEE_ARTS.executeAt * 100}% HP, and each hit has ${pct(c)} chance to finish one off (not Guardians)` },
-  artEarthshatter: { name: 'Earthshatter', icon: '⛰️', range: [0.15, 0.3], power: [0.2, 0.35], weight: 1, melee: 'earthshatter', fits: melee('hammer'), text: (c, p) => `${pct(c)} chance a slam cracks the ground in a line, the fissure hurting monsters on it every ${MELEE_ARTS.fissureTick} seconds for ${MELEE_ARTS.fissureLife} seconds (${hits(p)})` },
-  artMomentum: { name: 'Momentum', icon: '📈', range: [0.08, 0.15], weight: 1, melee: 'momentum', fits: melee('spear'), text: (c) => `each thrust in a row at the same monster hits +${pct(c)} harder (up to ${MELEE_ARTS.momentumMax} times); a new target starts over` },
-  artBloodthirst: { name: 'Bloodthirst', icon: '🩸', range: [0.15, 0.3], power: [0.3, 0.6], weight: 1, melee: 'bloodthirst', fits: (d) => d.kind === 'melee', text: (c, p) => `${pct(c)} chance a kill gives +${pct(p)} attack speed for ${MELEE_ARTS.frenzyTime} seconds (or, while stunned, takes ${MELEE_ARTS.stunCut}s off the stun)` },
-  artOpeningShot: { name: 'Opening Shot', icon: '🎯', range: [1, 1], power: [1, 2], weight: 1, melee: 'openingShot', fits: gun, text: (_c, p) => `the first shot of each magazine deals +${pct(p)} damage` },
-  artClosingShot: { name: 'Closing Shot', icon: '🔚', range: [1, 1], power: [1, 2], weight: 1, melee: 'closingShot', fits: gun, text: (_c, p) => `the last shot of each magazine deals +${pct(p)} damage` },
-  artExplodingAmmo: { name: 'Exploding Ammo', icon: '💣', range: [0.15, 0.3], power: [0.4, 0.8], weight: 1, melee: 'explodingAmmo', fits: gun, text: (c, p) => `${pct(c)} chance each shot explodes where it hits (${hits(p)} to everything around)` },
-  artElementalArrows: { name: 'Elemental Arrows', icon: '🏹', range: [0.15, 0.3], power: [0.6, 1], weight: 1, melee: 'elementalArrows', fits: bow, text: (c, p) => `${pct(c)} chance an arrow is charged with the bow's element, bursting with its own effect where it hits (${hits(p)}): Fire explodes, Frost shatters into shards, Acid pools, Poison spreads a plague, Lightning chains, Radiant flares, Arcane splits, Decay raises the dead, Void pulls them in, Physical barbs make them bleed` },
-  artExplodingArrows: { name: 'Exploding Arrows', icon: '💥', range: [0.15, 0.3], power: [0.5, 0.9], weight: 1, melee: 'explodingArrows', fits: bow, text: (c, p) => `${pct(c)} chance an arrow explodes where it hits (${hits(p)} to everything around)` },
-  artFanHammer: { name: 'Fan the Hammer', icon: '🔫', range: [0.08, 0.15], weight: 1, melee: 'fanHammer', fits: melee('pistol'), text: (c) => `${pct(c)} chance a shot empties the rest of the magazine at once, in a quick spray` },
-  artPointBlank: { name: 'Point Blank', icon: '💢', range: [1, 1], power: [0.5, 1], weight: 1, melee: 'pointBlank', fits: melee('pistol'), text: (_c, p) => `shots deal more damage the closer the monster is (up to +${pct(p)} right up close)` },
-  artOverpenetration: { name: 'Overpenetration', icon: '➶', range: [1, 1], weight: 1, melee: 'overpenetration', fits: melee('rifle'), text: () => 'a shot pierces one more monster for every monster it kills' },
-  artSteadyAim: { name: 'Steady Aim', icon: '🎯', range: [1, 1], power: [0.03, 0.06], weight: 1, melee: 'steadyAim', fits: melee('rifle'), text: (_c, p) => `+${pct(p)} crit chance for every second since the last reload (up to +${pct(MELEE_ARTS.steadyCap)})` },
-  artRicochet: { name: 'Ricochet Rounds', icon: '↩️', range: [0.3, 0.6], weight: 1, melee: 'ricochet', fits: melee('repeater'), text: (c) => `${pct(c)} chance a bolt that misses bounces once toward the nearest monster` },
-  artSuppressing: { name: 'Suppressing Fire', icon: '🧊', range: [0.2, 0.4], power: [0.5, 1], weight: 1, melee: 'suppressing', fits: melee('repeater'), text: (c, p) => `${pct(c)} chance a bolt slows the monster it hits to half speed for ${Math.round(p * 10) / 10} seconds` },
-  artDoubleNock: { name: 'Double Nock', icon: '🏹', range: [0.15, 0.3], weight: 1, melee: 'doubleNock', fits: melee('shortbow'), text: (c) => `${pct(c)} chance to loose a second arrow at another monster nearby` },
-  artQuickDraw: { name: 'Quick Draw', icon: '⚡', range: [1, 1], power: [0.06, 0.12], weight: 1, melee: 'quickDraw', fits: melee('shortbow'), text: (_c, p) => `each kill gives +${pct(p)} attack speed (up to ${MELEE_ARTS.quickDrawMax} times), fading ${MELEE_ARTS.quickDrawTime}s after the last kill` },
-  artArrowRain: { name: 'Volley of Rain', icon: '🌧️', range: [0.08, 0.15], power: [0.3, 0.5], weight: 1, melee: 'arrowRain', fits: melee('longbow'), text: (c, p) => `${pct(c)} chance an arrow arcs up and comes down as a rain of ${MELEE_ARTS.rainArrows} arrows around its target (${hits(p)} each)` },
-  artHuntersMark: { name: "Hunter's Mark", icon: '🎯', range: [0.15, 0.3], power: [0.2, 0.4], weight: 1, melee: 'huntersMark', fits: melee('longbow'), text: (c, p) => `${pct(c)} chance an arrow marks the monster: every Hunter deals +${pct(p)} damage to it for ${MELEE_ARTS.markTime} seconds` },
-  artPinningBolt: { name: 'Pinning Bolt', icon: '📌', range: [0.15, 0.3], power: [0.8, 1.5], weight: 1, melee: 'pinningBolt', fits: melee('crossbow'), text: (c, p) => `${pct(c)} chance a bolt pins the monster in place for ${Math.round(p * 10) / 10} seconds (not Guardians)` },
-  artHarpoon: { name: 'Harpoon', icon: '🪝', range: [0.1, 0.2], weight: 1, melee: 'harpoon', fits: melee('crossbow'), text: (c) => `${pct(c)} chance a bolt drags the monster part of the way back toward the Hunter, away from the others (not Guardians)` },
+  artWave: { name: 'Elemental Wave', icon: '🌊', range: [0.1, 0.2], power: [0.8, 1.2], weight: 1, melee: 'wave', fits: melee('sword'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceOnAttackTo3', { v: pct(c), v2: hits(p) })}` },
+  artPhantomSword: { name: 'Phantom Sword', icon: '⚔️', range: [0.1, 0.2], power: [1.1, 1.6], weight: 1, melee: 'phantomSword', fits: melee('sword'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceOnAttackFor6', { v: pct(c), v2: hits(p) })}` },
+  artPhantomHammer: { name: 'Phantom Hammer', icon: '🔨', range: [0.1, 0.2], power: [1.2, 1.8], weight: 1, melee: 'phantomHammer', fits: melee('hammer'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceOnAttackFor7', { v: pct(c), v2: hits(p) })}` },
+  artSpear: { name: 'Phantom Spear', icon: '🔱', range: [0.1, 0.2], power: [1.2, 1.8], weight: 1, melee: 'spear', fits: melee('spear'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceOnAttackFor8', { v: pct(c), v2: hits(p) })}` },
+  artGlaive: { name: 'Phantom Glaive', icon: '🪓', range: [0.1, 0.2], power: [1, 1.5], weight: 1, melee: 'glaive', fits: melee('glaive'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceOnAttackFor9', { v: pct(c), v2: hits(p) })}` },
+  artAftershock: { name: 'Aftershock', icon: '💥', range: [0.15, 0.3], power: [0.6, 1], weight: 1, melee: 'aftershock', fits: melee('hammer'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceASlamIs', { v: pct(c), v2: hits(p) })}` },
+  artBigDagger: { name: 'Spectral Dagger', icon: '🗡️', range: [0.1, 0.2], power: [1.5, 2.5], weight: 1, melee: 'bigDagger', fits: melee('dagger'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceOnAttackTo4', { v: pct(c), v2: hits(p) })}` },
+  artBlastDaggers: { name: 'Blast Daggers', icon: '💣', range: [0.25, 0.5], power: [0.5, 0.9], weight: 1, melee: 'blastDaggers', fits: melee('dagger'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceEachThrownDagger', { v: pct(c), v2: hits(p) })}` },
+  artWhirlwind: { name: 'Whirlwind', icon: '🌪️', range: [0.08, 0.15], power: [1, 1.4], weight: 1, melee: 'whirlwind', fits: (d) => d.weaponClass === 'sword' || d.weaponClass === 'glaive', text: (c, p) => `${txt('game.ENCHANTS_text.chanceOnAttackTo5', { v: pct(c), v2: hits(p) })}` },
+  artRiposte: { name: 'Riposte', icon: '🤺', range: [0.2, 0.4], power: [1, 1.5], weight: 1, melee: 'riposte', fits: (d) => d.kind === 'melee', text: (c, p) => `${txt('game.ENCHANTS_text.chanceToStrikeA', { v: pct(c), v2: hits(p) })}` },
+  artExecutioner: { name: 'Executioner', icon: '🪓', range: [0.04, 0.08], power: [0.5, 1], weight: 1, melee: 'executioner', fits: (d) => d.weaponClass === 'dagger' || d.weaponClass === 'sword', text: (c, p) => `${txt('game.ENCHANTS_text.damageToMonstersBelow', { v: pct(p), v2: MELEE_ARTS.executeAt * 100, v3: pct(c) })}` },
+  artEarthshatter: { name: 'Earthshatter', icon: '⛰️', range: [0.15, 0.3], power: [0.2, 0.35], weight: 1, melee: 'earthshatter', fits: melee('hammer'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceASlamCracks', { v: pct(c), fissureTick: MELEE_ARTS.fissureTick, fissureLife: MELEE_ARTS.fissureLife, v2: hits(p) })}` },
+  artMomentum: { name: 'Momentum', icon: '📈', range: [0.08, 0.15], weight: 1, melee: 'momentum', fits: melee('spear'), text: (c) => `${txt('game.ENCHANTS_text.eachThrustInA', { v: pct(c), momentumMax: MELEE_ARTS.momentumMax })}` },
+  artBloodthirst: { name: 'Bloodthirst', icon: '🩸', range: [0.15, 0.3], power: [0.3, 0.6], weight: 1, melee: 'bloodthirst', fits: (d) => d.kind === 'melee', text: (c, p) => `${txt('game.ENCHANTS_text.chanceAKillGives', { v: pct(c), v2: pct(p), frenzyTime: MELEE_ARTS.frenzyTime, stunCut: MELEE_ARTS.stunCut })}` },
+  artOpeningShot: { name: 'Opening Shot', icon: '🎯', range: [1, 1], power: [1, 2], weight: 1, melee: 'openingShot', fits: gun, text: (_c, p) => `${txt('game.ENCHANTS_text.theFirstShotOf', { v: pct(p) })}` },
+  artClosingShot: { name: 'Closing Shot', icon: '🔚', range: [1, 1], power: [1, 2], weight: 1, melee: 'closingShot', fits: gun, text: (_c, p) => `${txt('game.ENCHANTS_text.theLastShotOf', { v: pct(p) })}` },
+  artExplodingAmmo: { name: 'Exploding Ammo', icon: '💣', range: [0.15, 0.3], power: [0.4, 0.8], weight: 1, melee: 'explodingAmmo', fits: gun, text: (c, p) => `${txt('game.ENCHANTS_text.chanceEachShotExplodes', { v: pct(c), v2: hits(p) })}` },
+  artElementalArrows: { name: 'Elemental Arrows', icon: '🏹', range: [0.15, 0.3], power: [0.6, 1], weight: 1, melee: 'elementalArrows', fits: bow, text: (c, p) => `${txt('game.ENCHANTS_text.chanceAnArrowIs', { v: pct(c), v2: hits(p) })}` },
+  artExplodingArrows: { name: 'Exploding Arrows', icon: '💥', range: [0.15, 0.3], power: [0.5, 0.9], weight: 1, melee: 'explodingArrows', fits: bow, text: (c, p) => `${txt('game.ENCHANTS_text.chanceAnArrowExplodes', { v: pct(c), v2: hits(p) })}` },
+  artFanHammer: { name: 'Fan the Hammer', icon: '🔫', range: [0.08, 0.15], weight: 1, melee: 'fanHammer', fits: melee('pistol'), text: (c) => `${txt('game.ENCHANTS_text.chanceAShotEmpties', { v: pct(c) })}` },
+  artPointBlank: { name: 'Point Blank', icon: '💢', range: [1, 1], power: [0.5, 1], weight: 1, melee: 'pointBlank', fits: melee('pistol'), text: (_c, p) => `${txt('game.ENCHANTS_text.shotsDealMoreDamage', { v: pct(p) })}` },
+  artOverpenetration: { name: 'Overpenetration', icon: '➶', range: [1, 1], weight: 1, melee: 'overpenetration', fits: melee('rifle'), text: () => txt('game.ENCHANTS_text.aShotPiercesOne') },
+  artSteadyAim: { name: 'Steady Aim', icon: '🎯', range: [1, 1], power: [0.03, 0.06], weight: 1, melee: 'steadyAim', fits: melee('rifle'), text: (_c, p) => `${txt('game.ENCHANTS_text.critChanceForEvery', { v: pct(p), v2: pct(MELEE_ARTS.steadyCap) })}` },
+  artRicochet: { name: 'Ricochet Rounds', icon: '↩️', range: [0.3, 0.6], weight: 1, melee: 'ricochet', fits: melee('repeater'), text: (c) => `${txt('game.ENCHANTS_text.chanceABoltThat', { v: pct(c) })}` },
+  artSuppressing: { name: 'Suppressing Fire', icon: '🧊', range: [0.2, 0.4], power: [0.5, 1], weight: 1, melee: 'suppressing', fits: melee('repeater'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceABoltSlows', { v: pct(c), v2: Math.round(p * 10) / 10 })}` },
+  artDoubleNock: { name: 'Double Nock', icon: '🏹', range: [0.15, 0.3], weight: 1, melee: 'doubleNock', fits: melee('shortbow'), text: (c) => `${txt('game.ENCHANTS_text.chanceToLooseA', { v: pct(c) })}` },
+  artQuickDraw: { name: 'Quick Draw', icon: '⚡', range: [1, 1], power: [0.06, 0.12], weight: 1, melee: 'quickDraw', fits: melee('shortbow'), text: (_c, p) => `${txt('game.ENCHANTS_text.eachKillGivesAttack', { v: pct(p), quickDrawMax: MELEE_ARTS.quickDrawMax, quickDrawTime: MELEE_ARTS.quickDrawTime })}` },
+  artArrowRain: { name: 'Volley of Rain', icon: '🌧️', range: [0.08, 0.15], power: [0.3, 0.5], weight: 1, melee: 'arrowRain', fits: melee('longbow'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceAnArrowArcs', { v: pct(c), rainArrows: MELEE_ARTS.rainArrows, v2: hits(p) })}` },
+  artHuntersMark: { name: "Hunter's Mark", icon: '🎯', range: [0.15, 0.3], power: [0.2, 0.4], weight: 1, melee: 'huntersMark', fits: melee('longbow'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceAnArrowMarks', { v: pct(c), v2: pct(p), markTime: MELEE_ARTS.markTime })}` },
+  artPinningBolt: { name: 'Pinning Bolt', icon: '📌', range: [0.15, 0.3], power: [0.8, 1.5], weight: 1, melee: 'pinningBolt', fits: melee('crossbow'), text: (c, p) => `${txt('game.ENCHANTS_text.chanceABoltPins', { v: pct(c), v2: Math.round(p * 10) / 10 })}` },
+  artHarpoon: { name: 'Harpoon', icon: '🪝', range: [0.1, 0.2], weight: 1, melee: 'harpoon', fits: melee('crossbow'), text: (c) => `${txt('game.ENCHANTS_text.chanceABoltDrags', { v: pct(c) })}` },
   // A Divine Modification (see DIVINES): never rolled as an enchantment, only by the Divine chance; what it does is its gear's.
-  divine: { name: 'Divine', icon: '✨', range: [1, 1], weight: 0, builtInOnly: true, builtInPool: false, fits: () => false, text: () => 'Divine Modification' },
-  shieldBurst: { name: 'Shield Burst', icon: '🛡️', range: [0.4, 0.8], power: [0.8, 1.2], weight: 1, effect: { kind: 'block', base: 1, damageType: 'radiant', radius: 80 }, fits: isArmor, text: (c, p, t) => `${pct(c)} chance a blocked hit blasts everything nearby (${dmg(p, t)})` },
+  divine: { name: 'Divine', icon: '✨', range: [1, 1], weight: 0, builtInOnly: true, builtInPool: false, fits: () => false, text: () => txt('game.ENCHANTS_text.divineModification') },
+  shieldBurst: { name: 'Shield Burst', icon: '🛡️', range: [0.4, 0.8], power: [0.8, 1.2], weight: 1, effect: { kind: 'block', base: 1, damageType: 'radiant', radius: 80 }, fits: isArmor, text: (c, p, t) => `${txt('game.ENCHANTS_text.chanceABlockedHit', { v: pct(c), v2: dmg(p, t) })}` },
 };
 
 /** `t`: how many rarities above the piece's own the roll's ceiling reached (Enhanced / Ultimate Modification). */
@@ -6324,27 +6329,27 @@ export function describeEffect(e: GearEffect, stars: number, def?: GearDef): str
   const dmg = 'base' in e ? `${fmtNum(effectBase(e, stars, def))} ${DAMAGE_TYPES[e.damageType].name}` : '';
   switch (e.kind) {
     case 'thorns':
-      return `Thorns: monsters that reach you take ${dmg} damage.`;
+      return `${txt('game.describeEffect.thornsMonstersThatReach', { dmg })}`;
     case 'block':
-      return `Shield burst: each block blasts ${dmg} damage at everything nearby.`;
+      return `${txt('game.describeEffect.shieldBurstEachBlock', { dmg })}`;
     case 'evade':
-      return `Evasion: ${Math.round(effectChance(e, stars, def) * 100)}% chance to slip past a monster that reaches you, without being stunned or using a shield (and Flurry with your next attack).`;
+      return `${txt('game.describeEffect.evasionChanceToSlip', { v: Math.round(effectChance(e, stars, def) * 100) })}`;
     case 'pulse':
-      return `Pulse: every ${e.cooldown} seconds, a burst of ${dmg} damage around you.`;
+      return `${txt('game.describeEffect.pulseEverySecondsA', { cooldown: e.cooldown, dmg })}`;
     case 'summon':
-      return `Every ${e.cooldown} seconds, summons ${e.count} ${e.name}s (${SUMMON_TYPES[e.type].icon} ${SUMMON_TYPES[e.type].name}) that charge through the monsters for ${e.duration} seconds, ${SUMMON_TYPES[e.type].verb} every one they pass for ${dmg} damage.`;
+      return `${txt('game.describeEffect.everySecondsSummonsS', { cooldown: e.cooldown, count: e.count, name: plural(e.name), v: SUMMON_TYPES[e.type].icon, v2: SUMMON_TYPES[e.type].name, duration: e.duration, v3: SUMMON_TYPES[e.type].verb, dmg })}`;
     case 'wave':
-      return `Wave: melee attacks have a ${Math.round(e.chance * 100)}% chance to send out a wave of ${dmg} damage.`;
+      return `${txt('game.describeEffect.waveMeleeAttacksHave', { v: Math.round(e.chance * 100), dmg })}`;
     case 'strike':
-      return `Lightning strike: every ${e.cooldown} seconds, lightning strikes ${e.targets} monsters for ${dmg} damage.`;
+      return `${txt('game.describeEffect.lightningStrikeEverySeconds', { cooldown: e.cooldown, targets: e.targets, dmg })}`;
     case 'chill':
-      return 'Chill aura: monsters near you move at half speed.';
+      return txt('game.describeEffect.chillAuraMonstersNear');
     case 'spell':
-      return `${SPELLS[e.spell].name}: ${SPELLS[e.spell].desc} (${dmg} damage)`;
+      return `${txt('game.describeEffect.damage', { v: SPELLS[e.spell].name, v2: SPELLS[e.spell].desc, dmg })}`;
     case 'unique':
-      return `${UNIQUE_EFFECTS[e.id].name}: every ${e.cooldown} seconds, ${UNIQUE_EFFECTS[e.id].desc} (${dmg} damage).`;
+      return `${txt('game.describeEffect.everySecondsDamage', { v: UNIQUE_EFFECTS[e.id].name, cooldown: e.cooldown, v2: UNIQUE_EFFECTS[e.id].desc, dmg })}`;
     case 'potion':
-      return `Potion: every ${e.cooldown} seconds, gain ${GEAR_STATS[e.stat](potionValue(e, stars, def))} for ${e.duration} seconds.`;
+      return `${txt('game.describeEffect.potionEverySecondsGain', { cooldown: e.cooldown, v: GEAR_STATS[e.stat](potionValue(e, stars, def)), duration: e.duration })}`;
   }
 }
 
@@ -6567,28 +6572,28 @@ export const ITEMS: ItemDef[] = [
   // One an area from the Fey Grove to the Meteor Field (not the Woods or the Rift): a Guardian's spoils early on, rare
   // ores and gems later (Guardian spoils to come for the later areas once they have their own Guardians); each costs
   // a good share of what you'd hold of them on reaching the next area.
-  { id: 'pixiePotion', name: 'Pixie Energy Potion', icon: '🧪', sprite: 'rpg-items/230', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { regalEssence: 4, obsidian: 3, dust: 400 }, growth: 1, describe: () => '+2h offline time' },
-  { id: 'bonePotion', name: 'Bone Energy Potion', icon: '🧪', sprite: 'rpg-items/110', rarity: 'rare', once: true, maxLevel: 1, recipe: { calciumCrystal: 4, bone: 50_000, sacredText: 5_000 }, growth: 1, describe: () => '+2h offline time' },
-  { id: 'lichPotion', name: 'Lich Energy Potion', icon: '🧪', sprite: 'rpg-items/170', rarity: 'rare', once: true, maxLevel: 1, recipe: { eldritchText: 4, grave: 4_000, enchantedBone: 25_000 }, growth: 1, describe: () => '+2h offline time' },
-  { id: 'watcherPotion', name: 'Watcher Energy Potion', icon: '🧪', sprite: 'rpg-items/190', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { everwatchingEye: 8, umbra: 6_000, umbralEye: 12_000 }, growth: 1, describe: () => '+2h offline time' },
-  { id: 'demonPotion', name: 'Demon Energy Potion', icon: '🧪', sprite: 'rpg-items/130', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { forsakenSoul: 8, goldOre: 75, topaz: 75, amethyst: 150 }, growth: 1, describe: () => '+2h offline time' },
-  { id: 'venomPotion', name: 'Venom Energy Potion', icon: '🧪', sprite: 'rpg-items/050', rarity: 'legendary', once: true, maxLevel: 1, recipe: { cobaltOre: 600, ore: 150_000, emerald: 40, crownShards: 8 }, growth: 1, describe: () => '+2h offline time' },
-  { id: 'glacialPotion', name: 'Glacial Energy Potion', icon: '🧪', sprite: 'rpg-items/030', rarity: 'exotic', once: true, maxLevel: 1, recipe: { coldsteel: 400, sapphire: 200, diamond: 15, gargoyleHeart: 8 }, growth: 1, describe: () => '+2h offline time' },
-  { id: 'skyPotion', name: 'Sky Energy Potion', icon: '🧪', sprite: 'rpg-items/250', rarity: 'exotic', once: true, maxLevel: 1, recipe: { orichalcum: 225, skysteel: 1_000, skystone: 12_000 }, growth: 1, describe: () => '+2h offline time' },
-  { id: 'stormPotion', name: 'Storm Energy Potion', icon: '🧪', sprite: 'rpg-items/070', rarity: 'artifact', once: true, maxLevel: 1, recipe: { opal: 750, stormstone: 200, thunder: 30_000 }, growth: 1, describe: () => '+2h offline time' },
+  { id: 'pixiePotion', name: 'Pixie Energy Potion', icon: '🧪', sprite: 'rpg-items/230', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { regalEssence: 4, obsidian: 3, dust: 400 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
+  { id: 'bonePotion', name: 'Bone Energy Potion', icon: '🧪', sprite: 'rpg-items/110', rarity: 'rare', once: true, maxLevel: 1, recipe: { calciumCrystal: 4, bone: 50_000, sacredText: 5_000 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
+  { id: 'lichPotion', name: 'Lich Energy Potion', icon: '🧪', sprite: 'rpg-items/170', rarity: 'rare', once: true, maxLevel: 1, recipe: { eldritchText: 4, grave: 4_000, enchantedBone: 25_000 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
+  { id: 'watcherPotion', name: 'Watcher Energy Potion', icon: '🧪', sprite: 'rpg-items/190', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { everwatchingEye: 8, umbra: 6_000, umbralEye: 12_000 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
+  { id: 'demonPotion', name: 'Demon Energy Potion', icon: '🧪', sprite: 'rpg-items/130', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { forsakenSoul: 8, goldOre: 75, topaz: 75, amethyst: 150 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
+  { id: 'venomPotion', name: 'Venom Energy Potion', icon: '🧪', sprite: 'rpg-items/050', rarity: 'legendary', once: true, maxLevel: 1, recipe: { cobaltOre: 600, ore: 150_000, emerald: 40, crownShards: 8 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
+  { id: 'glacialPotion', name: 'Glacial Energy Potion', icon: '🧪', sprite: 'rpg-items/030', rarity: 'exotic', once: true, maxLevel: 1, recipe: { coldsteel: 400, sapphire: 200, diamond: 15, gargoyleHeart: 8 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
+  { id: 'skyPotion', name: 'Sky Energy Potion', icon: '🧪', sprite: 'rpg-items/250', rarity: 'exotic', once: true, maxLevel: 1, recipe: { orichalcum: 225, skysteel: 1_000, skystone: 12_000 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
+  { id: 'stormPotion', name: 'Storm Energy Potion', icon: '🧪', sprite: 'rpg-items/070', rarity: 'artifact', once: true, maxLevel: 1, recipe: { opal: 750, stormstone: 200, thunder: 30_000 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
   // Potion Potion's Elixirs: an hour of offline time apiece, one an area, crafted from its monsters' own drops.
-  { id: 'forestElixir', name: 'Woodland Elixir', icon: '🧪', sprite: 'rpg-items/054', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { goo: 100_000, twig: 50_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'gladeElixir', name: 'Fey Elixir', icon: '🧪', sprite: 'rpg-items/089', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { spore: 200_000, dust: 100_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'graveyardElixir', name: 'Grave Elixir', icon: '🧪', sprite: 'rpg-items/109', rarity: 'rare', once: true, maxLevel: 1, recipe: { bone: 400_000, flesh: 200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'cryptElixir', name: 'Crypt Elixir', icon: '🧪', sprite: 'rpg-items/107', rarity: 'rare', once: true, maxLevel: 1, recipe: { wrap: 800_000, grave: 400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'depthsElixir', name: 'Shadow Elixir', icon: '🧪', sprite: 'rpg-items/163', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { darkClaw: 1_600_000, gloom: 800_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'cavesElixir', name: 'Ember Elixir', icon: '🧪', sprite: 'rpg-items/123', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { demonBone: 3_200_000, magma: 1_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'minesElixir', name: 'Venom Elixir', icon: '🧪', sprite: 'rpg-items/175', rarity: 'legendary', once: true, maxLevel: 1, recipe: { ore: 6_400_000, scale: 3_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'peaksElixir', name: 'Frost Elixir', icon: '🧪', sprite: 'rpg-items/095', rarity: 'exotic', once: true, maxLevel: 1, recipe: { fur: 12_800_000, frost: 6_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'cliffsElixir', name: 'Ascendant Elixir', icon: '🧪', sprite: 'rpg-items/205', rarity: 'exotic', once: true, maxLevel: 1, recipe: { plume: 25_600_000, skystone: 12_800_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'fortressElixir', name: 'Cloud Elixir', icon: '🧪', sprite: 'rpg-items/225', rarity: 'relic', once: true, maxLevel: 1, recipe: { feather: 51_200_000, thunder: 25_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'meteorsElixir', name: 'Meteor Elixir', icon: '🧪', sprite: 'rpg-items/139', rarity: 'artifact', once: true, maxLevel: 1, recipe: { stardust: 102_400_000, meteor: 51_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
-  { id: 'riftElixir', name: 'Void Elixir', icon: '🧪', sprite: 'rpg-items/243', rarity: 'exalted', once: true, maxLevel: 1, recipe: { shade: 204_800_000, void: 102_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => '+1h offline time' },
+  { id: 'forestElixir', name: 'Woodland Elixir', icon: '🧪', sprite: 'rpg-items/054', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { goo: 100_000, twig: 50_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'gladeElixir', name: 'Fey Elixir', icon: '🧪', sprite: 'rpg-items/089', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { spore: 200_000, dust: 100_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'graveyardElixir', name: 'Grave Elixir', icon: '🧪', sprite: 'rpg-items/109', rarity: 'rare', once: true, maxLevel: 1, recipe: { bone: 400_000, flesh: 200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'cryptElixir', name: 'Crypt Elixir', icon: '🧪', sprite: 'rpg-items/107', rarity: 'rare', once: true, maxLevel: 1, recipe: { wrap: 800_000, grave: 400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'depthsElixir', name: 'Shadow Elixir', icon: '🧪', sprite: 'rpg-items/163', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { darkClaw: 1_600_000, gloom: 800_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'cavesElixir', name: 'Ember Elixir', icon: '🧪', sprite: 'rpg-items/123', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { demonBone: 3_200_000, magma: 1_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'minesElixir', name: 'Venom Elixir', icon: '🧪', sprite: 'rpg-items/175', rarity: 'legendary', once: true, maxLevel: 1, recipe: { ore: 6_400_000, scale: 3_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'peaksElixir', name: 'Frost Elixir', icon: '🧪', sprite: 'rpg-items/095', rarity: 'exotic', once: true, maxLevel: 1, recipe: { fur: 12_800_000, frost: 6_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'cliffsElixir', name: 'Ascendant Elixir', icon: '🧪', sprite: 'rpg-items/205', rarity: 'exotic', once: true, maxLevel: 1, recipe: { plume: 25_600_000, skystone: 12_800_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'fortressElixir', name: 'Cloud Elixir', icon: '🧪', sprite: 'rpg-items/225', rarity: 'relic', once: true, maxLevel: 1, recipe: { feather: 51_200_000, thunder: 25_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'meteorsElixir', name: 'Meteor Elixir', icon: '🧪', sprite: 'rpg-items/139', rarity: 'artifact', once: true, maxLevel: 1, recipe: { stardust: 102_400_000, meteor: 51_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  { id: 'riftElixir', name: 'Void Elixir', icon: '🧪', sprite: 'rpg-items/243', rarity: 'exalted', once: true, maxLevel: 1, recipe: { shade: 204_800_000, void: 102_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
   // Time Release: the Time Eater's shards, from bringing it to half its health. Crafting it opens Regression (see Game.craft).
   {
     id: 'timeRelease',
@@ -6601,9 +6606,9 @@ export const ITEMS: ItemDef[] = [
     recipe: { timeShard: BOSS_MATERIAL_DROP },
     growth: 1,
     flavor: 'The Time Eater could not be defeated. But by stepping into the Void Rift, your Hunters can release themselves from time as well: going back to the very start, with every ability and memory kept, to grow stronger and try again.',
-    describe: () => 'Unlocks Regression',
+    describe: () => txt('game.ITEMS_describe.unlocksRegression'),
   },
-  { id: 'starPotion', name: 'Star Energy Potion', icon: '🧪', sprite: 'rpg-items/010', rarity: 'artifact', once: true, maxLevel: 1, recipe: { adamantite: 250, starIron: 1_000, diamond: 50 }, growth: 1, describe: () => '+2h offline time' },
+  { id: 'starPotion', name: 'Star Energy Potion', icon: '🧪', sprite: 'rpg-items/010', rarity: 'artifact', once: true, maxLevel: 1, recipe: { adamantite: 250, starIron: 1_000, diamond: 50 }, growth: 1, describe: () => txt('game.ITEMS_describe.t2hOfflineTime') },
 ];
 
 export const itemDef = (id: ItemId): ItemDef => byId(ITEMS, id);
@@ -7052,17 +7057,17 @@ export const EXPERT_LUCKY_FREE = 0.2;
 /** Stardust: a charge doubles an hour away; a Starfall charge (Expert) triples one. */
 export const STARDUST_HOUR = 60 * 60;
 export const EXPERT_BUFFS: Partial<Record<MinigameId, ExpertBuff>> = {
-  huntingPractice: { name: 'Marked Quarry', kind: 'timed', target: 'monster', pick: () => 'Select a monster as the target. All kills against this monster are counted twice for Item Prestige feats.', desc: () => 'The monster you mark: each kill counts twice toward Item Prestige kill feats.' },
-  pixieSerenade: { name: 'Echoing Hymn', kind: 'timed', target: 'area', pick: (n) => `Select an area as the target. Every kill there has a ${Math.round(EXPERT_HYMN_DOUBLE * Math.max(1, n) * 100)}% chance to count twice for Item Prestige kill feats.`, desc: (n) => `In the area you choose: every kill has a ${Math.round(EXPERT_HYMN_DOUBLE * n * 100)}% chance to count twice toward Item Prestige kill feats.` },
-  graveRobbing: { name: 'Gilded Graves', kind: 'timed', desc: (n) => `Gold monsters appear ×${(1 + EXPERT_GILDED * n).toFixed(1)} as often, in every area.` },
-  puppetShow: { name: 'Curtain Call', kind: 'timed', target: 'monster', pick: (n) => `Select a monster as the target. Each kill against it has a ${Math.round(EXPERT_CURTAIN * Math.max(1, n) * 100)}% chance of double gold and materials.`, desc: (n) => `The monster you choose: each kill has a ${Math.round(EXPERT_CURTAIN * n * 100)}% chance of double gold and materials.` },
-  shootingGallery: { name: "Wilhelm's Hunt", kind: 'instant', target: 'guardian', pick: () => 'Select a Guardian you have beaten. Wilhelm slays it on his own: its gold, materials and piece drop at once, and it counts toward every Item Prestige feat that asks for that Guardian.', desc: () => 'Wilhelm slays a Guardian you have beaten (the one you choose) on his own: its gold, materials and piece drop at once, and it counts toward every Item Prestige feat that asks for that Guardian, worn or not.' },
-  forgeStrike: { name: 'Immaculate Blessing', kind: 'charges', desc: () => 'The Forge Blessing charges this play earns are Immaculate (gold on the bar): each rolls one more time for a perfect Refine.' },
-  runeMatch: { name: 'Immaculate Blessing', kind: 'charges', desc: () => 'The Rune Blessing charges this play earns are Immaculate (gold on the bar): each rolls one more time for a perfect Enchant.' },
-  icebreaker: { name: "Giant's Bane", kind: 'charges', cap: 3, desc: () => `Each charge: your next Guardian kill counts ×${EXPERT_GIANT_MULT}, in gold, materials and kills.` },
-  clockworkTower: { name: 'Fine Tuning', kind: 'charges', cap: 3, desc: () => `Each charge: your next star upgrade costs ${Math.round(EXPERT_TUNING * 100)}% (gold and materials).` },
-  highOrLow: { name: 'Lucky Streak', kind: 'charges', cap: 10, desc: () => `Each upgrade or modification spends a charge, with a ${Math.round(EXPERT_LUCKY_FREE * 100)}% chance it costs nothing.` },
-  meteorBounce: { name: 'Starfall', kind: 'charges', cap: 3, desc: () => 'Each charge triples the gold and materials of an hour of your next time away (before Stardust doubles the next).' },
+  huntingPractice: { name: 'Marked Quarry', kind: 'timed', target: 'monster', pick: () => txt('game.EXPERT_BUFFS_pick.selectAMonsterAs'), desc: () => txt('game.EXPERT_BUFFS_desc.theMonsterYouMark') },
+  pixieSerenade: { name: 'Echoing Hymn', kind: 'timed', target: 'area', pick: (n) => `${txt('game.EXPERT_BUFFS_pick.selectAnAreaAs', { v: Math.round(EXPERT_HYMN_DOUBLE * Math.max(1, n) * 100) })}`, desc: (n) => `${txt('game.EXPERT_BUFFS_desc.inTheAreaYou', { v: Math.round(EXPERT_HYMN_DOUBLE * n * 100) })}` },
+  graveRobbing: { name: 'Gilded Graves', kind: 'timed', desc: (n) => `${txt('game.EXPERT_BUFFS_desc.goldMonstersAppearAs', { v: (1 + EXPERT_GILDED * n).toFixed(1) })}` },
+  puppetShow: { name: 'Curtain Call', kind: 'timed', target: 'monster', pick: (n) => `${txt('game.EXPERT_BUFFS_pick.selectAMonsterAs2', { v: Math.round(EXPERT_CURTAIN * Math.max(1, n) * 100) })}`, desc: (n) => `${txt('game.EXPERT_BUFFS_desc.theMonsterYouChoose', { v: Math.round(EXPERT_CURTAIN * n * 100) })}` },
+  shootingGallery: { name: "Wilhelm's Hunt", kind: 'instant', target: 'guardian', pick: () => txt('game.EXPERT_BUFFS_pick.selectAGuardianYou'), desc: () => txt('game.EXPERT_BUFFS_desc.wilhelmSlaysAGuardian') },
+  forgeStrike: { name: 'Immaculate Blessing', kind: 'charges', desc: () => txt('game.EXPERT_BUFFS_desc.theForgeBlessingCharges') },
+  runeMatch: { name: 'Immaculate Blessing', kind: 'charges', desc: () => txt('game.EXPERT_BUFFS_desc.theRuneBlessingCharges') },
+  icebreaker: { name: "Giant's Bane", kind: 'charges', cap: 3, desc: () => `${txt('game.EXPERT_BUFFS_desc.eachChargeYourNext', { eXPERT_GIANT_MULT: EXPERT_GIANT_MULT })}` },
+  clockworkTower: { name: 'Fine Tuning', kind: 'charges', cap: 3, desc: () => `${txt('game.EXPERT_BUFFS_desc.eachChargeYourNext2', { v: Math.round(EXPERT_TUNING * 100) })}` },
+  highOrLow: { name: 'Lucky Streak', kind: 'charges', cap: 10, desc: () => `${txt('game.EXPERT_BUFFS_desc.eachUpgradeOrModification', { v: Math.round(EXPERT_LUCKY_FREE * 100) })}` },
+  meteorBounce: { name: 'Starfall', kind: 'charges', cap: 3, desc: () => txt('game.EXPERT_BUFFS_desc.eachChargeTriplesThe') },
 };
 
 /** Your Hunter's sessions from Lv 1 to 100, and from becoming the Slayer to Lv 200. */
@@ -7108,6 +7113,35 @@ editableData('Combat', 'acc', textRec(ACC_TYPES, () => 'Accessory types'), { nam
 editableData('Combat', 'summon', textRec(SUMMON_TYPES, () => 'Summon types'), { name: 'Name' });
 editableData('Combat', 'rarity', textRec(RARITIES, () => 'Rarities'), { name: 'Name' });
 editableData('Shop', 'premium', textRec(PREMIUM_UPGRADES, (d) => `Upgrade kind · ${d.name}`), { name: 'Kind', 'names.0': 'Item 1', 'names.1': 'Item 2', 'names.2': 'Item 3', 'names.3': 'Item 4', 'names.4': 'Item 5' });
+// Everything else in the data the game shows (registered for translation; the Skill Trees editor and the Item Forge
+// still own trees and gear, so an edit to their text belongs there).
+const hunterName = (id: string): string => (id === 'main' ? 'Your Hunter' : HUNTERS.find((h) => h.id === id)?.name ?? id);
+editableTree('Skill trees', 'tree', SKILL_TREES, { name: 'Name', desc: 'Description' }, (who) => `${hunterName(who)} · First tree`);
+editableTree('Skill trees', 'slayer', SLAYER_TREE, { name: 'Name', desc: 'Description' }, () => "Your Hunter · Slayer's tree");
+editableTree('Skill trees', 'ascended', ASCENDED_TREES, { name: 'Name', desc: 'Description' }, (who) => `${hunterName(who)} · Ascended tree`);
+editableTree('Skill trees', 'ascendNode', { main: MAIN_ASCEND_NODE, hunter: ASCEND_NODE }, { name: 'Name', desc: 'Description' }, () => 'Ascend nodes');
+editableTree('Regression', 'regression', REGRESSION_TREE, { name: 'Name', desc: 'Description' }, () => 'Regression Tree');
+editableTree('Monsters', 'evo', MONSTER_EVO_TREES, { name: 'Name', desc: 'Description' }, (id) => `Evolution · ${ENEMIES.find((e) => e.id === id)?.name ?? id}`);
+editableTree('Hunters', 'hunterSlot', Object.fromEntries(HUNTERS.map((h) => [h.id, h.slots ?? []])), { label: 'Slot' }, (id) => `${hunterName(id)} · Slots`);
+editableTree('Hunters', 'ability', { main: MAIN_ABILITIES, ...HUNTER_ABILITIES }, { name: 'Name', text: 'Text' }, (id) => `${hunterName(id)} · Abilities`);
+editableRecord('Hunters', 'bane', 'Bane abilities', BANE_NAMES, 'Name');
+editableRecord('Hunters', 'weaponsNote', 'Weapons each Hunter uses', WEAPONS_NOTES, 'Weapons sentence');
+editableRecord('Hunters', 'alchemistWording', 'Andrejz · Potion wording', ALCHEMIST_WORDING);
+editableTree('Gear', 'gear', GEAR, { name: 'Name', ability: 'Ability', flavor: 'Flavour' }, () => 'Gear');
+editableTree('Combat', 'summonVerb', SUMMON_TYPES, { verb: 'Verb ("mauling")' }, () => 'Summon types');
+editableTree('Gear', 'gearKind', GEAR_KINDS, { name: 'Name' }, () => 'Gear kinds');
+editableTree('Gear', 'slot', { main: MAIN_SLOTS, default: DEFAULT_SLOTS, bonus: BONUS_SLOTS }, { label: 'Slot', only: 'Only' }, () => 'Slots');
+editableTree('Gear', 'trinket', TRINKET_TYPES, { name: 'Name', desc: 'Description' }, () => 'Trinket types');
+editableTree('Gear', 'divine', DIVINES, { name: 'Name', desc: 'Description' }, () => 'Divine abilities');
+editableRecord('Gear', 'prestigeSpecial', 'Prestige specials', PRESTIGE_SPECIALS);
+editableTree('Gear', 'summonAbility', SUMMON_ABILITIES, { name: 'Name', desc: 'Description' }, () => 'Summon abilities');
+editableTree('Gear', 'enchant', ENCHANTS, { name: 'Name' }, () => 'Enchantments');
+editableTree('Gear', 'refine', REFINES, { name: 'Name' }, () => 'Refines');
+editableTree('Gear', 'special', { special: SPECIAL_TYPE }, { name: 'Name' }, () => 'Gear kinds');
+editableTree('Items', 'item', ITEMS, { name: 'Name', flavor: 'Flavour' }, () => 'Items');
+editableTree('Shop', 'boost', BOOSTS, { name: 'Name' }, () => 'Boosts');
+editableTree('Events', 'expertBuff', EXPERT_BUFFS, { name: 'Name' }, () => 'Expert buffs');
+registerPlurals('Plurals', /^(monster|archetype|weapon|armor|acc|trinket|material|summon)\.[^.]+\.name$|^gear\.[^.]+\.summon\.name$/);
 
 
 // ---- Unbound areas: the original twelve, reborn far stronger (see the Regression Tree's Unbound ring) ----
@@ -7257,7 +7291,7 @@ export function unboundAreaDef(area: AreaId): AreaDef {
   d = {
    ...base,
     // The Void Rift alone becomes Bound (sealed, so the Time Eater can't escape through it).
-    name: area === 'rift' ? `Bound ${base.name}` : `Unbound ${base.name}`,
+    name: area === 'rift' ? `${txt('game.unboundAreaDef.bound', { name: base.name })}` : `${txt('game.unboundAreaDef.unbound', { name: base.name })}`,
     hp: rift.hp * UNBOUND_HP_STEP ** n * UNBOUND_BUMP,
     gold: rift.gold * UNBOUND_GOLD_STEP ** n * UNBOUND_GOLD_BUMP,
     speed: Math.min(70, rift.speed + 2 * n),

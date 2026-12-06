@@ -1,3 +1,5 @@
+import { txt } from '../../core/textRegistry';
+import '../texts';
 import { canvasFont } from '../../render/fx';
 import { drawHunter } from './art';
 import { mgArt } from './dpad';
@@ -135,7 +137,7 @@ export function cardHop(api: MinigameApi): MinigameGame {
       run = on ? run + 1 : 0;
       const pts = on ? cardPoints(to.rank) * 2 + (run - 1) : cardPoints(to.rank);
       api.addScore(pts, p.x, p.y - ch() * 0.4);
-      if (on && run > 1) api.pop(p.x, p.y - ch() * 0.4 - 22 * k(), `Run ×${run}!`, '#ffe08a');
+      if (on && run > 1) api.pop(p.x, p.y - ch() * 0.4 - 22 * k(), `${txt('cardHop.land.run', { run })}`, '#ffe08a');
     } else run = 0; // a step across scores nothing, and breaks a run
     row = toRow;
     rank = to.rank;
@@ -306,9 +308,9 @@ export function cardHop(api: MinigameApi): MinigameGame {
       g.lineWidth = 3;
       g.lineJoin = 'round';
       g.strokeStyle = '#000';
-      const names = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'Joker'];
-      const next = rank === JOKER ? 'any card' : rank < 0 ? 'A' : names[(rank + 1) % 13];
-      const text = `Next up: ${next}${run > 1 ? `  ·  run ×${run}` : ''}`;
+      const names = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', txt('cardHop.draw.joker')];
+      const next = rank === JOKER ? txt('cardHop.draw.anyCard') : rank < 0 ? 'A' : names[(rank + 1) % 13];
+      const text = `${txt('cardHop.draw.nextUp', { next, v: run > 1 ? `  ${txt('cardHop.draw.run', { run })}` : '' })}`;
       // Under the table, clear of the hearts at the top.
       const ty = api.H - 26 * k();
       const tw = g.measureText(text).width + 24 * k();

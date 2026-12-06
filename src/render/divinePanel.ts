@@ -3,6 +3,8 @@
  * hold over it. Tap one's icon to use it (once it's ready); tap the circling arrows in its corner to switch it between
  * going off by itself (✓) and waiting for you (✗). Tap anywhere else, or ✕, to close.
  */
+import { txt } from '../core/textRegistry';
+import '../ui/texts';
 import { buzz } from '../ui/haptics';
 import { DIVINES, gearDef, hunterDef, unboundBase, type DivineDef, type GearDef, type GearTypeKey } from '../core/balance';
 import { GEAR_SPRITES } from '../core/gearSprites';
@@ -44,7 +46,7 @@ export class DivinePanel {
   ) {
     this.el = document.createElement('div');
     this.el.className = 'dv-panel hidden';
-    this.el.innerHTML = `<div class="dv-box"><div class="dv-head"><b>✨ Divine Abilities</b><button type="button" class="dv-close" aria-label="Close">✕</button></div><div class="dv-grid"></div><p class="dv-note"></p>${DEV_LIST}</div>`;
+    this.el.innerHTML = `<div class="dv-box"><div class="dv-head"><b>${txt('divinePanel.constructor.divineAbilities')}</b><button type="button" class="dv-close" aria-label="${txt('divinePanel.constructor.close')}">✕</button></div><div class="dv-grid"></div><p class="dv-note"></p>${DEV_LIST}</div>`;
     parent.appendChild(this.el);
     this.note = this.el.querySelector('.dv-note')!;
     // Dev: every Divine ability's animation, played from a stand-in piece of its kind.
@@ -98,9 +100,9 @@ export class DivinePanel {
         el.className = 'dv-card';
         el.style.setProperty('--dc', a.dv.color);
         const url = gearIconUrl(GEAR_SPRITES[a.def.id as keyof typeof GEAR_SPRITES] ?? GEAR_SPRITES[unboundBase(a.def.id) as keyof typeof GEAR_SPRITES]);
-        const owner = a.who === 'main' ? 'You' : hunterDef(a.who).name;
-        el.innerHTML = `<button type="button" class="dv-icon" aria-label="Use ${a.dv.name}">${url ? `<img src="${url}" alt="">` : `<span>${a.dv.icon}</span>`}<i class="dv-fill"></i></button>
-          <button type="button" class="dv-auto" aria-label="Goes off by itself"><img src="${gearIconUrl(AUTO_ICON)}" alt=""><img class="dv-mark" alt=""></button>
+        const owner = a.who === 'main' ? txt('divinePanel.update.you') : hunterDef(a.who).name;
+        el.innerHTML = `<button type="button" class="dv-icon" aria-label="${txt('divinePanel.update.use', { name: a.dv.name })}">${url ? `<img src="${url}" alt="">` : `<span>${a.dv.icon}</span>`}<i class="dv-fill"></i></button>
+          <button type="button" class="dv-auto" aria-label="${txt('divinePanel.update.goesOffByItself')}"><img src="${gearIconUrl(AUTO_ICON)}" alt=""><img class="dv-mark" alt=""></button>
           <span class="dv-name">${a.dv.icon} ${a.dv.name}</span><small class="dv-owner">${owner} · ${gearDef(a.def.id).name}</small><small class="dv-state"></small>`;
         const card: Card = { uid: a.uid, el, fill: el.querySelector('.dv-fill')!, state: el.querySelector('.dv-state')!, auto: el.querySelector('.dv-auto')! };
         el.querySelector('.dv-icon')!.addEventListener('click', () => this.use(a.uid));
@@ -112,15 +114,15 @@ export class DivinePanel {
         grid.appendChild(el);
         return card;
       });
-      if (list.length) this.note.innerHTML = `Tap an ability when it's charged to use it. Toggle auto use <img class="dv-note-ic" src="${gearIconUrl(AUTO_ICON)}" alt="auto use"> to have abilities go off automatically when fully charged.`;
-      else this.note.textContent = 'No Divine abilities yet: they roll as a modification on gear (Refine or Enchant).';
+      if (list.length) this.note.innerHTML = `${txt('divinePanel.update.tapAnAbilityWhen')} <img class="dv-note-ic" src="${gearIconUrl(AUTO_ICON)}" alt="${txt('divinePanel.update.autoUse')}"> ${txt('divinePanel.update.toHaveAbilitiesGo')}`;
+      else this.note.textContent = txt('divinePanel.update.noDivineAbilitiesYet');
     }
     for (const c of this.cards) {
       const cd = this.game.divineCd(c.uid);
       const auto = !this.game.divineHeld(c.uid);
       c.el.classList.toggle('ready', cd <= 0);
       c.fill.style.height = `${Math.min(100, (cd / this.game.divineCooldown(c.uid)) * 100)}%`;
-      c.state.textContent = cd > 0 ? `Ready in ${fmtTime(cd)}` : auto ? 'Ready · goes off by itself' : 'Ready · tap to use';
+      c.state.textContent = cd > 0 ? `${txt('divinePanel.update.readyIn', { v: fmtTime(cd) })}` : auto ? txt('divinePanel.update.readyGoesOffBy') : txt('divinePanel.update.readyTapToUse');
       c.auto.classList.toggle('on', auto);
       const mark = c.auto.querySelector<HTMLImageElement>('.dv-mark')!;
       const src = gearIconUrl(auto ? ON_MARK : OFF_MARK)!;

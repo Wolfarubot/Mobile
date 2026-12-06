@@ -1,3 +1,5 @@
+import { txt } from '../../core/textRegistry';
+import '../texts';
 import { drawNine } from './art';
 import { TITLE_Y, type MinigameApi, type MinigameGame } from './shell';
 import { drawFramedBar, TIMER_COLOR } from '../../render/hudBars';
@@ -168,7 +170,7 @@ export function runeMatch(api: MinigameApi): MinigameGame {
             if (cards.every((k) => k.matched)) {
               const pairs = cards.length / 2;
               api.addScore(pairs);
-              api.pop(api.W / 2, layout().y0 - 10, `Board cleared! +${pairs}`, '#c9a8ff');
+              api.pop(api.W / 2, layout().y0 - 10, `${txt('runeMatch.tap.boardCleared', { pairs })}`, '#c9a8ff');
               next = 0.9;
             }
           } else {
@@ -254,9 +256,9 @@ export function runeMatch(api: MinigameApi): MinigameGame {
         g.lineWidth = 4;
         g.strokeStyle = '#000';
         const y = layout().y0 - 12;
-        g.strokeText('Remember them…', api.W / 2, y);
+        g.strokeText(txt('runeMatch.draw.rememberThem'), api.W / 2, y);
         g.fillStyle = '#e6d4ff';
-        g.fillText('Remember them…', api.W / 2, y);
+        g.fillText(txt('runeMatch.draw.rememberThem'), api.W / 2, y);
       }
     },
   };

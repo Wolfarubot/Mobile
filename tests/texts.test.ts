@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editableData, fromHtml, registerText, TEXT_REGISTRY, tx, txp, txt } from '../src/core/textRegistry';
+import { editableData, editableTree, englishPlural, fromHtml, plural, pseudo, registerText, TEXT_REGISTRY, tx, txp, txt } from '../src/core/textRegistry';
 import { AREAS, EVENTS } from '../src/core/balance';
 
 describe('Text table', () => {
@@ -21,5 +21,26 @@ describe('Text table', () => {
     const obj = { name: 'Old', deep: { names: ['a', 'b'] } };
     editableData('T', 'x', [['o', obj, 'S']], { name: 'Name', 'deep.names.1': 'Second', missing: 'None' });
     expect(TEXT_REGISTRY.has('x.o.name') && TEXT_REGISTRY.has('x.o.deep.names.1') && !TEXT_REGISTRY.has('x.o.missing')).toBe(true);
+  });
+
+  it('registers nested data by id, each object once', () => {
+    const shared = { name: 'Shared' };
+    const tree = { a: [{ id: 'n1', name: 'One', desc: 'First', icon: 'x' }, shared], b: [shared] };
+    editableTree('T', 'tr', tree, { name: 'Name', desc: 'Description' });
+    expect(TEXT_REGISTRY.get('tr.a.n1.name')?.base).toBe('One');
+    expect(TEXT_REGISTRY.get('tr.a.n1.desc')?.base).toBe('First');
+    expect(TEXT_REGISTRY.has('tr.a.n1.icon')).toBe(false);
+    expect(TEXT_REGISTRY.has('tr.a.1.name') && !TEXT_REGISTRY.has('tr.b.0.name')).toBe(true);
+  });
+
+  it('gives names an English plural, and a registered one for the data', () => {
+    expect(['Green Slime', 'Staff', 'Succubus', 'Harpy', 'Boots', 'Witch'].map(englishPlural)).toEqual(['Green Slimes', 'Staves', 'Succubi', 'Harpies', 'Boots', 'Witches']);
+    expect(plural('Unknown Thing')).toBe('Unknown Things');
+    expect(TEXT_REGISTRY.has('plural.monster.greenSlime.name')).toBe(true);
+    expect(plural(TEXT_REGISTRY.get('monster.greenSlime.name')!.text)).toBe(txt('plural.monster.greenSlime.name'));
+  });
+
+  it('marks pseudo text, keeping placeholders and markup', () => {
+    expect(pseudo('Slay {n} <b>monsters</b>')).toBe('[Šláy {n} <b>móñštéŕš</b>]');
   });
 });

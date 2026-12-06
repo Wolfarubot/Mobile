@@ -1,3 +1,5 @@
+import { plural, txt } from '../core/textRegistry';
+import '../ui/texts';
 import { buzz } from '../ui/haptics';
 import { pixelShadow } from './pixelShadow';
 import { battleSfx as sfx } from '../ui/sound';
@@ -218,10 +220,10 @@ export class BattleView {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     game.on((e) => {
-      if (e.type === 'guardianFail') this.showBanner('The Guardian retreats…', '#ffb04d');
+      if (e.type === 'guardianFail') this.showBanner(txt('battle.constructor.theGuardianRetreats'), '#ffb04d');
       if (e.type === 'areaUnlocked') this.showBanner(`${areaDef(e.area).name} unlocked!`, '#9fe0ff');
-      else if (e.type === 'finalGuardian') this.showBanner(e.slain ? 'The Time Eater is slain!' : 'The Time Eater persists', e.slain ? '#ffe36e' : '#ff3a3a');
-      if (e.type === 'unlock') this.showBanner(`${enemyDef(e.enemy).name}s now roam!`, enemyDef(e.enemy).color);
+      else if (e.type === 'finalGuardian') this.showBanner(e.slain ? txt('battle.constructor.theTimeEaterIs') : txt('battle.constructor.theTimeEaterPersists'), e.slain ? '#ffe36e' : '#ff3a3a');
+      if (e.type === 'unlock') this.showBanner(`${txt('battle.constructor.sNowRoam', { names: plural(enemyDef(e.enemy).name) })}`, enemyDef(e.enemy).color);
       // The Time Eater's first challenge: the Rift shakes, the great wings looming over it lift away, and it walks
       // in from where they were (it had been watching all along).
       if (e.type === 'guardianChallenge' && game.area === 'rift' && (game.state.events['guardian-rift']?.runs ?? 0) === 1) {
@@ -235,7 +237,7 @@ export class BattleView {
         this.showBanner(areaDef(game.area).name, '#ffffff');
       }
       if (e.type === 'eventStart' && eventDef(e.event).kind !== 'guardian') this.showBanner(`${eventDef(e.event).name}!`, '#7be07b');
-      if (e.type === 'eventEnd') this.showBanner(`${eventDef(e.event).name} is over`, '#c9c2dc');
+      if (e.type === 'eventEnd') this.showBanner(`${txt('battle.constructor.isOver', { eventDef: eventDef(e.event).name })}`, '#c9c2dc');
     });
   }
 
@@ -491,18 +493,18 @@ export class BattleView {
         case 'boss':
           sfx('guardianAppears');
           this.shake = 0.3;
-          this.showBanner('THE GUARDIAN APPEARS', '#ff5a6a');
+          this.showBanner(txt('battle.update.theGuardianAppears'), '#ff5a6a');
           break;
         case 'stun':
           sfx(e.who === 'main' ? 'stunned' : 'allyStunned');
           this.shake = Math.max(this.shake, e.boss ? 0.35 : 0.15);
           this.fx.burst(e.x, e.y, '#ffe066', 6, 120, 2, 0);
           if (e.who === this.field.lead && this.stunTextCooldown <= 0) {
-            this.fx.text(0, -PLAYER_RADIUS * CHAR_SCALE - 26, 'STUNNED!', '#ffe066', 16, 0.8);
+            this.fx.text(0, -PLAYER_RADIUS * CHAR_SCALE - 26, txt('battle.update.stunned'), '#ffe066', 16, 0.8);
             this.stunTextCooldown = 1;
           } else if (e.who !== this.field.lead) {
             const h = this.field.helpers.find((x) => x.id === e.who);
-            if (h) this.fx.text(h.x, h.y - PLAYER_RADIUS * CHAR_SCALE - 22, 'STUNNED!', '#ffe066', 14, 0.8);
+            if (h) this.fx.text(h.x, h.y - PLAYER_RADIUS * CHAR_SCALE - 22, txt('battle.update.stunned'), '#ffe066', 14, 0.8);
           }
           break;
         case 'spell':

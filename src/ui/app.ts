@@ -205,7 +205,7 @@ import { MINIGAMES, runMinigame } from './minigames';
 import { decodeSaveCode, encodeSaveCode } from '../core/saveCode';
 import { applyAreaTheme, applyUiStyle } from './theme';
 import './texts';
-import { tx, txp, txt } from '../core/textRegistry';
+import { plural, tx, txp, txt } from '../core/textRegistry';
 import { playCutscene, TIME_EATER_CUTSCENE } from './cutscene';
 import { regress } from '../core/regression';
 import { Capacitor } from '@capacitor/core';
@@ -254,18 +254,18 @@ const INV_SUBS = ['equipment', 'crafting', 'materials'] as const;
 type InvSub = (typeof INV_SUBS)[number];
 /** Inventory Equipment filters. Types cycle in this order; weapons are split by how they fight. */
 const INV_TYPES = [
-  { id: 'all', name: 'All types', icon: '🎒' },
+  { id: 'all', name: txt('app.INV_TYPES.allTypes'), icon: '🎒' },
   // A plain sword from the weapon pack (the emoji's crossed swords read as an ability, not a weapon type).
-  { id: 'melee', name: 'Melee', icon: `<img class="ei" src="${gearIconUrl('weapons/001')}" alt="">` },
-  { id: 'ranged', name: 'Ranged', icon: '🏹' },
-  { id: 'magic', name: 'Magic', icon: '🪄' },
-  { id: 'armor', name: 'Armor', icon: '🦺' },
-  { id: 'accessory', name: 'Accessories', icon: '💍' },
-  { id: 'upgrades', name: 'Upgrades', icon: '⛺' },
+  { id: 'melee', name: txt('app.INV_TYPES.melee'), icon: `<img class="ei" src="${gearIconUrl('weapons/001')}" alt="">` },
+  { id: 'ranged', name: txt('app.INV_TYPES.ranged'), icon: '🏹' },
+  { id: 'magic', name: txt('app.INV_TYPES.magic'), icon: '🪄' },
+  { id: 'armor', name: txt('app.INV_TYPES.armor'), icon: '🦺' },
+  { id: 'accessory', name: txt('app.INV_TYPES.accessories'), icon: '💍' },
+  { id: 'upgrades', name: txt('app.INV_TYPES.upgrades'), icon: '⛺' },
 ] as const;
 type InvType = (typeof INV_TYPES)[number]['id'];
 const LEVEL_FILTERS = [
-  { id: 'any', name: 'Any', min: 0, max: Infinity },
+  { id: 'any', name: txt('app.LEVEL_FILTERS.any'), min: 0, max: Infinity },
   { id: '1', name: '1★', min: 1, max: 1 },
   { id: '2', name: '2★', min: 2, max: 2 },
   { id: '3', name: '3★', min: 3, max: 3 },
@@ -285,28 +285,28 @@ interface InvFilter {
 const NO_FILTER: InvFilter = { type: 'all', rarity: 'any', level: 'any', dtype: 'any', bonus: 'any' };
 /** The Bonuses filter: every stat gear can raise, in the order a player thinks of them. */
 const BONUS_FILTERS: Array<{ id: GearStat; name: string; icon: string }> = [
-  { id: 'damage', name: 'Damage', icon: '⚔️' },
-  { id: 'rate', name: 'Attack speed', icon: '⚡' },
-  { id: 'crit', name: 'Crit chance', icon: '🎯' },
-  { id: 'radius', name: 'Area size', icon: '💥' },
-  { id: 'range', name: 'Range', icon: '📏' },
-  { id: 'pierce', name: 'Pierce', icon: '➡️' },
-  { id: 'stun', name: 'Stun time', icon: '💫' },
-  { id: 'guard', name: 'Shield', icon: '🛡️' },
-  { id: 'cooldown', name: 'Ability cooldowns', icon: '⏱️' },
-  { id: 'critDamage', name: 'Crit damage', icon: '💢' },
-  { id: 'statusChance', name: 'Status chance', icon: '🎲' },
-  { id: 'duration', name: 'Status power', icon: '⏳' },
-  { id: 'abilityPower', name: 'Ability power', icon: '✨' },
-  { id: 'meleeDamage', name: 'Melee damage', icon: '🗡️' },
-  { id: 'bowDamage', name: 'Bow damage', icon: '🏹' },
-  { id: 'gunDamage', name: 'Gun damage', icon: '🔫' },
-  { id: 'magicDamage', name: 'Magic damage', icon: '🪄' },
-  { id: 'gold', name: 'Gold', icon: '🪙' },
-  { id: 'drops', name: 'Drops', icon: '💎' },
-  { id: 'flurry', name: 'Flurry', icon: '🌀' },
-  { id: 'rally', name: 'Rally', icon: '✨' },
-  { id: 'knockback', name: 'Knockback', icon: '🥊' },
+  { id: 'damage', name: txt('app.BONUS_FILTERS.damage'), icon: '⚔️' },
+  { id: 'rate', name: txt('app.BONUS_FILTERS.attackSpeed'), icon: '⚡' },
+  { id: 'crit', name: txt('app.BONUS_FILTERS.critChance'), icon: '🎯' },
+  { id: 'radius', name: txt('app.BONUS_FILTERS.areaSize'), icon: '💥' },
+  { id: 'range', name: txt('app.BONUS_FILTERS.range'), icon: '📏' },
+  { id: 'pierce', name: txt('app.BONUS_FILTERS.pierce'), icon: '➡️' },
+  { id: 'stun', name: txt('app.BONUS_FILTERS.stunTime'), icon: '💫' },
+  { id: 'guard', name: txt('app.BONUS_FILTERS.shield'), icon: '🛡️' },
+  { id: 'cooldown', name: txt('app.BONUS_FILTERS.abilityCooldowns'), icon: '⏱️' },
+  { id: 'critDamage', name: txt('app.BONUS_FILTERS.critDamage'), icon: '💢' },
+  { id: 'statusChance', name: txt('app.BONUS_FILTERS.statusChance'), icon: '🎲' },
+  { id: 'duration', name: txt('app.BONUS_FILTERS.statusPower'), icon: '⏳' },
+  { id: 'abilityPower', name: txt('app.BONUS_FILTERS.abilityPower'), icon: '✨' },
+  { id: 'meleeDamage', name: txt('app.BONUS_FILTERS.meleeDamage'), icon: '🗡️' },
+  { id: 'bowDamage', name: txt('app.BONUS_FILTERS.bowDamage'), icon: '🏹' },
+  { id: 'gunDamage', name: txt('app.BONUS_FILTERS.gunDamage'), icon: '🔫' },
+  { id: 'magicDamage', name: txt('app.BONUS_FILTERS.magicDamage'), icon: '🪄' },
+  { id: 'gold', name: txt('app.BONUS_FILTERS.gold'), icon: '🪙' },
+  { id: 'drops', name: txt('app.BONUS_FILTERS.drops'), icon: '💎' },
+  { id: 'flurry', name: txt('app.BONUS_FILTERS.flurry'), icon: '🌀' },
+  { id: 'rally', name: txt('app.BONUS_FILTERS.rally'), icon: '✨' },
+  { id: 'knockback', name: txt('app.BONUS_FILTERS.knockback'), icon: '🥊' },
 ];
 /** Does a gear recipe match a filter (its type, rarity, damage type and bonus; stars aside)? */
 const gearMatches = (gd: GearDef, f: InvFilter): boolean =>
@@ -338,7 +338,7 @@ function filterChips(chips: HTMLElement, f: InvFilter, clear: () => void): void 
     chips.appendChild(el('span', 'filter-chip', `${b.icon} ${b.name}`));
   }
   if (filtering({ ...f, type: 'all' })) {
-    const btn = el('button', 'filter-clear', '✕ Clear');
+    const btn = el('button', 'filter-clear', txt('app.filterChips.clear'));
     btn.addEventListener('click', clear);
     chips.appendChild(btn);
   }
@@ -370,7 +370,7 @@ const SALVAGE_ASK_STARS = 2;
 /** Seconds after the Time Eater is beaten (persisting) before its pop-up: once it has faded away on the field. */
 const PERSISTS_POPUP_DELAY = 2000;
 
-const upgradeReach = (it: ItemDef): string => (it.once ? 'crafted once' : 'works in every area');
+const upgradeReach = (it: ItemDef): string => (it.once ? txt('app.upgradeReach.craftedOnce') : txt('app.upgradeReach.worksInEveryArea'));
 
 /** A star rank for inside a `.stars` element: filled stars, then the rest dimmed. */
 /** A piece's stars: the drawn star (public/ui/star.png), gold for each it has, grey for the rest up to MAX_STARS. */
@@ -421,7 +421,7 @@ function unboundLine(g: Game, def: EnemyDef): string {
   const u = g.areaStats(def.area);
   const o = areaDef(def.area);
   const x = (v: number) => `×${fmt(v)}`;
-  return `<div class="ub-line"><span class="ub-tag">Unbound</span> ${x(u.hp / o.hp)} health · ${x(u.gold / o.gold)} gold · drops Unbound materials</div>`;
+  return `<div class="ub-line"><span class="ub-tag">${txt('app.unboundLine.unbound')}</span> ${txt('app.unboundLine.healthGoldDropsUnbound', { v: x(u.hp / o.hp), v2: x(u.gold / o.gold) })}</div>`;
 }
 
 /** A material's icon (its pixel art, or its coloured gem if it has none); size '' inline or 'big'. */
@@ -650,12 +650,12 @@ export class AppUI {
       else if (e.type === 'prestige') {
         sfx('eventWon');
         const d = gearDef(e.gear);
-        this.toast(`${gearIcon(d).replace('class="gi"', 'class="gem-ic"')} ${d.name} Prestiged! ${prestigeBonusText(PRESTIGE[e.gear].bonus)}`, true);
+        this.toast(`${txt('app.constructor.prestiged', { v: gearIcon(d).replace('class="gi"', 'class="gem-ic"'), name: d.name, v2: prestigeBonusText(PRESTIGE[e.gear].bonus) })}`, true);
       }
       else if (e.type === 'prestigeReady') {
         sfx('eventWon');
         const d = gearDef(e.gear);
-        this.toast(`${gearIcon(d).replace('class="gi"', 'class="gem-ic"')} ${d.name}'s Prestige feat is done: Prestige it from its card.`, true);
+        this.toast(`${txt('app.constructor.sPrestigeFeatIs', { v: gearIcon(d).replace('class="gi"', 'class="gem-ic"'), name: d.name })}`, true);
       }
       else if (e.type === 'loot') {
         // A flood of loot (a big swarm, a rich area) goes quiet rather than ringing on and on; so does loot
@@ -1005,11 +1005,11 @@ export class AppUI {
     const g = this.game;
     const empower = label === 'Empower';
     const amounts = el('div', `amounts ${extra}`);
-    amounts.appendChild(el('span', 'amounts-label', label));
+    amounts.appendChild(el('span', 'amounts-label', empower ? txt('app.amountsBar.empower') : txt('app.amountsBar.train')));
     const opts = empower ? EMPOWER_AMOUNTS : TRAIN_AMOUNTS;
     const get = () => (empower ? g.state.empowerAmount : g.state.buyAmount);
     const buttons = opts.map((a) => {
-      const b = el('button', '', a === 'max' ? 'MAX' : `×${a}`);
+      const b = el('button', '', a === 'max' ? txt('app.amountsBar.max') : `×${a}`);
       b.addEventListener('click', () => {
         if (empower) g.state.empowerAmount = a;
         else g.state.buyAmount = a;
@@ -1063,7 +1063,7 @@ export class AppUI {
         if (joined) {
           const p = g.trainPurchase(who, 1);
           ready = p.count > 0 && g.state.gold >= p.cost;
-          lv.textContent = `Lv ${g.levelOf(who)}`;
+          lv.textContent = `${txt('app.buildHunters.lv', { v: g.levelOf(who) })}`;
           const points = g.skillPoints(who);
           dot.textContent = String(points);
           dot.classList.toggle('hidden', points <= 0);
@@ -1071,7 +1071,7 @@ export class AppUI {
           dot.classList.toggle('stuck', points > 0 && !g.canSpendSkill(who));
         } else {
           ready = g.canRecruit(def!.id);
-          lv.textContent = open ? 'Recruit' : 'Locked';
+          lv.textContent = open ? txt('app.buildHunters.recruit') : txt('app.buildHunters.locked');
         }
         tile.classList.toggle('ready', ready);
       }
@@ -1089,7 +1089,7 @@ export class AppUI {
     const btn = el('button', 'buy cost-btn') as HTMLButtonElement;
     // What the button does, beside the bar ("Training", or "Training ×100" in the full view): the button itself shows
     // just the price, so it's no taller than the bar.
-    const label = el('span', 'row-label', 'Training');
+    const label = el('span', 'row-label', txt('app.trainParts.training'));
     const bar = el('div', 'train-bar');
     bar.innerHTML = '<i></i><span></span>';
     // The card's button always trains once; the ×1/×10/×100/MAX switch is for the full view.
@@ -1109,7 +1109,7 @@ export class AppUI {
       this.holdForMax(btn, () => {
         const p = g.trainPurchase(who, 'max');
         return p.count > 0 && g.state.gold >= p.cost ? { text: txp('popup.maxTrain.train', { name: who === 'main' && !mainHunterName ? 'your Hunter' : wearerName(who), count: fmt(p.count), cost: fmt(p.cost) }), run: trainMax } : null;
-      }, 'train', 'Max Training');
+      }, 'train', txt('app.trainParts.maxTraining'));
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       if (this.heldFor === btn) return void (this.heldFor = null);
@@ -1123,13 +1123,13 @@ export class AppUI {
     this.refreshers.push(() => {
       const p = g.trainPurchase(who, amount());
       const { level, into, need } = g.levelInfo(who);
-      setHtml(btn, p.count === 0 ? (g.ascended(who) ? 'Max level' : 'Ascend in Skills') : `🪙 ${fmt(p.cost)}`);
-      label.textContent = `Training${p.count > 1 ? ` ×${p.count}` : ''}`;
+      setHtml(btn, p.count === 0 ? (g.ascended(who) ? txt('app.trainParts.maxLevel') : txt('app.trainParts.ascendInSkills')) : `🪙 ${fmt(p.cost)}`);
+      label.textContent = `${txt('app.trainParts.training2', { v: p.count > 1 ? ` ×${p.count}` : '' })}`;
       btn.disabled = p.count === 0 || g.state.gold < p.cost;
       // The card's bar is just the bar; the numbers are in the full view.
       const capped = p.count === 0;
       levelBar(bar, level, capped ? 100 : (into / need) * 100);
-      $('span', bar).textContent = compact ? '' : capped ? (g.ascended(who) ? 'Max' : 'Ascend') : `${into}/${need}`;
+      $('span', bar).textContent = compact ? '' : capped ? (g.ascended(who) ? txt('app.trainParts.max') : txt('app.trainParts.ascend')) : `${into}/${need}`;
     });
     return { btn, bar, label };
   }
@@ -1156,13 +1156,13 @@ export class AppUI {
       <div class="hc-top">
         <div class="hc-art">${portraitHtml(who)}<b class="lv-tag hidden"></b></div>
         <div class="hc-info">
-          <div class="card-corner"><span class="expand-tag">Expand ›</span></div>
-          <div class="hc-name">${def ? `${def.name} <small>the ${g.titleOf(def.id)}</small>` : `${esc(mainName())} <small>the ${g.titleOf('main')}</small>`}</div>
+          <div class="card-corner"><span class="expand-tag">${txt('app.hunterCard.expand')}</span></div>
+          <div class="hc-name">${def ? `${def.name} <small>${txt('app.hunterCard.the', { v: g.titleOf(def.id) })}</small>` : `${esc(mainName())} <small>${txt('app.hunterCard.the', { v: g.titleOf('main') })}</small>`}</div>
           <div class="hc-ability">${def ? def.short : MAIN_SHORT}</div>
           <div class="hc-status"></div>
         </div>
       </div>
-      <div class="hc-train"><span class="hc-lv">Training</span><div class="hc-mid"></div><div class="hc-action"></div></div>
+      <div class="hc-train"><span class="hc-lv">${txt('app.hunterCard.training')}</span><div class="hc-mid"></div><div class="hc-action"></div></div>
       <div class="hc-gear"></div>`;
     // Only recruited Hunters open their full view (a locked card's story and Recruit button are all there is).
     const recruitedNow = () => !def || g.state.hunters[def.id].recruited;
@@ -1174,7 +1174,7 @@ export class AppUI {
       this.openHunterCard(who);
     });
     this.refreshers.push(() => card.classList.toggle('no-expand', !recruitedNow()));
-    if (def && !recruitedNow()) $('.expand-tag', card).textContent = 'Story ›';
+    if (def && !recruitedNow()) $('.expand-tag', card).textContent = txt('app.hunterCard.story');
     const mid = $('.hc-mid', card);
     const action = $('.hc-action', card);
     const lv = $('.lv-tag', card);
@@ -1218,10 +1218,10 @@ export class AppUI {
         card.classList.toggle('locked', !open);
         // Locked: a short story of how to win them over replaces their ability and location.
         $('.hc-ability', card).textContent = def.short;
-        status.textContent = open ? 'Available to recruit' : '';
+        status.textContent = open ? txt('app.hunterCard.availableToRecruit') : '';
         status.classList.toggle('hidden', !open);
-        setHtml(mid, open ? 'Recruit to start training' : `🔒 ${unlockText(g, def)}`);
-        setHtml(recruitBtn, open ? `Recruit<small>🪙 ${fmt(g.recruitCost(def.id))}</small>` : '🔒<small>Locked</small>');
+        setHtml(mid, open ? txt('app.hunterCard.recruitToStartTraining') : `🔒 ${unlockText(g, def)}`);
+        setHtml(recruitBtn, open ? `${txt('app.hunterCard.recruit')}<small>🪙 ${fmt(g.recruitCost(def.id))}</small>` : `🔒<small>${txt('app.hunterCard.locked')}</small>`);
         recruitBtn.disabled = !g.canRecruit(def.id);
       });
       return card;
@@ -1244,17 +1244,17 @@ export class AppUI {
         return { text: txp('popup.autoSkills.hunter', { name: who === 'main' && !mainHunterName ? 'your Hunter' : wearerName(who), points, s: points === 1 ? '' : 's' }), run };
       },
       'hunterSkills',
-      'Spending Skill Points',
+      txt('app.hunterCard.spendingSkillPoints'),
     );
     let gearKey = '';
     this.refreshers.push(() => {
       const points = g.skillPoints(who);
-      lv.textContent = `Lv ${g.levelOf(who)}`;
+      lv.textContent = `${txt('app.hunterCard.lv', { v: g.levelOf(who) })}`;
       lv.classList.remove('hidden');
       expandTag($('.expand-tag', card), points, points > 0 && !g.canSpendSkill(who));
       const station = def ? g.state.hunters[def.id].station : g.area;
       const down = def && station && station !== g.area ? (this.rates(station, g.stationedIn(station), g.stationEfficiency).stunned[def.id] ?? 0) : 0;
-      setHtml(status, `${station ? `📍 ${areaDef(station).name}` : '💤 Resting'} · ⚔️ ${this.dpsText(who)} DPS${down >= 0.05 ? ' · <b class="warn">💫 overwhelmed</b>' : ''}`);
+      setHtml(status, `${txt('app.hunterCard.dps', { station: station ? `📍 ${areaDef(station).name}` : txt('app.hunterCard.resting'), v: this.dpsText(who), v2: down >= 0.05 ? ` · <b class="warn">${txt('app.hunterCard.overwhelmed')}</b>` : '' })}`);
       const items = g.equipped(who);
       const k = items.map((it) => (it ? `${it.uid}:${it.stars}` : '-')).join('|');
       if (k !== gearKey) {
@@ -1277,8 +1277,8 @@ export class AppUI {
     const def = who === 'main' ? null : hunterDef(who);
     if (!def || g.state.hunters[def.id].recruited) this.openHunterDetail(who);
     else
-      this.showSheet(`${wearerIcon(def.id)} ${def.name} the ${def.title}`, (body) => {
-        body.innerHTML = `<p>${def.story}</p><p>${def.ability}</p><p class="hint">${g.hunterAvailable(def.id) ? `Recruit for 🪙 ${fmt(g.recruitCost(def.id))}` : `🔒 ${unlockText(g, def)}`}</p>`;
+      this.showSheet(`${txt('app.openHunterCard.the', { v: wearerIcon(def.id), name: def.name, title: def.title })}`, (body) => {
+        body.innerHTML = `<p>${def.story}</p><p>${def.ability}</p><p class="hint">${g.hunterAvailable(def.id) ? `${txt('app.openHunterCard.recruitFor', { v: fmt(g.recruitCost(def.id)) })}` : `🔒 ${unlockText(g, def)}`}</p>`;
       });
   }
 
@@ -1341,15 +1341,15 @@ export class AppUI {
           </div>
         </div>
         <div class="subtabs">
-          <button data-sub="overview">📊 Overview</button>
-          <button data-sub="equipment">🛡️ Equipment</button>
-          <button data-sub="skills">🌳 Skills <b class="sp-count hidden"></b></button>
+          <button data-sub="overview">${txt('app.openHunterDetail.overview')}</button>
+          <button data-sub="equipment">${txt('app.openHunterDetail.equipment')}</button>
+          <button data-sub="skills">${txt('app.openHunterDetail.skills')} <b class="sp-count hidden"></b></button>
         </div>
         <div class="hd-body" data-sub="overview"></div>
         <div class="hd-body" data-sub="equipment"></div>
         <div class="hd-body" data-sub="skills"></div>
       </div>
-      <button class="hd-close hd-float-close" aria-label="Close">✕</button>`;
+      <button class="hd-close hd-float-close" aria-label="${txt('app.openHunterDetail.close')}">✕</button>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
     this.detail = { el: view, refreshers: [] };
@@ -1374,25 +1374,25 @@ export class AppUI {
       });
       overview.appendChild(btn);
       this.refreshers.push(() => {
-        btn.innerHTML = g.hunterAvailable(def.id) ? `Recruit<small>🪙 ${fmt(g.recruitCost(def.id))}</small>` : `🔒 ${unlockText(g, def)}`;
+        btn.innerHTML = g.hunterAvailable(def.id) ? `${txt('app.openHunterDetail.recruit')}<small>🪙 ${fmt(g.recruitCost(def.id))}</small>` : `🔒 ${unlockText(g, def)}`;
         btn.disabled = !g.canRecruit(def.id);
       });
     } else {
-      overview.appendChild(this.goldTitle('Training'));
+      overview.appendChild(this.goldTitle(txt('app.openHunterDetail.training')));
       overview.appendChild(this.amountsBar());
       overview.appendChild(this.trainButton(who));
     }
     // Abilities: their passives and actives, then the weapons they can use.
-    overview.appendChild(sectionTitle('Abilities'));
+    overview.appendChild(sectionTitle(txt('app.openHunterDetail.abilities')));
     overview.insertAdjacentHTML('beforeend', abilitiesHtml(def));
     // Your Hunter: their tap abilities, right under their abilities.
     if (!def) overview.appendChild(this.abilitiesList());
     // Equipment: tap a slot to pick from unequipped gear that fits.
     const equipment = pane('equipment');
-    equipment.appendChild(sectionTitle('Equipment'));
+    equipment.appendChild(sectionTitle(txt('app.openHunterDetail.equipment2')));
     if (recruited) equipment.appendChild(this.equipmentList(who));
-    else equipment.appendChild(el('p', 'hd-note', `Slots: ${g.slotsOf(who).map((sl) => `${GEAR_KINDS[sl.kind].icon} ${sl.label}`).join(' · ')}. Recruit them to equip gear.`));
-    overview.appendChild(sectionTitle(recruited ? 'Stats' : 'Stats when recruited'));
+    else equipment.appendChild(el('p', 'hd-note', `${txt('app.openHunterDetail.slotsRecruitThemTo', { v: g.slotsOf(who).map((sl) => `${GEAR_KINDS[sl.kind].icon} ${sl.label}`).join(' · ') })}`));
+    overview.appendChild(sectionTitle(recruited ? txt('app.openHunterDetail.stats') : txt('app.openHunterDetail.statsWhenRecruited')));
     const headline = el('div', 'hd-stats hd-headline');
     overview.appendChild(headline);
     const stats = el('div', 'hd-stats');
@@ -1406,7 +1406,7 @@ export class AppUI {
     if (g.ascended(who)) {
       const newTree = this.treeView(this.hunterTree(who, 'ascended'));
       const sw = el('div', 'subtabs tree-switch');
-      sw.innerHTML = `<button data-tree="ascended">${who === 'main' ? "⚔️ Slayer's tree" : '🌟 Ascended tree'}</button><button data-tree="base">📜 First tree</button>`;
+      sw.innerHTML = `<button data-tree="ascended">${who === 'main' ? txt('app.openHunterDetail.slayerSTree') : txt('app.openHunterDetail.ascendedTree')}</button><button data-tree="base">${txt('app.openHunterDetail.firstTree')}</button>`;
       const pick = (which: TreeKind) => {
         this.treePick.set(who, which);
         sw.querySelectorAll<HTMLElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.tree === which));
@@ -1436,7 +1436,7 @@ export class AppUI {
       ].join('');
       // Only redrawn when it changes, so a tap on the location button isn't lost mid-press.
       if (html !== subHtml) subLine.innerHTML = subHtml = html;
-      headline.innerHTML = `<div><b>${this.dpsText(who)}</b>DPS</div>${recruited ? `<div><b>${fmt(g.killsBy(who))}</b>Enemies slain</div>` : ''}`;
+      headline.innerHTML = `<div><b>${this.dpsText(who)}</b>${txt('app.openHunterDetail.dps')}</div>${recruited ? `<div><b>${fmt(g.killsBy(who))}</b>${txt('app.openHunterDetail.enemiesSlain')}</div>` : ''}`;
       // Every stat the game counts for them (their weapon, gear, skills, and Upgrades all in).
       const pc = (v: number) => `${+(v * 100).toFixed(1)}%`;
       const mul = (v: number) => `×${+v.toFixed(2)}`;
@@ -1444,46 +1444,46 @@ export class AppUI {
       const rally = g.rallyFor(who);
       const tree = g.tree(who);
       // The estimate from gear and skills alone (what the DPS above settles toward against a steady crowd).
-      const cells: Array<[string, string]> = [['Damage', fmt(g.shotDamage(who))], ['Estimated DPS', fmt(this.dpsOf(who))]];
-      if (def?.bane) cells.push([`vs ${ARCHETYPES[def.bane.archetype].name}`, fmt(g.shotDamage(who, def.bane.archetype))]);
-      if (def?.backupGun) cells.push(['Secondary', fmt(g.shotDamage(who, undefined, 'short'))]);
-      if (def && g.weaponItem(who, 'off')) cells.push(['Off-hand', fmt(g.shotDamage(who, undefined, 'off'))]);
+      const cells: Array<[string, string]> = [[txt('app.openHunterDetail.damage'), fmt(g.shotDamage(who))], [txt('app.openHunterDetail.estimatedDps'), fmt(this.dpsOf(who))]];
+      if (def?.bane) cells.push([`${txt('app.openHunterDetail.vs', { v: ARCHETYPES[def.bane.archetype].name })}`, fmt(g.shotDamage(who, def.bane.archetype))]);
+      if (def?.backupGun) cells.push([txt('app.openHunterDetail.secondary'), fmt(g.shotDamage(who, undefined, 'short'))]);
+      if (def && g.weaponItem(who, 'off')) cells.push([txt('app.openHunterDetail.offHand'), fmt(g.shotDamage(who, undefined, 'off'))]);
       cells.push(
-        ['Attack speed', `${g.shooterRate(who).toFixed(2)}/s`],
-        ['Range', fmt(g.shooterRange(who))],
-        ['Crit chance', pc(g.critChanceOf(who))],
-        ['Crit damage', mul(g.critMultOf(who))],
-        ['Pierce', String(g.pierceOf(who))],
-        ['Area size', mul(g.radiusMult(who))],
-        ['Status chance', pc(g.procOf(who))],
-        ['Status duration', mul(g.effectDurationMult(who))],
-        ['Cooldowns', mul(g.cooldownMult(who))],
-        ['Ability power', `+${pc(g.abilityPower(who))}`],
-        ['Stun time', `${g.stunTime(false, who).toFixed(2)}s`],
-        ['Shield', guard ? `${guard} hit${guard > 1 ? 's' : ''}` : '—'],
-        ['Gold', mul(g.shooterGold(who))],
-        ['Drops', mul(g.shooterDrops(who))],
+        [txt('app.openHunterDetail.attackSpeed'), `${g.shooterRate(who).toFixed(2)}/s`],
+        [txt('app.openHunterDetail.range'), fmt(g.shooterRange(who))],
+        [txt('app.openHunterDetail.critChance'), pc(g.critChanceOf(who))],
+        [txt('app.openHunterDetail.critDamage'), mul(g.critMultOf(who))],
+        [txt('app.openHunterDetail.pierce'), String(g.pierceOf(who))],
+        [txt('app.openHunterDetail.areaSize'), mul(g.radiusMult(who))],
+        [txt('app.openHunterDetail.statusChance'), pc(g.procOf(who))],
+        [txt('app.openHunterDetail.statusDuration'), mul(g.effectDurationMult(who))],
+        [txt('app.openHunterDetail.cooldowns'), mul(g.cooldownMult(who))],
+        [txt('app.openHunterDetail.abilityPower'), `+${pc(g.abilityPower(who))}`],
+        [txt('app.openHunterDetail.stunTime'), `${g.stunTime(false, who).toFixed(2)}s`],
+        [txt('app.openHunterDetail.shield'), guard ? `${txt('ui.openHunterDetail.hit', { guard, v: guard > 1 ? 's' : '' })}` : '—'],
+        [txt('app.openHunterDetail.gold'), mul(g.shooterGold(who))],
+        [txt('app.openHunterDetail.drops'), mul(g.shooterDrops(who))],
       );
-      if (rally) cells.push(['Shields for others', String(rally)]);
-      if (tree.multishot) cells.push(['Extra shots', `+${+tree.multishot.toFixed(2)}`]);
-      if (tree.bounces) cells.push(['Bounces', `+${tree.bounces}`]);
-      if (!def) cells.push(['Tap damage', fmt(g.tapDamage)], ['Tap size', fmt(g.tapRadius)]);
+      if (rally) cells.push([txt('app.openHunterDetail.shieldsForOthers'), String(rally)]);
+      if (tree.multishot) cells.push([txt('app.openHunterDetail.extraShots'), `+${+tree.multishot.toFixed(2)}`]);
+      if (tree.bounces) cells.push([txt('app.openHunterDetail.bounces'), `+${tree.bounces}`]);
+      if (!def) cells.push([txt('app.openHunterDetail.tapDamage'), fmt(g.tapDamage)], [txt('app.openHunterDetail.tapSize'), fmt(g.tapRadius)]);
       const cd = g.specialCooldown(who);
       if (cd !== null) {
         const potion = def?.special?.kind === 'potion';
         const hit = fmt(g.shotDamage(who) * g.specialDamageMult(who));
         if (def?.special?.summon)
           cells.push(
-            [`${{ wolf: 'Wolf', puppet: 'Puppet', skeleton: 'Skeleton' }[def.special.summon.look]} strike`, fmt(g.shotDamage(who) * g.specialDamageMult(who) * g.summonFerocity(who))],
-            [`${def.special.name} every`, `${cd}s`],
+            [`${txt('ui.openHunterDetail.strike', { v: { wolf: txt('app.openHunterDetail.wolf'), puppet: txt('app.openHunterDetail.puppet'), skeleton: txt('app.openHunterDetail.skeleton') }[def.special.summon.look] })}`, fmt(g.shotDamage(who) * g.specialDamageMult(who) * g.summonFerocity(who))],
+            [`${txt('app.openHunterDetail.every', { name: def.special.name })}`, `${cd}s`],
           );
         else if (def?.special?.kind === 'rain') {
           const rain = g.rainOf(who);
-          cells.push(['Arrow damage', hit], ['Rain size', fmt(rain.radius)], ['Rain lasts', `${rain.time.toFixed(2)}s`], [`${def.special.name} every`, `${cd}s`]);
+          cells.push([txt('app.openHunterDetail.arrowDamage'), hit], [txt('app.openHunterDetail.rainSize'), fmt(rain.radius)], [txt('app.openHunterDetail.rainLasts'), `${rain.time.toFixed(2)}s`], [`${txt('app.openHunterDetail.every', { name: def.special.name })}`, `${cd}s`]);
         } else if (def?.special?.kind === 'laser')
-          cells.push(['Laser damage', hit], ['Beam width', fmt((def.special.width ?? 12) * (g.specialRadius(who) / def.special.radius))], [`${def.special.name} every`, `${cd}s`]);
-        else if (potion) cells.push(['Puddle damage', `${hit}/tick`], ['Puddle size', fmt(g.specialRadius(who))], ['Potion every', `${cd}s`]);
-        else cells.push([`${def?.special?.name ?? 'Special'} damage`, hit], [`${def?.special?.name ?? 'Special'} size`, fmt(g.specialRadius(who))], [`${def?.special?.name ?? 'Special'} every`, `${cd}s`]);
+          cells.push([txt('app.openHunterDetail.laserDamage'), hit], [txt('app.openHunterDetail.beamWidth'), fmt((def.special.width ?? 12) * (g.specialRadius(who) / def.special.radius))], [`${txt('app.openHunterDetail.every', { name: def.special.name })}`, `${cd}s`]);
+        else if (potion) cells.push([txt('app.openHunterDetail.puddleDamage'), `${hit}/tick`], [txt('app.openHunterDetail.puddleSize'), fmt(g.specialRadius(who))], [txt('app.openHunterDetail.potionEvery'), `${cd}s`]);
+        else cells.push([`${txt('ui.openHunterDetail.damage', { name: def?.special?.name ?? txt('app.openHunterDetail.special') })}`, hit], [`${txt('ui.openHunterDetail.size', { name: def?.special?.name ?? txt('app.openHunterDetail.special') })}`, fmt(g.specialRadius(who))], [`${txt('app.openHunterDetail.every', { name: def?.special?.name ?? txt('app.openHunterDetail.special') })}`, `${cd}s`]);
       }
       setHtml(stats, cells.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join(''));
     });
@@ -1502,12 +1502,12 @@ export class AppUI {
       rank: (id) => g.skill(who, id, which),
       points: () => g.skillPoints(who),
       active: () => who === 'main' || g.state.hunters[who].recruited,
-      inactiveText: 'Recruit them to start spending skill points.',
+      inactiveText: txt('app.hunterTree.recruitThemToStart'),
       waitText: () =>
         g.levelOf(who) >= g.maxLevel(who)
-          ? 'Every skill point is spent.'
-          : `Next skill point at Lv ${g.levelOf(who) + 1}. Train to level up.`,
-      pointName: 'skill point',
+          ? txt('app.hunterTree_waitText.everySkillPointIs')
+          : `${txt('app.hunterTree_waitText.nextSkillPointAt', { v: g.levelOf(who) + 1 })}`,
+      pointName: txt('app.hunterTree.skillPoint'),
       reachable: (id) => g.nodeReachable(who, id, which),
       rowGate: (row) => {
         const need = g.rowGate(who, row, which);
@@ -1515,12 +1515,12 @@ export class AppUI {
       },
       canLearn: (id) => g.canLearn(who, id, which),
       learn: (id) => g.learn(who, id, which),
-      verb: 'Acquire',
+      verb: txt('app.hunterTree.acquire'),
       // What the node itself gives, at its rank now and the next (not the Hunter's totals).
       preview: (n) => {
         const rank = g.skill(who, n.id, which);
         if (!Object.keys(n.effect).length) return { current: [], next: null };
-        return { current: rank > 0 ? nodeBonusLines(n, rank) : ['None yet'], next: rank < n.maxRank ? nodeBonusLines(n, rank + 1) : null };
+        return { current: rank > 0 ? nodeBonusLines(n, rank) : [txt('app.hunterTree_preview.noneYet')], next: rank < n.maxRank ? nodeBonusLines(n, rank + 1) : null };
       },
       // The gold Ascend node only shows once the first tree is complete.
       hidden: (id) => which === 'base' && id === ASCEND_NODE.id && !g.baseTreeComplete(who),
@@ -1548,9 +1548,9 @@ export class AppUI {
       rank: (n) => g.evoRank(id, n),
       points: () => g.evoPoints(id),
       active: () => g.isUnlocked(id),
-      inactiveText: 'Unlock it to start evolving it.',
-      waitText: () => `Next evolution point at Lv ${g.monsterLevelInfo(id).level + 1}. Empower to level up.`,
-      pointName: 'evolution point',
+      inactiveText: txt('app.monsterTree.unlockItToStart'),
+      waitText: () => `${txt('app.monsterTree_waitText.nextEvolutionPointAt', { v: g.monsterLevelInfo(id).level + 1 })}`,
+      pointName: txt('app.monsterTree.evolutionPoint'),
       reachable: (n) => g.evoReachable(id, n),
       rowGate: (row) => {
         const need = g.evoRowGate(row);
@@ -1558,7 +1558,7 @@ export class AppUI {
       },
       canLearn: (n) => g.canEvolve(id, n),
       learn: (n) => g.evolve(id, n),
-      verb: 'Evolve',
+      verb: txt('app.monsterTree.evolve'),
       preview: (n) => previewRanks(g.state.bestiary[id].evo, n, () => evoStatLines(g, id, n)),
     };
   }
@@ -1597,7 +1597,7 @@ export class AppUI {
       const p = pos(n);
       b.style.left = `${(p.x / 300) * 100}%`;
       b.style.top = `${p.y}px`;
-      b.innerHTML = `<span class="tn-icon">${nodeIcon(t, n, 'ni')}<em></em></span><span class="tn-name">${n.name}</span>${(n.cost ?? 1) > 1 ? `<span class="tn-cost">${n.cost} pts</span>` : ''}`;
+      b.innerHTML = `<span class="tn-icon">${nodeIcon(t, n, 'ni')}<em></em></span><span class="tn-name">${n.name}</span>${(n.cost ?? 1) > 1 ? `<span class="tn-cost">${txt('ui.treeView.pts', { cost: n.cost })}</span>` : ''}`;
       if (n.id === ASCEND_NODE.id) b.classList.add('ascend');
       b.addEventListener('click', () => this.openTreeNode(t, n));
       tree.appendChild(b);
@@ -1658,8 +1658,8 @@ export class AppUI {
       // Points nothing in reach can be bought with yet (every node costs more): greyed out, and said so.
       const spendable = points > 0 && buttons.some(({ n }) => !t.hidden?.(n.id) && t.canLearn(n.id));
       if (!active) setHtml(head, esc(t.inactiveText));
-      else if (points > 0 && spendable) setHtml(head, `<b>${points}</b> ${t.pointName}${points > 1 ? 's' : ''} to spend. Tap a glowing node.`);
-      else if (points > 0) setHtml(head, `<b>${points}</b> ${t.pointName}${points > 1 ? 's' : ''}: not enough for any node yet.`);
+      else if (points > 0 && spendable) setHtml(head, `<b>${points}</b> ${txt('app.treeView.toSpendTapA', { pointName: t.pointName, v: points > 1 ? 's' : '' })}`);
+      else if (points > 0) setHtml(head, `<b>${points}</b> ${txt('app.treeView.notEnoughForAny', { pointName: t.pointName, v: points > 1 ? 's' : '' })}`);
       else setHtml(head, esc(t.waitText()));
       head.classList.toggle('has', active && spendable);
       head.classList.toggle('stuck', active && points > 0 && !spendable);
@@ -1698,24 +1698,18 @@ export class AppUI {
         const have = Math.max(0, t.points());
         const maxed = rank >= n.maxRank;
         const p = t.preview?.(n);
-        body.innerHTML = `<div class="node-points">${
-          maxed
-            ? '<div>Fully learned</div>'
-            : `<div>Points required <b>${numSpans(String(cost), 'need')}</b></div><div class="${have >= cost ? 'ok' : 'short'}">Points available <b>${numSpans(String(have), 'have')}</b></div>`
-        }</div><p class="gear-now">${n.desc.replace(/\n/g, '<br>')}</p>${
-          p && p.current.length
+        body.innerHTML = `<div class="node-points">${maxed
+            ? `<div>${txt('app.draw.fullyLearned')}</div>`
+            : `<div>${txt('app.draw.pointsRequired')} <b>${numSpans(String(cost), 'need')}</b></div><div class="${have >= cost ? 'ok' : 'short'}">${txt('app.draw.pointsAvailable')} <b>${numSpans(String(have), 'have')}</b></div>`}</div><p class="gear-now">${n.desc.replace(/\n/g, '<br>')}</p>${p && p.current.length
             ? `<div class="node-preview"><div><span>Current:</span> ${p.current.map((l, k) => numSpans(l, `cur${k}`)).join(' · ')}</div>${
-                p.next ? `<div><span>Next Rank:</span> ${p.next.map((l, k) => numSpans(l, `next${k}`)).join(' · ')}</div>` : '<div class="max"><span>Max</span></div>'
+                p.next ? `<div><span>${txt('app.draw.nextRank')}</span> ${p.next.map((l, k) => numSpans(l, `next${k}`)).join(' · ')}</div>` : `<div class="max"><span>${txt('app.draw.max')}</span></div>`
               }</div>`
-            : ''
-        }<p>Rank ${numSpans(String(rank), 'rank')} / ${n.maxRank}</p>${
-          t.rowGate?.(n.row) && t.rowGate(n.row)!.have < t.rowGate(n.row)!.need
-            ? `<p>🔒 Spend ${t.rowGate(n.row)!.need} points in this tree to open this row (${t.rowGate(n.row)!.have}/${t.rowGate(n.row)!.need}).</p>`
+            : ''}<p>${txt('app.draw.rank', { v: numSpans(String(rank), 'rank'), maxRank: n.maxRank })}</p>${t.rowGate?.(n.row) && t.rowGate(n.row)!.have < t.rowGate(n.row)!.need
+            ? `<p>${txt('app.draw.spendPointsInThis', { v: t.rowGate(n.row)!.need, v2: t.rowGate(n.row)!.have })}</p>`
             : !t.reachable(n.id)
-              ? `<p>🔒 Needs a point in ${needs.join(' or ')} first.</p>`
-              : ''
-        }${t.gate?.(n.id) ? `<p>🔒 ${t.gate(n.id)} to open this evolution.</p>` : ''}`;
-        btn.innerHTML = maxed ? 'Maxed' : `${n.id === ASCEND_NODE.id ? 'Ascend' : t.verb}<small>${cost} ${t.pointName}${cost === 1 ? '' : 's'}</small>`;
+              ? `<p>${txt('app.draw.needsAPointIn', { v: needs.join(' or ') })}</p>`
+              : ''}${t.gate?.(n.id) ? `<p>${txt('app.draw.toOpenThisEvolution', { v: t.gate(n.id) })}</p>` : ''}`;
+        btn.innerHTML = maxed ? txt('app.draw.maxed') : `${n.id === ASCEND_NODE.id ? txt('app.draw.ascend') : t.verb}<small>${cost} ${t.pointName}${cost === 1 ? '' : 's'}</small>`;
         btn.disabled = !t.canLearn(n.id);
         body.appendChild(btn);
       };
@@ -1750,10 +1744,10 @@ export class AppUI {
   private abilitiesList(): HTMLElement {
     const g = this.game;
     const wrap = el('div', 'abilities');
-    wrap.appendChild(sectionTitle('Tap Abilities'));
+    wrap.appendChild(sectionTitle(txt('app.abilitiesList.tapAbilities')));
     const info = (id: TapAbilityId | null): { name: string; desc: string } => {
       const a = id && TAP_ABILITIES.find((t) => t.id === id);
-      if (!a) return { name: 'Blast', desc: "A plain blast in your weapon's damage type." };
+      if (!a) return { name: txt('app.info.blast'), desc: txt('app.info.aPlainBlastIn') };
       const dt = DAMAGE_TYPES[a.damageType];
       return { name: a.name, desc: `${a.desc} <span style="color:${dt.color}">${dtIcon(a.damageType)} ${dt.name}</span>` };
     };
@@ -1769,17 +1763,17 @@ export class AppUI {
     };
     const card = el('div', 'card ability-card');
     const face = el('div', 'ab-face');
-    const change = el('button', 'buy ab-equip', 'Change') as HTMLButtonElement;
+    const change = el('button', 'buy ab-equip', txt('app.abilitiesList.change')) as HTMLButtonElement;
     card.append(face, change);
     wrap.appendChild(card);
     change.addEventListener('click', () =>
-      this.showSheet('Tap Abilities', (body, close) => {
+      this.showSheet(txt('app.abilitiesList.tapAbilities'), (body, close) => {
         for (const id of [null, ...TAP_ABILITIES.map((t) => t.id)] as Array<TapAbilityId | null>) {
           if (id !== null && !g.tapAbilityUnlocked(id)) continue;
           const row = el('div', `card ability-card${id === g.tapAbility ? ' equipped' : ''}`);
           row.innerHTML = cardHtml(id);
           paint(row, id);
-          const btn = el('button', 'buy ab-equip', id === g.tapAbility ? 'Equipped' : 'Equip') as HTMLButtonElement;
+          const btn = el('button', 'buy ab-equip', id === g.tapAbility ? txt('app.abilitiesList.equipped') : txt('app.abilitiesList.equip')) as HTMLButtonElement;
           btn.disabled = id === g.tapAbility;
           btn.addEventListener('click', () => {
             if (!g.setTapAbility(id)) return;
@@ -1790,7 +1784,7 @@ export class AppUI {
           row.appendChild(btn);
           body.appendChild(row);
         }
-        body.appendChild(el('p', 'hd-note', 'Unlock more in the Skills tab.'));
+        body.appendChild(el('p', 'hd-note', txt('app.abilitiesList.unlockMoreInThe')));
       }),
     );
     let shown: TapAbilityId | null | undefined;
@@ -1814,7 +1808,7 @@ export class AppUI {
     }
     if (!bar) {
       bar = el('div', 'observe-bar');
-      bar.innerHTML = '<span></span><button class="buy secondary">Back to my Hunter</button>';
+      bar.innerHTML = `<span></span><button class="buy secondary">${txt('app.observeBar.backToMyHunter')}</button>`;
       $('button', bar).addEventListener('click', () => {
         this.hooks.stopObserving();
         this.refresh();
@@ -1823,7 +1817,7 @@ export class AppUI {
     }
     const a = areaDef(area);
     const names = this.game.stationedIn(area).map((h) => hunterDef(h).name).join(', ');
-    const text = `👁️ Observing ${a.name}: ${names}`;
+    const text = `${txt('app.observeBar.observing', { name: a.name, names })}`;
     const span = $('span', bar);
     if (span.dataset.text !== text) {
       span.dataset.text = text;
@@ -1889,11 +1883,11 @@ export class AppUI {
         if (gd) for (const bi of gd.builtIn ?? []) chips.push(`<span class="eq-chip mod-builtin${isUniqueEnchant(ENCHANTS[bi.id]) ? ' unique' : ''}">${ENCHANTS[bi.id].name}</span>`);
         if (gd && it)
           for (const m of it.mods ?? [])
-            if (m) chips.push(m.kind === 'refine' ? `<span class="eq-chip mod-refine">${REFINES[m.stat].text(modValue(m, gd))}</span>` : m.id === 'divine' ? `<span class="eq-chip mod-enchant mod-divine">✨ ${divineOf(gd)?.name ?? 'Divine'}</span>` : `<span class="eq-chip mod-enchant">${ENCHANTS[m.id].name}</span>`);
-        b.innerHTML = `<span class="eq-ic">${gd ? gearIcon(gd) : GEAR_KINDS[slot.kind].icon}</span><div class="eq-info"><small class="eq-slot">${slot.label}${slot.only ? ` · ${slot.only}` : ''}</small><b class="eq-name">${gd ? gd.name : 'Empty'}</b>${
+            if (m) chips.push(m.kind === 'refine' ? `<span class="eq-chip mod-refine">${REFINES[m.stat].text(modValue(m, gd))}</span>` : m.id === 'divine' ? `<span class="eq-chip mod-enchant mod-divine">✨ ${divineOf(gd)?.name ?? txt('app.equipmentList.divine')}</span>` : `<span class="eq-chip mod-enchant">${ENCHANTS[m.id].name}</span>`);
+        b.innerHTML = `<span class="eq-ic">${gd ? gearIcon(gd) : GEAR_KINDS[slot.kind].icon}</span><div class="eq-info"><small class="eq-slot">${slot.label}${slot.only ? ` · ${slot.only}` : ''}</small><b class="eq-name">${gd ? gd.name : txt('app.equipmentList.empty')}</b>${
           gd && it
             ? `<span class="eq-rar"><em>${RARITIES[gd.rarity].name}</em><span class="stars">${starsHtml(it.stars)}</span>${tuned ? `<span class="tuned" title="${esc(txt('tip.markers.tuned'))}">+${tuned}★</span>` : ''}</span><div class="eq-chips">${dtypeTag(gd)}${chips.join('')}</div>`
-            : '<span class="eq-empty">Tap to equip</span>'
+            : `<span class="eq-empty">${txt('app.equipmentList.tapToEquip')}</span>`
         }</div><span class="eq-chev">›</span>`;
       });
       // Tiles past two rows fold into a "…" tile (the rest are in the item's details).
@@ -1901,7 +1895,7 @@ export class AppUI {
       const stats = describeGear(g.gear(who));
       const short = g.slotsOf(who).some((sl) => sl.role === 'short') ? describeGear(g.gear(who, 'short')) : '';
       const off = g.weaponItem(who as Shooter, 'off') ? describeGear(g.gear(who as Shooter, 'off')) : '';
-      summary.textContent = stats || short || off ? `Total: ${stats || 'nothing yet'}${short ? ` · pistols: ${short}` : ''}${off ? ` · off-hand: ${off}` : ''}` : '';
+      summary.textContent = stats || short || off ? `Total: ${stats || txt('app.equipmentList.nothingYet')}${short ? ` ${txt('app.equipmentList.pistols', { short })}` : ''}${off ? ` ${txt('app.equipmentList.offHand', { off })}` : ''}` : '';
     });
     return wrap;
   }
@@ -1918,14 +1912,14 @@ export class AppUI {
     view.innerHTML = `
       <div class="hd-scroll">
         <h2 class="pk-title">${wearerName(who)} · ${def.label}</h2>
-        <div class="section-title"><span>Equipped</span></div>
+        <div class="section-title"><span>${txt('app.openSlotPicker.equipped')}</span></div>
         <div class="pk-equipped"></div>
-        <div class="section-title pk-inspect-title"><span>Inspecting</span></div>
+        <div class="section-title pk-inspect-title"><span>${txt('app.openSlotPicker.inspecting')}</span></div>
         <div class="pk-inspect"></div>
-        <div class="section-title"><span>Inventory</span><span class="pk-count"></span></div>
+        <div class="section-title"><span>${txt('app.openSlotPicker.inventory')}</span><span class="pk-count"></span></div>
         <div class="inventory pk-grid"></div>
       </div>
-      <button class="hd-close hd-float-close" aria-label="Close">✕</button>`;
+      <button class="hd-close hd-float-close" aria-label="${txt('app.openSlotPicker.close')}">✕</button>`;
     document.body.appendChild(view);
     this.picker = view;
     $('.hd-close', view).addEventListener('click', () => this.closePicker());
@@ -1948,7 +1942,7 @@ export class AppUI {
     const group = g.slotGroup(who, slot);
     // A slot and its second slot: Primary and Secondary.
     const paired = group.some((i) => g.slotsOf(who)[i].bonus);
-    const label = (i: number) => (paired ? (g.slotsOf(who)[i].bonus ? 'Secondary' : 'Primary') : g.slotsOf(who)[i].label);
+    const label = (i: number) => (paired ? (g.slotsOf(who)[i].bonus ? txt('app.label.secondary') : txt('app.label.primary')) : g.slotsOf(who)[i].label);
     const render = (grid = true) => {
       const worn = g.equipped(who);
       const current = worn[slot];
@@ -1963,9 +1957,9 @@ export class AppUI {
           box.insertAdjacentHTML('beforeend', gearCardHtml(it));
           // Details opens the piece's full card over the picker: upgrade it, modify it.
           const btns = el('div', 'pk-btns');
-          const details = el('button', 'buy secondary-btn', 'Details') as HTMLButtonElement;
+          const details = el('button', 'buy secondary-btn', txt('app.render.details')) as HTMLButtonElement;
           details.addEventListener('click', () => this.openGearDetail(it.uid));
-          const off = el('button', 'buy secondary-btn', 'Unequip') as HTMLButtonElement;
+          const off = el('button', 'buy secondary-btn', txt('app.render.unequip')) as HTMLButtonElement;
           off.addEventListener('click', () => {
             g.equip(who, i, null);
             render();
@@ -1974,7 +1968,7 @@ export class AppUI {
           box.lastElementChild!.appendChild(btns);
         } else {
           const d = g.slotsOf(who)[i];
-          box.insertAdjacentHTML('beforeend', `<div class="gear-card empty"><div class="gc-head"><i>${GEAR_KINDS[d.kind].icon}</i><div><b>Empty</b><small>${d.label} slot</small></div></div></div>`);
+          box.insertAdjacentHTML('beforeend', `<div class="gear-card empty"><div class="gc-head"><i>${GEAR_KINDS[d.kind].icon}</i><div><b>${txt('app.render.empty')}</b><small>${d.label} slot</small></div></div></div>`);
         }
         eq.appendChild(box);
       }
@@ -1997,16 +1991,16 @@ export class AppUI {
           const btn = el('button', 'buy') as HTMLButtonElement;
           const named = many ? ` ${label(i)}` : '';
           if (worn[i]?.uid === item.uid) {
-            btn.textContent = many ? `In ${label(i)}` : 'Equipped';
+            btn.textContent = many ? `${txt('app.render.in', { v: label(i) })}` : txt('app.render.equipped');
             btn.disabled = true;
           } else if (!slotAccepts(g.slotsOf(who)[i], gearDef(item.base))) {
-            btn.textContent = g.slotsOf(who)[i].only ? `${g.slotsOf(who)[i].only}` : `Doesn't fit the ${g.slotsOf(who)[i].label} slot`;
+            btn.textContent = g.slotsOf(who)[i].only ? `${g.slotsOf(who)[i].only}` : `${txt('app.render.doesnTFitThe', { v: g.slotsOf(who)[i].label })}`;
             btn.disabled = true;
           } else if (owner && owner.who !== who) {
             // Equipping takes it off whoever has it on.
-            btn.textContent = `Take from ${wearerName(owner.who)}${named ? ` (${label(i)})` : ''}`;
+            btn.textContent = `${txt('app.render.takeFrom', { v: wearerName(owner.who), named: named ? ` (${label(i)})` : '' })}`;
           } else {
-            btn.textContent = `Equip${named}`;
+            btn.textContent = `${txt('app.render.equip', { named })}`;
           }
           btn.addEventListener('click', () => {
             const prev = worn[i];
@@ -2028,8 +2022,8 @@ export class AppUI {
       for (const [w, uids] of Object.entries(g.state.equipment) as [Wearer, Array<number | null>][]) for (const u of uids.slice(0, g.slotsOf(w).length)) if (u !== null) wornBy.set(u, w);
       const rank = (it: GearItem) => RARITY_ORDER.indexOf(gearDef(it.base).rarity);
       const all = [...g.state.inventory].sort((a, b) => Number(fits(b)) - Number(fits(a)) || rank(b) - rank(a) || b.uid - a.uid);
-      $('.pk-count', view).textContent = `${all.length} item${all.length === 1 ? '' : 's'}`;
-      if (!all.length) gridEl.innerHTML = '<p class="empty-inv">Empty. Craft gear in Inventory → Crafting.</p>';
+      $('.pk-count', view).textContent = `${txt('ui.render.item', { v: all.length, s: all.length === 1 ? '' : 's' })}`;
+      if (!all.length) gridEl.innerHTML = `<p class="empty-inv">${txt('app.render.emptyCraftGearIn')}</p>`;
       // Identical spare pieces share a tile with a count, as in the Equipment list (same gear and stars, unworn and
       // untouched), each stack in the spot it holds there.
       const stackOf = new Map<string, GearItem[]>();
@@ -2121,12 +2115,12 @@ export class AppUI {
     const view = el('div', 'hunter-detail equip-screen floating-close');
     view.innerHTML = `
       <div class="hd-scroll">
-        <h2 class="pk-title">Equip ${gd.name}</h2>
+        <h2 class="pk-title">${txt('app.openEquipScreen.equip', { name: gd.name })}</h2>
         <div class="es-item"></div>
-        <div class="section-title"><span>Choose a Hunter</span></div>
+        <div class="section-title"><span>${txt('app.openEquipScreen.chooseAHunter')}</span></div>
         <div class="es-grid"></div>
       </div>
-      <button class="hd-close hd-float-close" aria-label="Close">✕</button>`;
+      <button class="hd-close hd-float-close" aria-label="${txt('app.openEquipScreen.close')}">✕</button>`;
     document.body.appendChild(view);
     this.equipScreen = view;
     $('.hd-close', view).addEventListener('click', () => this.closeEquipScreen());
@@ -2156,7 +2150,7 @@ export class AppUI {
             return subs.length ? `<span class="es-pair">${subs.map((j) => icon(j, true)).join('')}${icon(i, false)}</span>` : icon(i, false);
           })
           .join('');
-        b.innerHTML = `${portraitHtml(w)}<b class="es-name">${wearerName(w)}</b><small class="es-note">${worn?.who === w ? 'Wearing it' : fit < 0 ? "Can't use it" : `Lv ${g.levelOf(w)}`}</small><div class="es-gear">${gear}</div>`;
+        b.innerHTML = `${portraitHtml(w)}<b class="es-name">${wearerName(w)}</b><small class="es-note">${worn?.who === w ? txt('app.render.wearingIt') : fit < 0 ? txt('app.render.canTUseIt') : `${txt('app.render.lv', { v: g.levelOf(w) })}`}</small><div class="es-gear">${gear}</div>`;
         b.disabled = fit < 0;
         b.addEventListener('click', () => this.openSlotPicker(w, fit, uid));
         grid.appendChild(b);
@@ -2224,17 +2218,17 @@ export class AppUI {
         // The details at its stars now (drawn again in place when it's upgraded).
         const draw = () => {
           const cost = g.gearUpgradeCost(uid);
-          const cols = cost ? [{ label: `Now ${item.stars}★`, stars: item.stars }, { label: `Next ${item.stars + 1}★`, stars: item.stars + 1 }] : [{ label: `${item.stars}★`, stars: item.stars }];
+          const cols = cost ? [{ label: `${txt('app.draw.now', { stars: item.stars })}`, stars: item.stars }, { label: `${txt('app.draw.next', { v: item.stars + 1 })}`, stars: item.stars + 1 }] : [{ label: `${item.stars}★`, stars: item.stars }];
           // Attack speed doesn't change with stars: only under the current ones, so it doesn't read as something upgrading raises.
-          const speed = gd.weaponClass ? [{ label: 'Attacks/s', values: cols.map((c, i) => (i ? '' : String(Number(weaponSpeed(gd, c.stars).toFixed(2))))) }] : [];
-          sub.innerHTML = `<b class="rarity-tag" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd)} · <span class="stars">${starsHtml(item.stars)}</span>${gd.unboundOf ? ' · <span class="ub-tag">Unbound</span>' : ''}${worn ? ` · <span class="worn-by">${wearerIcon(worn.who)} ${wearerName(worn.who)}</span>` : ''}`;
+          const speed = gd.weaponClass ? [{ label: txt('app.draw.attacksS'), values: cols.map((c, i) => (i ? '' : String(Number(weaponSpeed(gd, c.stars).toFixed(2))))) }] : [];
+          sub.innerHTML = `<b class="rarity-tag" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd)} · <span class="stars">${starsHtml(item.stars)}</span>${gd.unboundOf ? ` · <span class="ub-tag">${txt('app.draw.unbound')}</span>` : ''}${worn ? ` · <span class="worn-by">${wearerIcon(worn.who)} ${wearerName(worn.who)}</span>` : ''}`;
           body.innerHTML = `
-          ${gd.unboundOf ? '<p class="hd-note">Unbound: an Unbound area\'s piece, as strong as that area. It stays through every Regression.</p>' : ''}
+          ${gd.unboundOf ? `<p class="hd-note">${txt('app.draw.unboundAnUnboundArea')}</p>` : ''}
           ${featureTags(gd, item.stars)}
-          ${statTable(gd, cols, speed) || (gd.effect || gd.identity ? '' : '<p class="gear-now">No bonuses: plain everyday wear.</p>')}
+          ${statTable(gd, cols, speed) || (gd.effect || gd.identity ? '' : `<p class="gear-now">${txt('app.draw.noBonusesPlainEveryday')}</p>`)}
           ${modSlotsHtml(g, uid)}
           ${prestigeHtml(g, gd)}
-          ${cost ? `<div class="fc-label">Upgrade cost</div><div class="fc-cost">${recipeHtml(g, cost, g.gearUpgradeGold(uid) ?? 0)}</div>` : ''}`;
+          ${cost ? `<div class="fc-label">${txt('app.draw.upgradeCost')}</div><div class="fc-cost">${recipeHtml(g, cost, g.gearUpgradeGold(uid) ?? 0)}</div>` : ''}`;
           // Prestige (its feat done): pays the cost, and draws the card again.
           body.querySelector<HTMLButtonElement>('.prest-go')?.addEventListener('click', () => {
             if (g.prestigeItem(gd.id)) {
@@ -2244,7 +2238,7 @@ export class AppUI {
           });
           // Modify (once Kargesh or Marceline has joined): beside the Modifiers heading.
           if (g.modifiable(uid)) {
-            const rb = el('button', 'buy gs-modify', '🛠️ Modify') as HTMLButtonElement;
+            const rb = el('button', 'buy gs-modify', txt('app.draw.modify')) as HTMLButtonElement;
             rb.addEventListener('click', () => {
               close();
               this.openModify(uid);
@@ -2262,14 +2256,14 @@ export class AppUI {
         const foot = $('.buttons', box);
         foot.classList.add('gs-foot');
         const actions = el('div', 'actions');
-        const equip = el('button', 'buy', 'Equip') as HTMLButtonElement;
+        const equip = el('button', 'buy', txt('app.openGearDetail.equip')) as HTMLButtonElement;
         equip.addEventListener('click', () => {
           close();
           this.openEquipScreen(uid);
         });
         actions.appendChild(equip);
         if (cost) {
-          const up = el('button', 'buy', 'Upgrade') as HTMLButtonElement;
+          const up = el('button', 'buy', txt('app.openGearDetail.upgrade')) as HTMLButtonElement;
           up.disabled = !g.canUpgradeGear(uid);
           up.addEventListener('click', () => {
             // Redrawn in place with its new stars, scrolled where it was. Only what changed sparkles in (white and gold,
@@ -2312,7 +2306,7 @@ export class AppUI {
         }
         // The saw, as on the Salvage menu's button.
         const salvage = el('button', 'buy danger-btn gs-salvage', worn ? '🔒' : '♻️') as HTMLButtonElement;
-        salvage.title = worn ? 'Worn: unequip to salvage' : 'Salvage';
+        salvage.title = worn ? txt('app.openGearDetail.wornUnequipToSalvage') : txt('app.openGearDetail.salvage');
         salvage.disabled = !!worn;
         salvage.addEventListener('click', () => {
           const refund = g.salvageValue(uid);
@@ -2374,7 +2368,7 @@ export class AppUI {
     let slot: number | null = waiting?.slot ?? null;
     let last: number | null = null; // the slot just filled
     let anim: 'shake' | 'reveal' | null = null;
-    this.showSheet('Modify', (body, closeSheet) => {
+    this.showSheet(txt('app.openModify.modify'), (body, closeSheet) => {
       const box = body.closest('.modal-box') as HTMLElement;
       box.classList.add('modify-sheet');
       const title = $('h2', box);
@@ -2382,7 +2376,7 @@ export class AppUI {
       const slotHtml = (i: number, cls = '') => {
         const m = g.modSlots(uid)[i];
         const perfect = !!m && modPerfect(m);
-        return `<div class="mod-slot ${m ? 'full' : ''} ${perfect ? 'perfect' : ''} ${cls}">${m ? `${modText(m, gd)}${perfect ? ' <em class="perfect-tag">Perfect</em>' : ''}` : '<i>Empty slot</i>'}</div>`;
+        return `<div class="mod-slot ${m ? 'full' : ''} ${perfect ? 'perfect' : ''} ${cls}">${m ? `${modText(m, gd)}${perfect ? ` <em class="perfect-tag">${txt('app.slotHtml.perfect')}</em>` : ''}` : `<i>${txt('app.slotHtml.emptySlot')}</i>`}</div>`;
       };
       const draw = () => {
         const slots = g.modSlots(uid);
@@ -2391,27 +2385,27 @@ export class AppUI {
         const screen = action && slot !== null ? 'mod' : 'main';
         const name = `<p class="mod-item-name"><b style="color:${gearColor(gd.id)}">${gd.name}</b></p>`;
         buttons.innerHTML = '';
-        const closeBtn = el('button', 'secondary', 'Close');
+        const closeBtn = el('button', 'secondary', txt('app.draw.close'));
         buttons.appendChild(closeBtn);
         if (screen === 'main') {
-          title.textContent = 'Modify';
+          title.textContent = txt('app.draw.modify2');
           body.innerHTML = `
             ${name}
             <p class="mod-item-sub"><b class="rarity-tag" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd)} · <span class="stars">${starsHtml(item.stars)}</span></p>
-            <div class="mod-slots"><div class="filter-label">Modifiers</div>${slots
+            <div class="mod-slots"><div class="filter-label">${txt('app.draw.modifiers')}</div>${slots
               .map((m, i) => {
                 const perfect = !!m && modPerfect(m);
                 const cls = ['mod-slot', 'pick', m ? 'full' : '', i === slot ? 'on' : '', perfect ? 'perfect' : '', i === last ? 'fresh' : ''].filter(Boolean).join(' ');
-                return `<button class="${cls}" data-slot="${i}"${busy ? ' disabled' : ''}>${m ? `${modText(m, gd)}${perfect ? ' <em class="perfect-tag">Perfect</em>' : ''}` : '<i>Empty slot</i>'}</button>`;
+                return `<button class="${cls}" data-slot="${i}"${busy ? ' disabled' : ''}>${m ? `${modText(m, gd)}${perfect ? ` <em class="perfect-tag">${txt('app.draw.perfect')}</em>` : ''}` : `<i>${txt('app.draw.emptySlot')}</i>`}</button>`;
               })
               .join('')}</div>
             <div class="mod-actions">
-              ${g.refineOpen ? `<button class="mod-action" data-action="refine"${slot === null ? ' disabled' : ''}><b>⚒️ Refine</b></button>` : ''}
-              ${g.enchantOpen ? `<button class="mod-action" data-action="enchant"${slot === null ? ' disabled' : ''}><b>${enchantActionIcon()} Enchant</b></button>` : ''}
+              ${g.refineOpen ? `<button class="mod-action" data-action="refine"${slot === null ? ' disabled' : ''}><b>${txt('app.draw.refine')}</b></button>` : ''}
+              ${g.enchantOpen ? `<button class="mod-action" data-action="enchant"${slot === null ? ' disabled' : ''}><b>${txt('app.draw.enchant', { v: enchantActionIcon() })}</b></button>` : ''}
             </div>
-            ${slot === null ? '<p class="refine-note">Pick a slot to modify.</p>' : ''}
-            ${!g.refineOpen ? '<p class="refine-note">Recruit Kargesh the Blacksmith (Ember Mines) to Refine.</p>' : ''}
-            ${!g.enchantOpen ? '<p class="refine-note">Recruit Marceline the Enchantress (Venom Caverns) to Enchant.</p>' : ''}`;
+            ${slot === null ? `<p class="refine-note">${txt('app.draw.pickASlotTo')}</p>` : ''}
+            ${!g.refineOpen ? `<p class="refine-note">${txt('app.draw.recruitKargeshTheBlacksmith')}</p>` : ''}
+            ${!g.enchantOpen ? `<p class="refine-note">${txt('app.draw.recruitMarcelineTheEnchantress')}</p>` : ''}`;
           closeBtn.addEventListener('click', closeSheet);
           body.querySelectorAll<HTMLButtonElement>('.mod-action').forEach((b) =>
             b.addEventListener('click', () => {
@@ -2433,7 +2427,7 @@ export class AppUI {
               if (!held || slot === i) return choose();
               // An occupied slot: confirm replacing what's there.
               const wrap = el('div', 'mod-confirm-wrap');
-              wrap.innerHTML = `<div class="modal-box mod-confirm"><h2>Replace modifier?</h2><p>Using this slot will replace its existing modifier:</p><p class="mod-confirm-cur">${modText(held, gd)}</p><div class="buttons"><button class="secondary mc-cancel">Cancel</button><button class="buy mc-ok">Confirm</button></div></div>`;
+              wrap.innerHTML = `<div class="modal-box mod-confirm"><h2>${txt('app.draw.replaceModifier')}</h2><p>${txt('app.draw.usingThisSlotWill')}</p><p class="mod-confirm-cur">${modText(held, gd)}</p><div class="buttons"><button class="secondary mc-cancel">${txt('app.draw.cancel')}</button><button class="buy mc-ok">${txt('app.draw.confirm')}</button></div></div>`;
               $('.mc-cancel', wrap).addEventListener('click', () => wrap.remove());
               $('.mc-ok', wrap).addEventListener('click', () => {
                 wrap.remove();
@@ -2447,13 +2441,13 @@ export class AppUI {
         // ---- Refine / Enchant ----
         const kind = action!;
         const at = slot!;
-        title.textContent = kind === 'refine' ? 'Refine' : 'Enchant';
+        title.textContent = kind === 'refine' ? txt('app.draw.refine2') : txt('app.draw.enchant2');
         const n = g.modChoices;
         const boxes = pending
           ? pending.options
               .map((m, i) => {
                 const perfect = modPerfect(m) && !anim;
-                const inner = anim === 'shake' ? `<span class="roll-dice">🎲</span>` : `${modText(m, gd)}${perfect ? ' <em class="perfect-tag">Perfect</em>' : ''}`;
+                const inner = anim === 'shake' ? `<span class="roll-dice">🎲</span>` : `${modText(m, gd)}${perfect ? ` <em class="perfect-tag">${txt('app.draw.perfect')}</em>` : ''}`;
                 return `<button class="mod-choice ${pending.kind}${anim === 'shake' ? ' shaking' : ''}${perfect ? ' perfect' : ''}" data-choice="${i}"${anim ? ' disabled' : ''}>${inner}</button>`;
               })
               .join('')
@@ -2461,18 +2455,18 @@ export class AppUI {
         const charges = g.blessingCharges(kind);
         const blessed =
           charges > 0 && g.state.blessings[kind] > 0
-            ? `<p class="mod-bless">${blessGlyph(kind)} <b>${kind === 'refine' ? 'Forge Blessing' : 'Rune Blessing'}</b> · ${charges} charge${charges === 1 ? '' : 's'} left · Increased chance for better rolls</p>`
+            ? `<p class="mod-bless">${blessGlyph(kind)} <b>${kind === 'refine' ? txt('app.draw.forgeBlessing') : txt('app.draw.runeBlessing')}</b> ${txt('app.draw.chargeLeftIncreasedChance', { charges, s: charges === 1 ? '' : 's' })}</p>`
             : '';
         body.innerHTML = `
           ${name}
           ${slotHtml(at, 'chosen')}
-          <div class="filter-label">${pending ? (anim ? (kind === 'refine' ? 'Refining…' : 'Enchanting…') : 'Choose one') : `${n} choices`}</div>
+          <div class="filter-label">${pending ? (anim ? (kind === 'refine' ? txt('app.draw.refining') : txt('app.draw.enchanting')) : txt('app.draw.chooseOne')) : `${txt('ui.draw.choices', { n })}`}</div>
           <div class="mod-choices">${boxes}</div>
-          <p class="mod-what"><b>${kind === 'refine' ? '⚒️ Refine' : `${enchantActionIcon()} Enchant`}</b><br>${kind === 'refine' ? 'Enhance equipment stats and bonuses.' : 'Enchant equipment with magical effects and spells.'}</p>
+          <p class="mod-what"><b>${kind === 'refine' ? txt('app.draw.refine') : `${txt('app.draw.enchant', { v: enchantActionIcon() })}`}</b><br>${kind === 'refine' ? txt('app.draw.enhanceEquipmentStatsAnd') : txt('app.draw.enchantEquipmentWithMagical')}</p>
           ${blessed}`;
         // The cost (a reroll costs the same), then the button.
         const cost = el('div', 'fc-cost mod-cost');
-        cost.innerHTML = g.freeRollFor(uid) ? '<span class="mod-free">✨ Free roll (Enhanced Forging)</span>' : recipeHtml(g, kind === 'refine' ? g.refineCostOf(uid) : g.enchantCostOf(uid), g.modGoldOf(uid, kind));
+        cost.innerHTML = g.freeRollFor(uid) ? `<span class="mod-free">${txt('app.draw.freeRollEnhancedForging')}</span>` : recipeHtml(g, kind === 'refine' ? g.refineCostOf(uid) : g.enchantCostOf(uid), g.modGoldOf(uid, kind));
         body.appendChild(cost);
         const reveal = () => {
           this.hooks.save();
@@ -2496,14 +2490,14 @@ export class AppUI {
         };
         const go = el('button', 'buy refine-go') as HTMLButtonElement;
         if (pending) {
-          go.innerHTML = `🎲 Reroll`;
+          go.innerHTML = `${txt('app.draw.reroll')}`;
           go.disabled = !!anim || !g.canReroll(uid);
           go.addEventListener('click', () => {
             if (anim || !g.rerollMod(uid)) return;
             reveal();
           });
         } else {
-          go.innerHTML = kind === 'refine' ? '⚒️ Refine' : `${enchantActionIcon()} Enchant`;
+          go.innerHTML = kind === 'refine' ? txt('app.draw.refine') : `${txt('app.draw.enchant', { v: enchantActionIcon() })}`;
           go.disabled = !!anim || !(kind === 'refine' ? g.canRefine(uid, at) : g.canEnchant(uid, at));
           go.addEventListener('click', () => {
             if (anim || !g.rollMod(uid, at, kind)) return;
@@ -2558,7 +2552,7 @@ export class AppUI {
     };
     build($('.sheet-body', this.modal), close);
     if (!ownClose) {
-      const btn = el('button', 'secondary', 'Close');
+      const btn = el('button', 'secondary', txt('app.showSheet.close'));
       btn.addEventListener('click', close);
       $('.buttons', this.modal).appendChild(btn);
     }
@@ -2608,13 +2602,13 @@ export class AppUI {
     // The selected area
     const a = areaDef(this.selectedArea);
     const panel = el('div', 'card area-panel');
-    panel.innerHTML = `<h3><span>${a.icon} ${a.name}</span></h3><p>${a.blurb}</p><p class="area-gps-line"></p><div class="monster-icons"></div><p class="area-hint">Double-tap an area for its details · hold one to travel there</p>`;
+    panel.innerHTML = `<h3><span>${a.icon} ${a.name}</span></h3><p>${a.blurb}</p><p class="area-gps-line"></p><div class="monster-icons"></div><p class="area-hint">${txt('app.buildAreas.doubleTapAnArea')}</p>`;
     const gpsLine = $('.area-gps-line', panel);
     this.refreshers.push(() => {
       const gps = this.areaGps(a.id);
-      const who = g.area === a.id ? 'you and the Hunters with you' : `${g.stationedIn(a.id).length} stationed Hunter${g.stationedIn(a.id).length === 1 ? '' : 's'}`;
+      const who = g.area === a.id ? txt('app.buildAreas.youAndTheHunters') : `${txt('app.buildAreas.stationedHunter', { stationedIn: g.stationedIn(a.id).length, s: g.stationedIn(a.id).length === 1 ? '' : 's' })}`;
       const hunting = g.area === a.id || g.stationedIn(a.id).length > 0;
-      setHtml(gpsLine, hunting ? `🪙 <b>${fmt(gps)}</b> gold per second, from ${who}${gps > 0 ? '' : ': its monsters pay almost nothing now'}` : g.isAreaUnlocked(a.id) ? '🪙 No gold coming in: nobody is hunting here' : '');
+      setHtml(gpsLine, hunting ? `🪙 <b>${fmt(gps)}</b> ${txt('app.buildAreas.goldPerSecondFrom', { who, v: gps > 0 ? '' : txt('app.buildAreas.itsMonstersPayAlmost') })}` : g.isAreaUnlocked(a.id) ? txt('app.buildAreas.noGoldComingIn') : '');
     });
     // Full-screen menu: the selected area's name heads the tab, right under the tabs.
     if (this.menuFull) {
@@ -2625,7 +2619,7 @@ export class AppUI {
     this.panel.appendChild(panel);
     // Details and Travel sit in a bar pinned to the bottom of the menu, so they're in reach wherever you've scrolled.
     const bar = el('div', 'area-actions');
-    bar.innerHTML = `${this.menuFull ? '' : `<span class="aa-name">${a.icon} ${a.name}</span>`}<div class="actions">${this.menuFull ? '<button class="buy secondary-btn hunters-btn">Hunters</button>' : ''}<button class="buy secondary-btn details">Details</button><button class="buy travel">Travel</button></div>`;
+    bar.innerHTML = `${this.menuFull ? '' : `<span class="aa-name">${a.icon} ${a.name}</span>`}<div class="actions">${this.menuFull ? `<button class="buy secondary-btn hunters-btn">${txt('app.buildAreas.hunters')}</button>` : ''}<button class="buy secondary-btn details">${txt('app.buildAreas.details')}</button><button class="buy travel">${txt('app.buildAreas.travel')}</button></div>`;
     bar.querySelector('.hunters-btn')?.addEventListener('click', () => this.openWorld(null, a.id));
     const icons = $('.monster-icons', panel);
     for (const e of areaEnemies(a.id)) {
@@ -2641,21 +2635,21 @@ export class AppUI {
     this.refreshers.push(() => {
       const here = g.area === a.id;
       travel.disabled = here || g.eventRunning;
-      travel.textContent = here ? 'You are here' : 'Travel';
+      travel.textContent = here ? txt('app.buildAreas.youAreHere') : txt('app.buildAreas.travel');
     });
 
     const stats = el('div', 'card');
-    stats.innerHTML = `<h3>Records</h3><div class="stats"></div>`;
+    stats.innerHTML = `<h3>${txt('app.buildAreas.records')}</h3><div class="stats"></div>`;
     this.panel.appendChild(stats);
     this.refreshers.push(() => {
       const s = g.state;
       const rows: Array<[string, string]> = [
-        ['Areas unlocked', `${g.unlockedAreas.length} / ${AREAS.length}`],
-        ['Guardians slain', fmt(s.stats.guardians)],
-        ['Monsters slain', fmt(s.stats.totalKills)],
-        ['Monsters escaped', fmt(s.stats.escaped)],
-        ['Gold earned', fmt(s.stats.totalGold)],
-        ['Taps', fmt(s.stats.taps)],
+        [txt('app.buildAreas.areasUnlocked'), `${g.unlockedAreas.length} / ${AREAS.length}`],
+        [txt('app.buildAreas.guardiansSlain'), fmt(s.stats.guardians)],
+        [txt('app.buildAreas.monstersSlain'), fmt(s.stats.totalKills)],
+        [txt('app.buildAreas.monstersEscaped'), fmt(s.stats.escaped)],
+        [txt('app.buildAreas.goldEarned'), fmt(s.stats.totalGold)],
+        [txt('app.buildAreas.taps'), fmt(s.stats.taps)],
       ];
       $('.stats', stats).innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
     });
@@ -2669,19 +2663,19 @@ export class AppUI {
     const a = areaDef(id);
     const view = el('div', 'hunter-detail area-detail');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>Areas</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openAreaDetail.close')}">✕</button><span>${txt('app.openAreaDetail.areas')}</span></div>
       <div class="hd-scroll">
         <div class="hd-hero">
           <div class="area-tile big" style="--ac:${a.palette[2]}"><i>${a.icon}</i></div>
           <div class="hd-title"><h2>${a.name}</h2><div class="hd-sub"><span>${a.blurb}</span></div></div>
         </div>
         <div class="area-top-actions">
-          <button class="buy secondary-btn observe-btn">👁️ Observe</button>
-          <button class="buy travel-btn">Travel</button>
+          <button class="buy secondary-btn observe-btn">${txt('app.openAreaDetail.observe')}</button>
+          <button class="buy travel-btn">${txt('app.openAreaDetail.travel')}</button>
         </div>
         <div class="subtabs">
-          <button data-sub="stats">📊 Stats</button>
-          <button data-sub="hunters">🏹 Hunters</button>
+          <button data-sub="stats">${txt('app.openAreaDetail.stats')}</button>
+          <button data-sub="hunters">${txt('app.openAreaDetail.hunters')}</button>
         </div>
         <div class="hd-body" data-sub="stats"></div>
         <div class="hd-body" data-sub="hunters"></div>
@@ -2718,12 +2712,12 @@ export class AppUI {
     this.refreshers.push(() => {
       const here = g.area === id;
       observeBtn.disabled = here || !g.stationedIn(id).length;
-      observeBtn.title = here ? 'You are hunting here' : g.stationedIn(id).length ? 'Watch the Hunters here on their own' : 'No Hunters are stationed here';
+      observeBtn.title = here ? txt('app.openAreaDetail.youAreHuntingHere') : g.stationedIn(id).length ? txt('app.openAreaDetail.watchTheHuntersHere') : txt('app.openAreaDetail.noHuntersAreStationed');
       travelBtn.disabled = here || g.eventRunning;
-      travelBtn.textContent = here ? '📍 You are here' : 'Travel';
+      travelBtn.textContent = here ? txt('app.openAreaDetail.youAreHere') : txt('app.openAreaDetail.travel');
     });
 
-    body.appendChild(sectionTitle('Stats'));
+    body.appendChild(sectionTitle(txt('app.openAreaDetail.stats2')));
     const mastery = el('div', 'mastery-wrap');
     body.appendChild(mastery);
     const stats = el('div', 'hd-stats');
@@ -2731,7 +2725,7 @@ export class AppUI {
 
     const events = EVENTS.filter((e) => e.area === id && e.kind !== 'rush');
     if (events.length) {
-      body.appendChild(sectionTitle('Events'));
+      body.appendChild(sectionTitle(txt('app.openAreaDetail.events')));
       const list = el('div', 'area-events');
       body.appendChild(list);
       // Each event's icon as on the Events tab (its swarm's monster, the Guardian's crown, a minigame's own art).
@@ -2746,26 +2740,26 @@ export class AppUI {
         this.refreshers.push(() => {
           const st = g.state.events[e.id];
           const html = g.eventUnlocked(e.id)
-            ? `Run ${fmt(st.runs)} time${st.runs === 1 ? '' : 's'} · completed ${fmt(st.completed)}`
-            : `🔒 Unlocks at ${fmt(g.eventUnlockKills(e.id))} ${unlockNoun(e)} slain here`;
+            ? `${txt('app.openAreaDetail.runTimeCompleted', { v: fmt(st.runs), s: st.runs === 1 ? '' : 's', v2: fmt(st.completed) })}`
+            : `${txt('app.openAreaDetail.unlocksAtSlainHere', { v: fmt(g.eventUnlockKills(e.id)), v2: unlockNoun(e) })}`;
           if (html !== last) sub.innerHTML = last = html;
         });
       }
     }
 
     // Hunters tab: who's stationed here.
-    const activeTitle = sectionTitle('Active Hunters');
+    const activeTitle = sectionTitle(txt('app.openAreaDetail.activeHunters'));
     activeTitle.classList.add('center');
     huntersPane.appendChild(activeTitle);
     huntersPane.appendChild(this.activeHunters(id));
 
-    body.appendChild(sectionTitle('Monsters'));
+    body.appendChild(sectionTitle(txt('app.openAreaDetail.monsters')));
     const monsters = el('div', 'area-monsters');
     body.appendChild(monsters);
     for (const e of areaEnemies(id)) {
       const known = g.state.bestiary[e.id].unlocked;
       const row = el('div', `row${known ? '' : ' locked'}`);
-      row.innerHTML = `<canvas class="portrait"></canvas><div class="info"><div class="name">${known ? e.name : '???'}${beastSub(e)}</div><div class="drop">${known ? dropsText(e, true, g.isUnbound(e.area)) : `${gemHtml(e.material)} Drops <b>???</b>`}</div><div class="sub">${known ? e.blurb : 'Unlock it in the Bestiary.'}</div>${known ? affinityHtml(e, true) : ''}</div>`;
+      row.innerHTML = `<canvas class="portrait"></canvas><div class="info"><div class="name">${known ? e.name : '???'}${beastSub(e)}</div><div class="drop">${known ? dropsText(e, true, g.isUnbound(e.area)) : `${txt('app.openAreaDetail.drops', { v: gemHtml(e.material) })} <b>???</b>`}</div><div class="sub">${known ? e.blurb : txt('app.openAreaDetail.unlockItInThe')}</div>${known ? affinityHtml(e, true) : ''}</div>`;
       // A monster you've unlocked opens its full view.
       if (known) {
         row.classList.add('tappable');
@@ -2782,17 +2776,17 @@ export class AppUI {
       // The last area is cleared by beating its Guardian (the Time Eater) at least once.
       const cleared = next ? g.isAreaUnlocked(next.id) : (g.state.events[`guardian-${id}`]?.completed ?? 0) > 0;
       mastery.innerHTML = cleared
-        ? `<div class="mastery done"><span>${next ? '✓ Guardian defeated' : `✓ ${guardianName(id)} defeated`}</span></div>`
-        : `<div class="mastery"><i style="width:${Math.min(1, st.kills / a.mastery) * 100}%"></i><span>Mastery ${fmt(st.kills)} / ${fmt(a.mastery)}</span></div>`;
+        ? `<div class="mastery done"><span>${next ? txt('app.openAreaDetail.guardianDefeated') : `${txt('app.openAreaDetail.defeated', { v: guardianName(id) })}`}</span></div>`
+        : `<div class="mastery"><i style="width:${Math.min(1, st.kills / a.mastery) * 100}%"></i><span>${txt('app.openAreaDetail.mastery', { v: fmt(st.kills), v2: fmt(a.mastery) })}</span></div>`;
       const guardian = g.state.events[`guardian-${id}`];
       const runs = events.reduce((sum, e) => sum + g.state.events[e.id].runs, 0);
       const cells: Array<[string, string]> = [
-        ['Monsters slain', fmt(st.kills)],
-        ['Guardian slain', guardian ? fmt(guardian.completed) : '—'],
-        ['Events run', fmt(runs)],
-        ['Gold earned', `🪙 ${fmt(st.gold)}`],
-        ['Escaped', fmt(st.escaped)],
-        ['Knockouts', fmt(st.knockouts)],
+        [txt('app.openAreaDetail.monstersSlain'), fmt(st.kills)],
+        [txt('app.openAreaDetail.guardianSlain'), guardian ? fmt(guardian.completed) : '—'],
+        [txt('app.openAreaDetail.eventsRun'), fmt(runs)],
+        [txt('app.openAreaDetail.goldEarned'), `🪙 ${fmt(st.gold)}`],
+        [txt('app.openAreaDetail.escaped'), fmt(st.escaped)],
+        [txt('app.openAreaDetail.knockouts'), fmt(st.knockouts)],
       ];
       setHtml(stats, cells.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join(''));
     });
@@ -2813,7 +2807,7 @@ export class AppUI {
     let key = '';
     this.refreshers.push(() => {
       const here = g.stationedIn(id);
-      you.innerHTML = g.area === id ? `${portraitHtml('main', 'mini')}<span>📍 ${esc(mainName())} ${mainHunterName ? 'is' : 'are'} hunting here</span>` : '';
+      you.innerHTML = g.area === id ? `${portraitHtml('main', 'mini')}<span>${txt('app.activeHunters.huntingHere', { v: esc(mainName()), mainHunterName: mainHunterName ? 'is' : 'are' })}</span>` : '';
       you.classList.toggle('hidden', g.area !== id);
       const k = `${here.join(',')}|${g.area}`;
       if (k !== key) {
@@ -2823,13 +2817,13 @@ export class AppUI {
           const h = here[i];
           const slot = el('button', `active-slot${h ? '' : ' empty'}`) as HTMLButtonElement;
           slot.innerHTML = h
-            ? `${portraitHtml(h)}<b>${hunterDef(h).name}</b><small>Lv ${g.levelOf(h)}</small>`
-            : '<span class="plus">+</span><small>Assign a Hunter</small>';
+            ? `${portraitHtml(h)}<b>${hunterDef(h).name}</b><small>${txt('app.activeHunters.lv', { v: g.levelOf(h) })}</small>`
+            : `<span class="plus">+</span><small>${txt('app.activeHunters.assignAHunter')}</small>`;
           slot.addEventListener('click', () => this.openAssign(id, h ?? null));
           row.appendChild(slot);
         }
       }
-      yieldEl.innerHTML = here.length && g.area !== id ? yieldHtml(this.rates(id, here, g.stationEfficiency), 'Together they earn') : '';
+      yieldEl.innerHTML = here.length && g.area !== id ? yieldHtml(this.rates(id, here, g.stationEfficiency), txt('app.activeHunters.togetherTheyEarn')) : '';
     });
     return wrap;
   }
@@ -2845,12 +2839,12 @@ export class AppUI {
     const a = areaDef(id);
     const view = el('div', 'hunter-detail picker assign');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>${a.icon} ${a.name} · Active Hunters</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openAssign.close')}">✕</button><span>${txt('app.openAssign.activeHunters', { icon: a.icon, name: a.name })}</span></div>
       <div class="hd-scroll">
-        <p class="hd-note assign-tip">Drag a Hunter into a slot, double-tap one to assign it, or tap one for Assign / Unassign.</p>
-        <button class="buy secondary-btn all-areas">🗺️ All Areas</button>
+        <p class="hd-note assign-tip">${txt('app.openAssign.dragAHunterInto')}</p>
+        <button class="buy secondary-btn all-areas">${txt('app.openAssign.allAreas')}</button>
         <div class="active-slots assign-slots"></div>
-        <div class="section-title"><span>Your Hunters</span></div>
+        <div class="section-title"><span>${txt('app.openAssign.yourHunters')}</span></div>
         <div class="assign-grid"></div>
       </div>`;
     document.body.appendChild(view);
@@ -2878,18 +2872,18 @@ export class AppUI {
         const slot = el('div', `active-slot${h ? '' : ' empty'}${h && h === selected ? ' selected' : ''}`);
         slot.dataset.slot = String(i);
         if (h) slot.dataset.hunter = h;
-        slot.innerHTML = h ? `${portraitHtml(h)}<b>${hunterDef(h).name}</b><small>Lv ${g.levelOf(h)}</small>` : '<span class="plus">+</span><small>Empty</small>';
+        slot.innerHTML = h ? `${portraitHtml(h)}<b>${hunterDef(h).name}</b><small>${txt('app.render.lv', { v: g.levelOf(h) })}</small>` : `<span class="plus">+</span><small>${txt('app.render.empty')}</small>`;
         slots.appendChild(slot);
       }
       const grid = $('.assign-grid', view);
       grid.innerHTML = '';
       grid.dataset.drop = 'grid';
-      if (!recruited.length) grid.innerHTML = '<p class="hd-note">Recruit Hunters from the Hunters tab first.</p>';
+      if (!recruited.length) grid.innerHTML = `<p class="hd-note">${txt('app.render.recruitHuntersFromThe')}</p>`;
       for (const h of recruited) {
         const st = g.state.hunters[h].station;
         const tile = el('div', `assign-tile${h === selected ? ' selected' : ''}${st === id ? ' here' : ''}`);
         tile.dataset.hunter = h;
-        tile.innerHTML = `${portraitHtml(h)}<b>${hunterDef(h).name}</b><small>${st === id ? '✓ Here' : st ? `📍 ${areaDef(st).name.split(' ').pop()}` : '💤 Resting'}</small>`;
+        tile.innerHTML = `${portraitHtml(h)}<b>${hunterDef(h).name}</b><small>${st === id ? txt('app.render.here') : st ? `📍 ${areaDef(st).name.split(' ').pop()}` : txt('app.render.resting')}</small>`;
         grid.appendChild(tile);
       }
       // The selected Hunter gets its Assign / Unassign button right on its icon (in the slot and the grid).
@@ -2898,7 +2892,7 @@ export class AppUI {
         const isHere = g.state.hunters[h].station === id;
         const full = !g.canStation(h, id);
         view.querySelectorAll<HTMLElement>(`[data-hunter="${h}"]`).forEach((holder) => {
-          const btn = el('button', `buy tile-action${isHere ? ' danger-btn' : ''}`, isHere ? 'Unassign' : full ? 'Full' : 'Assign') as HTMLButtonElement;
+          const btn = el('button', `buy tile-action${isHere ? ' danger-btn' : ''}`, isHere ? txt('app.render.unassign') : full ? txt('app.render.full') : txt('app.render.assign')) as HTMLButtonElement;
           btn.disabled = !isHere && full;
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -2978,7 +2972,7 @@ export class AppUI {
       // Travelling: the bar above the menu buttons (not where you're already hunting). Like max Train, it only
       // comes up once the press has been held a quarter second, so a tap or the start of a scroll never flashes it.
       let dropBar: (() => void) | null = null;
-      const barTimer = g.area === id ? 0 : window.setTimeout(() => (dropBar = this.holdBar(`Traveling to ${areaDef(id).name}`, AREA_HOLD_MS - HOLD_BAR_DELAY_MS)), HOLD_BAR_DELAY_MS);
+      const barTimer = g.area === id ? 0 : window.setTimeout(() => (dropBar = this.holdBar(`${txt('app.areaGestures.travelingTo', { areaDef: areaDef(id).name })}`, AREA_HOLD_MS - HOLD_BAR_DELAY_MS)), HOLD_BAR_DELAY_MS);
       const end = () => {
         clearTimeout(timer);
         clearTimeout(barTimer);
@@ -3048,14 +3042,14 @@ export class AppUI {
     const g = this.game;
     const view = el('div', 'hunter-detail picker world');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>🗺️ All Areas · Hunters</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openWorld.close')}">✕</button><span>${txt('app.openWorld.allAreasHunters')}</span></div>
       <div class="hd-scroll">
-        <p class="hd-note">Drag a Hunter onto an area to station them there, or onto a Hunter in a full area to swap them. Tap one for Details and Assign.</p>
+        <p class="hd-note">${txt('app.openWorld.dragAHunterOnto')}</p>
         <div class="world-grid"></div>
       </div>
       <div class="world-foot">
         <div class="world-bar hidden"></div>
-        <div class="world-tray"><div class="wt-label">Your Hunters · drop one here to rest</div><div class="wt-icons"></div></div>
+        <div class="world-tray"><div class="wt-label">${txt('app.openWorld.yourHuntersDropOne')}</div><div class="wt-icons"></div></div>
       </div>`;
     document.body.appendChild(view);
     this.picker = view;
@@ -3106,7 +3100,7 @@ export class AppUI {
         grid.appendChild(cell);
       }
       const tray = $('.wt-icons', view);
-      tray.innerHTML = recruited.length ? '' : '<p class="hd-note">Recruit Hunters from the Hunters tab first.</p>';
+      tray.innerHTML = recruited.length ? '' : `<p class="hd-note">${txt('app.render.recruitHuntersFromThe')}</p>`;
       for (const h of recruited) {
         const st = g.state.hunters[h].station;
         const icon = el('div', `wt-hunter${h === selected ? ' selected' : ''}${st ? ' away' : ''}`);
@@ -3120,13 +3114,13 @@ export class AppUI {
         const h = selected;
         const st = g.state.hunters[h].station;
         if (picking) {
-          bar.innerHTML = `${portraitHtml(h, 'wh')}<div class="wb-name"><b>${hunterDef(h).name}</b><small>Tap an area to send them there</small></div><div class="wb-actions"><button class="buy secondary-btn wb-cancel">Cancel</button></div>`;
+          bar.innerHTML = `${portraitHtml(h, 'wh')}<div class="wb-name"><b>${hunterDef(h).name}</b><small>${txt('app.render.tapAnAreaTo')}</small></div><div class="wb-actions"><button class="buy secondary-btn wb-cancel">${txt('app.render.cancel')}</button></div>`;
           $('.wb-cancel', bar).addEventListener('click', () => {
             picking = false;
             render();
           });
         } else {
-          bar.innerHTML = `${portraitHtml(h, 'wh')}<div class="wb-name"><b>${hunterDef(h).name}</b><small>${st ? `📍 ${areaDef(st).name}` : '💤 Resting'} · Lv ${g.levelOf(h)}</small></div><div class="wb-actions"><button class="buy secondary-btn wb-details">Details</button><button class="buy ${st ? 'danger-btn wb-unassign' : 'wb-assign'}">${st ? 'Unassign' : 'Assign'}</button></div>`;
+          bar.innerHTML = `${portraitHtml(h, 'wh')}<div class="wb-name"><b>${hunterDef(h).name}</b><small>${txt('app.render.lv2', { st: st ? `📍 ${areaDef(st).name}` : txt('app.render.resting'), v: g.levelOf(h) })}</small></div><div class="wb-actions"><button class="buy secondary-btn wb-details">${txt('app.render.details')}</button><button class="buy ${st ? 'danger-btn wb-unassign' : 'wb-assign'}">${st ? txt('app.render.unassign') : txt('app.render.assign')}</button></div>`;
           $('.wb-details', bar).addEventListener('click', () => {
             this.closePicker();
             this.openHunterDetail(h);
@@ -3346,12 +3340,12 @@ export class AppUI {
       // close stays closed until the game restarts).
       const title = el('button', 'section-title settings-cat beast-area') as HTMLButtonElement;
       title.type = 'button';
-      title.innerHTML = `<span class="sc-name">${g.areaStats(areaId).name}${areaId === g.area ? ' · here' : ''}</span><span class="sc-arrow">›</span>`;
+      title.innerHTML = `<span class="sc-name">${g.areaStats(areaId).name}${areaId === g.area ? txt('app.buildBestiary.here') : ''}</span><span class="sc-arrow">›</span>`;
       title.classList.toggle('ub', g.isUnbound(areaId));
       const crown = el('img', 'area-crown hidden') as HTMLImageElement;
       crown.src = gearIconUrl('armor7/068') ?? '';
       crown.alt = '';
-      crown.title = 'Every monster here is at max level, and its Guardian beaten';
+      crown.title = txt('app.buildBestiary.everyMonsterHereIs');
       $('.sc-name', title).prepend(crown);
       areaCrowns.push({ crown, defs: areaEnemies(areaId), area: areaId });
       this.panel.appendChild(title);
@@ -3396,7 +3390,7 @@ export class AppUI {
       for (const { def, boss, tile, lv, dot, crown } of tiles) {
         // A Guardian: no levels, nothing to empower or unlock.
         if (boss) {
-          lv.textContent = '👑 Guardian';
+          lv.textContent = txt('app.buildBestiary.guardian');
           crown.classList.toggle('hidden', !g.guardianBeaten(def.area));
           continue;
         }
@@ -3404,14 +3398,14 @@ export class AppUI {
         crown.classList.toggle('hidden', !g.state.bestiary[def.id].unlocked || g.monsterLevelInfo(def.id).level < MAX_MONSTER_LEVEL);
         if (g.state.bestiary[def.id].unlocked) {
           const level = g.monsterLevelInfo(def.id).level;
-          lv.textContent = `Lv ${level}`;
+          lv.textContent = `${txt('app.buildBestiary.lv', { level })}`;
           ready = g.empowerUnlocked && level < MAX_MONSTER_LEVEL && g.state.gold >= g.empowerPurchase(def.id, 1).cost;
           const points = g.evoPoints(def.id);
           dot.textContent = String(points);
           dot.classList.toggle('hidden', points <= 0);
           dot.classList.toggle('stuck', points > 0 && !g.canSpendEvo(def.id));
         } else {
-          lv.textContent = 'Locked';
+          lv.textContent = txt('app.buildBestiary.locked');
           ready = false;
         }
         // Still locked: a greyed-out square, with a silver (not gold) outline once you can afford to unlock it.
@@ -3424,7 +3418,7 @@ export class AppUI {
     const next = nextAreaOf(g.unlockedAreas[g.unlockedAreas.length - 1]);
     if (next) {
       const teaser = el('div', 'card');
-      teaser.innerHTML = `<p style="margin:0">🔒 More monsters await in <b>${next.name}</b>.</p>`;
+      teaser.innerHTML = `<p style="margin:0">${txt('app.buildBestiary.moreMonstersAwaitIn')} <b>${next.name}</b>.</p>`;
       this.panel.appendChild(teaser);
     }
     // The selected monster's card, pinned to the bottom so it's in reach wherever the grid is scrolled.
@@ -3460,11 +3454,11 @@ export class AppUI {
     row.innerHTML = '<span class="hc-lv"></span><div class="hc-mid"></div><div class="hc-action"></div>';
     if (unlocked) {
       const { btn, bar } = this.empowerParts(def.id, false, true);
-      $('.hc-lv', row).textContent = 'Power';
+      $('.hc-lv', row).textContent = txt('app.buildBeast.power');
       $('.hc-mid', row).appendChild(bar);
       $('.hc-action', row).appendChild(btn);
       actions.appendChild(row);
-      $('.card-corner', card).append(el('span', 'expand-tag', 'Expand ›'));
+      $('.card-corner', card).append(el('span', 'expand-tag', txt('app.buildBeast.expand')));
       card.setAttribute('role', 'button');
       card.addEventListener('click', () => {
         // The release of a long press (which spent evolution points) doesn't also open the card.
@@ -3486,14 +3480,14 @@ export class AppUI {
           return { text: txp('popup.autoSkills.monster', { name: def.name, points, s: points === 1 ? '' : 's' }), run };
         },
         'monsterSkills',
-        'Spending Evolution Points',
+        txt('app.buildBeast.spendingEvolutionPoints'),
       );
     } else {
       // Locked: laid out like an unlocked card's row: a lock where the level goes, what it drops where the progress
       // bar goes, and a small Unlock button where Empower goes.
       unlockBtn.classList.add('unlock-btn');
       $('.hc-lv', row).textContent = '🔒';
-      $('.hc-mid', row).innerHTML = `<div class="locked-drops"><span class="ld-label">Drops</span>${lockedDrops(def)}</div>`;
+      $('.hc-mid', row).innerHTML = `<div class="locked-drops"><span class="ld-label">${txt('app.buildBeast.drops')}</span>${lockedDrops(def)}</div>`;
       $('.hc-action', row).appendChild(unlockBtn);
       actions.appendChild(row);
     }
@@ -3508,12 +3502,12 @@ export class AppUI {
         const cost = g.unlockCostOf(def.id);
         // Still waiting on kills in its area: how many more, then the price.
         const left = g.unlockKillsLeft(def.id);
-        setHtml(unlockBtn, left > 0 ? `Unlock<small>⚔️ ${fmt(left)} kills</small>` : `Unlock<small>🪙 ${fmt(cost)}</small>`);
+        setHtml(unlockBtn, left > 0 ? `${txt('app.buildBeast.unlock')}<small>${txt('app.buildBeast.kills', { v: fmt(left) })}</small>` : `${txt('app.buildBeast.unlock')}<small>🪙 ${fmt(cost)}</small>`);
         unlockBtn.disabled = !g.canUnlockEnemy(def.id);
         return;
       }
       const tag = $('.lv-tag', card);
-      tag.textContent = `Lv ${g.monsterLevelInfo(def.id).level}`;
+      tag.textContent = `${txt('app.buildBeast.lv', { monsterLevelInfo: g.monsterLevelInfo(def.id).level })}`;
       tag.classList.remove('hidden');
       const points = g.evoPoints(def.id);
       expandTag($('.expand-tag', card), points, points > 0 && !g.canSpendEvo(def.id));
@@ -3529,14 +3523,14 @@ export class AppUI {
     const row = el('div', 'hc-train guardian-row');
     row.innerHTML = '<span class="hc-lv">👑</span><div class="hc-mid guardian-record"></div>';
     $('.beast-actions', card).appendChild(row);
-    $('.card-corner', card).append(el('span', 'expand-tag', 'Expand ›'));
+    $('.card-corner', card).append(el('span', 'expand-tag', txt('app.guardianCard.expand')));
     card.setAttribute('role', 'button');
     card.addEventListener('click', () => this.openMonsterDetail(def.id, true));
     this.refreshers.push(() => {
       const ev = g.state.events[`guardian-${def.area}`];
-      setHtml($('.name', card), `${guardianName(def.area)}${beastSub(def, `<small>Guardian of the ${areaDef(def.area).name}</small>`)}`);
+      setHtml($('.name', card), `${guardianName(def.area)}${beastSub(def, `<small>${txt('app.guardianCard.guardianOfThe', { areaDef: areaDef(def.area).name })}</small>`)}`);
       $('.max-crown', card).classList.toggle('hidden', !g.guardianBeaten(def.area));
-      setHtml($('.guardian-record', row), `Challenged <b>${fmt(ev?.runs ?? 0)}</b> · beaten <b>${fmt(ev?.completed ?? 0)}</b>`);
+      setHtml($('.guardian-record', row), `${txt('app.guardianCard.challenged')} <b>${fmt(ev?.runs ?? 0)}</b> ${txt('app.guardianCard.beaten')} <b>${fmt(ev?.completed ?? 0)}</b>`);
     });
   }
 
@@ -3550,7 +3544,7 @@ export class AppUI {
     const amount = (): BuyAmount => (compact || card ? 1 : g.state.empowerAmount);
     const btn = el('button', 'buy cost-btn') as HTMLButtonElement;
     // "Power" (or "Power ×10" in the full view) beside the bar; the button shows just the price.
-    const label = el('span', 'row-label', 'Power');
+    const label = el('span', 'row-label', txt('app.empowerParts.power'));
     const bar = el('div', 'train-bar');
     bar.innerHTML = '<i></i><span></span>';
     if (card)
@@ -3563,7 +3557,7 @@ export class AppUI {
           }
         };
         return g.empowerUnlocked && g.isUnlocked(id) && p.count > 0 && g.state.gold >= p.cost ? { text: txp('popup.maxTrain.empower', { name: enemyDef(id).name, count: fmt(p.count), cost: fmt(p.cost) }), run } : null;
-      }, 'train', 'Max Empowering');
+      }, 'train', txt('app.empowerParts.maxEmpowering'));
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       if (this.heldFor === btn) return void (this.heldFor = null);
@@ -3579,12 +3573,12 @@ export class AppUI {
       const maxed = level >= MAX_MONSTER_LEVEL;
       setHtml(
         btn,
-        maxed ? 'Max level' : g.empowerUnlocked ? `🪙 ${fmt(p.cost)}` : `🔒 ${fmt(g.slimeKills)}/${EMPOWER_UNLOCK_KILLS} slimes`,
+        maxed ? txt('app.empowerParts.maxLevel') : g.empowerUnlocked ? `🪙 ${fmt(p.cost)}` : `${txt('app.empowerParts.slimes', { v: fmt(g.slimeKills), eMPOWER_UNLOCK_KILLS: EMPOWER_UNLOCK_KILLS })}`,
       );
-      label.textContent = `Power${p.count > 1 && !maxed ? ` ×${p.count}` : ''}`;
+      label.textContent = `${txt('app.empowerParts.power2', { v: p.count > 1 && !maxed ? ` ×${p.count}` : '' })}`;
       btn.disabled = maxed || !g.empowerUnlocked || g.state.gold < p.cost || !g.isUnlocked(id);
       levelBar(bar, level, maxed ? 100 : (into / need) * 100);
-      $('span', bar).textContent = compact ? '' : maxed ? 'Max' : `${into}/${need}`;
+      $('span', bar).textContent = compact ? '' : maxed ? txt('app.empowerParts.max') : `${into}/${need}`;
     });
     return { btn, bar, label };
   }
@@ -3609,7 +3603,7 @@ export class AppUI {
           </div>
         </div>
       </div>
-      <button class="hd-close hd-float-close" aria-label="Close">✕</button>`;
+      <button class="hd-close hd-float-close" aria-label="${txt('app.openMonsterDetail.close')}">✕</button>`;
     document.body.appendChild(view);
     queuePortrait($<HTMLCanvasElement>('canvas', view), id, def.area);
     $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
@@ -3621,7 +3615,7 @@ export class AppUI {
 
     // Sub-tabs, like the Hunter view: Stats (Empower and what it's worth) and Evolution (its tree).
     const tabs = el('div', 'subtabs');
-    tabs.innerHTML = `<button data-sub="stats">📊 Stats</button><button data-sub="evolution">🧬 Evolution <b class="sp-count hidden"></b></button>`;
+    tabs.innerHTML = `<button data-sub="stats">${txt('app.openMonsterDetail.stats')}</button><button data-sub="evolution">${txt('app.openMonsterDetail.evolution')} <b class="sp-count hidden"></b></button>`;
     scroll.appendChild(tabs);
     const body = el('div', 'hd-body');
     const evoPane = el('div', 'hd-body');
@@ -3646,24 +3640,24 @@ export class AppUI {
     const lore = el('div', 'monster-lore');
     lore.innerHTML = `<div class="hero-lore">
           <p class="lore-text">${def.blurb}</p>
-          <div class="lore-drops"><div class="lore-label">Drops</div>${dropListHtml(def)}</div>
+          <div class="lore-drops"><div class="lore-label">${txt('app.openMonsterDetail.drops')}</div>${dropListHtml(def)}</div>
         </div>
         ${affinityHtml(def)}`;
     body.appendChild(lore);
 
     if (boss) {
-      body.appendChild(sectionTitle('Guardian'));
+      body.appendChild(sectionTitle(txt('app.openMonsterDetail.guardian')));
       const gstats = el('div', 'hd-stats');
       body.appendChild(gstats);
       this.refreshers.push(() => {
         const ev = g.state.events[`guardian-${def.area}`];
-        setHtml($('.hd-sub', view), `<span>${arch.name} · Guardian</span><span class="where">${areaDef(def.area).name}</span>`);
+        setHtml($('.hd-sub', view), `<span>${txt('app.openMonsterDetail.guardian2', { name: arch.name })}</span><span class="where">${areaDef(def.area).name}</span>`);
         const cells: Array<[string, string]> = [
-          ['Health', fmt(g.guardianHpIn(def.area))],
-          ['Time to beat it', `${GUARDIAN_TIME}s`],
-          ['Challenged', fmt(ev?.runs ?? 0)],
-          ['Beaten', fmt(ev?.completed ?? 0)],
-          ['Bounty', `🪙 ${fmt(areaDef(def.area).gold * GUARDIAN_GOLD_MULT * g.regMult('gold'))}`],
+          [txt('app.openMonsterDetail.health'), fmt(g.guardianHpIn(def.area))],
+          [txt('app.openMonsterDetail.timeToBeatIt'), `${GUARDIAN_TIME}s`],
+          [txt('app.openMonsterDetail.challenged'), fmt(ev?.runs ?? 0)],
+          [txt('app.openMonsterDetail.beaten'), fmt(ev?.completed ?? 0)],
+          [txt('app.openMonsterDetail.bounty'), `🪙 ${fmt(areaDef(def.area).gold * GUARDIAN_GOLD_MULT * g.regMult('gold'))}`],
         ];
         setHtml(gstats, cells.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join(''));
       });
@@ -3673,14 +3667,14 @@ export class AppUI {
       return;
     }
 
-    body.appendChild(this.goldTitle('Empower'));
+    body.appendChild(this.goldTitle(txt('app.openMonsterDetail.empower')));
     body.appendChild(
       el(
         'p',
         'hd-note',
         g.empowerUnlocked
-          ? `Each session: +${Math.round(EMPOWER.hp * 1000) / 10}% HP, +${Math.round(EMPOWER.gold * 1000) / 10}% gold, +${Math.round(EMPOWER.drops * 1000) / 10}% material drops, +${Math.round(EMPOWER.spawn * 1000) / 10}% spawns and +${Math.round(EMPOWER.speed * 1000) / 10}% speed. Every ${EMPOWER_SESSIONS_PER_LEVEL} sessions is a level, and every level earns an evolution point, up to Lv ${MAX_MONSTER_LEVEL} (fully evolved).`
-          : `🔒 Slay ${EMPOWER_UNLOCK_KILLS} slimes to unlock Empower.`,
+          ? `${txt('app.openMonsterDetail.eachSessionHpGold', { v: Math.round(EMPOWER.hp * 1000) / 10, v2: Math.round(EMPOWER.gold * 1000) / 10, v3: Math.round(EMPOWER.drops * 1000) / 10, v4: Math.round(EMPOWER.spawn * 1000) / 10, v5: Math.round(EMPOWER.speed * 1000) / 10, eMPOWER_SESSIONS_PER_LEVEL: EMPOWER_SESSIONS_PER_LEVEL, mAX_MONSTER_LEVEL: MAX_MONSTER_LEVEL })}`
+          : `${txt('app.openMonsterDetail.slaySlimesToUnlock', { eMPOWER_UNLOCK_KILLS: EMPOWER_UNLOCK_KILLS })}`,
       ),
     );
     body.appendChild(this.amountsBar('', 'Empower'));
@@ -3689,7 +3683,7 @@ export class AppUI {
     wrap.append(btn, bar, label);
     body.appendChild(wrap);
 
-    body.appendChild(sectionTitle('Stats'));
+    body.appendChild(sectionTitle(txt('app.openMonsterDetail.stats2')));
     const stats = el('div', 'hd-stats');
     // (kills of this monster are shown here too)
     body.appendChild(stats);
@@ -3706,18 +3700,18 @@ export class AppUI {
       const st = g.enemyStats(id);
       const evo = g.evo(id);
       const [lo, hi] = g.packOf(id);
-      setHtml($('.hd-sub', view), `<span>${arch.name} · Lv ${g.monsterLevelInfo(id).level}</span><span class="where">${areaDef(def.area).name}</span>`);
+      setHtml($('.hd-sub', view), `<span>${txt('app.openMonsterDetail.lv', { name: arch.name, monsterLevelInfo: g.monsterLevelInfo(id).level })}</span><span class="where">${areaDef(def.area).name}</span>`);
       const cells: Array<[string, string]> = [
-        ['Slain', fmt(g.state.bestiary[id].kills)],
-        ['HP', fmt(st.hp)],
-        ['Gold', fmt(st.gold)],
-        ['Drop chance', st.dropChance >= 1 ? `${(st.dropChance * 100).toFixed(0)}%<small>${Math.floor(st.dropChance)} guaranteed${st.dropChance % 1 ? ` + ${Math.round((st.dropChance % 1) * 100)}%` : ''}</small>` : `${(st.dropChance * 100).toFixed(1)}%`],
-        ['Spawns', `${st.spawnRate.toFixed(2)}/s`],
-        ['Pack size', lo === hi ? String(lo) : `${lo}–${hi}`],
-        ['Speed', `${Math.round(st.speed)}${evo.speed ? ` (+${Math.round(evo.speed * 100)}%)` : ''}`],
+        [txt('app.openMonsterDetail.slain'), fmt(g.state.bestiary[id].kills)],
+        [txt('app.openMonsterDetail.hp'), fmt(st.hp)],
+        [txt('app.openMonsterDetail.gold'), fmt(st.gold)],
+        [txt('app.openMonsterDetail.dropChance'), st.dropChance >= 1 ? `${(st.dropChance * 100).toFixed(0)}%<small>${txt('ui.openMonsterDetail.guaranteed', { v: Math.floor(st.dropChance), v2: st.dropChance % 1 ? ` + ${Math.round((st.dropChance % 1) * 100)}%` : '' })}</small>` : `${(st.dropChance * 100).toFixed(1)}%`],
+        [txt('app.openMonsterDetail.spawns'), `${st.spawnRate.toFixed(2)}/s`],
+        [txt('app.openMonsterDetail.packSize'), lo === hi ? String(lo) : `${lo}–${hi}`],
+        [txt('app.openMonsterDetail.speed'), `${Math.round(st.speed)}${evo.speed ? ` (+${Math.round(evo.speed * 100)}%)` : ''}`],
       ];
       const legacies = g.legacyDrops(def.archetype);
-      if (legacies.length) cells.push(['Legacy drops', legacies.map((d) => `${gemHtml(d.material)}<small>${materialDef(d.material).name}</small>`).join('')]);
+      if (legacies.length) cells.push([txt('app.openMonsterDetail.legacyDrops'), legacies.map((d) => `${gemHtml(d.material)}<small>${materialDef(d.material).name}</small>`).join('')]);
       setHtml(stats, cells.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join(''));
     });
 
@@ -3730,7 +3724,7 @@ export class AppUI {
 
   private buildInventory(): void {
     const bar = el('div', 'subtabs inv-subtabs');
-    bar.innerHTML = `<button data-sub="equipment"><img class="ei" src="${gearIconUrl('weapons/015')}" alt="">Equipment<span class="alert-mark corner hidden gear-dot"></span></button><button data-sub="crafting">🔨 Crafting<span class="alert-mark corner hidden craft-dot"></span></button><button data-sub="materials">💎 Materials</button>`;
+    bar.innerHTML = `<button data-sub="equipment"><img class="ei" src="${gearIconUrl('weapons/015')}" alt="">${txt('app.buildInventory.equipment')}<span class="alert-mark corner hidden gear-dot"></span></button><button data-sub="crafting">${txt('app.buildInventory.crafting')}<span class="alert-mark corner hidden craft-dot"></span></button><button data-sub="materials">${txt('app.buildInventory.materials')}</button>`;
     this.panel.appendChild(bar);
     // Only the open sub-tab is built (late games hold thousands of pieces and hundreds of recipes); switching
     // rebuilds the tab with the other one.
@@ -3755,7 +3749,7 @@ export class AppUI {
     const g = this.game;
     const mats = el('div', 'mats');
     pane.appendChild(mats);
-    pane.appendChild(el('p', 'hd-note', 'Monsters drop materials when slain. Spend them in Crafting. Tap a material for details.'));
+    pane.appendChild(el('p', 'hd-note', txt('app.buildMaterials.monstersDropMaterialsWhen')));
     // In the order you come across them: area by area, its monsters in the order they unlock, its Guardian's last.
     // Each Unbound copy, once found, right after its original (which it replaces once the original stops dropping).
     const ordered = [...MATERIALS].sort((a, b) => materialOrder(a.id) - materialOrder(b.id)).flatMap((m) => [m, materialDef(`u_${m.id}` as MaterialId)]);
@@ -3775,7 +3769,7 @@ export class AppUI {
         const source = ENEMIES.find((e) => enemyDrops(e).includes(unboundBase(m.id) as MaterialId))!;
         // An Unbound copy shows once found; an original whose area is Unbound (it no longer drops) only while held.
         tile.hidden = m.unboundOf ? !known : g.isUnbound(source.area) && g.state.materials[m.id] <= 0;
-        const hint = g.isAreaUnlocked(source.area) ? (source.guardianOnly ? `the ${source.name}` : `${source.name}s`) : '???';
+        const hint = g.isAreaUnlocked(source.area) ? (source.guardianOnly ? `${txt('app.buildMaterials.the', { name: source.name })}` : plural(source.name)) : '???';
         tile.classList.toggle('unknown', !known);
         tile.disabled = !known;
         tile.innerHTML = `${gemHtml(m.id)}<span>${known ? m.name : hint}</span><b>${known ? fmt(g.state.materials[m.id]) : ''}</b>`;
@@ -3796,15 +3790,15 @@ export class AppUI {
     const g = this.game;
     const m = materialDef(id);
     this.showSheet(`<span class="mat-title">${gemHtml(id, 'big')}${m.name}</span>`, (body, close) => {
-      body.innerHTML = `${m.unboundOf ? '<p><span class="ub-tag">Unbound</span> Dropped in Unbound areas, and kept through every Regression.</p>' : ''}<p class="gear-now">${m.desc}</p>
-        <div class="hd-stats mat-stats"><div><b>${fmt(g.state.materials[id])}</b>You have</div><div><b>${fmt(g.state.stats.matGained[id] ?? 0)}</b>Gained in total</div></div>
-        <p class="droppers-title">Dropped by</p>
+      body.innerHTML = `${m.unboundOf ? `<p><span class="ub-tag">${txt('app.openMaterialDetail.unbound')}</span> ${txt('app.openMaterialDetail.droppedInUnboundAreas')}</p>` : ''}<p class="gear-now">${m.desc}</p>
+        <div class="hd-stats mat-stats"><div><b>${fmt(g.state.materials[id])}</b>${txt('app.openMaterialDetail.youHave')}</div><div><b>${fmt(g.state.stats.matGained[id] ?? 0)}</b>${txt('app.openMaterialDetail.gainedInTotal')}</div></div>
+        <p class="droppers-title">${txt('app.openMaterialDetail.droppedBy')}</p>
         <div class="droppers"></div>`;
       const list = $('.droppers', body);
       for (const e of ENEMIES.filter((x) => enemyDrops(x).includes(unboundBase(id) as MaterialId))) {
         const seen = g.isAreaUnlocked(e.area);
         const b = el('button', `dropper${seen ? '' : ' unknown'}`) as HTMLButtonElement;
-        b.innerHTML = `<canvas class="portrait"></canvas><span><b>${seen ? e.name : '???'}</b><small>${seen ? `${areaDef(e.area).name}${g.isUnlocked(e.id) ? '' : ' · locked'}` : 'Somewhere further on'}</small></span>`;
+        b.innerHTML = `<canvas class="portrait"></canvas><span><b>${seen ? e.name : '???'}</b><small>${seen ? `${areaDef(e.area).name}${g.isUnlocked(e.id) ? '' : txt('app.openMaterialDetail.locked')}` : txt('app.openMaterialDetail.somewhereFurtherOn')}</small></span>`;
         b.disabled = !seen;
         if (seen) {
           queuePortrait($<HTMLCanvasElement>('canvas', b), e.id);
@@ -3822,7 +3816,7 @@ export class AppUI {
   private buildGearList(pane: HTMLElement): void {
     const g = this.game;
     this.gearListOpen = true;
-    const invTitle = sectionTitle('Equipment');
+    const invTitle = sectionTitle(txt('app.buildGearList.equipment'));
     // Tapping the title switches between every piece and just what's worn (under a bar for each Hunter).
     invTitle.classList.add('inv-switch');
     invTitle.setAttribute('role', 'button');
@@ -3843,7 +3837,7 @@ export class AppUI {
       titleRow.insertBefore(b, invFilterBtn(titleRow));
       return b;
     };
-    const modBtn = modifyOpen ? cornerBtn('mod-btn', '🛠️', 'Modify') : null;
+    const modBtn = modifyOpen ? cornerBtn('mod-btn', '🛠️', txt('app.buildGearList.modify')) : null;
     modBtn?.addEventListener('click', () => {
       this.modifyMode = !this.modifyMode;
       this.refresh();
@@ -3851,7 +3845,7 @@ export class AppUI {
     if (!modifyOpen) this.modifyMode = false;
     if (!g.autoSalvageOpen) this.leaveSalvage();
     // Salvage: tap for the menu (Mass Salvage and Auto Salvage), hold to go straight into Mass Salvage.
-    const asBtn = g.autoSalvageOpen ? cornerBtn('as-btn', '♻️', 'Salvage') : null;
+    const asBtn = g.autoSalvageOpen ? cornerBtn('as-btn', '♻️', txt('app.buildGearList.salvage')) : null;
     if (asBtn) {
       asBtn.addEventListener('click', () => {
         if (this.heldFor === asBtn) return void (this.heldFor = null);
@@ -3866,11 +3860,11 @@ export class AppUI {
     pane.appendChild(inv);
     // Mass Salvage's bar, held to the bottom of the list while picking: how many are picked, Cancel and Salvage.
     const svBar = el('div', 'sv-bar hidden');
-    svBar.innerHTML = '<span class="sv-count"></span><button class="secondary sv-cancel">Cancel</button><button class="buy danger-btn sv-go">Salvage</button>';
+    svBar.innerHTML = `<span class="sv-count"></span><button class="secondary sv-cancel">${txt('app.buildGearList.cancel')}</button><button class="buy danger-btn sv-go">${txt('app.buildGearList.salvage')}</button>`;
     pane.appendChild(svBar);
     const drawSvBar = () => {
       const n = this.salvagePick.size;
-      $('.sv-count', svBar).textContent = n ? `${n} piece${n === 1 ? '' : 's'} picked` : 'Tap items to pick them';
+      $('.sv-count', svBar).textContent = n ? `${txt('app.drawSvBar.piecePicked', { n, s: n === 1 ? '' : 's' })}` : txt('app.drawSvBar.tapItemsToPick');
       $<HTMLButtonElement>('.sv-go', svBar).disabled = !n;
     };
     $('.sv-cancel', svBar).addEventListener('click', () => {
@@ -3938,12 +3932,12 @@ export class AppUI {
       // The title (with the count) follows every piece, drawn or not.
       invTitle.classList.toggle('on', equippedView);
       invTitle.innerHTML = salvaging
-        ? `<span>Mass Salvage</span><span>Tap to pick</span>`
+        ? `<span>${txt('app.buildGearList.massSalvage')}</span><span>${txt('app.buildGearList.tapToPick')}</span>`
         : refining
-        ? `<span>${shown} Item${shown === 1 ? '' : 's'} with Modification slots</span>`
+        ? `<span>${txt('app.buildGearList.itemWithModificationSlots', { shown, s: shown === 1 ? '' : 's' })}</span>`
         : equippedView
-          ? `<span>Equipped ›</span><span>${wornCount} item${wornCount === 1 ? '' : 's'}</span>`
-          : `<span>Equipment ›</span><span>${on ? `${shown} of ${total}` : total} item${total === 1 ? '' : 's'}</span>`;
+          ? `<span>${txt('app.buildGearList.equipped')}</span><span>${txt('ui.buildGearList.item', { wornCount, s: wornCount === 1 ? '' : 's' })}</span>`
+          : `<span>${txt('app.buildGearList.equipment2')}</span><span>${txt('ui.buildGearList.item2', { on: on ? `${txt('app.buildGearList.of', { shown, total })}` : total, s: total === 1 ? '' : 's' })}</span>`;
       invFilterBtn(pane).classList.toggle('on', on);
       const gearTile = (it: GearItem, stack: GearItem[] = [it]): HTMLElement => {
         const gd = gearDef(it.base);
@@ -3951,14 +3945,14 @@ export class AppUI {
         const tile = el('button', `inv-tile rar${gd.unboundOf ? ' ubg' : ''}`) as HTMLButtonElement;
         tile.style.setProperty('--rc', gearColor(gd.id));
         const slots = g.modSlots(it.uid);
-        tile.innerHTML = `<i>${gearIcon(gd)}</i><span>${gd.name}</span><small class="stars">${starsHtml(it.stars)}</small>${worn ? `<em>${wearerIcon(worn.who)}</em>` : ''}${slots.length ? `<b class="mod-pips" title="Modifiers">${slots.map((m) => `<i class="mp ${m ? (modPerfect(m) ? 'perfect' : 'full') : 'empty'}"><i></i></i>`).join('')}</b>` : ''}${stack.length > 1 ? `<b class="stack-n">×${stack.length}</b>` : ''}${affordable(it) ? '<b class="can-up" title="Can upgrade"></b>' : ''}${stack.some((x) => x.uid > g.state.seen.gearUid) ? '<span class="alert-mark white tile-new"></span>' : ''}`;
+        tile.innerHTML = `<i>${gearIcon(gd)}</i><span>${gd.name}</span><small class="stars">${starsHtml(it.stars)}</small>${worn ? `<em>${wearerIcon(worn.who)}</em>` : ''}${slots.length ? `<b class="mod-pips" title="${txt('app.gearTile.modifiers')}">${slots.map((m) => `<i class="mp ${m ? (modPerfect(m) ? 'perfect' : 'full') : 'empty'}"><i></i></i>`).join('')}</b>` : ''}${stack.length > 1 ? `<b class="stack-n">×${stack.length}</b>` : ''}${affordable(it) ? `<b class="can-up" title="${txt('app.gearTile.canUpgrade')}"></b>` : ''}${stack.some((x) => x.uid > g.state.seen.gearUid) ? '<span class="alert-mark white tile-new"></span>' : ''}`;
         if (salvaging) {
           // Worn gear can't be salvaged; a stack is picked (and salvaged) whole.
           tile.classList.toggle('sv-worn', !!worn);
           tile.classList.toggle('sv-on', stack.every((x) => this.salvagePick.has(x.uid)));
           tile.insertAdjacentHTML('beforeend', `<b class="sv-check"><img class="sv-tick" src="${pixelTick(getComputedStyle(this.panel).fontFamily)}" alt="✓"></b>`);
           tile.addEventListener('click', () => {
-            if (worn) return void this.toast('Worn: unequip it to salvage it');
+            if (worn) return void this.toast(txt('app.gearTile.wornUnequipItTo'));
             const on = !tile.classList.contains('sv-on');
             for (const x of stack) on ? this.salvagePick.add(x.uid) : this.salvagePick.delete(x.uid);
             tile.classList.toggle('sv-on', on);
@@ -4025,7 +4019,7 @@ export class AppUI {
               () => {
                 const head = sectionTitle(`${wearerName(x.w)}`);
                 head.classList.add('inv-wearer');
-                head.insertAdjacentHTML('beforeend', `<span>${x.items.length} item${x.items.length === 1 ? '' : 's'}</span>`);
+                head.insertAdjacentHTML('beforeend', `<span>${txt('ui.buildGearList.item3', { v: x.items.length, s: x.items.length === 1 ? '' : 's' })}</span>`);
                 return head;
               },
               ...x.items.map((it) => () => gearTile(it)),
@@ -4035,7 +4029,7 @@ export class AppUI {
             ...upgrades.map((it) => () => {
               const tile = el('button', 'inv-tile upgrade rar') as HTMLButtonElement;
               tile.style.setProperty('--rc', RARITIES[it.rarity].color);
-              tile.innerHTML = `<i>${upgradeIcon(it)}</i><span>${it.name}</span><small class="stars">${it.once ? 'Crafted' : starsHtml(g.state.items[it.id])}</small><em>⛺</em>`;
+              tile.innerHTML = `<i>${upgradeIcon(it)}</i><span>${it.name}</span><small class="stars">${it.once ? txt('app.buildGearList.crafted') : starsHtml(g.state.items[it.id])}</small><em>⛺</em>`;
               tile.addEventListener('click', () => this.openUpgradeDetail(it));
               return tile;
             }),
@@ -4060,12 +4054,12 @@ export class AppUI {
         this.refresh();
       });
       inv.innerHTML = '';
-      if (equippedView && !wornCount) inv.innerHTML = `<p class="empty-inv">${on ? 'No worn gear matches these filters.' : "Nothing equipped yet. Equip gear from a Hunter's card."}</p>`;
-      else if (!total) inv.innerHTML = '<p class="empty-inv">Empty. Craft equipment in Crafting, then equip it from a Hunter\'s card.</p>';
+      if (equippedView && !wornCount) inv.innerHTML = `<p class="empty-inv">${on ? txt('app.buildGearList.noWornGearMatches') : txt('app.buildGearList.nothingEquippedYetEquip')}</p>`;
+      else if (!total) inv.innerHTML = `<p class="empty-inv">${txt('app.buildGearList.emptyCraftEquipmentIn')}</p>`;
       else if (!shown)
         inv.innerHTML = refining
-          ? '<p class="empty-inv">Nothing to modify yet: Very Rare and rarer gear has modifier slots.</p>'
-          : '<p class="empty-inv">Nothing matches these filters.</p>';
+          ? `<p class="empty-inv">${txt('app.buildGearList.nothingToModifyYet')}</p>`
+          : `<p class="empty-inv">${txt('app.buildGearList.nothingMatchesTheseFilters')}</p>`;
       // Late games hold thousands of pieces: draw a page of tiles now and the next page as you scroll near the
       // end, so opening the tab never builds them all at once.
       invPager?.disconnect();
@@ -4123,7 +4117,7 @@ export class AppUI {
     const row = titleWithFilter(title, () => {});
     const btn = invFilterBtn(row);
     const cycler = el('div', 'type-cycler quick-type');
-    cycler.innerHTML = '<button data-step="-1" aria-label="Previous type">‹</button><button class="cyc-cur" data-step="1"></button><button data-step="1" aria-label="Next type">›</button>';
+    cycler.innerHTML = `<button data-step="-1" aria-label="${txt('app.filterTitle.previousType')}">‹</button><button class="cyc-cur" data-step="1"></button><button data-step="1" aria-label="${txt('app.filterTitle.nextType')}">›</button>`;
     row.insertBefore(cycler, title);
     cycler.querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
       b.addEventListener('click', () => {
@@ -4174,42 +4168,40 @@ export class AppUI {
       if (which === 'crafting') this.craftFilter = f;
       else this.invFilter = f;
     };
-    this.showSheet('⚙️ Filter', (body, close) => {
+    this.showSheet(txt('app.openInvFilter.filter'), (body, close) => {
       const draw = () => {
         const f = get();
         const t = INV_TYPES.find((x) => x.id === f.type)!;
         body.innerHTML = `
-          <div class="filter-label">Type</div>
-          <div class="type-cycler"><button data-step="-1" aria-label="Previous type">‹</button><button class="cyc-cur" data-step="1">${t.icon} ${t.name}</button><button data-step="1" aria-label="Next type">›</button></div>
-          <div class="filter-label">Rarity</div>
+          <div class="filter-label">${txt('app.draw.type')}</div>
+          <div class="type-cycler"><button data-step="-1" aria-label="${txt('app.draw.previousType')}">‹</button><button class="cyc-cur" data-step="1">${t.icon} ${t.name}</button><button data-step="1" aria-label="${txt('app.draw.nextType')}">›</button></div>
+          <div class="filter-label">${txt('app.draw.rarity')}</div>
           <div class="filter-options rarity-options">
-            <button data-rarity="any" class="${f.rarity === 'any' ? 'on' : ''}">Any</button>
+            <button data-rarity="any" class="${f.rarity === 'any' ? 'on' : ''}">${txt('app.draw.any')}</button>
             ${(Object.keys(RARITIES) as Rarity[])
               .map((r) => `<button data-rarity="${r}" class="${f.rarity === r ? 'on' : ''}" style="--rc:${RARITIES[r].color}">${RARITIES[r].name}</button>`)
               .join('')}
           </div>
-          <div class="filter-label">Damage type</div>
+          <div class="filter-label">${txt('app.draw.damageType')}</div>
           <div class="filter-options">
-            <button data-dtype="any" class="${f.dtype === 'any' ? 'on' : ''}">Any</button>
+            <button data-dtype="any" class="${f.dtype === 'any' ? 'on' : ''}">${txt('app.draw.any')}</button>
             ${(Object.keys(DAMAGE_TYPES) as DamageType[])
               .map((t) => `<button data-dtype="${t}" class="${f.dtype === t ? 'on' : ''}">${dtIcon(t)} ${DAMAGE_TYPES[t].name}</button>`)
               .join('')}
             <button data-dtype="special" class="${f.dtype === 'special' ? 'on' : ''}">${specialIcon()} ${SPECIAL_TYPE.name}</button>
           </div>
-          <div class="filter-label">Bonuses</div>
+          <div class="filter-label">${txt('app.draw.bonuses')}</div>
           <div class="filter-options">
-            <button data-bonus="any" class="${f.bonus === 'any' ? 'on' : ''}">Any</button>
+            <button data-bonus="any" class="${f.bonus === 'any' ? 'on' : ''}">${txt('app.draw.any')}</button>
             ${BONUS_FILTERS.map((b) => `<button data-bonus="${b.id}" class="${f.bonus === b.id ? 'on' : ''}">${b.icon} ${b.name}</button>`).join('')}
           </div>
-          ${
-            which === 'equipment'
-              ? `<div class="filter-label">Level</div>
+          ${which === 'equipment'
+              ? `<div class="filter-label">${txt('app.draw.level')}</div>
           <div class="filter-options">
             ${LEVEL_FILTERS.map((l) => `<button data-level="${l.id}" class="${f.level === l.id ? 'on' : ''}">${starLabel(l.name)}</button>`).join('')}
           </div>`
-              : ''
-          }
-          <button class="secondary filter-reset">Clear filters</button>`;
+              : ''}
+          <button class="secondary filter-reset">${txt('app.draw.clearFilters')}</button>`;
         const set = (next: Partial<InvFilter>) => {
           put({ ...get(), ...next });
           this.refresh();
@@ -4240,11 +4232,9 @@ export class AppUI {
     this.showSheet(`${upgradeIcon(it)} ${it.name}`, (body, close) => {
       const lv = g.state.items[it.id];
       const maxed = lv >= itemMaxStars(it);
-      const owned = it.once ? (lv ? 'Crafted' : 'Not crafted yet') : `<span class="stars">${starsHtml(lv)}</span>`;
-      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> upgrade · ${upgradeReach(it)} · ${owned}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once ? 1 : lv))}</b>${maxed || it.once ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${
-        maxed ? '' : `<div class="fc-label">${lv ? 'Upgrade cost' : 'Recipe'}</div><div class="fc-cost">${recipeHtml(g, itemCost(it, lv))}</div>`
-      }`;
-      const btn = el('button', 'buy', maxed ? (it.once ? 'Crafted' : 'MAX') : it.once || !lv ? 'Craft' : 'Upgrade') as HTMLButtonElement;
+      const owned = it.once ? (lv ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.notCraftedYet')) : `<span class="stars">${starsHtml(lv)}</span>`;
+      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> ${txt('app.openUpgradeDetail.upgrade', { v: upgradeReach(it), owned })}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once ? 1 : lv))}</b>${maxed || it.once ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${maxed ? '' : `<div class="fc-label">${lv ? txt('app.openUpgradeDetail.upgradeCost') : txt('app.openUpgradeDetail.recipe')}</div><div class="fc-cost">${recipeHtml(g, itemCost(it, lv))}</div>`}`;
+      const btn = el('button', 'buy', maxed ? (it.once ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.max')) : it.once || !lv ? txt('app.openUpgradeDetail.craft') : txt('app.openUpgradeDetail.upgrade2')) as HTMLButtonElement;
       btn.style.width = '100%';
       btn.disabled = !g.canCraft(it.id);
       btn.addEventListener('click', () => {
@@ -4264,7 +4254,7 @@ export class AppUI {
   private buildCrafting(pane: HTMLElement): void {
     const g = this.game;
     let tiles: Array<{ tile: HTMLElement; ready: () => boolean; badge: () => string }> = [];
-    const craftTitle = sectionTitle('Craft Equipment');
+    const craftTitle = sectionTitle(txt('app.buildCrafting.craftEquipment'));
     pane.appendChild(this.filterTitle(craftTitle, 'crafting'));
     const bar = el('div', 'filter-bar');
     bar.innerHTML = '<div class="filter-chips"></div>';
@@ -4312,7 +4302,7 @@ export class AppUI {
       if (key === gearKey || performance.now() < holdOrderUntil) return;
       gearKey = key;
       const on = filtering(f);
-      craftTitle.innerHTML = `<span>Craft Equipment</span><span>${on ? `${list.length} of ${known.length}` : known.length} recipe${known.length === 1 ? '' : 's'}</span>`;
+      craftTitle.innerHTML = `<span>${txt('app.buildGear.craftEquipment')}</span><span>${txt('ui.buildGear.recipe', { on: on ? `${txt('app.buildGear.of', { v: list.length, v2: known.length })}` : known.length, s: known.length === 1 ? '' : 's' })}</span>`;
       invFilterBtn(pane).classList.toggle('on', on);
       filterChips($('.filter-chips', bar), f, () => {
         this.craftFilter = { ...NO_FILTER, type: this.craftFilter.type };
@@ -4352,9 +4342,9 @@ export class AppUI {
       order.forEach((tile, i) => {
         if (gearGrid.children[i] !== tile) gearGrid.insertBefore(tile, gearGrid.children[i] ?? null);
       });
-      if (!list.length && known.length && !order.length) gearGrid.innerHTML = '<p class="empty-inv">No recipes match these filters.</p>';
+      if (!list.length && known.length && !order.length) gearGrid.innerHTML = `<p class="empty-inv">${txt('app.buildGear.noRecipesMatchThese')}</p>`;
       const lockedGear = GEAR.filter((gd) => !gd.starter && !this.gearKnown(gd)).length;
-      note.textContent = lockedGear ? `🔒 ${lockedGear} more recipes show up once you've found their materials.` : '';
+      note.textContent = lockedGear ? `${txt('app.buildGear.moreRecipesShowUp', { lockedGear })}` : '';
       note.classList.toggle('hidden', !lockedGear);
     };
 
@@ -4370,8 +4360,8 @@ export class AppUI {
       const f = this.craftFilter;
       if (!((f.type === 'all' || f.type === 'upgrades') && f.rarity === 'any' && f.dtype === 'any' && f.bonus === 'any')) return;
       for (const [title, list] of [
-        ['Available Upgrades', ITEMS.filter((it) => g.state.items[it.id] < itemMaxStars(it) && g.itemOffered(it.id) && this.upgradeShown(it.id) && !(it.id === timeItem.id && featured()))],
-        ['Completed Upgrades', ITEMS.filter((it) => g.state.items[it.id] >= itemMaxStars(it))],
+        [txt('app.buildUpgrades.availableUpgrades'), ITEMS.filter((it) => g.state.items[it.id] < itemMaxStars(it) && g.itemOffered(it.id) && this.upgradeShown(it.id) && !(it.id === timeItem.id && featured()))],
+        [txt('app.buildUpgrades.completedUpgrades'), ITEMS.filter((it) => g.state.items[it.id] >= itemMaxStars(it))],
       ] as const) {
         if (!list.length) continue;
         upgrades.appendChild(sectionTitle(title));
@@ -4424,18 +4414,18 @@ export class AppUI {
     const card = el('div', `field-card${it?.flavor ? ' fc-story' : ''}`);
     const name = gd ? gd.name : it!.name;
     card.innerHTML = `
-      <button class="fc-close" aria-label="Close"><span class="close-x"></span></button>
+      <button class="fc-close" aria-label="${txt('app.openCraftCard.close')}"><span class="close-x"></span></button>
       <div class="fc-scroll"><div class="fc-head"><i class="fc-icon${gd?.unboundOf ? ' ubg' : ''}" style="--rc:${gd ? gearColor(gd.id) : RARITIES[it!.rarity].color}">${gd ? gearIcon(gd) : upgradeIcon(it!)}</i><div>
         <h3${gd?.unboundOf ? ' class="ub-name"' : ''}>${name}</h3>
-        <small>${gd ? `<b class="fc-rarity" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd).toLowerCase()}${gd.unboundOf ? ' · <span class="ub-tag">Unbound</span>' : ''}` : `<b class="fc-rarity" style="--rc:${RARITIES[it!.rarity].color}">${RARITIES[it!.rarity].name}</b> upgrade · ${upgradeReach(it!)}`}</small>
+        <small>${gd ? `<b class="fc-rarity" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd).toLowerCase()}${gd.unboundOf ? ` · <span class="ub-tag">${txt('app.openCraftCard.unbound')}</span>` : ''}` : `<b class="fc-rarity" style="--rc:${RARITIES[it!.rarity].color}">${RARITIES[it!.rarity].name}</b> ${txt('app.openCraftCard.upgrade', { v: upgradeReach(it!) })}`}</small>
       </div></div>
       ${gd ? featureTags(gd, 1, true) : ''}
       <p class="fc-effect"></p>
       <div class="fc-owned"></div>
-      <div class="fc-label">Recipe</div>
+      <div class="fc-label">${txt('app.openCraftCard.recipe')}</div>
       <div class="fc-cost"></div></div>
       <button class="buy fc-craft"></button>
-      <button class="fc-grow" aria-label="Expand"></button>`;
+      <button class="fc-grow" aria-label="${txt('app.openCraftCard.expand')}"></button>`;
     $('.fc-close', card).addEventListener('click', () => this.closeFieldCard());
     // The details scroll between the pinned close button and Craft button; the last line fades while there's more.
     const scroller = $('.fc-scroll', card);
@@ -4466,7 +4456,7 @@ export class AppUI {
       if (gd) {
         const owned = g.state.inventory.filter((x) => x.base === gd.id).length;
         // A weapon's attack speed set a line apart, under the 1★ it's crafted at only (as in Equipment's details).
-        const speed = gd.weaponClass ? [{ label: 'Attacks/s', values: [String(Number(weaponSpeed(gd, 1).toFixed(2))), ''] }] : [];
+        const speed = gd.weaponClass ? [{ label: txt('app.update.attacksS'), values: [String(Number(weaponSpeed(gd, 1).toFixed(2))), ''] }] : [];
         $('.fc-effect', card).innerHTML = `${statTable(
           gd,
           [
@@ -4475,9 +4465,9 @@ export class AppUI {
           ],
           speed,
         )}`;
-        $('.fc-owned', card).innerHTML = `In your equipment: <b>${owned}</b>`;
+        $('.fc-owned', card).innerHTML = `${txt('app.update.inYourEquipment')} <b>${owned}</b>`;
         $('.fc-cost', card).innerHTML = recipeHtml(g, gearCost(gd, 0));
-        btn.textContent = 'Craft';
+        btn.textContent = txt('app.update.craft');
         btn.disabled = !g.canCraftGear(gd.id);
       } else {
         const item = it!;
@@ -4489,15 +4479,15 @@ export class AppUI {
           ? `${item.flavor ? `<span class="fc-flavor">${item.flavor}</span>` : ''}<b>${at(1)}</b>`
           : lineTable(
               lv
-                ? [[`Now ${lv}★`, at(lv)], ...(maxed ? [] : ([[`Next ${lv + 1}★`, at(lv + 1)]] as Array<[string, string]>)), ...(lv + 1 < top ? ([[`Max ${top}★`, at(top)]] as Array<[string, string]>) : [])]
+                ? [[`${txt('app.update.now', { lv })}`, at(lv)], ...(maxed ? [] : ([[`${txt('app.update.next', { v: lv + 1 })}`, at(lv + 1)]] as Array<[string, string]>)), ...(lv + 1 < top ? ([[`${txt('app.update.max', { top })}`, at(top)]] as Array<[string, string]>) : [])]
                 : [
                     ['1★', at(1)],
                     [`${top}★`, at(top)],
                   ],
             );
-        $('.fc-owned', card).innerHTML = item.once ? (lv ? 'Owned: <b>crafted</b>' : 'Owned: <b>not crafted yet</b>') : lv ? `Owned: <b class="stars">${starsHtml(lv)}</b>${maxed ? ' · MAX' : ''}` : 'Owned: <b>not crafted yet</b>';
-        $('.fc-cost', card).innerHTML = maxed ? `<p class="fc-done">${item.once ? 'Crafted' : 'Fully upgraded'}</p>` : recipeHtml(g, itemCost(item, lv));
-        btn.textContent = maxed ? (item.once ? 'Crafted' : 'MAX') : lv ? 'Upgrade' : 'Craft';
+        $('.fc-owned', card).innerHTML = item.once ? (lv ? 'Owned: <b>crafted</b>' : `Owned: <b>${txt('app.update.notCraftedYet')}</b>`) : lv ? `Owned: <b class="stars">${starsHtml(lv)}</b>${maxed ? txt('app.update.max2') : ''}` : `Owned: <b>${txt('app.update.notCraftedYet')}</b>`;
+        $('.fc-cost', card).innerHTML = maxed ? `<p class="fc-done">${item.once ? txt('app.update.crafted') : txt('app.update.fullyUpgraded')}</p>` : recipeHtml(g, itemCost(item, lv));
+        btn.textContent = maxed ? (item.once ? txt('app.update.crafted') : txt('app.update.max3')) : lv ? txt('app.update.upgrade') : txt('app.update.craft');
         btn.disabled = !g.canCraft(item.id);
       }
     };
@@ -4546,15 +4536,15 @@ export class AppUI {
    */
   /** The Salvage menu (the ♻️ button in Equipment's corner): Mass Salvage, then Auto Salvage. */
   private openSalvage(): void {
-    this.showSheet('♻️ Salvage', (body, close) => {
+    this.showSheet(txt('app.openSalvage.salvage'), (body, close) => {
       const mass = el('div', 'mass-salvage');
-      mass.innerHTML = `<h3 class="sv-head">Mass Salvage</h3><p class="as-head">Hand select items to salvage. Selecting a stack of items will salvage <b>all</b> of that item. Access Mass Salvage quicker by holding the Salvage button in the Equipment menu.</p><button class="buy sv-start">Select items</button>`;
+      mass.innerHTML = `<h3 class="sv-head">${txt('app.openSalvage.massSalvage')}</h3><p class="as-head">${tx('ui.openSalvage.handSelect')}</p><button class="buy sv-start">${txt('app.openSalvage.selectItems')}</button>`;
       $('.sv-start', mass).addEventListener('click', () => {
         close();
         this.enterSalvage();
       });
       body.appendChild(mass);
-      body.insertAdjacentHTML('beforeend', '<h3 class="sv-head">Auto Salvage</h3>');
+      body.insertAdjacentHTML('beforeend', `<h3 class="sv-head">${txt('app.openSalvage.autoSalvage')}</h3>`);
       body.appendChild(this.autoSalvageCard());
     });
   }
@@ -4580,11 +4570,11 @@ export class AppUI {
     const { mats, gold } = g.salvageTotal(picks);
     const n = picks.length;
     this.showModal(
-      `<h2>Salvage ${n} piece${n === 1 ? '' : 's'}?</h2><p>They're gone for good, giving back half of their materials${gold ? ' and modifier gold' : ''}.</p><div class="cost" style="justify-content:center;flex-wrap:wrap">${costHtml(g, mats, false)}${gold ? `<span>🪙 ${fmt(gold)}</span>` : ''}</div>`,
+      `<h2>${txt('app.confirmMassSalvage.salvagePiece', { n, s: n === 1 ? '' : 's' })}</h2><p>${txt('app.confirmMassSalvage.theyReGoneFor', { gold: gold ? txt('app.confirmMassSalvage.andModifierGold') : '' })}</p><div class="cost" style="justify-content:center;flex-wrap:wrap">${costHtml(g, mats, false)}${gold ? `<span>🪙 ${fmt(gold)}</span>` : ''}</div>`,
       [
-        { label: 'Cancel', secondary: true },
+        { label: txt('app.confirmMassSalvage.cancel'), secondary: true },
         {
-          label: 'Salvage',
+          label: txt('app.confirmMassSalvage.salvage'),
           action: () => {
             const done = g.salvageMany(picks);
             this.leaveSalvage();
@@ -4602,7 +4592,7 @@ export class AppUI {
     const st = g.state.settings;
     const card = el('div', 'auto-salvage');
     const rarities = Object.keys(RARITIES) as Rarity[];
-    card.innerHTML = `<p class="as-head">Tap the rarities to salvage: looted gear of those rarities turns straight into half its materials as it drops. Equipped gear is never touched.</p><div class="as-chips filter-options rarity-options">${rarities
+    card.innerHTML = `<p class="as-head">${txt('app.autoSalvageCard.tapTheRaritiesTo')}</p><div class="as-chips filter-options rarity-options">${rarities
       .map((r) => `<button class="as-chip" data-r="${r}" style="--rc:${RARITIES[r].color}">${RARITIES[r].name}</button>`)
       .join('')}</div><button class="buy as-now"></button>`;
     const now = $<HTMLButtonElement>('.as-now', card);
@@ -4610,7 +4600,7 @@ export class AppUI {
     const draw = () => {
       card.querySelectorAll<HTMLButtonElement>('.as-chip').forEach((b) => b.classList.toggle('on', st.autoSalvage.includes(b.dataset.r as Rarity)));
       const n = spare();
-      now.innerHTML = `<span class="as-confirm">Confirm</span><small>${n ? `Salvages ${n} unequipped piece${n === 1 ? '' : 's'} of these rarities` : 'Nothing unequipped of these rarities'}</small>`;
+      now.innerHTML = `<span class="as-confirm">${txt('app.draw.confirm')}</span><small>${n ? `${txt('app.draw.salvagesUnequippedPieceOf', { n, s: n === 1 ? '' : 's' })}` : txt('app.draw.nothingUnequippedOfThese')}</small>`;
       now.disabled = !n;
     };
     card.querySelectorAll<HTMLButtonElement>('.as-chip').forEach((b) =>
@@ -4696,7 +4686,7 @@ export class AppUI {
     for (const areaId of order) {
       const here = EVENTS.filter((e) => e.area === areaId && e.kind !== 'rush');
       if (!here.length) continue;
-      const areaTitle = sectionTitle(`${g.areaStats(areaId).name}${areaId === g.area ? ' · here' : ''}`);
+      const areaTitle = sectionTitle(`${g.areaStats(areaId).name}${areaId === g.area ? txt('app.buildEvents.here') : ''}`);
       areaTitle.classList.toggle('ub', g.isUnbound(areaId));
       this.panel.appendChild(areaTitle);
       const grid = el('div', 'hunter-grid event-grid');
@@ -4707,14 +4697,14 @@ export class AppUI {
       if (mini) this.panel.appendChild(this.buffBar(mini));
     }
     if (rush.length) {
-      const title = sectionTitle('Boss Rush');
+      const title = sectionTitle(txt('app.buildEvents.bossRush'));
       title.classList.add('bound');
       this.panel.appendChild(title);
       const grid = el('div', 'hunter-grid event-grid');
       for (const ev of rush) grid.appendChild(this.eventTile(ev));
       this.panel.appendChild(grid);
     }
-    if (!shown.length) this.panel.appendChild(el('p', 'hd-note', 'No events here yet.'));
+    if (!shown.length) this.panel.appendChild(el('p', 'hd-note', txt('app.buildEvents.noEventsHereYet')));
     if (this.selectedEvent) {
       const dock = el('div', 'hunter-dock');
       dock.appendChild(this.eventCard(eventDef(this.selectedEvent)));
@@ -4731,7 +4721,7 @@ export class AppUI {
   private energyBar(): HTMLElement {
     const g = this.game;
     const bar = el('div', 'energy-bar');
-    bar.innerHTML = `<div class="en-head"><span><b>🗲 Energy</b><span class="en-rested hidden">💤 ${tx('event.wellRested.label')}</span></span><span class="en-text"></span></div><div class="en-frame"><canvas></canvas></div>`;
+    bar.innerHTML = `<div class="en-head"><span><b>${txt('app.energyBar.energy')}</b><span class="en-rested hidden">💤 ${tx('event.wellRested.label')}</span></span><span class="en-text"></span></div><div class="en-frame"><canvas></canvas></div>`;
     const cv = $<HTMLCanvasElement>('canvas', bar);
     const text = $('.en-text', bar);
     const rested = $('.en-rested', bar);
@@ -4753,7 +4743,7 @@ export class AppUI {
       const whole = Math.floor(g.energy + 1e-9);
       const max = g.energyMax;
       const over = whole > max;
-      setHtml(text, esc(over ? `${whole} / ${max} · overcharged` : whole >= max ? `${max} / ${max} · full` : `${whole} / ${max} · +1 in ${fmtTime(g.energyNextIn)}`));
+      setHtml(text, esc(over ? `${txt('ui.draw.overcharged', { whole, max })}` : whole >= max ? `${txt('ui.draw.full', { max })}` : `${txt('app.draw.t1In', { whole, max, v: fmtTime(g.energyNextIn) })}`));
       // The frame at 2× its pixels, 12 tall, as wide as the bar (drawn once it's laid out).
       const bw = boxWidth(cv.parentElement!, draw);
       if (!bw) return;
@@ -4788,11 +4778,11 @@ export class AppUI {
   private buffAmount(mg: MinigameId): string {
     const b = MINIGAME_BUFFS[mg];
     const left = this.game.buffLeft(mg);
-    if (b.kind === 'timed') return left > 0 ? fmtTime(left) : 'Empty';
+    if (b.kind === 'timed') return left > 0 ? fmtTime(left) : txt('app.buffAmount.empty');
     const n = Math.floor(left);
     const cap = this.game.buffCap(mg);
     const imm = this.game.expertCharges(mg);
-    return `${n} / ${cap} charge${cap === 1 ? '' : 's'}${imm > 0 ? ` (${imm} Immaculate)` : ''}`;
+    return `${txt('ui.buffAmount.charge', { n, cap, s: cap === 1 ? '' : 's', v: imm > 0 ? ` ${txt('app.buffAmount.immaculate', { imm })}` : '' })}`;
   }
 
   /**
@@ -4804,14 +4794,14 @@ export class AppUI {
     const mg = ev.minigame!;
     const b = MINIGAME_BUFFS[mg];
     const bar = el('button', 'buff-bar') as HTMLButtonElement;
-    bar.innerHTML = `<div class="bb-head"><b>${eventGlyph(ev)} ${b.name}</b><span class="bb-hint">Tap for details</span></div><div class="bb-frame"><canvas></canvas><span class="bb-text"></span></div>`;
+    bar.innerHTML = `<div class="bb-head"><b>${eventGlyph(ev)} ${b.name}</b><span class="bb-hint">${txt('app.buffBar.tapForDetails')}</span></div><div class="bb-frame"><canvas></canvas><span class="bb-text"></span></div>`;
     bar.addEventListener('click', () => this.showBuff(ev));
     const cv = $<HTMLCanvasElement>('canvas', bar);
     const text = $('.bb-text', bar);
     let drawn = '';
     const draw = () => {
       const left = g.buffLeft(mg);
-      setHtml(text, esc(!g.eventUnlocked(ev.id) && left <= 0 ? `🔒 Recruit ${hunterDef(ev.hunter!).name}` : this.buffAmount(mg)));
+      setHtml(text, esc(!g.eventUnlocked(ev.id) && left <= 0 ? `${txt('app.draw.recruit', { hunterDef: hunterDef(ev.hunter!).name })}` : this.buffAmount(mg)));
       bar.classList.toggle('on', left > 0);
       const bw = boxWidth(cv.parentElement!, draw);
       if (!bw) return;
@@ -4858,7 +4848,7 @@ export class AppUI {
           : tx('popup.buff.charges', { n: b.per + g.premiumBonus('charges'), great: Math.round(b.per * 1.5) + g.premiumBonus('charges'), cap: g.buffCap(mg) });
     const tier = ev.blessing && g.blessingCharges(ev.blessing.kind) > 0 ? g.state.blessings[ev.blessing.kind] : 0;
     this.showModal(
-      `<h2>${eventGlyph(ev)} ${b.name}</h2><p>${b.desc}</p><p class="buff-left">${txt(b.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b>${tier ? ` · ${tier} extra roll${tier > 1 ? 's' : ''} each` : ''}</p><p>${tx('popup.buff.from', { event: ev.name, hunter: `${h.name} the ${h.title}` })} ${fill}</p>`,
+      `<h2>${eventGlyph(ev)} ${b.name}</h2><p>${b.desc}</p><p class="buff-left">${txt(b.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b>${tier ? ` ${txt('app.showBuff.extraRollEach', { tier, v: tier > 1 ? 's' : '' })}` : ''}</p><p>${tx('popup.buff.from', { event: ev.name, hunter: `${h.name} the ${h.title}` })} ${fill}</p>`,
       [{ label: txt('popup.buff.close') }],
     );
   }
@@ -4941,7 +4931,7 @@ export class AppUI {
   /** An event's cost line: its energy, or Free for a minigame while you're Well Rested. */
   private costLine(ev: EventDef): string {
     if (this.freePlay(ev)) return `💤 <b>${tx('event.wellRested.free')}</b>`;
-    return `Cost ${this.energyPips(ev)} <b>${this.game.energyCost(ev.id)}</b> energy`;
+    return `${txt('app.costLine.cost', { v: this.energyPips(ev) })} <b>${this.game.energyCost(ev.id)}</b> ${txt('ui.costLine.energy')}`;
   }
 
   /**
@@ -4967,7 +4957,7 @@ export class AppUI {
     const tile = el('button', 'hunter-tile event-tile') as HTMLButtonElement;
     const icon = this.eventIcon(ev, 'et-icon');
     // Minigames go by the game's own name on a tile ("Hunting Practice", not "Galladair's Hunting Practice").
-    const short = ev.kind === 'guardian' ? 'Guardian' : ev.kind === 'minigame' ? ev.name.replace(/^.*?'s /, '') : ev.name;
+    const short = ev.kind === 'guardian' ? txt('app.eventTile.guardian') : ev.kind === 'minigame' ? ev.name.replace(/^.*?'s /, '') : ev.name;
     tile.innerHTML = `${icon.html}<span class="ht-name">${short}</span><span class="et-cost">${this.tileCost(ev)}</span>`;
     icon.draw(tile);
     this.watchCost($('.et-cost', tile), () => this.tileCost(ev));
@@ -5036,11 +5026,11 @@ export class AppUI {
       // Boss Rush: its best (the fastest time, or the most Guardians brought down), and what each Guardian pays.
       const best = g.state.events[ev.id]?.best;
       if (best) rewards.push(ev.rush === 'assault' ? `best: ${fmt(best)} Guardians` : `best: ${fmtTime(best)}`);
-      rewards.push(`each Guardian: ×${RUSH_SPOILS} its bounty`);
+      rewards.push(`${txt('app.eventRewards.eachGuardianItsBounty', { rUSH_SPOILS: RUSH_SPOILS })}`);
       return rewards;
     }
-    if (ev.kind === 'guardian') rewards.push(next && !g.isAreaUnlocked(next.id) ? `unlocks ${next.name}` : 'a Guardian bounty of gold and materials');
-    for (const h of g.huntersUnlockedBy(ev.id)) rewards.push(`${wearerIcon(h)} ${hunterDef(h).name} the ${hunterDef(h).title} joins`);
+    if (ev.kind === 'guardian') rewards.push(next && !g.isAreaUnlocked(next.id) ? `${txt('ui.eventRewards.unlocks', { name: next.name })}` : txt('app.eventRewards.aGuardianBountyOf'));
+    for (const h of g.huntersUnlockedBy(ev.id)) rewards.push(`${txt('app.eventRewards.theJoins', { v: wearerIcon(h), hunterDef: hunterDef(h).name, hunterDef2: hunterDef(h).title })}`);
     return rewards;
   }
 
@@ -5087,30 +5077,30 @@ export class AppUI {
       const note = line ? `<small>${ev.kind === 'minigame' ? line : tx('event.card.reward', { what: line })}</small>` : '';
       if (!unlocked && ev.kind === 'minigame' && !ev.echo) {
         const h = hunterDef(ev.hunter!);
-        status.innerHTML = `<small>🔒 Recruit ${wearerIcon(h.id)} ${h.name} the ${h.title} to play</small>`;
+        status.innerHTML = `<small>${txt('app.wireEventButton.recruitTheToPlay', { v: wearerIcon(h.id), name: h.name, title: h.title })}</small>`;
         btn.innerHTML = '🔒';
         btn.disabled = true;
       } else if (!unlocked && g.eventWaitingOn(ev.id) && kills >= g.eventUnlockKills(ev.id)) {
         const w = g.eventWaitingOn(ev.id)!;
-        status.innerHTML = `<small>🔒 Survive the ${w.icon} ${w.name} first</small>`;
+        status.innerHTML = `<small>${txt('app.wireEventButton.surviveTheFirst', { icon: w.icon, name: w.name })}</small>`;
         btn.innerHTML = '🔒';
         btn.disabled = true;
       } else if (!unlocked) {
-        status.innerHTML = `<div class="mastery"><i style="width:${Math.min(1, kills / g.eventUnlockKills(ev.id)) * 100}%"></i><span>🔒 Slay ${fmt(kills)} / ${fmt(g.eventUnlockKills(ev.id))} ${unlockNoun(ev)} in ${areaDef(ev.area).name}</span></div>`;
+        status.innerHTML = `<div class="mastery"><i style="width:${Math.min(1, kills / g.eventUnlockKills(ev.id)) * 100}%"></i><span>${txt('app.wireEventButton.slayIn', { v: fmt(kills), v2: fmt(g.eventUnlockKills(ev.id)), v3: unlockNoun(ev), areaDef: areaDef(ev.area).name })}</span></div>`;
         btn.innerHTML = '🔒';
         btn.disabled = true;
       } else if (running) {
         const left = ev.kind === 'guardian' ? (g.bossAlive ? g.bossTimer : ev.duration) : (g.activeEvent?.left ?? 0);
-        status.innerHTML = `<b class="ev-live">● Running · ${Math.ceil(left)}s left</b>`;
-        btn.innerHTML = 'Live';
+        status.innerHTML = `<b class="ev-live">${txt('app.wireEventButton.runningSLeft', { v: Math.ceil(left) })}</b>`;
+        btn.innerHTML = txt('app.wireEventButton.live');
         btn.disabled = true;
       } else if (wait > 0 && !g.eventRunning) {
         status.innerHTML = note;
-        btn.innerHTML = `${ev.kind === 'minigame' ? 'Play' : 'Start'}<small>need ${g.energyCost(ev.id)} 🗲</small>`;
+        btn.innerHTML = `${ev.kind === 'minigame' ? txt('app.wireEventButton.play') : txt('app.wireEventButton.start')}<small>${txt('app.wireEventButton.need', { v: g.energyCost(ev.id) })}</small>`;
         btn.disabled = false;
       } else {
         status.innerHTML = note;
-        btn.innerHTML = g.eventRunning ? 'Busy<small>another event</small>' : ev.kind === 'minigame' ? 'Play' : 'Start';
+        btn.innerHTML = g.eventRunning ? `${txt('app.wireEventButton.busy')}<small>${txt('app.wireEventButton.anotherEvent')}</small>` : ev.kind === 'minigame' ? txt('app.wireEventButton.play') : txt('app.wireEventButton.start');
         btn.disabled = !g.eventReady(ev.id);
       }
     });
@@ -5125,7 +5115,7 @@ export class AppUI {
     const g = this.game;
     const view = el('div', 'hunter-detail settings event-detail');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>${ev.name}</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openEventDetail.close')}">✕</button><span>${ev.name}</span></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
@@ -5243,7 +5233,7 @@ export class AppUI {
     const bb = el('div', 'card ed-text');
     body.appendChild(bb);
     refreshers.push(() => {
-      const html = `<p>${buff.desc}</p><p>${txt(buff.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b> (holds up to ${buff.kind === 'timed' ? span(g.buffCap(mg)) : g.buffCap(mg)})</p>${buff.kind === 'timed' ? '' : `<p>${ev.blessing ? tx('event.detail.blessingNote', { what: ev.blessing.kind === 'refine' ? 'Refine' : 'Enchant' }) : tx(mg === 'meteorBounce' ? 'event.detail.stardustNote' : 'event.detail.slayerNote')}</p>`}`;
+      const html = `<p>${buff.desc}</p><p>${txt(buff.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b> ${txt('app.buildMinigameDetail.holdsUpTo', { v: buff.kind === 'timed' ? span(g.buffCap(mg)) : g.buffCap(mg) })}</p>${buff.kind === 'timed' ? '' : `<p>${ev.blessing ? tx('event.detail.blessingNote', { what: ev.blessing.kind === 'refine' ? 'Refine' : 'Enchant' }) : tx(mg === 'meteorBounce' ? 'event.detail.stardustNote' : 'event.detail.slayerNote')}</p>`}`;
       if (bb.innerHTML !== html) bb.innerHTML = html;
     });
     // Expert (once open): its Expert buff (aimed at a monster or an area, for the ones that are).
@@ -5256,23 +5246,23 @@ export class AppUI {
     // An aimed timed buff: what it's aimed at, and a button to pick again (Wilhelm's Hunt picks after each play).
     if (xb.target && xb.kind === 'timed') {
       const row = el('div', 'card xb-aim');
-      row.innerHTML = `<span class="xb-aim-name"></span><button class="buy secondary-btn">Change</button>`;
+      row.innerHTML = `<span class="xb-aim-name"></span><button class="buy secondary-btn">${txt('app.buildMinigameDetail.change')}</button>`;
       $('button', row).addEventListener('click', () => this.openTargetPicker(ev, () => this.openEventDetail(ev)));
       body.appendChild(row);
       refreshers.push(() => {
         const t = g.expertTarget(mg);
         const name = xb.target === 'monster' ? enemyDef(t as EnemyId).name : g.areaStats(t as AreaId).name;
-        setHtml($('.xb-aim-name', row), `${xb.target === 'monster' ? 'Marked monster' : 'Chosen area'}: <b>${esc(name)}</b>`);
+        setHtml($('.xb-aim-name', row), `${xb.target === 'monster' ? txt('app.buildMinigameDetail.markedMonster') : txt('app.buildMinigameDetail.chosenArea')}: <b>${esc(name)}</b>`);
       });
     }
     refreshers.push(() => {
       const n = g.expertStars(mg);
       let html: string;
-      if (xb.kind === 'timed') html = `<p>${xb.desc(n || 1)}${n ? '' : ' (at 1★; more with each star)'}</p><p>Time left: <b>${g.expertLeft(mg) > 0 ? `${fmtTime(g.expertLeft(mg))} at ${n}★` : 'Empty'}</b> (each Expert star adds ${span(EXPERT_BUFF_PER)}, up to ${span(EXPERT_BUFF_CAP)})</p>`;
-      else if (xb.kind === 'instant') html = `<p>${xb.desc(1)}</p><p>Every Expert play of 1★ or more.</p>`;
+      if (xb.kind === 'timed') html = `<p>${xb.desc(n || 1)}${n ? '' : txt('app.buildMinigameDetail.at1MoreWith')}</p><p>${txt('app.buildMinigameDetail.timeLeft')} <b>${g.expertLeft(mg) > 0 ? `${txt('app.buildMinigameDetail.at', { v: fmtTime(g.expertLeft(mg)), n })}` : txt('app.buildMinigameDetail.empty')}</b> ${txt('app.buildMinigameDetail.eachExpertStarAdds', { v: span(EXPERT_BUFF_PER), v2: span(EXPERT_BUFF_CAP) })}</p>`;
+      else if (xb.kind === 'instant') html = `<p>${xb.desc(1)}</p><p>${txt('app.buildMinigameDetail.everyExpertPlayOf')}</p>`;
       else {
-        const earn = ev.blessing ? 'as many as the play earns of the blessing' : mg === 'highOrLow' ? `${EXPERT_LUCKY_CHARGES} a star` : `${EXPERT_CHARGES.slice(1).join(' / ')} at 1★ to 5★`;
-        html = `<p>${xb.desc(1)}</p><p>Charges: <b>${g.expertCharges(mg)} / ${g.expertCap(mg)}</b> (an Expert play earns ${earn})</p>`;
+        const earn = ev.blessing ? txt('app.buildMinigameDetail.asManyAsThe') : mg === 'highOrLow' ? `${txt('app.buildMinigameDetail.aStar', { eXPERT_LUCKY_CHARGES: EXPERT_LUCKY_CHARGES })}` : `${txt('app.buildMinigameDetail.at1To5', { v: EXPERT_CHARGES.slice(1).join(' / ') })}`;
+        html = `<p>${xb.desc(1)}</p><p>Charges: <b>${g.expertCharges(mg)} / ${g.expertCap(mg)}</b> ${txt('app.buildMinigameDetail.anExpertPlayEarns', { earn })}</p>`;
       }
       if (xc.innerHTML !== html) xc.innerHTML = html;
     });
@@ -5324,15 +5314,15 @@ export class AppUI {
         const r = g.finishMinigame(ev.id, score, expert, true);
         const buff = MINIGAME_BUFFS[ev.minigame!];
         const gained = g.buffLeft(ev.minigame!) - before;
-        const buffLine = gained > 0 ? `<p class="mg-bless">${eventGlyph(ev)} ${buff.name} +${buff.kind === 'timed' ? fmtTime(gained) : `${Math.round(gained)} charge${Math.round(gained) > 1 ? 's' : ''}`} (now ${this.buffAmount(ev.minigame!)})</p>` : '';
+        const buffLine = gained > 0 ? `<p class="mg-bless">${txt('app.playMinigame_onEnd.now', { v: eventGlyph(ev), name: buff.name, v2: buff.kind === 'timed' ? fmtTime(gained) : `${Math.round(gained)} charge${Math.round(gained) > 1 ? 's' : ''}`, v3: this.buffAmount(ev.minigame!) })}</p>` : '';
         const xb = expert ? EXPERT_BUFFS[ev.minigame!] : undefined;
         const xs = g.starsFor(ev.id, score, expert);
-        const xNow = !xb ? '' : xb.kind === 'timed' ? ` (${xs}★) now ${fmtTime(g.expertLeft(ev.minigame!))}` : xb.kind === 'charges' ? `: ${g.expertCharges(ev.minigame!)} charge${g.expertCharges(ev.minigame!) === 1 ? '' : 's'}` : '';
+        const xNow = !xb ? '' : xb.kind === 'timed' ? ` ${txt('app.playMinigame_onEnd.now2', { xs, v: fmtTime(g.expertLeft(ev.minigame!)) })}` : xb.kind === 'charges' ? `${txt('app.playMinigame_onEnd.charge', { v: g.expertCharges(ev.minigame!), s: g.expertCharges(ev.minigame!) === 1 ? '' : 's' })}` : '';
         const xLine = xb && xs > 0 ? `<p class="mg-bless">${eventGlyph(ev)} ${xb.name}${xNow}: ${xb.desc(xs)}</p>` : '';
         const record = `<p class="mg-stars">${rankStars(xs, expert ? 5 : 3)}</p>${score > best && best > 0 ? `<p class="mg-best">${tx('minigame.screen.newBest')}</p>` : ''}`;
         const tier = g.blessingFor(ev.id, score);
         const held = bless ? g.state.blessings[bless.kind] : 0;
-        const blessed = bless && tier > 0 ? `<p class="mg-bless">✨ Blessed: your ${bless.kind === 'refine' ? 'Refines' : 'Enchants'} roll ${held} extra time${held > 1 ? 's' : ''} (${Math.round(g.perfectChance(held) * 100)}% perfect a roll)</p>` : '';
+        const blessed = bless && tier > 0 ? `<p class="mg-bless">${txt('app.playMinigame_onEnd.blessedYourRollExtra', { v: bless.kind === 'refine' ? txt('app.playMinigame_onEnd.refines') : txt('app.playMinigame_onEnd.enchants'), held, v2: held > 1 ? 's' : '', v3: Math.round(g.perfectChance(held) * 100) })}</p>` : '';
         // Where this score places on the leaderboards (once it's gone up, when uploads are on).
         const home = ev.echo ? homeEvent(ev.minigame!).id : ev.id;
         played = { home, expert, score, ev, aim: !!xb?.target && xs > 0, hunt: !!r.hunt };
@@ -5387,7 +5377,7 @@ export class AppUI {
   private wilhelmPicked(area: string): void {
     const g = this.game;
     if (!g.wilhelmHunt(area as AreaId)) return;
-    this.toast(`🎯 Wilhelm slew the ${guardianName(area as AreaId)}`);
+    this.toast(`${txt('app.wilhelmPicked.wilhelmSlewThe', { v: guardianName(area as AreaId) })}`);
     this.hooks.save();
     this.refresh();
   }
@@ -5417,7 +5407,7 @@ export class AppUI {
           </div>
         </div>
       </div>
-      <button class="hd-close hd-float-close" aria-label="Close">✕</button>`;
+      <button class="hd-close hd-float-close" aria-label="${txt('app.openTargetPicker.close')}">✕</button>`;
     document.body.appendChild(view);
     const body = $('.hd-scroll', view);
     let done = false;
@@ -5959,7 +5949,7 @@ export class AppUI {
   private lbGamePicker(bases: Board[], current: string, pick: (id: string) => void): void {
     const view = el('div', 'hunter-detail settings leaderboards lb-games');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Back">‹</button><span>${tx('leaderboard.pickGame')}</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.lbGamePicker.back')}">‹</button><span>${tx('leaderboard.pickGame')}</span></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => view.remove());
@@ -5995,7 +5985,7 @@ export class AppUI {
     const g = this.game;
     const view = el('div', 'hunter-detail settings leaderboards');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>${tx('leaderboard.title')}</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openLeaderboards.close')}">✕</button><span>${tx('leaderboard.title')}</span></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
@@ -6117,7 +6107,7 @@ export class AppUI {
     const g = this.game;
     const view = el('div', 'hunter-detail settings account-view');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>${tx('menu.account.title')}</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openAccount.close')}">✕</button><span>${tx('menu.account.title')}</span></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
@@ -6169,56 +6159,56 @@ export class AppUI {
       const reg = g.state.regression;
       const sum = (o: Partial<Record<string, number>>) => Object.values(o).reduce<number>((a, n) => a + (n ?? 0), 0);
       const groups: Array<[string, Array<[string, string]>]> = [
-        ['Time', [
-          ['Playing since', new Date(st.started).toLocaleDateString()],
-          ['Time played', fmtSpan(st.played)],
-          ['Time away (paid out)', fmtSpan(st.away)],
+        [txt('app.openAccount.time'), [
+          [txt('app.openAccount.playingSince'), new Date(st.started).toLocaleDateString()],
+          [txt('app.openAccount.timePlayed'), fmtSpan(st.played)],
+          [txt('app.openAccount.timeAwayPaidOut'), fmtSpan(st.away)],
         ]],
-        ['Hunting', [
-          ['Monsters slain', fmt(st.totalKills)],
-          ['Slain by your Hunter', fmt(st.hunterKills.main ?? 0)],
-          ['Guardians slain', fmt(st.guardians)],
-          ['Swarms survived', fmt(st.swarms)],
-          ['Monsters escaped', fmt(st.escaped)],
-          ['Taps', fmt(st.taps)],
+        [txt('app.openAccount.hunting'), [
+          [txt('app.openAccount.monstersSlain'), fmt(st.totalKills)],
+          [txt('app.openAccount.slainByYourHunter'), fmt(st.hunterKills.main ?? 0)],
+          [txt('app.openAccount.guardiansSlain'), fmt(st.guardians)],
+          [txt('app.openAccount.swarmsSurvived'), fmt(st.swarms)],
+          [txt('app.openAccount.monstersEscaped'), fmt(st.escaped)],
+          [txt('app.openAccount.taps'), fmt(st.taps)],
         ]],
-        ['Wealth', [
-          ['Gold earned', fmt(st.totalGold)],
-          ['Materials gathered', fmt(sum(st.matGained))],
+        [txt('app.openAccount.wealth'), [
+          [txt('app.openAccount.goldEarned'), fmt(st.totalGold)],
+          [txt('app.openAccount.materialsGathered'), fmt(sum(st.matGained))],
         ]],
-        ['Gear', [
-          ['Equipment crafted', fmt(st.gearCrafted)],
-          ['Equipment looted', fmt(st.looted ?? 0)],
-          ['Stars added', fmt(st.starsAdded)],
-          ['Equipment salvaged', fmt(st.salvaged)],
-          ['Modifications', fmt(st.refines + st.enchants)],
-          ['· Refines', fmt(st.refines)],
-          ['· Enchantments', fmt(st.enchants)],
-          ['Rerolls', fmt(st.rerolls)],
-          ['Upgrades crafted', fmt(st.upgrades)],
+        [txt('app.openAccount.gear'), [
+          [txt('app.openAccount.equipmentCrafted'), fmt(st.gearCrafted)],
+          [txt('app.openAccount.equipmentLooted'), fmt(st.looted ?? 0)],
+          [txt('app.openAccount.starsAdded'), fmt(st.starsAdded)],
+          [txt('app.openAccount.equipmentSalvaged'), fmt(st.salvaged)],
+          [txt('app.openAccount.modifications'), fmt(st.refines + st.enchants)],
+          [txt('app.openAccount.refines'), fmt(st.refines)],
+          [txt('app.openAccount.enchantments'), fmt(st.enchants)],
+          [txt('app.openAccount.rerolls'), fmt(st.rerolls)],
+          [txt('app.openAccount.upgradesCrafted'), fmt(st.upgrades)],
         ]],
-        ['Guild & Events', [
-          ['Hunters recruited', fmt(st.recruits)],
-          ['Hunter trainings', fmt(g.totalTrains())],
-          ['Empower sessions', fmt(st.empowers)],
-          ['Evolutions', fmt(st.evolves)],
-          ['Minigames played', fmt(st.minigames)],
-          ['Daily quests completed', fmt(st.dailies)],
-          ['Weekly quests completed', fmt(st.weeklies)],
+        [txt('app.openAccount.guildEvents'), [
+          [txt('app.openAccount.huntersRecruited'), fmt(st.recruits)],
+          [txt('app.openAccount.hunterTrainings'), fmt(g.totalTrains())],
+          [txt('app.openAccount.empowerSessions'), fmt(st.empowers)],
+          [txt('app.openAccount.evolutions'), fmt(st.evolves)],
+          [txt('app.openAccount.minigamesPlayed'), fmt(st.minigames)],
+          [txt('app.openAccount.dailyQuestsCompleted'), fmt(st.dailies)],
+          [txt('app.openAccount.weeklyQuestsCompleted'), fmt(st.weeklies)],
         ]],
-        ['Records', [
-          ['Highest damage per second', fmtDps(st.bestDps)],
-          ['Highest gold per second', `${fmt(st.bestGps)}/s`],
+        [txt('app.openAccount.records'), [
+          [txt('app.openAccount.highestDamagePerSecond'), fmtDps(st.bestDps)],
+          [txt('app.openAccount.highestGoldPerSecond'), `${fmt(st.bestGps)}/s`],
         ]],
       ];
       if (reg.unlocked)
         groups.push([txt('menu.account.regressionTitle'), [
-          ['Regressions', fmt(reg.runs)],
-          ['Memory Shards earned', fmt(reg.totalShards)],
-          ['Memory Shards held', fmt(reg.shards)],
-          ['Most shards from one Regression', st.mostShards > 0 ? fmt(st.mostShards) : '—'],
-          ['This run so far', fmtSpan((g.clock() - reg.runStart) / 1000)],
-          ['Fastest run', st.fastestRun > 0 ? fmtSpan(st.fastestRun) : '—'],
+          [txt('app.openAccount.regressions'), fmt(reg.runs)],
+          [txt('app.openAccount.memoryShardsEarned'), fmt(reg.totalShards)],
+          [txt('app.openAccount.memoryShardsHeld'), fmt(reg.shards)],
+          [txt('app.openAccount.mostShardsFromOne'), st.mostShards > 0 ? fmt(st.mostShards) : '—'],
+          [txt('app.openAccount.thisRunSoFar'), fmtSpan((g.clock() - reg.runStart) / 1000)],
+          [txt('app.openAccount.fastestRun'), st.fastestRun > 0 ? fmtSpan(st.fastestRun) : '—'],
         ]]);
       const html = `<div class="section-title">${tx('menu.account.statsTitle')}</div>` + groups.map(([title, rows]) => `<div class="card"><h3>${title}</h3><div class="stats">${rows.map(([k, v]) => `<span${k.startsWith('·') ? ' class="sub"' : ''}>${k.replace(/^· /, '')}</span><span>${v}</span>`).join('')}</div></div>`).join('');
       if (stats.dataset.k !== html) {
@@ -6306,7 +6296,7 @@ export class AppUI {
   askCloudChoice(device: SaveSummary, cloud: SaveSummary): Promise<'device' | 'cloud'> {
     const card = (title: string, s: SaveSummary) =>
       `<div class="cloud-pick"><b>${title}</b>${lineTable([
-        [txt('popup.cloudChoice.level'), `Lv ${s.level}`],
+        [txt('popup.cloudChoice.level'), `${txt('app.card.lv', { level: s.level })}`],
         [txt('popup.cloudChoice.area'), s.area],
         [txt('popup.cloudChoice.regressions'), String(s.regressions)],
         [txt('popup.cloudChoice.started'), new Date(s.started).toLocaleDateString([], { dateStyle: 'medium' })],
@@ -6353,7 +6343,7 @@ export class AppUI {
     // Over the game like the menu: the battlefield shows through a dark veil.
     const view = el('div', 'hunter-detail settings quests overlay');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>Quest Log</span><b class="gem-count"></b></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openQuests.close')}">✕</button><span>${txt('app.openQuests.questLog')}</span><b class="gem-count"></b></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
@@ -6365,7 +6355,7 @@ export class AppUI {
 
     // The book: each page a tab, with its title, how much is done and when it resets.
     const book = el('div', 'qbook');
-    book.innerHTML = `<button class="qb-page left" data-page="daily"><b>Daily Quests</b><small class="qb-done"></small><small class="qb-reset"></small></button><button class="qb-page right" data-page="weekly"><b>Weekly Quests</b><small class="qb-done"></small><small class="qb-reset"></small></button>`;
+    book.innerHTML = `<button class="qb-page left" data-page="daily"><b>${txt('app.openQuests.dailyQuests')}</b><small class="qb-done"></small><small class="qb-reset"></small></button><button class="qb-page right" data-page="weekly"><b>${txt('app.openQuests.weeklyQuests')}</b><small class="qb-done"></small><small class="qb-reset"></small></button>`;
     body.appendChild(book);
     book.querySelectorAll<HTMLElement>('.qb-page').forEach((b) => {
       b.classList.toggle('on', b.dataset.page === page);
@@ -6379,8 +6369,8 @@ export class AppUI {
       ];
       for (const [id, list, left] of pages) {
         const pg = $(`.qb-page[data-page=${id}]`, book);
-        $('.qb-done', pg).textContent = `${list.filter((q) => q.have >= q.need).length} / ${list.length} done`;
-        $('.qb-reset', pg).textContent = `New in ${fmtWait(left)}`;
+        $('.qb-done', pg).textContent = `${txt('ui.openQuests.done', { filter: list.filter((q) => q.have >= q.need).length, v: list.length })}`;
+        $('.qb-reset', pg).textContent = `${txt('app.openQuests.newIn', { v: fmtWait(left) })}`;
       }
     });
 
@@ -6410,7 +6400,7 @@ export class AppUI {
       const ck = `${all}:${claimed}`;
       if (claim.dataset.k === ck) return;
       claim.dataset.k = ck;
-      claim.innerHTML = `<img class="q-orb" src="${UI_URL}orb-gem.png" alt=""><span>${tx(page === 'daily' ? 'menu.quests.allDaily' : 'menu.quests.allWeekly')}: ${gemIcon()} <b>${reward}</b> Exalted Gems</span><button class="buy"${!all || claimed ? ' disabled' : ''}>${claimed ? 'Collected ✓' : all ? 'Collect' : 'Not yet'}</button>`;
+      claim.innerHTML = `<img class="q-orb" src="${UI_URL}orb-gem.png" alt=""><span>${tx(page === 'daily' ? 'menu.quests.allDaily' : 'menu.quests.allWeekly')}: ${gemIcon()} <b>${reward}</b> ${txt('app.openQuests.exaltedGems')}</span><button class="buy"${!all || claimed ? ' disabled' : ''}>${claimed ? txt('app.openQuests.collected') : all ? txt('app.openQuests.collect') : txt('app.openQuests.notYet')}</button>`;
       $('button', claim).addEventListener('click', () => {
         if (!(page === 'daily' ? g.claimDaily() : g.claimWeekly())) return;
         this.toast(`${gemIcon()} ${esc(txt('toast.rewards.gems', { n: reward }))}`, true);
@@ -6429,7 +6419,7 @@ export class AppUI {
         const ck = `${done}:${noAds}`;
         if (check.dataset.k === ck) return;
         check.dataset.k = ck;
-        check.innerHTML = `<img class="q-orb" src="${UI_URL}orb-gem.png" alt=""><span><b>${tx('menu.quests.checkIn')}</b><small>${tx(noAds ? 'menu.quests.checkInNoAds' : 'menu.quests.checkInAd')}</small> ${gemIcon()} <b>${GEMS_CHECKIN}</b></span><button class="buy"${done ? ' disabled' : ''}>${done ? 'Collected ✓' : noAds ? 'Collect' : '📺 Watch ad'}</button>`;
+        check.innerHTML = `<img class="q-orb" src="${UI_URL}orb-gem.png" alt=""><span><b>${tx('menu.quests.checkIn')}</b><small>${tx(noAds ? 'menu.quests.checkInNoAds' : 'menu.quests.checkInAd')}</small> ${gemIcon()} <b>${GEMS_CHECKIN}</b></span><button class="buy"${done ? ' disabled' : ''}>${done ? txt('app.openQuests.collected') : noAds ? txt('app.openQuests.collect') : txt('app.openQuests.watchAd')}</button>`;
         $('button', check).addEventListener('click', () => {
           const give = () => {
             if (!g.claimCheckIn()) return;
@@ -6517,7 +6507,7 @@ export class AppUI {
     const view = el('div', 'hunter-detail settings shop');
     view.innerHTML = `
       <canvas class="shop-market"></canvas>
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>Shop</span><b class="gem-count"></b></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openShop.close')}">✕</button><span>${txt('app.openShop.shop')}</span><b class="gem-count"></b></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     // A busy market square behind it all (it stops by itself once the shop closes).
@@ -6531,7 +6521,7 @@ export class AppUI {
     const count = $('.gem-count', view);
     refreshers.push(() => (count.innerHTML = `${gemIcon()} ${gemsText(g.state.gems)}`));
     const tabs = el('div', 'subtabs shop-tabs');
-    tabs.innerHTML = `<button data-page="shop" class="${page === 'shop' ? 'on' : ''}">Shop</button><button data-page="gems" class="${page === 'gems' ? 'on' : ''}">${gemIcon()} Exalted Gems</button>`;
+    tabs.innerHTML = `<button data-page="shop" class="${page === 'shop' ? 'on' : ''}">${txt('app.openShop.shop')}</button><button data-page="gems" class="${page === 'gems' ? 'on' : ''}">${txt('app.openShop.exaltedGems', { v: gemIcon() })}</button>`;
     body.appendChild(tabs);
     if (STORE_TEST_MODE) body.appendChild(el('p', 'shop-test', txt('menu.shop.test')));
     // Both pages are built once; the tabs just switch which shows (no rebuilding, the market carries on).
@@ -6597,7 +6587,7 @@ export class AppUI {
       refreshers.push(() => {
         btn.disabled = g.state.noAds;
         ads.classList.toggle('owned', g.state.noAds);
-        btn.innerHTML = g.state.noAds ? 'Owned ✓' : REMOVE_ADS.price;
+        btn.innerHTML = g.state.noAds ? txt('app.openShop.owned') : REMOVE_ADS.price;
       });
       body.appendChild(stockTitle(txt('menu.shop.today')));
       body.appendChild(el('p', 'hd-note', txt('menu.shop.stock')));
@@ -6620,11 +6610,11 @@ export class AppUI {
           cell.classList.toggle('sold', owned);
           price.classList.toggle('short', short);
           price.disabled = owned;
-          setHtml(price, owned ? 'Owned' : `${gemIcon()} ${gemsText(it.cost)}`);
+          setHtml(price, owned ? txt('app.openShop.owned2') : `${gemIcon()} ${gemsText(it.cost)}`);
         });
         grid.appendChild(cell);
       }
-      if (!g.shopItems.length) grid.appendChild(el('p', 'hd-note', "You own every upgrade. There's nothing left to sell!"));
+      if (!g.shopItems.length) grid.appendChild(el('p', 'hd-note', txt('app.openShop.youOwnEveryUpgrade')));
       // Boosts: a card a kind, its four tiers on buttons, the one running (and its time) on top.
       body.appendChild(sectionTitle(txt('menu.shop.boosts')));
       body.appendChild(el('p', 'hd-note', txt('menu.shop.boostsNote')));
@@ -6651,7 +6641,7 @@ export class AppUI {
         body.appendChild(card);
       }
       // Everything you own, combined by kind: two offline items of +25% and +50% show as +75% offline gains.
-      body.appendChild(sectionTitle('Total bonuses'));
+      body.appendChild(sectionTitle(txt('app.openShop.totalBonuses')));
       const mine = el('div', 'card shop-owned');
       body.appendChild(mine);
       refreshers.push(() => {
@@ -6665,7 +6655,7 @@ export class AppUI {
           const total = (1 + g.premiumBonus(k)) * (1 + boost) - 1;
           return `<div class="so-row${boost > 0 ? ' boosted' : ''}">${sprite(d.icon)}<span><b>${d.text(total)}</b><small>${owned.join(' · ')}</small></span></div>`;
         });
-        const html = rows.length ? rows.join('') : '<p class="hd-note">None yet. Buy an upgrade above with Exalted Gems.</p>';
+        const html = rows.length ? rows.join('') : `<p class="hd-note">${txt('app.openShop.noneYetBuyAn')}</p>`;
         if (mine.innerHTML !== html) mine.innerHTML = html;
       });
     }
@@ -6704,11 +6694,11 @@ export class AppUI {
           cell.classList.toggle('mc-done', done);
           cell.classList.toggle('sold', done);
           trade.disabled = done || !g.canTrade(m);
-          trade.innerHTML = done ? 'Traded ✓' : `${gemIcon()} ${gemsText(MERCHANT_GEMS)}`;
+          trade.innerHTML = done ? txt('app.openShop.traded') : `${gemIcon()} ${gemsText(MERCHANT_GEMS)}`;
         });
         grid.appendChild(cell);
       }
-      body.appendChild(sectionTitle('Gem packs'));
+      body.appendChild(sectionTitle(txt('app.openShop.gemPacks')));
       // As the Shop's wares too: each pack framed and lit by its size, its total large, the price on its button.
       const packs = el('div', 'shop-grid pack-grid');
       body.appendChild(packs);
@@ -6750,7 +6740,7 @@ export class AppUI {
     const view = el('div', 'hunter-detail settings regression');
     view.innerHTML = `
       <canvas class="reg-space"></canvas>
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>${tx('menu.regression.title')}</span><b class="shard-count"></b></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openRegression.close')}">✕</button><span>${tx('menu.regression.title')}</span><b class="shard-count"></b></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     // Motes of white, pink and blue drifting through the void behind it all (they stop once the view closes).
@@ -7050,10 +7040,10 @@ export class AppUI {
     const status = n.soon ? txt('menu.regression.soon') : owned ? txt('menu.regression.maxed') : !g.regReachable(id) ? txt('menu.regression.locked') : '';
     const shares =
       n.flag === 'autoEmpower' && owned
-        ? `<p class="rn-share-label">${tx('menu.regression.share')}</p><div class="chips rn-shares">${AUTO_EMPOWER_SHARES.map((v) => `<button type="button" class="chip${g.state.regression.autoShare === v ? ' on' : ''}" data-share="${v}">${Math.round(v * 100)}% of gold</button>`).join('')}</div>`
+        ? `<p class="rn-share-label">${tx('menu.regression.share')}</p><div class="chips rn-shares">${AUTO_EMPOWER_SHARES.map((v) => `<button type="button" class="chip${g.state.regression.autoShare === v ? ' on' : ''}" data-share="${v}">${txt('app.showRegNode.ofGold', { v: Math.round(v * 100) })}</button>`).join('')}</div>`
         : '';
     this.showModal(
-      `<div class="rn-head">${sprite(n.icon)}<h2>${esc(n.name)}</h2></div><p>${esc(n.desc)}</p><p class="hint">${status ? esc(status) : `${tx('menu.regression.cost')} ${this.shardsHtml(cost)}${g.canBuyReg(id) ? '' : ` (you have ${this.shardsExact(g.state.regression.shards)})`}`}</p>${!status && cost < Infinity && !g.canBuyReg(id) && g.state.regression.shards + g.shardsNow >= cost ? `<p class="hint">${tx('menu.regression.regressFor')}</p>` : ''}${shares}`,
+      `<div class="rn-head">${sprite(n.icon)}<h2>${esc(n.name)}</h2></div><p>${esc(n.desc)}</p><p class="hint">${status ? esc(status) : `${tx('menu.regression.cost')} ${this.shardsHtml(cost)}${g.canBuyReg(id) ? '' : ` ${txt('app.showRegNode.youHave', { v: this.shardsExact(g.state.regression.shards) })}`}`}</p>${!status && cost < Infinity && !g.canBuyReg(id) && g.state.regression.shards + g.shardsNow >= cost ? `<p class="hint">${tx('menu.regression.regressFor')}</p>` : ''}${shares}`,
       [
         { label: g.canBuyReg(id) ? txt('menu.regression.confirmNo') : txt('menu.main.close'), secondary: true },
         ...(g.canBuyReg(id)
@@ -7124,7 +7114,7 @@ export class AppUI {
     const g = this.game;
     const view = el('div', 'hunter-detail settings journal');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="${entry ? 'Back' : 'Close'}">${entry ? '‹' : '✕'}</button><span>${entry ? esc(entry.title) : 'Journal'}</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${entry ? txt('app.openJournal.back') : txt('app.openJournal.close')}">${entry ? '‹' : '✕'}</button><span>${entry ? esc(entry.title) : txt('app.openJournal.journal')}</span></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => (entry ? this.openJournal() : this.closeHunterDetail()));
@@ -7145,7 +7135,7 @@ export class AppUI {
       return;
     }
     const open = JOURNAL.filter((e) => g.journalUnlocked(e));
-    if (!open.length) body.appendChild(el('p', 'empty', 'No entries yet.'));
+    if (!open.length) body.appendChild(el('p', 'empty', txt('app.openJournal.noEntriesYet')));
     for (const e of open) {
       const b = el('button', 'card tut-row');
       const isNew = !g.state.seen.journal.includes(e.id);
@@ -7154,7 +7144,7 @@ export class AppUI {
       body.appendChild(b);
     }
     const hidden = JOURNAL.length - open.length;
-    if (hidden) body.appendChild(el('p', 'journal-more', `${hidden} more ${hidden === 1 ? 'entry' : 'entries'} still to find.`));
+    if (hidden) body.appendChild(el('p', 'journal-more', `${txt('app.openJournal.moreStillToFind', { hidden, v: hidden === 1 ? 'entry' : 'entries' })}`));
   }
 
   // ---- Item Prestige (menu, under Regression, once its node is owned) ----
@@ -7183,11 +7173,11 @@ export class AppUI {
           <div class="hunter-art big" style="--hc:#ff2fd0">${sprite(PRESTIGE_MENU_SPRITE)}</div>
           <div class="hd-title hero-plate">
             <h2>${tx('menu.main.prestige')}</h2>
-            <div class="hd-sub"><span>Achieve incredible goals to unlock permanent power increases</span></div>
+            <div class="hd-sub"><span>${txt('app.openPrestige.achieveIncredibleGoalsTo')}</span></div>
           </div>
         </div>
       </div>
-      <button class="hd-close hd-float-close" aria-label="Close">✕</button>`;
+      <button class="hd-close hd-float-close" aria-label="${txt('app.openPrestige.close')}">✕</button>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
     const refreshers: Array<() => void> = [];
@@ -7229,9 +7219,9 @@ export class AppUI {
                 return `<div class="pc-feat${met ? ' met' : ''}"><div class="hc-train"><span class="hc-lv">${parts.length > 1 ? `${i + 1}.` : '•'}</span><div class="hc-mid"><p>${prestigeFeatText(feat, gd.name)}.</p>${met ? '' : `<div class="train-bar"><i style="width:${Math.min(100, (have / need) * 100).toFixed(1)}%"></i><span>${amount}</span></div>`}</div></div></div>`;
               })
               .join('');
-        const cost = !showCost ? '' : `<div class="hc-train pc-cost"><span class="hc-lv">Cost</span><div class="hc-mid"><div class="fc-cost">${recipeHtml(g, def.cost!, 0, (m) => g.prestigeHave(m))}</div><small class="pc-either">${tx('prestige.costEither')}</small></div><div class="hc-action"><button type="button" class="buy pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>Prestige</button></div></div>`;
-        const arrow = isDone ? '' : `<button type="button" class="pc-expand${open ? ' open' : ''}" aria-label="${open ? 'Fold' : 'Show everything'}" aria-expanded="${open}">›</button>`;
-        c.card.innerHTML = `<div class="hc-top"><div class="hc-art"><div class="hunter-art" style="--hc:${gearColor(gd.id)}">${gearIcon(gd)}</div></div><div class="hc-info">${arrow}<div class="hc-name">${gd.name} <small>${RARITIES[gd.rarity].name}</small></div><div class="hc-ability">${isDone ? `Prestiged: <b>${prestigeBonusText(def.bonus)}</b>` : `Prestige bonus: ${prestigeBonusText(def.bonus)}`}</div></div></div>${feats}${cost}`;
+        const cost = !showCost ? '' : `<div class="hc-train pc-cost"><span class="hc-lv">${txt('app.drawCard.cost')}</span><div class="hc-mid"><div class="fc-cost">${recipeHtml(g, def.cost!, 0, (m) => g.prestigeHave(m))}</div><small class="pc-either">${tx('prestige.costEither')}</small></div><div class="hc-action"><button type="button" class="buy pc-go${can ? ' gold' : ''}"${can ? '' : ' disabled'}>${txt('app.drawCard.prestige')}</button></div></div>`;
+        const arrow = isDone ? '' : `<button type="button" class="pc-expand${open ? ' open' : ''}" aria-label="${open ? txt('app.drawCard.fold') : txt('app.drawCard.showEverything')}" aria-expanded="${open}">›</button>`;
+        c.card.innerHTML = `<div class="hc-top"><div class="hc-art"><div class="hunter-art" style="--hc:${gearColor(gd.id)}">${gearIcon(gd)}</div></div><div class="hc-info">${arrow}<div class="hc-name">${gd.name} <small>${RARITIES[gd.rarity].name}</small></div><div class="hc-ability">${isDone ? `Prestiged: <b>${prestigeBonusText(def.bonus)}</b>` : `${txt('app.drawCard.prestigeBonus', { v: prestigeBonusText(def.bonus) })}`}</div></div></div>${feats}${cost}`;
         c.card.querySelector<HTMLButtonElement>('.pc-expand')?.addEventListener('click', () => {
           if (!expandedPrestige.delete(gd.id)) expandedPrestige.add(gd.id);
           drawCard(gd, c);
@@ -7297,7 +7287,7 @@ export class AppUI {
     const title = txt(page === 'menu' ? 'tut.menu.title' : page === 'weapons' ? 'tut.weapons.title' : 'tut.damage.title');
     const view = el('div', 'hunter-detail settings tutorials');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="${page === 'menu' ? 'Close' : 'Back'}">${page === 'menu' ? '✕' : '‹'}</button><span>${title}</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${page === 'menu' ? txt('app.openTutorials.close') : txt('app.openTutorials.back')}">${page === 'menu' ? '✕' : '‹'}</button><span>${title}</span></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     // Back goes up a level: a guide to the Tutorials menu; the menu itself closes.
@@ -7306,7 +7296,7 @@ export class AppUI {
     const body = $('.hd-scroll', view);
     // Advanced Info: plain words, or the exact numbers (the same switch as Settings → Advanced tooltips).
     const adv = el('div', 'card setting tut-adv');
-    adv.innerHTML = `<div class="setting-name">Advanced Info</div><div class="segmented"><button data-v="basic">Basic</button><button data-v="advanced">Advanced</button></div>`;
+    adv.innerHTML = `<div class="setting-name">${txt('app.openTutorials.advancedInfo')}</div><div class="segmented"><button data-v="basic">${txt('app.openTutorials.basic')}</button><button data-v="advanced">${txt('app.openTutorials.advanced')}</button></div>`;
     adv.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.classList.toggle('on', (b.dataset.v === 'advanced') === advancedTips);
       b.addEventListener('click', () => {
@@ -7359,9 +7349,9 @@ export class AppUI {
     intro.innerHTML = txp('tut.weapons.body');
     body.appendChild(intro);
     const groups: Array<[string, WeaponClass[]]> = [
-      ['Ranged', ['shortbow', 'longbow', 'crossbow', 'pistol', 'rifle', 'repeater']],
-      ['Melee', ['dagger', 'sword', 'glaive', 'spear', 'hammer']],
-      ['Magic', ['wand', 'scepter', 'staff', 'focus', 'tome']],
+      [txt('app.buildWeaponGuide.ranged'), ['shortbow', 'longbow', 'crossbow', 'pistol', 'rifle', 'repeater']],
+      [txt('app.buildWeaponGuide.melee'), ['dagger', 'sword', 'glaive', 'spear', 'hammer']],
+      [txt('app.buildWeaponGuide.magic'), ['wand', 'scepter', 'staff', 'focus', 'tome']],
     ];
     for (const [name, classes] of groups) {
       body.appendChild(sectionTitle(name));
@@ -7372,10 +7362,10 @@ export class AppUI {
         const [, a1, a2] = WEAPON_ARCHETYPES[id];
         const lower = (t: string) => `${t.charAt(0).toLowerCase()}${t.slice(1, -1)}`;
         const archetypes = advancedTips
-          ? `<div class="tut-archetypes"><p>Also comes as:</p>${[a1, a2]
+          ? `<div class="tut-archetypes"><p>${txt('app.buildWeaponGuide.alsoComesAs')}</p>${[a1, a2]
               .map((a) => `<p><b>${a.name}</b>: ${a.desc}</p><div class="tut-traits">${archetypeMods(a).map((t) => `<span class="tut-trait">${t}</span>`).join('')}</div>`)
               .join('')}</div>`
-          : `<p class="tut-archetypes">Also comes as a <b>${a1.name}</b> (${lower(archetypeText(a1, false))}) or a <b>${a2.name}</b> (${lower(archetypeText(a2, false))}).</p>`;
+          : `<p class="tut-archetypes">${txt('app.buildWeaponGuide.alsoComesAsA')} <b>${a1.name}</b> ${txt('app.buildWeaponGuide.orA', { v: lower(archetypeText(a1, false)) })} <b>${a2.name}</b> (${lower(archetypeText(a2, false))}).</p>`;
         card.innerHTML = `<div class="setting-name">${classIcon(id)} ${c.name}</div><p>${advancedTips ? c.describe : c.simple}</p><div class="tut-traits">${weaponTraits(c, advancedTips)
           .map((t) => `<span class="tut-trait">${t}</span>`)
           .join('')}</div>${archetypes}${id === 'tome' ? txp('tut.weapons.tome.tomeSummons', { types: (Object.keys(SUMMON_TYPES) as SummonType[]).map((t) => SUMMON_TYPES[t].name).join(', ') }) : ''}${known.length ? `<p class="tut-examples">${known.map((gd) => `${gearIcon(gd)} ${gd.name}`).join(' · ')}</p>` : ''}`;
@@ -7407,8 +7397,8 @@ export class AppUI {
     const a = this.game.state.settings.audio;
     const card = el('div', 'card setting audio-setting');
     const row = (label: string, sw: 'on' | 'musicOn' | 'sfxOn', vol: 'master' | 'music' | 'sfx', sub: boolean) =>
-      `<div class="audio-row${sub ? ' sub-row' : ''}"><span class="ar-name">${label}</span><div class="segmented" data-sw="${sw}"><button data-v="on">On</button><button data-v="off">Off</button></div><div class="ar-vol"><input type="range" min="0" max="100" step="5" data-vol="${vol}" aria-label="${label} volume"><b></b></div></div>`;
-    card.innerHTML = `<div class="setting-name">Music &amp; sound effects</div><p>Switch all audio off, or music and sound effects each on their own; the sliders set how loud.</p>${row('All audio', 'on', 'master', false)}<div class="fx-list sub-list audio-subs">${row('Music', 'musicOn', 'music', true)}${row('Sound effects', 'sfxOn', 'sfx', true)}</div>`;
+      `<div class="audio-row${sub ? ' sub-row' : ''}"><span class="ar-name">${label}</span><div class="segmented" data-sw="${sw}"><button data-v="on">${txt('app.row.on')}</button><button data-v="off">${txt('app.row.off')}</button></div><div class="ar-vol"><input type="range" min="0" max="100" step="5" data-vol="${vol}" aria-label="${txt('ui.row.volume', { label })}"><b></b></div></div>`;
+    card.innerHTML = `<div class="setting-name">${txt('app.audioSettings.musicAmpSoundEffects')}</div><p>${txt('app.audioSettings.switchAllAudioOff')}</p>${row(txt('app.audioSettings.allAudio'), 'on', 'master', false)}<div class="fx-list sub-list audio-subs">${row(txt('app.audioSettings.music'), 'musicOn', 'music', true)}${row(txt('app.audioSettings.soundEffects'), 'sfxOn', 'sfx', true)}</div>`;
     const draw = () => {
       $('.audio-subs', card).classList.toggle('disabled', !a.on);
       card.querySelectorAll<HTMLElement>('[data-sw]').forEach((seg) => {
@@ -7473,6 +7463,9 @@ export class AppUI {
       btn.childNodes[1].textContent = `${txt(`menu.tabs.${t}`)} `;
       nav.appendChild(btn);
     }
+    // The page's own labels (index.html is written in English).
+    $('#areaLabel').textContent = txt('ui.shell.currentArea');
+    $('#dpsMeter small').textContent = txt('ui.shell.dps');
   }
 
   /**
@@ -7484,7 +7477,7 @@ export class AppUI {
     const g = this.game;
     const view = el('div', 'hunter-detail settings');
     view.innerHTML = `
-      <div class="hd-top"><button class="hd-close" aria-label="Close">✕</button><span>Settings</span></div>
+      <div class="hd-top"><button class="hd-close" aria-label="${txt('app.openSettings.close')}">✕</button><span>${txt('app.openSettings.settings')}</span></div>
       <div class="hd-scroll"></div>`;
     document.body.appendChild(view);
     $('.hd-close', view).addEventListener('click', () => this.closeHunterDetail());
@@ -7541,15 +7534,15 @@ export class AppUI {
       body.appendChild(card);
     };
     const st = g.state.settings;
-    const styles: Array<[IndicatorStyle, string]> = [['fancy', 'Fancy'], ['basic', 'Basic']];
+    const styles: Array<[IndicatorStyle, string]> = [['fancy', txt('app.openSettings.fancy')], ['basic', txt('app.openSettings.basic')]];
     if (focus === 'feedback') openSettingsCats.add('feedback');
-    section('feedback', 'Feedback');
+    section('feedback', txt('app.openSettings.section.feedback'));
     body.appendChild(this.feedbackCard());
 
     if (focus === 'name') openSettingsCats.add('gameplay');
-    section('gameplay', 'Gameplay');
+    section('gameplay', txt('app.openSettings.section.gameplay'));
     const nameCard = el('div', 'card setting name-setting');
-    nameCard.innerHTML = `<div class="setting-name">Name</div><p>What your Hunter is called on their card and around the game.</p><input class="name-input" type="text" maxlength="${MAX_NAME_LENGTH}" placeholder="You" autocomplete="off" spellcheck="false" />`;
+    nameCard.innerHTML = `<div class="setting-name">${txt('app.openSettings.name')}</div><p>${txt('app.openSettings.whatYourHunterIs')}</p><input class="name-input" type="text" maxlength="${MAX_NAME_LENGTH}" placeholder="${txt('app.openSettings.you')}" autocomplete="off" spellcheck="false" />`;
     const input = $<HTMLInputElement>('.name-input', nameCard);
     input.value = g.state.settings.name;
     input.addEventListener('input', () => {
@@ -7563,7 +7556,7 @@ export class AppUI {
         this.openSettings();
         const sc = $('.hd-scroll', this.detail!.el);
         sc.scrollTop = sc.scrollHeight;
-        this.toast('🛠️ Dev settings unlocked');
+        this.toast(txt('app.openSettings.devSettingsUnlocked'));
       }
     });
     input.addEventListener('change', () => this.hooks.save());
@@ -7574,7 +7567,7 @@ export class AppUI {
     });
     body.appendChild(nameCard);
     const lookCard = el('div', 'card setting look-setting');
-    lookCard.innerHTML = `<div class="setting-name">Hunter Sprite</div><p>Your Hunter's look: head, body, skin tone, hair and eyes. Higher outfits open as your Hunter levels up.</p><button class="buy look-open"><canvas class="look-thumb" width="34" height="40"></canvas><span>Change look</span></button>`;
+    lookCard.innerHTML = `<div class="setting-name">${txt('app.openSettings.hunterSprite')}</div><p>${txt('app.openSettings.yourHunterSLook')}</p><button class="buy look-open"><canvas class="look-thumb" width="34" height="40"></canvas><span>${txt('app.openSettings.changeLook')}</span></button>`;
     const thumb = $<HTMLCanvasElement>('.look-thumb', lookCard);
     const drawThumb = () => void drawLook(thumb, g.state.settings.look, [0], 0);
     drawThumb();
@@ -7592,8 +7585,8 @@ export class AppUI {
         tx('leaderboard.setting'),
         tx('leaderboard.settingBody'),
         [
-          ['on', 'On'],
-          ['off', 'Off'],
+          ['on', txt('app.openSettings.on')],
+          ['off', txt('app.openSettings.off')],
         ],
         () => (st.lbUpload ? 'on' : 'off'),
         (v) => setUploads(v === 'on'),
@@ -7603,8 +7596,8 @@ export class AppUI {
       tx('popup.salvage.setting'),
       tx('popup.salvage.settingBody'),
       [
-        ['ask', 'Ask first'],
-        ['go', 'Just salvage'],
+        ['ask', txt('app.openSettings.askFirst')],
+        ['go', txt('app.openSettings.justSalvage')],
       ],
       () => (st.salvageConfirm ? 'ask' : 'go'),
       (v) => {
@@ -7616,8 +7609,8 @@ export class AppUI {
       tx('popup.maxTrain.setting'),
       tx('popup.maxTrain.settingBody'),
       [
-        ['ask', 'Ask first'],
-        ['go', 'Just train'],
+        ['ask', txt('app.openSettings.askFirst')],
+        ['go', txt('app.openSettings.justTrain')],
       ],
       () => (st.maxTrainPopup ? 'ask' : 'go'),
       (v) => {
@@ -7629,8 +7622,8 @@ export class AppUI {
       tx('popup.autoSkills.hunterSetting'),
       tx('popup.autoSkills.hunterSettingBody'),
       [
-        ['ask', 'Ask first'],
-        ['go', 'Just spend'],
+        ['ask', txt('app.openSettings.askFirst')],
+        ['go', txt('app.openSettings.justSpend')],
       ],
       () => (st.autoSkillPopup ? 'ask' : 'go'),
       (v) => {
@@ -7642,8 +7635,8 @@ export class AppUI {
       tx('popup.autoSkills.monsterSetting'),
       tx('popup.autoSkills.monsterSettingBody'),
       [
-        ['ask', 'Ask first'],
-        ['go', 'Just spend'],
+        ['ask', txt('app.openSettings.askFirst')],
+        ['go', txt('app.openSettings.justSpend')],
       ],
       () => (st.autoEvoPopup ? 'ask' : 'go'),
       (v) => {
@@ -7664,12 +7657,12 @@ export class AppUI {
         this.applySettings();
       },
     );
-    section('audio', 'Audio');
+    section('audio', txt('app.openSettings.section.audio'));
     body.appendChild(this.audioSettings());
 
-    section('controls', 'Controls');
+    section('controls', txt('app.openSettings.section.controls'));
     const hand = el('div', 'card setting');
-    hand.innerHTML = `<div class="setting-name">Handedness</div><p>Which side of the Hunter cards the Train button sits on.</p><div class="segmented"><button data-v="left">Left-handed</button><button data-v="right">Right-handed</button></div>`;
+    hand.innerHTML = `<div class="setting-name">${txt('app.openSettings.handedness')}</div><p>${txt('app.openSettings.whichSideOfThe')}</p><div class="segmented"><button data-v="left">${txt('app.openSettings.leftHanded')}</button><button data-v="right">${txt('app.openSettings.rightHanded')}</button></div>`;
     const buttons = hand.querySelectorAll<HTMLButtonElement>('.segmented button');
     const sync = () => buttons.forEach((b) => b.classList.toggle('on', (b.dataset.v === 'left') === g.state.settings.leftHanded));
     buttons.forEach((b) =>
@@ -7683,19 +7676,19 @@ export class AppUI {
     sync();
     body.appendChild(hand);
 
-    choices('Haptics', 'A short vibration when you press a button or tap the battlefield (not when you swipe or scroll).', [['off', 'Off'], ['light', 'Light'], ['medium', 'Medium'], ['strong', 'Strong']], () => st.haptics, (v) => {
+    choices(txt('app.openSettings.haptics'), txt('app.openSettings.aShortVibrationWhen'), [['off', txt('app.openSettings.off')], ['light', txt('app.openSettings.light')], ['medium', txt('app.openSettings.medium')], ['strong', txt('app.openSettings.strong')]], () => st.haptics, (v) => {
       st.haptics = v;
       setHaptics(v);
       buzz();
     });
     choices(
-      'Orientation',
-      'Rotate turns the screen with your phone. Portrait and Landscape hold it one way round: Landscape left with the top of the phone pointing left, Landscape right with it pointing right. In landscape the battlefield sits beside the menu, which goes on the side set by Handedness.',
+      txt('app.openSettings.orientation'),
+      txt('app.openSettings.rotateTurnsTheScreen'),
       [
-        ['rotate', 'Rotate'],
-        ['portrait', 'Portrait'],
-        ['landscapeLeft', 'Landscape left'],
-        ['landscapeRight', 'Landscape right'],
+        ['rotate', txt('app.openSettings.rotate')],
+        ['portrait', txt('app.openSettings.portrait')],
+        ['landscapeLeft', txt('app.openSettings.landscapeLeft')],
+        ['landscapeRight', txt('app.openSettings.landscapeRight')],
       ],
       () => st.orientation,
       (v) => {
@@ -7703,14 +7696,14 @@ export class AppUI {
         applyOrientation(v);
       },
     );
-    section('text', 'Text');
+    section('text', txt('app.openSettings.section.text'));
     const fontCard = el('div', 'card setting');
-    fontCard.innerHTML = `<div class="setting-name">Font</div><p>The lettering used in menus and on the battlefield.</p><div class="font-options"></div>`;
+    fontCard.innerHTML = `<div class="setting-name">${txt('app.openSettings.font')}</div><p>${txt('app.openSettings.theLetteringUsedIn')}</p><div class="font-options"></div>`;
     const fontList = $('.font-options', fontCard);
     const fontButtons = FONTS.map((f) => {
       const b = el('button', 'font-option') as HTMLButtonElement;
       b.style.fontFamily = f.family;
-      b.innerHTML = `<b>${f.name}</b><small>Slay the horde! 123</small>`;
+      b.innerHTML = `<b>${f.name}</b><small>${txt('app.openSettings.slayTheHorde123')}</small>`;
       b.addEventListener('click', () => {
         g.state.settings.font = f.id;
         this.applySettings();
@@ -7724,20 +7717,20 @@ export class AppUI {
     syncFont();
     body.appendChild(fontCard);
     choices(
-      'Text size',
-      'How big the lettering is in menus and on the battlefield. Medium is the standard size.',
-      [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']],
+      txt('app.openSettings.textSize'),
+      txt('app.openSettings.howBigTheLettering'),
+      [['small', txt('app.openSettings.small')], ['medium', txt('app.openSettings.medium')], ['large', txt('app.openSettings.large')]],
       () => st.textSize,
       (v) => {
         st.textSize = v;
         this.applySettings();
       },
     );
-    section('interface', 'Interface');
+    section('interface', txt('app.openSettings.section.interface'));
     choices(
-      'Menu style',
-      'Parchment frames menus in wood and parchment, recoloured to match each area; Classic keeps the original flat cards.',
-      [['parchment', 'Parchment'], ['classic', 'Classic']],
+      txt('app.openSettings.menuStyle'),
+      txt('app.openSettings.parchmentFramesMenusIn'),
+      [['parchment', txt('app.openSettings.parchment')], ['classic', txt('app.openSettings.classic')]],
       () => st.uiStyle,
       (v) => {
         st.uiStyle = v;
@@ -7745,7 +7738,7 @@ export class AppUI {
       },
     );
     const tabsCard = el('div', 'card setting');
-    tabsCard.innerHTML = `<div class="setting-name">Tab order</div><p>The order of the tabs along the bottom of the screen, left to right. Drag a row or use the arrows.</p><div class="tab-order"></div><button class="secondary tab-order-reset">Reset to default</button>`;
+    tabsCard.innerHTML = `<div class="setting-name">${txt('app.openSettings.tabOrder')}</div><p>${txt('app.openSettings.theOrderOfThe')}</p><div class="tab-order"></div><button class="secondary tab-order-reset">${txt('app.openSettings.resetToDefault')}</button>`;
     const list = $('.tab-order', tabsCard);
     const reset = $<HTMLButtonElement>('.tab-order-reset', tabsCard);
     const setOrder = (order: TabId[]) => {
@@ -7761,7 +7754,7 @@ export class AppUI {
         const tabBtn = $(`.tabs button[data-tab=${t}]`);
         const row = el('div', 'tab-order-row');
         row.dataset.tab = t;
-        row.innerHTML = `<span class="tor-grip" aria-hidden="true">⠿</span><span class="tor-num">${i + 1}</span><i>${$('i', tabBtn).textContent}</i><b>${tabBtn.childNodes[1].textContent!.trim()}</b><button class="tor-up" aria-label="Move left">▲</button><button class="tor-down" aria-label="Move right">▼</button>`;
+        row.innerHTML = `<span class="tor-grip" aria-hidden="true">⠿</span><span class="tor-num">${i + 1}</span><i>${$('i', tabBtn).textContent}</i><b>${tabBtn.childNodes[1].textContent!.trim()}</b><button class="tor-up" aria-label="${txt('app.drawOrder.moveLeft')}">▲</button><button class="tor-down" aria-label="${txt('app.drawOrder.moveRight')}">▼</button>`;
         const move = (d: number) => {
           const next = [...order];
           [next[i], next[i + d]] = [next[i + d], next[i]];
@@ -7818,20 +7811,20 @@ export class AppUI {
     body.appendChild(tabsCard);
 
     choices(
-      'Pop-ups (landscape)',
-      'While the screen is sideways, where pop-ups and a recipe\'s card open: over the menu, leaving the battlefield clear, or over the battlefield.',
-      [['menu', 'Menu'], ['battlefield', 'Battlefield']],
+      txt('app.openSettings.popUpsLandscape'),
+      txt('app.openSettings.whileTheScreenIs'),
+      [['menu', txt('app.openSettings.menu')], ['battlefield', txt('app.openSettings.battlefield')]],
       () => st.popupPos,
       (v) => {
         st.popupPos = v;
         this.closeFieldCard();
       },
     );
-    section('battlefield', 'Battlefield');
+    section('battlefield', txt('app.openSettings.section.battlefield'));
     choices(
-      'Event timer & Guardian bar',
-      "Where an event's timer and a Guardian's health bar go on the battlefield. They always sit clear of the cooldown icons and the DPS meter.",
-      [['bottom', 'Bottom'], ['top', 'Top']],
+      txt('app.openSettings.eventTimerGuardianBar'),
+      txt('app.openSettings.whereAnEventS'),
+      [['bottom', txt('app.openSettings.bottom')], ['top', txt('app.openSettings.top')]],
       () => st.hudPos,
       (v) => (st.hudPos = v),
     );
@@ -7841,7 +7834,7 @@ export class AppUI {
      */
     const group = (title: string, blurb: string, get: () => boolean, set: (on: boolean) => void, subs: Array<{ label: string; opts: Array<[string, string]>; get: () => string; set: (v: string) => void }>) => {
       const card = el('div', 'card setting');
-      card.innerHTML = `<div class="setting-name">${title}</div><p>${blurb}</p><div class="segmented fx-master"><button data-v="on">Show</button><button data-v="off">Hide</button></div><div class="fx-list sub-list">${subs
+      card.innerHTML = `<div class="setting-name">${title}</div><p>${blurb}</p><div class="segmented fx-master"><button data-v="on">${txt('app.group.show')}</button><button data-v="off">${txt('app.group.hide')}</button></div><div class="fx-list sub-list">${subs
         .map((sb, i) => `<div class="sub-row" data-i="${i}"><span>${sb.label}</span><div class="segmented">${sb.opts.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div></div>`)
         .join('')}</div>`;
       const draw = () => {
@@ -7877,8 +7870,8 @@ export class AppUI {
       body.appendChild(card);
     };
     group(
-      'DPS meter',
-      'Your total damage per second, in a corner of the battlefield.',
+      txt('app.openSettings.dpsMeter'),
+      txt('app.openSettings.yourTotalDamagePer'),
       () => st.dps,
       (on) => {
         st.dps = on;
@@ -7886,8 +7879,8 @@ export class AppUI {
       },
       [
         {
-          label: 'Corner',
-          opts: [['tl', '↖ Top left'], ['tr', '↗ Top right'], ['bl', '↙ Bottom left'], ['br', '↘ Bottom right']],
+          label: txt('app.openSettings.corner'),
+          opts: [['tl', txt('app.openSettings.topLeft')], ['tr', txt('app.openSettings.topRight')], ['bl', txt('app.openSettings.bottomLeft')], ['br', txt('app.openSettings.bottomRight')]],
           get: () => st.dpsCorner,
           set: (v) => {
             st.dpsCorner = v as DpsCorner;
@@ -7897,8 +7890,8 @@ export class AppUI {
       ],
     );
     group(
-      'Pick-up pop-ups',
-      "Materials you've just gained, in a corner of the battlefield: a line per material counting up while more comes in. Ores and gems push out the rest. Hidden during Guardian fights.",
+      txt('app.openSettings.pickUpPopUps'),
+      txt('app.openSettings.materialsYouVeJust'),
       () => st.pickups,
       (on) => {
         st.pickups = on;
@@ -7906,8 +7899,8 @@ export class AppUI {
       },
       [
         {
-          label: 'Corner',
-          opts: [['tl', '↖ Top left'], ['tr', '↗ Top right'], ['bl', '↙ Bottom left'], ['br', '↘ Bottom right']],
+          label: txt('app.openSettings.corner'),
+          opts: [['tl', txt('app.openSettings.topLeft')], ['tr', txt('app.openSettings.topRight')], ['bl', txt('app.openSettings.bottomLeft')], ['br', txt('app.openSettings.bottomRight')]],
           get: () => st.pickupCorner,
           set: (v) => {
             st.pickupCorner = v as DpsCorner;
@@ -7917,41 +7910,41 @@ export class AppUI {
       ],
     );
     group(
-      'Loot pop-ups',
-      'A pop-up along the bottom of the battlefield for each piece of loot. When loot comes more than once every 3 seconds (or with these hidden), it joins the pick-up pop-ups instead: the inventory icon and the piece, counting up.',
+      txt('app.openSettings.lootPopUps'),
+      txt('app.openSettings.aPopUpAlong'),
       () => st.lootPopups,
       (on) => (st.lootPopups = on),
       [],
     );
     group(
-      'Cooldown icons',
-      "Icons for abilities that recharge (like Andrejz's potions, Glimmer's fireballs and item abilities). They grey out when used and refill from the top down.",
+      txt('app.openSettings.cooldownIcons'),
+      txt('app.openSettings.iconsForAbilitiesThat'),
       () => st.cooldowns,
       (on) => (st.cooldowns = on),
       [
-        { label: 'Position', opts: COOLDOWN_POSITIONS.map((p) => [p, p[0].toUpperCase() + p.slice(1)]), get: () => st.cooldownPos, set: (v) => (st.cooldownPos = v as CooldownPos) },
-        { label: 'Style', opts: styles, get: () => st.cooldownStyle, set: (v) => (st.cooldownStyle = v as IndicatorStyle) },
+        { label: txt('app.openSettings.position'), opts: COOLDOWN_POSITIONS.map((p) => [p, txt(`ui.cooldownPos.${p}`)]), get: () => st.cooldownPos, set: (v) => (st.cooldownPos = v as CooldownPos) },
+        { label: txt('app.openSettings.style'), opts: styles, get: () => st.cooldownStyle, set: (v) => (st.cooldownStyle = v as IndicatorStyle) },
       ],
     );
     group(
-      'Reload indicator',
-      'Text over a Hunter waiting on their weapon: "RELOADING!" (pistols, rifles, repeaters) or "RECHARGING!" (staffs), and "SUMMONING!" (tomes) if Summoning is on. It fades from right to left as the wait runs out.',
+      txt('app.openSettings.reloadIndicator'),
+      txt('app.openSettings.textOverAHunter'),
       () => st.reloads,
       (on) => (st.reloads = on),
       [
-        { label: 'Position', opts: [['above', 'Above'], ['below', 'Below']], get: () => st.reloadPos, set: (v) => (st.reloadPos = v as 'above' | 'below') },
-        { label: 'Style', opts: styles, get: () => st.reloadStyle, set: (v) => (st.reloadStyle = v as IndicatorStyle) },
-        { label: 'Summoning', opts: [['off', 'Off'], ['on', 'On']], get: () => (st.summonText ? 'on' : 'off'), set: (v) => (st.summonText = v === 'on') },
+        { label: txt('app.openSettings.position'), opts: [['above', txt('app.openSettings.above')], ['below', txt('app.openSettings.below')]], get: () => st.reloadPos, set: (v) => (st.reloadPos = v as 'above' | 'below') },
+        { label: txt('app.openSettings.style'), opts: styles, get: () => st.reloadStyle, set: (v) => (st.reloadStyle = v as IndicatorStyle) },
+        { label: txt('app.openSettings.summoning'), opts: [['off', txt('app.openSettings.off')], ['on', txt('app.openSettings.on')]], get: () => (st.summonText ? 'on' : 'off'), set: (v) => (st.summonText = v === 'on') },
       ],
     );
 
-    section('effects', 'Effects');
+    section('effects', txt('app.openSettings.section.effects'));
     // A group of effects with a master switch and a switch for each kind (greyed out while the group is off).
     const fxGroup = (title: string, blurb: string, master: FxKey, kinds: Array<[FxKey, string]>) => {
       const fx = st.fx;
       const card = el('div', 'card setting');
-      card.innerHTML = `<div class="setting-name">${title}</div><p>${blurb}</p><div class="segmented fx-master"><button data-v="on">Show</button><button data-v="off">Hide</button></div><div class="fx-list">${kinds
-        .map(([k, label]) => `<div class="fx-row" data-k="${k}"><span>${label}</span><div class="segmented"><button data-v="on">On</button><button data-v="off">Off</button></div></div>`)
+      card.innerHTML = `<div class="setting-name">${title}</div><p>${blurb}</p><div class="segmented fx-master"><button data-v="on">${txt('app.fxGroup.show')}</button><button data-v="off">${txt('app.fxGroup.hide')}</button></div><div class="fx-list">${kinds
+        .map(([k, label]) => `<div class="fx-row" data-k="${k}"><span>${label}</span><div class="segmented"><button data-v="on">${txt('app.fxGroup.on')}</button><button data-v="off">${txt('app.fxGroup.off')}</button></div></div>`)
         .join('')}</div>`;
       const draw = () => {
         card.querySelectorAll<HTMLButtonElement>('.fx-master button').forEach((b) => b.classList.toggle('on', (b.dataset.v === 'on') === fx[master]));
@@ -7984,31 +7977,31 @@ export class AppUI {
       draw();
       body.appendChild(card);
     };
-    fxGroup('Damage numbers', 'Numbers that pop up when monsters are hit.', 'damage', [
-      ['dmgNormal', 'Normal hits'],
-      ['dmgCrit', 'Critical hits'],
-      ['dmgResist', 'Resisted hits'],
-      ['dmgWeak', 'Weak-spot hits'],
+    fxGroup(txt('app.openSettings.damageNumbers'), txt('app.openSettings.numbersThatPopUp'), 'damage', [
+      ['dmgNormal', txt('app.openSettings.normalHits')],
+      ['dmgCrit', txt('app.openSettings.criticalHits')],
+      ['dmgResist', txt('app.openSettings.resistedHits')],
+      ['dmgWeak', txt('app.openSettings.weakSpotHits')],
     ]);
-    fxGroup('Status effect particles', 'What monsters show while affected by a status effect.', 'status', [
-      ['burn', `${fxIcon('fire')} Burning embers`],
-      ['poison', `${fxIcon('poison')} Poison bubbles`],
-      ['bleed', `${fxIcon('physical')} Bleeding drips`],
-      ['chill', `${fxIcon('frost')} Frost tint`],
-      ['acid', `${fxIcon('acid')} Acid puddles`],
-      ['radiant', `${fxIcon('radiant')} Radiant bursts`],
-      ['decay', `${fxIcon('decay')} Decay aura`],
-      ['arcane', `${fxIcon('arcane')} Arcane sparks`],
-      ['void', `${fxIcon('void')} Void gravity wells`],
+    fxGroup(txt('app.openSettings.statusEffectParticles'), txt('app.openSettings.whatMonstersShowWhile'), 'status', [
+      ['burn', `${txt('app.openSettings.burningEmbers', { v: fxIcon('fire') })}`],
+      ['poison', `${txt('app.openSettings.poisonBubbles', { v: fxIcon('poison') })}`],
+      ['bleed', `${txt('app.openSettings.bleedingDrips', { v: fxIcon('physical') })}`],
+      ['chill', `${txt('app.openSettings.frostTint', { v: fxIcon('frost') })}`],
+      ['acid', `${txt('app.openSettings.acidPuddles', { v: fxIcon('acid') })}`],
+      ['radiant', `${txt('app.openSettings.radiantBursts', { v: fxIcon('radiant') })}`],
+      ['decay', `${txt('app.openSettings.decayAura', { v: fxIcon('decay') })}`],
+      ['arcane', `${txt('app.openSettings.arcaneSparks', { v: fxIcon('arcane') })}`],
+      ['void', `${txt('app.openSettings.voidGravityWells', { v: fxIcon('void') })}`],
     ]);
-    choices('Area effect style', 'Fancy draws spells as animated pixel art (explosions, fireballs, lightning strikes, sun strikes, black holes, shield flashes, puffs as monsters fall) and puddles, bursts and auras as clusters of coloured pixel squares; Basic draws them as plain circles.', styles, () => st.aoeStyle, (v) => (st.aoeStyle = v));
-    choices('Clarity Border', 'A white outline round Hunters, monsters and their projectiles, so they stand out from the ground and the scenery. Low is a faint edge; Strong a bright one.', [['off', 'Off'], ['low', 'Low'], ['moderate', 'Moderate'], ['strong', 'Strong']], () => st.clarity, (v) => (st.clarity = v));
+    choices(txt('app.openSettings.areaEffectStyle'), txt('app.openSettings.fancyDrawsSpellsAs'), styles, () => st.aoeStyle, (v) => (st.aoeStyle = v));
+    choices(txt('app.openSettings.clarityBorder'), txt('app.openSettings.aWhiteOutlineRound'), [['off', txt('app.openSettings.off')], ['low', txt('app.openSettings.low')], ['moderate', txt('app.openSettings.moderate')], ['strong', txt('app.openSettings.strong')]], () => st.clarity, (v) => (st.clarity = v));
 
-    section('performance', 'Performance');
-    choices('Frame rate', 'The most times a second the battlefield is redrawn. 30 saves the most battery; Max follows your screen (up to 120 on some phones). The fight runs at the same speed either way.', [['30', '30'], ['60', '60'], ['max', 'Max']], () => st.fps, (v) => (st.fps = v));
-    section('save', 'Save');
+    section('performance', txt('app.openSettings.section.performance'));
+    choices(txt('app.openSettings.frameRate'), txt('app.openSettings.theMostTimesA'), [['30', '30'], ['60', '60'], ['max', txt('app.openSettings.max')]], () => st.fps, (v) => (st.fps = v));
+    section('save', txt('app.openSettings.section.save'));
     const wipe = el('div', 'card setting');
-    wipe.innerHTML = `<div class="setting-name">Reset all progress</div><p>Deletes your save: areas, Hunters, gear and materials. It cannot be undone.</p><button class="buy danger-btn">Reset…</button>`;
+    wipe.innerHTML = `<div class="setting-name">${txt('app.openSettings.resetAllProgress')}</div><p>${txt('app.openSettings.deletesYourSaveAreas')}</p><button class="buy danger-btn">${txt('app.openSettings.reset')}</button>`;
     $('.danger-btn', wipe).addEventListener('click', () =>
       this.showModal(`<h2>${tx('popup.reset.title')}</h2>${txp('popup.reset.body')}`, [
         { label: txt('popup.reset.cancel'), secondary: true },
@@ -8029,12 +8022,12 @@ export class AppUI {
 
     // Dev: jump to any point of the game, and save codes. In release builds only for the Dev name.
     if (import.meta.env.MODE === 'release' && !devUnlocked(g.state.settings.name)) return;
-    section('dev', 'Dev');
+    section('dev', txt('app.openSettings.section.dev'));
     body.appendChild(this.saveCodeCard());
     const perf = el('div', 'card setting');
-    perf.innerHTML = `<div class="setting-name">Frame times</div><p>A readout over the screen of frames per second and how many milliseconds each part of a frame takes (game, battlefield, drawing, menus; worst in brackets), refreshed every second. For finding what slows the game down on this phone.</p><button class="secondary perf-toggle"></button>`;
+    perf.innerHTML = `<div class="setting-name">${txt('app.openSettings.frameTimes')}</div><p>${txt('app.openSettings.aReadoutOverThe')}</p><button class="secondary perf-toggle"></button>`;
     const perfBtn = $('.perf-toggle', perf);
-    const perfLabel = () => (perfBtn.textContent = perfOn() ? 'Hide frame times' : 'Show frame times');
+    const perfLabel = () => (perfBtn.textContent = perfOn() ? txt('app.perfLabel.hideFrameTimes') : txt('app.perfLabel.showFrameTimes'));
     perfLabel();
     perfBtn.addEventListener('click', () => {
       setPerfOn(!perfOn());
@@ -8042,19 +8035,19 @@ export class AppUI {
     });
     body.appendChild(perf);
     const dev = el('div', 'card setting dev-progress');
-    dev.innerHTML = `<div class="setting-name">Progress</div><p>Load a saved point in the game: the start of an area (gear made from the last Guardian's materials) or its end, just before its Guardian falls, with Hunters, gear and monsters where a typical player would have them. Your own save is kept, and comes back with Restore.</p><button class="buy dev-load">Load a phase…</button><button class="secondary dev-mats">Materials for every piece you can reach</button><button class="secondary dev-restore hidden">Restore my save</button>`;
+    dev.innerHTML = `<div class="setting-name">${txt('app.openSettings.progress')}</div><p>${txt('app.openSettings.loadASavedPoint')}</p><button class="buy dev-load">${txt('app.openSettings.loadAPhase')}</button><button class="secondary dev-mats">${txt('app.openSettings.materialsForEveryPiece')}</button><button class="secondary dev-restore hidden">${txt('app.openSettings.restoreMySave')}</button>`;
     $('.dev-load', dev).addEventListener('click', () => void this.openDevPhases());
     $('.dev-mats', dev).addEventListener('click', () => {
       const reach = Math.max(...g.unlockedAreas.map((a) => AREAS.findIndex((x) => x.id === a) + 1));
       for (const gd of GEAR) if (gearArea(gd) <= reach) for (const [m, n] of Object.entries(gd.recipe) as [MaterialId, number][]) g.state.materials[m] += n;
       this.hooks.save();
-      this.toast(`🧰 Added the materials to craft every piece from ${AREAS.slice(0, reach).length} area${reach === 1 ? '' : 's'}`);
+      this.toast(`${txt('app.openSettings.addedTheMaterialsTo', { slice: AREAS.slice(0, reach).length, s: reach === 1 ? '' : 's' })}`);
     });
     const restore = $<HTMLButtonElement>('.dev-restore', dev);
     restore.addEventListener('click', () =>
-      this.showModal('<h2>Restore your save?</h2><p>The phase you are playing is replaced by the save you had before loading one.</p>', [
-        { label: 'Cancel', secondary: true },
-        { label: 'Restore', action: () => void this.hooks.devRestore() },
+      this.showModal(`<h2>${txt('app.openSettings.restoreYourSave')}</h2><p>${txt('app.openSettings.thePhaseYouAre')}</p>`, [
+        { label: txt('app.openSettings.cancel'), secondary: true },
+        { label: txt('app.openSettings.restore'), action: () => void this.hooks.devRestore() },
       ]),
     );
     void this.hooks.hasDevBackup().then((has) => restore.classList.toggle('hidden', !has));
@@ -8063,12 +8056,12 @@ export class AppUI {
     // Start over: a brand-new game with nothing bought (ads back, no Exalted Gems), keeping this device's settings
     // (your name, so Dev stays open); your current save is kept for Restore, as with a phase.
     const fresh = el('div', 'card setting dev-fresh');
-    fresh.innerHTML = `<div class="setting-name">Purchases</div><p>Clear every purchase (Remove Ads and Exalted Gems) and start the game over from the very beginning, to play it as a new player would. Your settings stay, and your current save is kept until you Restore it.</p><button class="buy dev-restart">Clear purchases &amp; start over</button><button class="secondary dev-unbuy">Clear purchases only</button>`;
+    fresh.innerHTML = `<div class="setting-name">${txt('app.openSettings.purchases')}</div><p>${txt('app.openSettings.clearEveryPurchaseRemove')}</p><button class="buy dev-restart">${txt('app.openSettings.clearPurchasesAmpStart')}</button><button class="secondary dev-unbuy">${txt('app.openSettings.clearPurchasesOnly')}</button>`;
     $('.dev-restart', fresh).addEventListener('click', () =>
-      this.showModal('<h2>Start over?</h2><p>Every purchase is cleared and the game starts from the very beginning. Your current save is kept, and comes back with Restore.</p>', [
-        { label: 'Cancel', secondary: true },
+      this.showModal(`<h2>${txt('app.openSettings.startOver')}</h2><p>${txt('app.openSettings.everyPurchaseIsCleared')}</p>`, [
+        { label: txt('app.openSettings.cancel'), secondary: true },
         {
-          label: 'Start over',
+          label: txt('app.openSettings.startOver2'),
           action: () => {
             const st = newGame();
             st.settings = structuredClone(g.state.settings);
@@ -8082,7 +8075,7 @@ export class AppUI {
       g.state.gems = 0;
       g.state.energy = Math.min(g.state.energy, g.energyMax);
       this.hooks.save();
-      this.toast('🧾 Purchases cleared: ads are back and Exalted Gems are 0');
+      this.toast(txt('app.openSettings.purchasesClearedAdsAre'));
       this.refresh();
     });
     body.appendChild(fresh);
@@ -8090,9 +8083,9 @@ export class AppUI {
     // Guardian moves: a preview switch while they were off for players (gone now they're on for everyone).
     if (!GUARDIAN_MOVES_ON) {
     const gm = el('div', 'card setting dev-guardians');
-    gm.innerHTML = `<div class="setting-name">Guardian moves</div><p>Preview the Guardians' new moves in their fights (sweeps, summons, charges, frozen time...). Not yet on for players; kept on this device until you switch it off.</p><button class="secondary gm-toggle"></button>`;
+    gm.innerHTML = `<div class="setting-name">${txt('app.openSettings.guardianMoves')}</div><p>${txt('app.openSettings.previewTheGuardiansNew')}</p><button class="secondary gm-toggle"></button>`;
     const gmBtn = $('.gm-toggle', gm);
-    const gmLabel = () => (gmBtn.textContent = this.hooks.guardianMoves() ? 'Switch Guardian moves off' : 'Switch Guardian moves on');
+    const gmLabel = () => (gmBtn.textContent = this.hooks.guardianMoves() ? txt('app.gmLabel.switchGuardianMovesOff') : txt('app.gmLabel.switchGuardianMovesOn'));
     gmLabel();
     gmBtn.addEventListener('click', () => {
       this.hooks.setGuardianMoves(!this.hooks.guardianMoves());
@@ -8103,7 +8096,7 @@ export class AppUI {
 
     // Minigames: every Expert version open, and events costing no energy, whatever the save says (this device only).
     const mgDev = el('div', 'card setting dev-minigames');
-    mgDev.innerHTML = `<div class="setting-name">Expert & energy</div><p>Open every minigame's ⚡ Expert version (normally each opens once its area is Unbound), and let every event and minigame start without spending energy. Kept on this device until you switch them off.</p><button class="secondary dev-expert"></button><button class="secondary dev-energy"></button>`;
+    mgDev.innerHTML = `<div class="setting-name">${txt('app.openSettings.expertEnergy')}</div><p>${txt('app.openSettings.openEveryMinigameS')}</p><button class="secondary dev-expert"></button><button class="secondary dev-energy"></button>`;
     const exBtn = $('.dev-expert', mgDev);
     const enBtn = $('.dev-energy', mgDev);
     const devLabels = () => {
@@ -8132,26 +8125,26 @@ export class AppUI {
   private saveCodeCard(): HTMLElement {
     const g = this.game;
     const card = el('div', 'card setting dev-codes');
-    card.innerHTML = `<div class="setting-name">Save codes</div><p>Copy your exact game as a code to keep or load on another device, or load a code to play from that point. Your own save is kept, and comes back with Restore.</p><button class="buy dev-copy">Copy save code</button><button class="secondary dev-paste">Load a save code…</button>`;
+    card.innerHTML = `<div class="setting-name">${txt('app.saveCodeCard.saveCodes')}</div><p>${txt('app.saveCodeCard.copyYourExactGame')}</p><button class="buy dev-copy">${txt('app.saveCodeCard.copySaveCode')}</button><button class="secondary dev-paste">${txt('app.saveCodeCard.loadASaveCode')}</button>`;
     $('.dev-copy', card).addEventListener('click', () => {
       void encodeSaveCode(g.state).then((code) => {
         const area = areaDef(g.area).name;
-        const info = `Lv ${g.levelOf('main')} · ${area} · run ${g.state.regression.runs + 1} · build ${__BUILD__}`;
-        this.showModal(`<h2>🛠️ Save code</h2><p>${esc(info)}</p><textarea class="code-box" readonly rows="6">${code}</textarea><p class="code-note">Copied to the clipboard. If it didn't copy, select the code above and copy it.</p>`, [{ label: 'Close', secondary: true }]);
+        const info = `${txt('app.saveCodeCard.lvRunBuild', { v: g.levelOf('main'), area, v2: g.state.regression.runs + 1, __BUILD__ })}`;
+        this.showModal(`<h2>${txt('app.saveCodeCard.saveCode')}</h2><p>${esc(info)}</p><textarea class="code-box" readonly rows="6">${code}</textarea><p class="code-note">${txt('app.saveCodeCard.copiedToTheClipboard')}</p>`, [{ label: txt('app.saveCodeCard.close'), secondary: true }]);
         const box = $<HTMLTextAreaElement>('.code-box', this.modal);
         box.addEventListener('focus', () => box.select());
-        navigator.clipboard?.writeText(code).catch(() => ($('.code-note', this.modal).textContent = "Couldn't copy it: select the code above and copy it."));
+        navigator.clipboard?.writeText(code).catch(() => ($('.code-note', this.modal).textContent = txt('app.saveCodeCard.couldnTCopyIt')));
       });
     });
     $('.dev-paste', card).addEventListener('click', () => {
-      this.showModal(`<h2>🛠️ Load a save code</h2><p>Paste a code below. Loading it replaces the game you're playing; your own save is kept until you Restore it.</p><textarea class="code-box" rows="6" placeholder="PH1.…" autocomplete="off" spellcheck="false"></textarea>`, [
-        { label: 'Cancel', secondary: true },
+      this.showModal(`<h2>${txt('app.saveCodeCard.loadASaveCode2')}</h2><p>${txt('app.saveCodeCard.pasteACodeBelow')}</p><textarea class="code-box" rows="6" placeholder="${txt('app.saveCodeCard.ph1')}" autocomplete="off" spellcheck="false"></textarea>`, [
+        { label: txt('app.saveCodeCard.cancel'), secondary: true },
         {
-          label: 'Load',
+          label: txt('app.saveCodeCard.load'),
           action: () => {
             const code = $<HTMLTextAreaElement>('.code-box', this.modal).value;
             void decodeSaveCode(code).then((st) => {
-              if (!st) return this.toast("That isn't a save code (check it was copied whole)");
+              if (!st) return this.toast(txt('app.saveCodeCard_action.thatIsnTA'));
               st.settings = structuredClone(g.state.settings);
               st.lastSeen = Date.now();
               void this.hooks.devPhase(st);
@@ -8186,11 +8179,11 @@ export class AppUI {
       if (!st) return '';
       const gm = new Game(st);
       const hunters = HUNTERS.filter((h) => st.hunters[h.id].recruited).length;
-      return `Lv ${gm.levelOf('main')}${hunters ? ` · ${hunters} Hunter${hunters === 1 ? '' : 's'}` : ''}`;
+      return `${txt('app.summary.lv', { v: gm.levelOf('main'), hunters: hunters ? ` ${txt('app.summary.hunter', { hunters, s: hunters === 1 ? '' : 's' })}` : '' })}`;
     };
     const rows = AREAS.map((a) => {
       const btn = (key: string, label: string) =>
-        presets[key] ? `<button class="secondary dev-phase" data-key="${key}"><b>${label}</b><small>${summary(key)}</small></button>` : `<button class="secondary" disabled><b>${label}</b><small>Not recorded</small></button>`;
+        presets[key] ? `<button class="secondary dev-phase" data-key="${key}"><b>${label}</b><small>${summary(key)}</small></button>` : `<button class="secondary" disabled><b>${label}</b><small>${txt('app.btn.notRecorded')}</small></button>`;
       // An Unbound phase (just Unbound, after a Regression), where one is recorded.
       const ub = presets[`${a.id}-unbound`] ? `<div class="dev-row"><div class="dev-area">${a.icon} Unbound ${a.name}</div>${btn(`${a.id}-unbound`, 'Just Unbound')}</div>` : '';
       return `<div class="dev-row"><div class="dev-area">${a.icon} ${a.name}</div>${btn(`${a.id}-start`, 'Start')}${btn(`${a.id}-end`, 'Before Guardian')}</div>${ub}`;
@@ -8239,19 +8232,19 @@ export class AppUI {
     const level = g.levelOf('main');
     const draft: MainLook = { ...g.state.settings.look };
     const rows: Array<{ key: keyof MainLook; label: string; options: string[] }> = [
-      { key: 'head', label: 'Head', options: LOOK_HEADS },
-      { key: 'body', label: 'Body', options: LOOK_BODIES },
-      { key: 'skin', label: 'Skin', options: SKIN_TONES.map((t) => t.id) },
-      { key: 'hair', label: 'Hair', options: HAIR_COLORS.map((t) => t.id) },
-      { key: 'eyes', label: 'Eyes', options: EYE_COLORS.map((t) => t.id) },
+      { key: 'head', label: txt('app.openLookEditor.head'), options: LOOK_HEADS },
+      { key: 'body', label: txt('app.openLookEditor.body'), options: LOOK_BODIES },
+      { key: 'skin', label: txt('app.openLookEditor.skin'), options: SKIN_TONES.map((t) => t.id) },
+      { key: 'hair', label: txt('app.openLookEditor.hair'), options: HAIR_COLORS.map((t) => t.id) },
+      { key: 'eyes', label: txt('app.openLookEditor.eyes'), options: EYE_COLORS.map((t) => t.id) },
     ];
     const rowHtml = rows
-      .map((r) => `<div class="look-row" data-key="${r.key}"><span class="look-label">${r.label}</span><button class="buy look-arrow" data-d="-1" aria-label="Previous">◀</button><div class="look-value"></div><button class="buy look-arrow" data-d="1" aria-label="Next">▶</button></div>`)
+      .map((r) => `<div class="look-row" data-key="${r.key}"><span class="look-label">${r.label}</span><button class="buy look-arrow" data-d="-1" aria-label="${txt('app.openLookEditor.previous')}">◀</button><div class="look-value"></div><button class="buy look-arrow" data-d="1" aria-label="${txt('app.openLookEditor.next')}">▶</button></div>`)
       .join('');
     let open = true;
-    this.showModal(`<h2>Hunter Sprite</h2><canvas class="look-preview" width="${4 * LOOK_CELL.w * 3}" height="${LOOK_CELL.h * 3}"></canvas><div class="look-rows">${rowHtml}</div><p class="look-lock hidden"></p>`, [
+    this.showModal(`<h2>${txt('app.openLookEditor.hunterSprite')}</h2><canvas class="look-preview" width="${4 * LOOK_CELL.w * 3}" height="${LOOK_CELL.h * 3}"></canvas><div class="look-rows">${rowHtml}</div><p class="look-lock hidden"></p>`, [
       {
-        label: 'Confirm',
+        label: txt('app.openLookEditor.confirm'),
         action: () => {
           open = false;
           g.state.settings.look = { ...draft };
@@ -8260,7 +8253,7 @@ export class AppUI {
           onSaved();
         },
       },
-      { label: 'Cancel', secondary: true, action: () => (open = false) },
+      { label: txt('app.openLookEditor.cancel'), secondary: true, action: () => (open = false) },
     ]);
     const box = $('.modal-box', this.modal);
     box.classList.add('look-box');
@@ -8275,19 +8268,19 @@ export class AppUI {
         const v = $('.look-row[data-key=' + r.key + '] .look-value', box);
         const id = draft[r.key];
         if (r.key === 'hair' && id === 'natural') {
-          v.innerHTML = 'Natural';
+          v.innerHTML = txt('app.sync.natural');
         } else if (r.key === 'skin' || r.key === 'eyes' || r.key === 'hair') {
           const t = (r.key === 'skin' ? SKIN_TONES : r.key === 'hair' ? HAIR_COLORS : EYE_COLORS).find((x) => x.id === id)!;
           // Hair's ramp runs dark to light; skin's and eyes' run light to dark.
           const [c1, c0] = r.key === 'hair' ? [t.ramp[2], t.ramp[1]] : [t.ramp[0], t.ramp[1] ?? t.ramp[0]];
           v.innerHTML = `<i class="look-swatch" style="background:rgb(${c1.join(',')});box-shadow:inset 0 -6px rgb(${c0.join(',')})"></i>${t.name}`;
-        } else v.innerHTML = `${(r.key === 'head' ? headName : partName)(id as LookPart)}${locked(id) ? ` <small>🔒 Lv ${partLevel(id as LookPart)}</small>` : ''}`;
+        } else v.innerHTML = `${(r.key === 'head' ? headName : partName)(id as LookPart)}${locked(id) ? ` <small>${txt('app.sync.lv', { v: partLevel(id as LookPart) })}</small>` : ''}`;
         v.classList.toggle('locked', (r.key === 'head' || r.key === 'body') && locked(id));
       }
       const need = Math.max(locked(draft.head) ? partLevel(draft.head) : 0, locked(draft.body) ? partLevel(draft.body) : 0);
       confirm.disabled = need > 0;
       lockNote.classList.toggle('hidden', !need);
-      lockNote.textContent = need ? `Your Hunter needs Lv ${need} to wear this.` : '';
+      lockNote.textContent = need ? `${txt('app.sync.yourHunterNeedsLv', { need })}` : '';
       void buildMainSheet(draft).then((sheet) => (previewSheet = sheet));
     };
     let previewSheet: HTMLCanvasElement | null = null;
@@ -8365,7 +8358,7 @@ export class AppUI {
     const matsHtml = shown.length
       ? `<div class="offline-mats">${shown
           .map(([m, n]) => `<div class="offline-mat" title="${materialDef(m).name}">${gemHtml(m)}<span>${materialDef(m).name}</span><b>+${fmt(n)}</b></div>`)
-          .join('')}</div>${all.length > shown.length ? '<div class="offline-more" aria-label="More materials in Details">• • •</div>' : ''}`
+          .join('')}</div>${all.length > shown.length ? `<div class="offline-more" aria-label="${txt('app.showOffline.moreMaterialsInDetails')}">• • •</div>` : ''}`
       : '';
     this.showModal(
       `<h2>${tx('popup.offline.title')}</h2>
@@ -8457,33 +8450,33 @@ function yieldHtml(r: FarmRates, where: string): string {
     .map(([m, n]) => `${gemHtml(m)}${fmt(n * 60)}`)
     .join(' ');
   const down = Math.max(0, ...Object.values(r.stunned).map((x) => x ?? 0));
-  const warn = down >= 0.05 ? `<div class="knockouts">💫 Stunned ${Math.round(down * 100)}% of the time: too weak for this area</div>` : '';
-  return `<div class="yield">${where ? `${where}: ` : ''}≈ 🪙 ${fmt(r.gold * 60)}/min${mats ? ` · ${mats} /min` : ''}</div>${warn}`;
+  const warn = down >= 0.05 ? `<div class="knockouts">${txt('app.yieldHtml.stunnedOfTheTime', { v: Math.round(down * 100) })}</div>` : '';
+  return `<div class="yield">${txt('app.yieldHtml.min', { where: where ? `${where}: ` : '', v: fmt(r.gold * 60), mats: mats ? ` ${txt('app.yieldHtml.min2', { mats })}` : '' })}</div>${warn}`;
 }
 
 const STAT_LABELS: Record<GearStat, string> = {
-  damage: 'damage',
-  rate: 'attack speed',
-  range: 'range',
-  crit: 'crit',
-  stun: 'stun time',
-  guard: 'shield',
-  gold: 'gold',
-  drops: 'drops',
-  radius: 'area size',
-  pierce: 'pierce',
-  cooldown: 'ability cooldowns',
-  critDamage: 'crit damage',
-  duration: 'status power',
-  abilityPower: 'ability power',
-  statusChance: 'status chance',
-  bowDamage: 'damage with bows',
-  gunDamage: 'damage with guns',
-  meleeDamage: 'damage with melee weapons',
-  magicDamage: 'damage with magic weapons',
-  knockback: 'knockback',
-  flurry: 'Flurry',
-  rally: 'Rally damage',
+  damage: txt('ui.STAT_LABELS.damage'),
+  rate: txt('app.STAT_LABELS.attackSpeed'),
+  range: txt('ui.STAT_LABELS.range'),
+  crit: txt('ui.STAT_LABELS.crit'),
+  stun: txt('app.STAT_LABELS.stunTime'),
+  guard: txt('ui.STAT_LABELS.guard'),
+  gold: txt('ui.STAT_LABELS.gold'),
+  drops: txt('ui.STAT_LABELS.drops'),
+  radius: txt('app.STAT_LABELS.areaSize'),
+  pierce: txt('ui.STAT_LABELS.pierce'),
+  cooldown: txt('app.STAT_LABELS.abilityCooldowns'),
+  critDamage: txt('app.STAT_LABELS.critDamage'),
+  duration: txt('app.STAT_LABELS.statusPower'),
+  abilityPower: txt('app.STAT_LABELS.abilityPower'),
+  statusChance: txt('app.STAT_LABELS.statusChance'),
+  bowDamage: txt('app.STAT_LABELS.damageWithBows'),
+  gunDamage: txt('app.STAT_LABELS.damageWithGuns'),
+  meleeDamage: txt('app.STAT_LABELS.damageWithMeleeWeapons'),
+  magicDamage: txt('app.STAT_LABELS.damageWithMagicWeapons'),
+  knockback: txt('ui.STAT_LABELS.knockback'),
+  flurry: txt('app.STAT_LABELS.flurry'),
+  rally: txt('app.STAT_LABELS.rallyDamage'),
 };
 
 /** A difference in one stat, e.g. "+20% damage" or "−3 range". */
@@ -8517,7 +8510,7 @@ function gearCardHtml(it: GearItem, vs: GearItem | null = null): string {
       const a = st[k] ?? 0;
       const b = other[k] ?? 0;
       const d = a - b;
-      const shown = a !== 0 && describeGear({ [k]: a }) ? `<span class="${a < 0 ? 'penalty' : ''}">${describeGear({ [k]: a })}</span>` : `<s>no ${STAT_LABELS[k]}</s>`;
+      const shown = a !== 0 && describeGear({ [k]: a }) ? `<span class="${a < 0 ? 'penalty' : ''}">${describeGear({ [k]: a })}</span>` : `<s>${txt('ui.gearCardHtml.no', { v: STAT_LABELS[k] })}</s>`;
       const cmp = vs && Math.abs(d) > 1e-9 ? `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${statDelta(k, d)}</span>` : '';
       return `<li>${shown}${cmp}</li>`;
     })
@@ -8534,7 +8527,7 @@ function gearCardHtml(it: GearItem, vs: GearItem | null = null): string {
   const speed = weaponSpeed(gd, it.stars);
   const otherSpeed = vs ? weaponSpeed(gearDef(vs.base), vs.stars) : 0;
   const speedHtml = speed
-    ? `<div class="gc-speed" title="Attacks a second for your Hunter before training and skills">${Number(speed.toFixed(2))} attacks/s${vs && otherSpeed && Math.abs(speed - otherSpeed) > 0.005 ? ` <span class="${speed > otherSpeed ? 'up' : 'down'}">${speed > otherSpeed ? '▲' : '▼'} ${Number(Math.abs(speed - otherSpeed).toFixed(2))}</span>` : ''}</div>`
+    ? `<div class="gc-speed" title="${txt('app.gearCardHtml.attacksASecondFor')}">${txt('ui.gearCardHtml.attacksS', { v: Number(speed.toFixed(2)), vs: vs && otherSpeed && Math.abs(speed - otherSpeed) > 0.005 ? ` <span class="${speed > otherSpeed ? 'up' : 'down'}">${speed > otherSpeed ? '▲' : '▼'} ${Number(Math.abs(speed - otherSpeed).toFixed(2))}</span>` : '' })}</div>`
     : '';
   const all =
     lines +
@@ -8542,9 +8535,9 @@ function gearCardHtml(it: GearItem, vs: GearItem | null = null): string {
       ? `<li class="gc-effect">${specialText(gd)}</li>`
       : '') +
     (!gd.special && gearTypes(gd).length > 1
-      ? `<li class="gc-effect">${gd.perShot ? `Each projectile deals one of its types in turn, at full damage` : `Each hit is split evenly between its ${gearTypes(gd).length} types`}</li>`
+      ? `<li class="gc-effect">${gd.perShot ? `${txt('app.gearCardHtml.eachProjectileDealsOne')}` : `${txt('app.gearCardHtml.eachHitIsSplit', { gearTypes: gearTypes(gd).length })}`}</li>`
       : '') +
-    (gd.typeBonus ? `<li class="gc-effect">${dtIcon(gd.typeBonus.type)} +${Math.round(gd.typeBonus.bonus * gearStarPower(gd, it.stars) * 100)}% ${DAMAGE_TYPES[gd.typeBonus.type].name} damage</li>` : '') +
+    (gd.typeBonus ? `<li class="gc-effect">${txt('app.gearCardHtml.damage', { v: dtIcon(gd.typeBonus.type), v2: Math.round(gd.typeBonus.bonus * gearStarPower(gd, it.stars) * 100), v3: DAMAGE_TYPES[gd.typeBonus.type].name })}</li>` : '') +
     // Built-in effects (always there), then the modifier slots: filled ones, then the empty ones.
     (gd.builtIn ?? [])
       .map((bi) => {
@@ -8554,12 +8547,12 @@ function gearCardHtml(it: GearItem, vs: GearItem | null = null): string {
       })
       .join('') +
     (it.mods ?? []).filter(Boolean).map((m) => `<li class="gc-mod ${m!.kind}${modPerfect(m!) ? ' perfect' : ''}">${modText(m!, gd)}</li>`).join('') +
-    `<li class="gc-mod gc-slot">◇ Empty modifier slot</li>`.repeat(Math.max(0, modSlotCount(gd) - (it.mods ?? []).filter(Boolean).length)) +
+    `<li class="gc-mod gc-slot">${txt('app.gearCardHtml.emptyModifierSlot')}</li>`.repeat(Math.max(0, modSlotCount(gd) - (it.mods ?? []).filter(Boolean).length)) +
     (gd.identity ? `<li class="gc-effect"><span>✨ ${advancedTips ? describeEffect(gd.identity, it.stars, gd) : simpleEffect(gd.identity)}</span></li>` : '') +
     (gd.effect ? `<li class="gc-effect"><span>✨ ${advancedTips ? describeEffect(gd.effect, it.stars, gd) : simpleEffect(gd.effect)}</span></li>` : '') +
-    (gd.bane ? `<li class="gc-effect">${tagIconHtml(ARCHETYPE_TAG_ICONS[gd.bane.archetype])} +${Math.round(gd.bane.bonus * gearStarPower(gd, it.stars) * 100)}% damage vs ${ARCHETYPES[gd.bane.archetype].name}s</li>` : '') +
-    (gd.findDrop ? `<li class="gc-effect">💎 ${it.stars >= gd.findDrop.stars ? '' : `At ${gd.findDrop.stars}★: `}${gd.findDrop.chance * 100}% chance for ${materialDef(gd.findDrop.material).name} from ${ARCHETYPES[gd.findDrop.archetype].name.toLowerCase()} kills</li>` : '');
-  return `<div class="gear-card rar${gd.unboundOf ? ' ubg' : ''}" style="--rc:${gearColor(gd.id)}"><div class="gc-head"><i>${gearIcon(gd)}</i><div><b>${gd.name}</b><small>${RARITIES[gd.rarity].name} ${gearKindName(gd).toLowerCase()} · <span class="stars">${starsHtml(it.stars)}</span>${gd.unboundOf ? ' · <span class="ub-tag">Unbound</span>' : ''}</small><div class="gc-typeline">${procTypeTags(gd)}</div>${hitHtml ? `<div class="gc-dmgline">${hitHtml}</div>` : ''}${speedHtml}</div></div><ul class="gc-stats">${all}</ul></div>`;
+    (gd.bane ? `<li class="gc-effect">${txt('app.gearCardHtml.damageVsS', { v: tagIconHtml(ARCHETYPE_TAG_ICONS[gd.bane.archetype]), v2: Math.round(gd.bane.bonus * gearStarPower(gd, it.stars) * 100), v3: ARCHETYPES[gd.bane.archetype].name })}</li>` : '') +
+    (gd.findDrop ? `<li class="gc-effect">${txt('app.gearCardHtml.chanceForFromKills', { v: it.stars >= gd.findDrop.stars ? '' : `${txt('app.gearCardHtml.at', { stars: gd.findDrop.stars })} `, v2: gd.findDrop.chance * 100, materialDef: materialDef(gd.findDrop.material).name, v3: ARCHETYPES[gd.findDrop.archetype].name.toLowerCase() })}</li>` : '');
+  return `<div class="gear-card rar${gd.unboundOf ? ' ubg' : ''}" style="--rc:${gearColor(gd.id)}"><div class="gc-head"><i>${gearIcon(gd)}</i><div><b>${gd.name}</b><small>${RARITIES[gd.rarity].name} ${gearKindName(gd).toLowerCase()} · <span class="stars">${starsHtml(it.stars)}</span>${gd.unboundOf ? ` · <span class="ub-tag">${txt('app.gearCardHtml.unbound')}</span>` : ''}</small><div class="gc-typeline">${procTypeTags(gd)}</div>${hitHtml ? `<div class="gc-dmgline">${hitHtml}</div>` : ''}${speedHtml}</div></div><ul class="gc-stats">${all}</ul></div>`;
 }
 
 /**
@@ -8578,7 +8571,7 @@ function fmtSpan(seconds: number): string {
 }
 
 /** The sign-in providers' names and marks (Google's "G", Apple's logo, an envelope for email). */
-const PROVIDER_NAMES: Record<AuthProvider, string> = { google: 'Google', apple: 'Apple', email: 'email' };
+const PROVIDER_NAMES: Record<AuthProvider, string> = { google: txt('app.PROVIDER_NAMES.google'), apple: txt('app.PROVIDER_NAMES.apple'), email: 'email' };
 const PROVIDER_ICONS: Record<AuthProvider, string> = {
   google:
     '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
@@ -8604,7 +8597,7 @@ const HOLD_POPUPS = {
 } as const;
 
 /** A monster at its max level wears a crown in its card's top-left corner. */
-const MAX_CROWN = `<img class="max-crown hidden" src="${gearIconUrl('armor7/068')}" alt="" title="Max level" draggable="false">`;
+const MAX_CROWN = `<img class="max-crown hidden" src="${gearIconUrl('armor7/068')}" alt="" title="${txt('app.MAX_CROWN.maxLevel')}" draggable="false">`;
 
 /** The menu's Prestige entry: the sword on Pocket Hunter's own icon. */
 const PRESTIGE_MENU_SPRITE = 'weapons/015';
@@ -8645,13 +8638,13 @@ let mainHunterName = '';
 const LOOT_SOUND_MAX = 5;
 const LOOT_SOUND_WINDOW = 10_000;
 
-const mainName = () => mainHunterName || 'You';
+const mainName = () => mainHunterName || txt('app.mainName.you');
 /**
  * A card's corner tag: "Expand ›", or, while there are skill or evolution points to spend, "N points available ›" in
  * gold (greyed out when nothing in reach can be bought with them yet). Holding the card spends them.
  */
 function expandTag(tag: HTMLElement, points: number, stuck: boolean): void {
-  const text = points > 0 ? `${fmt(points)} point${points === 1 ? '' : 's'} available ›` : 'Expand ›';
+  const text = points > 0 ? `${txt('app.expandTag.pointAvailable', { v: fmt(points), s: points === 1 ? '' : 's' })}` : txt('app.expandTag.expand');
   if (tag.textContent !== text) tag.textContent = text;
   tag.classList.toggle('pts', points > 0);
   tag.classList.toggle('stuck', stuck);
@@ -8700,7 +8693,7 @@ const UI_URL = `${import.meta.env.BASE_URL}ui/`;
 
 /** The Exalted Gem, the premium currency's icon. */
 function gemIcon(): string {
-  return `<img class="ei gem-ic exalted" src="${gearIconUrl('custom/003')}" alt="Exalted Gems" draggable="false">`;
+  return `<img class="ei gem-ic exalted" src="${gearIconUrl('custom/003')}" alt="${txt('app.gemIcon.exaltedGems')}" draggable="false">`;
 }
 
 /** Local midnight after `t`, and midnight going into the next Monday (when dailies and weeklies reset). */
@@ -8729,7 +8722,7 @@ function clockText(seconds: number): string {
 
 /** A boost tier's time: "15 min", "1 hr", "1.5 hr". */
 function boostDur(minutes: number): string {
-  return minutes < 60 ? `${minutes} min` : `${Number((minutes / 60).toFixed(1))} hr`;
+  return minutes < 60 ? `${txt('app.boostDur.min', { minutes })}` : txt('app.boostDur.hr', { hours: fmt(minutes / 60) });
 }
 
 /** A whole number with thousands separators (gem counts). */
@@ -8781,7 +8774,7 @@ function abilitiesHtml(def: HunterDef | null): string {
   const list = def ? hunterAbilities(def) : MAIN_ABILITIES;
   const uses = def ? hunterWeaponsNote(def) : '';
   return `<div class="hero-abilities">${list
-    .map((a) => `<div class="ha-row"><span class="ha-kind ${a.kind}">${a.kind === 'active' ? 'Active' : 'Passive'}</span><p><b class="ha-name">${a.name}:</b> ${a.text}</p></div>`)
+    .map((a) => `<div class="ha-row"><span class="ha-kind ${a.kind}">${a.kind === 'active' ? txt('app.abilitiesHtml.active') : txt('app.abilitiesHtml.passive')}</span><p><b class="ha-name">${a.name}:</b> ${a.text}</p></div>`)
     .join('')}${uses ? `<div class="ha-uses">${uses}</div>` : ''}</div>`;
 }
 
@@ -8799,15 +8792,15 @@ const gearKindName = (gd: GearDef): string =>
 function tweakText(gd: GearDef): string {
   const t = gd.tweak!;
   const parts: string[] = [];
-  if (t.thrusts) parts.push(`${t.thrusts} stabs per attack (or daggers thrown)${t.rate && t.rate < 1 ? ', but slower' : t.rate && t.rate > 1 ? ', and faster' : ''}`);
-  else if (t.rate) parts.push(`${t.rate < 1 ? 'Slower' : 'Faster'} attacks`);
-  if (t.bolts) parts.push(`${t.bolts} bolts before its big spell`);
-  if (t.wave) parts.push('Sends out a wave that travels twice as far, hitting monsters as it passes, instead of bursting around you');
+  if (t.thrusts) parts.push(`${txt('app.tweakText.stabsPerAttackOr', { thrusts: t.thrusts, rate: t.rate && t.rate < 1 ? txt('app.tweakText.butSlower') : t.rate && t.rate > 1 ? txt('app.tweakText.andFaster') : '' })}`);
+  else if (t.rate) parts.push(`${txt('ui.tweakText.attacks', { v: t.rate < 1 ? txt('app.tweakText.slower') : txt('app.tweakText.faster') })}`);
+  if (t.bolts) parts.push(`${txt('app.tweakText.boltsBeforeItsBig', { bolts: t.bolts })}`);
+  if (t.wave) parts.push(txt('app.tweakText.sendsOutAWave'));
   return parts.join('; ');
 }
 
 /** Short names for gear effects, for their tags (the full text is in the tag's popup). */
-const EFFECT_TAG: Record<NonNullable<GearDef['effect']>['kind'], string> = { thorns: 'Thorns', block: 'Shield Burst', evade: 'Evasion', pulse: 'Pulse', summon: 'Summoner', wave: 'Wave', strike: 'Lightning Strike', chill: 'Chill Aura', spell: 'Spell', unique: 'Unique', potion: 'Potion' };
+const EFFECT_TAG: Record<NonNullable<GearDef['effect']>['kind'], string> = { thorns: txt('app.EFFECT_TAG.thorns'), block: txt('app.EFFECT_TAG.shieldBurst'), evade: txt('app.EFFECT_TAG.evasion'), pulse: txt('app.EFFECT_TAG.pulse'), summon: txt('app.EFFECT_TAG.summoner'), wave: txt('app.EFFECT_TAG.wave'), strike: txt('app.EFFECT_TAG.lightningStrike'), chill: txt('app.EFFECT_TAG.chillAura'), spell: txt('app.EFFECT_TAG.spell'), unique: txt('app.EFFECT_TAG.unique'), potion: txt('app.EFFECT_TAG.potion') };
 
 /** Keeps a row of tiles to two lines: the tiles past them are hidden and the last one shown becomes "...". */
 function foldChips(box: HTMLElement | null): void {
@@ -8912,7 +8905,7 @@ function statusTip(gd: GearDef, t: DamageType): string {
 function simpleEffect(e: GearEffect): string {
   switch (e.kind) {
     case 'summon':
-      return tx('tip.effect.summon', { name: e.name });
+      return tx('tip.effect.summon', { name: plural(e.name) });
     case 'spell':
       return tx('tip.effect.spell', { spell: SPELLS[e.spell].name, desc: SPELLS[e.spell].desc });
     case 'unique':
@@ -8957,7 +8950,7 @@ function featTag(icon: string, name: string, tip: string, color = 'var(--gold)',
 /** The short name for how a weapon differs from the rest of its class. */
 function tweakName(gd: GearDef): string {
   const t = gd.tweak!;
-  return t.thrusts ? 'Flurry' : t.bolts ? 'Bolts' : t.wave ? 'Wave Focus' : t.rate && t.rate < 1 ? 'Slow' : 'Quick';
+  return t.thrusts ? txt('app.tweakName.flurry') : t.bolts ? txt('app.tweakName.bolts') : t.wave ? txt('app.tweakName.waveFocus') : t.rate && t.rate < 1 ? txt('app.tweakName.slow') : txt('app.tweakName.quick');
 }
 
 /**
@@ -8969,7 +8962,7 @@ function tweakName(gd: GearDef): string {
 const MOD_SLOT_TAG_COLORS = ['#7fd8e0', '#8fb4ff', '#c08cff'];
 function modSlotTag(n: number): string {
   const color = MOD_SLOT_TAG_COLORS[Math.min(n, MOD_SLOT_TAG_COLORS.length) - 1];
-  return `<button type="button" class="dtype-tag feat-tag mod-slot-tag mod-slots-${n}" style="--dc:${color}" data-tip="${esc(tx('tip.gear.modSlots', { n, s: n === 1 ? '' : 's' }))}"><span class="ic mod-pips">${'<i></i>'.repeat(n)}</span>${n} Mod Slot${n === 1 ? '' : 's'}</button>`;
+  return `<button type="button" class="dtype-tag feat-tag mod-slot-tag mod-slots-${n}" style="--dc:${color}" data-tip="${esc(tx('tip.gear.modSlots', { n, s: n === 1 ? '' : 's' }))}"><span class="ic mod-pips">${'<i></i>'.repeat(n)}</span>${txt('app.modSlotTag.modSlot', { n, s: n === 1 ? '' : 's' })}</button>`;
 }
 
 /** A piece's tags; `modSlots` puts its modifier slots first (the crafting card: Inventory shows the slots themselves). */
@@ -9015,18 +9008,18 @@ function featureTags(gd: GearDef, stars = 1, modSlots = false): string {
   if (gd.armorType) tags.push(featTag(ARMOR_TAG_ICONS[gd.armorType], ARMOR_TYPES[gd.armorType].name, ARMOR_TYPES[gd.armorType].desc));
   if (gd.accType) tags.push(featTag(ACC_TAG_ICONS[gd.accType], ACC_TYPES[gd.accType].name, ACC_TYPES[gd.accType].desc));
   if (gd.trinket) tags.push(featTag(TRINKET_TAG_ICONS[gd.trinket], TRINKET_TYPES[gd.trinket].name, TRINKET_TYPES[gd.trinket].desc));
-  if (gd.ability) tags.push(featTag(FEATURE_TAG_ICONS.ability, 'Ability', gd.ability));
+  if (gd.ability) tags.push(featTag(FEATURE_TAG_ICONS.ability, txt('app.featureTags.ability'), gd.ability));
   for (const ef of [gd.identity, gd.effect])
-    if (ef) tags.push(featTag(ef.kind === 'summon' ? SUMMON_TAG_ICONS[ef.type] : EFFECT_TAG_ICONS[ef.kind], ef.kind === 'summon' ? `${ef.name}s` : EFFECT_TAG[ef.kind], advancedTips ? `${describeEffect(ef, stars, gd)}${'base' in ef ? `<br><small>${tx('tip.gear.ownDamage')}</small>` : ''}` : simpleEffect(ef)));
+    if (ef) tags.push(featTag(ef.kind === 'summon' ? SUMMON_TAG_ICONS[ef.type] : EFFECT_TAG_ICONS[ef.kind], ef.kind === 'summon' ? plural(ef.name) : EFFECT_TAG[ef.kind], advancedTips ? `${describeEffect(ef, stars, gd)}${'base' in ef ? `<br><small>${tx('tip.gear.ownDamage')}</small>` : ''}` : simpleEffect(ef)));
   if (gd.bane) {
     const a = ARCHETYPES[gd.bane.archetype];
-    tags.push(featTag(ARCHETYPE_TAG_ICONS[gd.bane.archetype], `${a.name} Bane`, tx(advancedTips ? 'tip.gear.bane' : 'tip.gear.baneSimple', { pct: Math.round(gd.bane.bonus * gearStarPower(gd, stars) * 100), kind: a.name })));
+    tags.push(featTag(ARCHETYPE_TAG_ICONS[gd.bane.archetype], `${txt('app.featureTags.bane', { name: a.name })}`, tx(advancedTips ? 'tip.gear.bane' : 'tip.gear.baneSimple', { pct: Math.round(gd.bane.bonus * gearStarPower(gd, stars) * 100), kind: a.name })));
   }
-  if (gd.golden) tags.push(featTag(FEATURE_TAG_ICONS.ability, 'Gold Finder', `Gold monsters appear ${Math.round(gd.golden * gearStarPower(gd, stars) * 100)}% more often in the wearer's area.`));
+  if (gd.golden) tags.push(featTag(FEATURE_TAG_ICONS.ability, txt('app.featureTags.goldFinder'), `${txt('app.featureTags.goldMonstersAppearMore', { v: Math.round(gd.golden * gearStarPower(gd, stars) * 100) })}`));
   if (gd.findDrop) {
     const f = gd.findDrop;
     const fv = { stars: f.stars, kind: ARCHETYPES[f.archetype].name.toLowerCase(), pct: f.chance * 100, material: materialDef(f.material).name };
-    tags.push(featTag(FEATURE_TAG_ICONS.finder, 'Finder', `${tx(advancedTips ? 'tip.gear.finder' : 'tip.gear.finderSimple', fv)}${stars >= f.stars ? '' : ` (now ${stars}★)`}`));
+    tags.push(featTag(FEATURE_TAG_ICONS.finder, txt('app.featureTags.finder'), `${tx(advancedTips ? 'tip.gear.finder' : 'tip.gear.finderSimple', fv)}${stars >= f.stars ? '' : ` ${txt('app.featureTags.now', { stars })}`}`));
   }
   return tags.length ? `<div class="feat-tags">${tags.join('')}</div>` : '';
 }
@@ -9069,15 +9062,15 @@ if (typeof document !== 'undefined')
 /** The intro line for a minigame that blesses Refine or Enchant: its score tiers and what they do. */
 function blessingIntro(g: Game, ev: EventDef): string {
   const b = ev.blessing!;
-  const what = b.kind === 'refine' ? 'Refine' : 'Enchant';
-  return `✨ Score ${b.tiers.join(' / ')} for ${MINIGAME_BUFFS[ev.minigame!].per} charges of blessing on your ${what}s, with 1 / 2 / 3 extra rolls: ${b.tiers.map((_, i) => `${Math.round(g.perfectChance(i + 1) * 100)}%`).join(' / ')} perfect a roll instead of ${Math.round(g.perfectChance(0) * 100)}%.`;
+  const what = b.kind === 'refine' ? txt('app.blessingIntro.refine') : txt('app.blessingIntro.enchant');
+  return `${txt('app.blessingIntro.scoreForChargesOf', { v: b.tiers.join(' / '), v2: MINIGAME_BUFFS[ev.minigame!].per, what, v3: b.tiers.map((_, i) => `${Math.round(g.perfectChance(i + 1) * 100)}%`).join(' / '), v4: Math.round(g.perfectChance(0) * 100) })}`;
 }
 
 /** A length of time in round words: "45 min", "2 h", "1 h 30 min". */
 function span(seconds: number): string {
   const m = Math.round(seconds / 60);
   const h = Math.floor(m / 60);
-  return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+  return h ? `${txt('app.span.hours', { h })}${m % 60 ? ` ${txt('app.span.min', { v: m % 60 })}` : ''}` : `${txt('app.span.min2', { m })}`;
 }
 
 /** Three stars, the first `n` lit. */
@@ -9105,23 +9098,22 @@ const NEXT_HUNTERS_SHOWN = 3;
  */
 function unlockText(g: Game, def: HunterDef): string {
   const u = def.unlock;
-  if (g.state.regression.runs > 0) return `Reach the ${areaDef(def.area).name}`;
+  if (g.state.regression.runs > 0) return `${txt('app.unlockText.reachThe', { areaDef: areaDef(def.area).name })}`;
   const { have, need } = g.unlockProgress(def.id);
   const of = ` (${fmt(Math.min(have, need))}/${fmt(need)})`;
   if ('event' in u) {
     const ev = eventDef(u.event);
-    const count = u.times > 1 ? ` ${u.times} times (${Math.min(have, need)}/${u.times})` : '';
-    const what = ev.kind === 'guardian' ? `Beat the ${areaDef(ev.area).name} Guardian` : ev.kind === 'minigame' ? `Play ${ev.name}` : `Survive a ${ev.name} in the ${areaDef(ev.area).name}`;
+    const count = u.times > 1 ? ` ${txt('app.unlockText.times', { times: u.times, v: Math.min(have, need) })}` : '';
+    const what = ev.kind === 'guardian' ? `${txt('app.unlockText.beatTheGuardian', { areaDef: areaDef(ev.area).name })}` : ev.kind === 'minigame' ? `${txt('app.unlockText.play', { name: ev.name })}` : `${txt('app.unlockText.surviveAInThe', { name: ev.name, areaDef: areaDef(ev.area).name })}`;
     return `${what}${count}`;
   }
-  if ('enemy' in u) return `Slay ${fmt(need)} ${plural(enemyDef(u.enemy).name)}${of}`;
-  if ('archetype' in u) return `Slay ${fmt(need)} ${ARCHETYPES[u.archetype].name.toLowerCase()} in the ${areaDef(u.area).name}${of}`;
-  if ('trains' in u) return `Train your Hunters ${fmt(need)} times in all${of}`;
-  return `Have 🪙 ${fmt(need)} at once${of}`;
+  if ('enemy' in u) return `${txt('app.unlockText.slay', { v: fmt(need), plural: plural(enemyDef(u.enemy).name), of })}`;
+  if ('archetype' in u) return `${txt('app.unlockText.slayInThe', { v: fmt(need), v2: ARCHETYPES[u.archetype].name.toLowerCase(), areaDef: areaDef(u.area).name, of })}`;
+  if ('trains' in u) return `${txt('app.unlockText.trainYourHuntersTimes', { v: fmt(need), of })}`;
+  return `${txt('app.unlockText.haveAtOnce', { v: fmt(need), of })}`;
 }
 
 /** A monster's name in the plural: Toadstools, Gazing Eyes, Ice Wolves. */
-const plural = (name: string): string => (/f$/.test(name) ? name.replace(/f$/, 'ves') : /[^aeiou]y$/.test(name) ? name.replace(/y$/, 'ies') : `${name}s`);
 
 /** A Hunter's icon frame: 'hf-asc' (gold) once ascended, 'hf-max' (iridescent) for a Guild Hunter at Lv 100. */
 let heroFrame: (who: Wearer) => string = () => '';
@@ -9210,8 +9202,8 @@ function dropsText(e: EnemyDef, rarity = true, unbound = false): string {
     return `${gemHtml(mat(d.material))} <b>${materialDef(d.material).name}</b>${r === 'common' || !rarity ? '' : ` <small style="color:${RARITIES[r].color}">(${RARITIES[r].name})</small>`}`;
   });
   const all = [`${gemHtml(mat(e.material))} <b>${materialDef(e.material).name}</b>`, ...extra];
-  const mats = all.length > 2 ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}` : all.join(' and ');
-  return `Drops ${mats}${lootChance(e.id) > 0 ? ' · 🎁 can carry gear' : ''}`;
+  const mats = all.length > 2 ? `${txt('app.dropsText.and', { v: all.slice(0, -1).join(', '), v2: all[all.length - 1] })}` : all.join(` ${txt('ui.dropsText.and')} `);
+  return `${txt('app.dropsText.drops', { mats, v: lootChance(e.id) > 0 ? txt('app.dropsText.canCarryGear') : '' })}`;
 }
 
 /** A monster's tags: Flying (passes over the scenery) and Ranged (shoots from afar). */
@@ -9222,9 +9214,9 @@ function beastSub(def: EnemyDef, extra = ''): string {
 
 function beastTags(def: EnemyDef): string {
   const tags = [
-    FLYING.has(def.id) ? `<span class="beast-tag flying" title="${esc(txt('tip.markers.flying'))}">Flying</span>` : '',
-    def.ranged ? `<span class="beast-tag ranged" title="${esc(txt('tip.markers.ranged'))}">Ranged</span>` : '',
-    def.summoner ? `<span class="beast-tag summoner" title="${esc(txt('tip.markers.summoner'))}">Summoner</span>` : '',
+    FLYING.has(def.id) ? `<span class="beast-tag flying" title="${esc(txt('tip.markers.flying'))}">${txt('app.beastTags.flying')}</span>` : '',
+    def.ranged ? `<span class="beast-tag ranged" title="${esc(txt('tip.markers.ranged'))}">${txt('app.beastTags.ranged')}</span>` : '',
+    def.summoner ? `<span class="beast-tag summoner" title="${esc(txt('tip.markers.summoner'))}">${txt('app.beastTags.summoner')}</span>` : '',
   ];
   return tags.join('');
 }
@@ -9236,7 +9228,7 @@ function dropListHtml(e: EnemyDef): string {
     const r = dropRarity(d.share);
     rows.push(`<div class="lore-drop">${gemHtml(d.material)}<b>${materialDef(d.material).name}</b>${r === 'common' ? '' : `<small style="color:${RARITIES[r].color}">${RARITIES[r].name}</small>`}</div>`);
   }
-  if (lootChance(e.id) > 0) rows.push('<div class="lore-drop lore-gear">Can also carry gear</div>');
+  if (lootChance(e.id) > 0) rows.push(`<div class="lore-drop lore-gear">${txt('app.dropListHtml.canAlsoCarryGear')}</div>`);
   return rows.join('');
 }
 
@@ -9264,8 +9256,8 @@ function affinityHtml(e: EnemyDef, compact = false): string {
   const row = (label: string, cls: string, types: DamageType[]) =>
     types.length ? `<div class="aff ${cls}"><span class="aff-label">${label}</span>${types.map(tag).join('')}</div>` : '';
   return compact
-    ? `<div class="affinities compact">${row('Weak', 'weak', e.weak)}${row('Resists', 'resist', e.resist)}</div>`
-    : `<div class="affinities">${row(`Weak ×${WEAK_MULT}`, 'weak', e.weak)}${row(`Resists ×${RESIST_MULT}`, 'resist', e.resist)}</div>`;
+    ? `<div class="affinities compact">${row(txt('app.affinityHtml.weak'), 'weak', e.weak)}${row(txt('app.affinityHtml.resists'), 'resist', e.resist)}</div>`
+    : `<div class="affinities">${row(`${txt('app.affinityHtml.weak2', { wEAK_MULT: WEAK_MULT })}`, 'weak', e.weak)}${row(`${txt('app.affinityHtml.resists2', { rESIST_MULT: RESIST_MULT })}`, 'resist', e.resist)}</div>`;
 }
 
 /**
@@ -9437,11 +9429,11 @@ function prestigeHtml(g: Game, gd: GearDef): string {
         })
         .join('');
   // Once every part is done, the Prestige itself costs days of the area's materials.
-  const cost = def.cost && !done ? `<div class="prest-cost"><small>Prestige cost, once ${def.feats.length > 1 ? 'every part is' : 'the feat is'} done:</small><div class="fc-cost">${recipeHtml(g, def.cost, 0, (m) => g.prestigeHave(m))}</div><small class="pc-either">${tx('prestige.costEither')}</small>${g.prestigeReady(gd.id) ? `<button class="buy prest-go" data-prestige="${gd.id}"${g.canPrestige(gd.id) ? '' : ' disabled'}>✨ Prestige</button>` : ''}</div>` : '';
-  return `<div class="fc-label">Prestige${done ? ' ✓' : ''}</div><div class="prestige-box${done ? ' done' : ''}">
-    ${done ? '<p>Prestiged.</p>' : parts}
+  const cost = def.cost && !done ? `<div class="prest-cost"><small>${txt('app.prestigeHtml.prestigeCostOnceDone', { v: def.feats.length > 1 ? txt('app.prestigeHtml.everyPartIs') : txt('app.prestigeHtml.theFeatIs') })}</small><div class="fc-cost">${recipeHtml(g, def.cost, 0, (m) => g.prestigeHave(m))}</div><small class="pc-either">${tx('prestige.costEither')}</small>${g.prestigeReady(gd.id) ? `<button class="buy prest-go" data-prestige="${gd.id}"${g.canPrestige(gd.id) ? '' : ' disabled'}>${txt('app.prestigeHtml.prestige')}</button>` : ''}</div>` : '';
+  return `<div class="fc-label">${txt('app.prestigeHtml.prestige2', { done: done ? ' ✓' : '' })}</div><div class="prestige-box${done ? ' done' : ''}">
+    ${done ? `<p>${txt('app.prestigeHtml.prestiged')}</p>` : parts}
     ${cost}
-    <p class="prest-bonus">${done ? 'Bonus: ' : 'Prestige bonus: '}${prestigeBonusText(def.bonus)}${gd.unboundOf ? ' (shared with its original)' : ''}</p>
+    <p class="prest-bonus">${done ? 'Bonus: ' : txt('app.prestigeHtml.prestigeBonus')}${prestigeBonusText(def.bonus)}${gd.unboundOf ? txt('app.prestigeHtml.sharedWithItsOriginal') : ''}</p>
   </div>`;
 }
 
@@ -9450,9 +9442,9 @@ function modSlotsHtml(g: Game, uid: number): string {
   const slots = g.modSlots(uid);
   if (!item || !slots.length) return '';
   const gd = gearDef(item.base);
-  return `<div class="mod-slots"><div class="filter-label">Modifiers</div>${slots
-    .map((m) => `<div class="mod-slot${m ? ' full' : ''}${m && modPerfect(m) ? ' perfect' : ''}">${m ? `${modText(m, gd)}${modPerfect(m) ? ' <em class="perfect-tag">Perfect</em>' : ''}` : '<i>Empty slot</i>'}</div>`)
-    .join('')}${g.refineOpen || g.enchantOpen ? '' : '<p class="refine-note">Recruit Kargesh the Blacksmith (Ember Mines) to Refine, or Marceline the Enchantress (Venom Caverns) to Enchant.</p>'}</div>`;
+  return `<div class="mod-slots"><div class="filter-label">${txt('app.modSlotsHtml.modifiers')}</div>${slots
+    .map((m) => `<div class="mod-slot${m ? ' full' : ''}${m && modPerfect(m) ? ' perfect' : ''}">${m ? `${modText(m, gd)}${modPerfect(m) ? ` <em class="perfect-tag">${txt('app.modSlotsHtml.perfect')}</em>` : ''}` : `<i>${txt('app.modSlotsHtml.emptySlot')}</i>`}</div>`)
+    .join('')}${g.refineOpen || g.enchantOpen ? '' : `<p class="refine-note">${txt('app.modSlotsHtml.recruitKargeshTheBlacksmith')}</p>`}</div>`;
 }
 
 /**
@@ -9512,14 +9504,14 @@ function revealWithPixels(box: HTMLElement, palette: string[], fall: 1 | -1, don
 /** A modifier in words, with its icon (its rolled value on this piece). */
 /** A modifier in a few words, for a toast: an enchantment's name, or a refine's one-line stat. */
 function modName(m: GearMod, gd: GearDef): string {
-  if (m.kind === 'enchant' && m.id === 'divine') return `✨ ${divineOf(gd)?.name ?? 'Divine'}`;
+  if (m.kind === 'enchant' && m.id === 'divine') return `✨ ${divineOf(gd)?.name ?? txt('app.modName.divine')}`;
   return m.kind === 'refine' ? modText(m, gd) : `${enchantIcon(ENCHANTS[m.id])} ${ENCHANTS[m.id].name}`;
 }
 
 function modText(m: GearMod, gd: GearDef): string {
   if (m.kind === 'enchant' && m.id === 'divine') {
     const dv = divineOf(gd);
-    return `✨ <b class="divine-name">Divine: ${dv?.name ?? 'Divine'}</b>: ${dv?.desc ?? ''} (every ${divineCooldownOf(gd) / 60} minutes on ${RARITIES[gd.rarity].name} gear)`;
+    return `✨ <b class="divine-name">Divine: ${dv?.name ?? txt('app.modText.divine')}</b>${txt('app.modText.everyMinutesOnGear', { desc: dv?.desc ?? '', v: divineCooldownOf(gd) / 60, v2: RARITIES[gd.rarity].name })}`;
   }
   const v = modValue(m, gd);
   return m.kind === 'refine' ? `${REFINES[m.stat].icon} ${REFINES[m.stat].text(v)}` : `${enchantIcon(ENCHANTS[m.id])} ${ENCHANTS[m.id].name}: ${ENCHANTS[m.id].text(v, modPower(m, gd), enchantTierHit(gd))}`;
@@ -9550,7 +9542,7 @@ function dtypeTag(gd: GearDef): string {
 /** What a Special weapon does with its many elements, in words. */
 function specialText(gd: GearDef): string {
   const types = gearTypes(gd);
-  const how = `${gd.perShot ? 'each projectile deals the next element in turn' : 'its hits split between its elements'} (${types.map((t) => dtIcon(t)).join('')})`;
+  const how = `${gd.perShot ? txt('app.specialText.eachProjectileDealsThe') : txt('app.specialText.itsHitsSplitBetween')} (${types.map((t) => dtIcon(t)).join('')})`;
   const proc = gd.proc ? ` ${tx(advancedTips ? 'tip.gear.specialProcAdvanced' : 'tip.gear.specialProc', { pct: Math.round(gd.proc * 100) })}` : '';
   return `${specialIcon()} ${tx('tip.gear.special', { how, first: DAMAGE_TYPES[types[0]].name })}${proc}`;
 }
@@ -9575,7 +9567,7 @@ function recipeHtml(g: Game, cost: Partial<Record<MaterialId, number>>, gold = 0
   return (
     (Object.entries(cost) as [MaterialId, number][])
       .map(([m, n]) => `<div class="fc-mat${have(m) < n ? ' short' : ''}">${gemHtml(m)}<span>${materialDef(m).name}</span><b>${fmt(have(m))} / ${fmt(n)}</b></div>`)
-      .join('') + (gold > 0 ? `<div class="fc-mat${g.state.gold < gold ? ' short' : ''}"><span class="gem">🪙</span><span>Gold</span><b>${fmt(g.state.gold)} / ${fmt(gold)}</b></div>` : '')
+      .join('') + (gold > 0 ? `<div class="fc-mat${g.state.gold < gold ? ' short' : ''}"><span class="gem">🪙</span><span>${txt('app.recipeHtml.gold')}</span><b>${fmt(g.state.gold)} / ${fmt(gold)}</b></div>` : '')
   );
 }
 
@@ -9604,14 +9596,14 @@ function statTable(gd: GearDef, cols: Array<{ label: string; stars: number }>, a
   const keys = BONUS_FILTERS.map((b) => b.id).filter((k) => totals.some((t) => (t[k] ?? 0) !== 0));
   const rows = keys.map((k) => `<div class="st-row"><span>${BONUS_FILTERS.find((b) => b.id === k)!.name}</span>${totals.map((t) => `<b>${statValue(k, t[k] ?? 0)}</b>`).join('')}</div>`);
   // A weapon's own hit damage grows with its stars too.
-  if (gd.weaponClass) rows.unshift(`<div class="st-row"><span>Hit damage</span>${cols.map((c) => `<b>${fmt(weaponHit(gd, c.stars))}</b>`).join('')}</div>`);
+  if (gd.weaponClass) rows.unshift(`<div class="st-row"><span>${txt('app.statTable.hitDamage')}</span>${cols.map((c) => `<b>${fmt(weaponHit(gd, c.stars))}</b>`).join('')}</div>`);
   // A bane's bonus damage grows with the stars like any stat (the tag says who it's against).
   if (gd.bane) {
     const bane = gd.bane;
-    rows.push(`<div class="st-row"><span>${ARCHETYPES[bane.archetype].name} Bane</span>${cols.map((c) => `<b>+${Math.round(bane.bonus * gearStarPower(gd, c.stars) * 100)}%</b>`).join('')}</div>`);
+    rows.push(`<div class="st-row"><span>${txt('app.statTable.bane', { v: ARCHETYPES[bane.archetype].name })}</span>${cols.map((c) => `<b>+${Math.round(bane.bonus * gearStarPower(gd, c.stars) * 100)}%</b>`).join('')}</div>`);
   }
   for (const ef of [gd.identity, gd.effect])
-    if (ef && 'base' in ef) rows.push(`<div class="st-row"><span>${ef.kind === 'summon' ? 'Summon' : ef.kind === 'pulse' ? 'Pulse' : ef.kind === 'thorns' ? 'Thorns' : 'Ability'} damage</span>${cols.map((c) => `<b>${fmt(effectBase(ef, c.stars, gd))}</b>`).join('')}</div>`);
+    if (ef && 'base' in ef) rows.push(`<div class="st-row"><span>${txt('ui.statTable.damage', { v: ef.kind === 'summon' ? txt('app.statTable.summon') : ef.kind === 'pulse' ? txt('app.statTable.pulse') : ef.kind === 'thorns' ? txt('app.statTable.thorns') : txt('app.statTable.ability') })}</span>${cols.map((c) => `<b>${fmt(effectBase(ef, c.stars, gd))}</b>`).join('')}</div>`);
   // Rows set a line apart below (a weapon's attack speed): shown at the same stars, but not what upgrading is about.
   const below = apart.map((a, i) => `<div class="st-row${i ? '' : ' st-apart'}"><span>${a.label}</span>${a.values.map((v) => `<b>${v}</b>`).join('')}</div>`);
   if (!rows.length && !below.length) return '';
@@ -9661,65 +9653,65 @@ const CLASS_ICONS: Record<WeaponClass, string> = {
 
 /** The status effect each damage type inflicts. */
 const STATUS_NAMES: Partial<Record<DamageType, string>> = {
-  physical: 'Bleeding',
-  fire: 'Burning',
-  acid: 'Acid puddle',
-  frost: 'Chilled',
-  radiant: 'Radiant burst',
-  poison: 'Poisoned',
-  arcane: 'Exposed',
-  decay: 'Decay aura',
-  lightning: 'Arcing',
-  void: 'Gravity well',
+  physical: txt('app.STATUS_NAMES.bleeding'),
+  fire: txt('app.STATUS_NAMES.burning'),
+  acid: txt('app.STATUS_NAMES.acidPuddle'),
+  frost: txt('app.STATUS_NAMES.chilled'),
+  radiant: txt('app.STATUS_NAMES.radiantBurst'),
+  poison: txt('app.STATUS_NAMES.poisoned'),
+  arcane: txt('app.STATUS_NAMES.exposed'),
+  decay: txt('app.STATUS_NAMES.decayAura'),
+  lightning: txt('app.STATUS_NAMES.arcing'),
+  void: txt('app.STATUS_NAMES.gravityWell'),
 };
 
 /** Short, player-facing traits of a weapon type for the Tutorials page: in words, or (Advanced Info) with its exact numbers. */
 function weaponTraits(c: WeaponClassDef, advanced: boolean): string[] {
-  const speed = (r: number) => (r >= 1.3 ? 'Very fast' : r >= 1 ? 'Fast' : r >= 0.75 ? 'Steady' : r >= 0.55 ? 'Slow' : 'Very slow');
-  const knock = (k: number) => (k >= 300 ? 'Extreme' : k >= 180 ? 'Strong' : 'Light');
-  const reach = (r: number) => (r >= 1.3 ? 'Very long' : r >= 1.05 ? 'Long' : r >= 0.8 ? 'Medium' : 'Short');
+  const speed = (r: number) => (r >= 1.3 ? txt('app.speed.veryFast') : r >= 1 ? txt('app.speed.fast') : r >= 0.75 ? txt('app.speed.steady') : r >= 0.55 ? txt('app.speed.slow') : txt('app.speed.verySlow'));
+  const knock = (k: number) => (k >= 300 ? txt('app.knock.extreme') : k >= 180 ? txt('app.knock.strong') : txt('app.knock.light'));
+  const reach = (r: number) => (r >= 1.3 ? txt('app.reach.veryLong') : r >= 1.05 ? txt('app.reach.long') : r >= 0.8 ? txt('app.reach.medium') : txt('app.reach.short'));
   const deg = (rad: number) => `${Math.round((rad * 180) / Math.PI)}\u00b0`;
   const num = (n: number) => `${+n.toFixed(2)}`;
   const out: string[] = [];
   if (advanced) {
-    out.push(`⏱️ ×${num(c.rate)} attack speed`);
-    out.push(`💢 ×${num(c.damage)} damage`);
-    if (c.attack === 'shot') out.push(`📏 ${Math.round(c.range * 100)}% range`);
-    else if (c.attack === 'dagger') out.push(`📏 ${c.reach} reach, thrown out to ${Math.round(c.range * 100)}% range`);
-    else if (c.attack === 'stab') out.push(`📏 ${c.reach} long, ${c.width} wide`);
-    else if (c.attack === 'sweep') out.push(`📏 ${c.reach} reach, ${deg(c.arc ?? 0)} arc`);
-    else if (c.attack === 'slam' || c.attack === 'nova') out.push(`📏 ${c.reach} radius${c.wave ? ', as a wave' : ''}`);
-    else out.push('📏 Whole field');
-    if (c.thrusts) out.push(`🔪 ${c.thrusts} stabs`);
-    if (c.volley) out.push(`🎇 ${c.volley}-bolt volleys, ${deg(c.fan ?? 0)} fan`);
-    if (c.stack) out.push(`🎯 +${Math.round(c.stack * 100)}% per extra bolt on the same monster`);
-    if (c.pierce) out.push(`➡️ Pierces ${c.pierce}`);
-    if (c.followThrough) out.push(`➡️ Carries on ${c.followThrough} past its target`);
-    if (c.bounces) out.push(`↪️ Bounces ${c.bounces}`);
-    if (c.spell) out.push(`💥 Spell every ${c.spell.every + 1}: ×${num(c.spell.damage)} damage, ${c.spell.radius} wide`);
-    if (c.summon) out.push(`🐾 Charges through the crowd: ×${num(c.summon.hit ?? 1)} per strike`);
-    if (c.mag) out.push(`🔄 ${c.mag} ${c.spell ? 'casts' : 'shots'}, then a ${c.reload}-shot reload`);
-    if (c.knock) out.push(`💨 ${c.knock} knockback`);
+    out.push(`${txt('app.weaponTraits.attackSpeed', { v: num(c.rate) })}`);
+    out.push(`${txt('app.weaponTraits.damage', { v: num(c.damage) })}`);
+    if (c.attack === 'shot') out.push(`${txt('app.weaponTraits.range', { v: Math.round(c.range * 100) })}`);
+    else if (c.attack === 'dagger') out.push(`${txt('app.weaponTraits.reachThrownOutTo', { reach: c.reach, v: Math.round(c.range * 100) })}`);
+    else if (c.attack === 'stab') out.push(`${txt('app.weaponTraits.longWide', { reach: c.reach, width: c.width })}`);
+    else if (c.attack === 'sweep') out.push(`${txt('app.weaponTraits.reachArc', { reach: c.reach, v: deg(c.arc ?? 0) })}`);
+    else if (c.attack === 'slam' || c.attack === 'nova') out.push(`${txt('app.weaponTraits.radius', { reach: c.reach, wave: c.wave ? txt('app.weaponTraits.asAWave') : '' })}`);
+    else out.push(txt('app.weaponTraits.wholeField'));
+    if (c.thrusts) out.push(`${txt('app.weaponTraits.stabs', { thrusts: c.thrusts })}`);
+    if (c.volley) out.push(`${txt('app.weaponTraits.boltVolleysFan', { volley: c.volley, v: deg(c.fan ?? 0) })}`);
+    if (c.stack) out.push(`${txt('app.weaponTraits.perExtraBoltOn', { v: Math.round(c.stack * 100) })}`);
+    if (c.pierce) out.push(`${txt('app.weaponTraits.pierces', { pierce: c.pierce })}`);
+    if (c.followThrough) out.push(`${txt('app.weaponTraits.carriesOnPastIts', { followThrough: c.followThrough })}`);
+    if (c.bounces) out.push(`${txt('app.weaponTraits.bounces', { bounces: c.bounces })}`);
+    if (c.spell) out.push(`${txt('app.weaponTraits.spellEveryDamageWide', { v: c.spell.every + 1, v2: num(c.spell.damage), radius: c.spell.radius })}`);
+    if (c.summon) out.push(`${txt('app.weaponTraits.chargesThroughTheCrowd', { v: num(c.summon.hit ?? 1) })}`);
+    if (c.mag) out.push(`${txt('app.weaponTraits.thenAShotReload', { mag: c.mag, spell: c.spell ? 'casts' : 'shots', reload: c.reload })}`);
+    if (c.knock) out.push(`${txt('app.weaponTraits.knockback', { knock: c.knock })}`);
     return out;
   }
   out.push(`⏱️ ${speed(c.rate)}`);
-  out.push(`💢 ${c.damage >= 1.5 ? 'Heavy' : c.damage <= 0.6 ? 'Light' : 'Medium'} hits`);
-  if (c.attack === 'shot') out.push(`📏 ${reach(c.range)} range`);
-  else if (c.attack === 'dagger') out.push('📏 Close, or thrown');
-  else if (c.attack === 'stab') out.push('📏 Long thrust');
-  else if (c.attack === 'sweep') out.push('📏 Close sweep');
-  else if (c.attack === 'slam') out.push('📏 Slams all around');
-  else if (c.attack === 'nova') out.push(c.wave ? '🌊 A wave outward' : '📏 Around the Hunter');
-  else out.push('📏 Whole field');
-  if (c.thrusts) out.push('🔪 Bursts of stabs');
-  if (c.volley) out.push('🎇 Volleys');
-  if (c.pierce) out.push('➡️ Pierces');
-  if (c.followThrough) out.push('➡️ Follow-through');
-  if (c.bounces) out.push('↪️ Bounces');
-  if (c.spell) out.push('💥 Big spells');
-  if (c.summon) out.push('🐾 Summons');
-  if (c.mag) out.push(c.spell ? '🔄 Recharges after its spell' : '🔄 Reloads');
-  if (c.knock) out.push(`💨 ${knock(c.knock)} knockback`);
+  out.push(`${txt('app.weaponTraits.hits', { v: c.damage >= 1.5 ? txt('app.weaponTraits.heavy') : c.damage <= 0.6 ? txt('app.weaponTraits.light') : txt('app.weaponTraits.medium') })}`);
+  if (c.attack === 'shot') out.push(`${txt('app.weaponTraits.range2', { v: reach(c.range) })}`);
+  else if (c.attack === 'dagger') out.push(txt('app.weaponTraits.closeOrThrown'));
+  else if (c.attack === 'stab') out.push(txt('app.weaponTraits.longThrust'));
+  else if (c.attack === 'sweep') out.push(txt('app.weaponTraits.closeSweep'));
+  else if (c.attack === 'slam') out.push(txt('app.weaponTraits.slamsAllAround'));
+  else if (c.attack === 'nova') out.push(c.wave ? txt('app.weaponTraits.aWaveOutward') : txt('app.weaponTraits.aroundTheHunter'));
+  else out.push(txt('app.weaponTraits.wholeField'));
+  if (c.thrusts) out.push(txt('app.weaponTraits.burstsOfStabs'));
+  if (c.volley) out.push(txt('app.weaponTraits.volleys'));
+  if (c.pierce) out.push(txt('app.weaponTraits.pierces2'));
+  if (c.followThrough) out.push(txt('app.weaponTraits.followThrough'));
+  if (c.bounces) out.push(txt('app.weaponTraits.bounces2'));
+  if (c.spell) out.push(txt('app.weaponTraits.bigSpells'));
+  if (c.summon) out.push(txt('app.weaponTraits.summons'));
+  if (c.mag) out.push(c.spell ? txt('app.weaponTraits.rechargesAfterItsSpell') : txt('app.weaponTraits.reloads'));
+  if (c.knock) out.push(`${txt('app.weaponTraits.knockback2', { v: knock(c.knock) })}`);
   return out;
 }
 
@@ -9728,7 +9720,7 @@ function archetypeMods(a: WeaponArchetype): string[] {
   const num = (n: number) => `${+n.toFixed(2)}`;
   const out: string[] = [];
   const mul = (v: number | undefined, label: string) => v !== undefined && v !== 1 && out.push(`×${num(v)} ${label}`);
-  mul(a.rate, 'attack speed');
+  mul(a.rate, txt('app.archetypeMods.attackSpeed'));
   mul(a.damage, 'damage');
   mul(a.range, 'range');
   mul(a.reach, 'reach');
@@ -9738,19 +9730,19 @@ function archetypeMods(a: WeaponArchetype): string[] {
   mul(a.fan, 'fan');
   mul(a.followThrough, 'follow-through');
   mul(a.reload, 'reload');
-  if (a.crit) out.push(`+${Math.round(a.crit * 100)}% Crit chance`);
-  if (a.pierce) out.push(`+${a.pierce} pierce`);
-  if (a.thrusts !== undefined) out.push(`${a.thrusts} stabs`);
-  if (a.volley !== undefined) out.push(`${a.volley}-bolt volleys`);
-  if (a.mag !== undefined) out.push(`${a.mag} shots before reloading`);
-  if (a.bounces !== undefined) out.push(a.bounces ? `${a.bounces} bounces` : 'No bounces');
-  if (a.orb) out.push('Leaves an orb');
-  if (a.spellEvery !== undefined) out.push(`Spell every ${a.spellEvery + 1}`);
-  mul(a.spellDamage, 'spell damage');
-  mul(a.spellRadius, 'spell size');
-  mul(a.summonDuration, 'summon time');
-  mul(a.summonBites, 'strike damage');
-  mul(a.summonSpeed, 'summon move speed');
+  if (a.crit) out.push(`${txt('app.archetypeMods.critChance', { v: Math.round(a.crit * 100) })}`);
+  if (a.pierce) out.push(`${txt('app.archetypeMods.pierce', { pierce: a.pierce })}`);
+  if (a.thrusts !== undefined) out.push(`${txt('ui.archetypeMods.stabs', { thrusts: a.thrusts })}`);
+  if (a.volley !== undefined) out.push(`${txt('app.archetypeMods.boltVolleys', { volley: a.volley })}`);
+  if (a.mag !== undefined) out.push(`${txt('app.archetypeMods.shotsBeforeReloading', { mag: a.mag })}`);
+  if (a.bounces !== undefined) out.push(a.bounces ? `${txt('ui.archetypeMods.bounces', { bounces: a.bounces })}` : txt('app.archetypeMods.noBounces'));
+  if (a.orb) out.push(txt('app.archetypeMods.leavesAnOrb'));
+  if (a.spellEvery !== undefined) out.push(`${txt('app.archetypeMods.spellEvery', { v: a.spellEvery + 1 })}`);
+  mul(a.spellDamage, txt('app.archetypeMods.spellDamage'));
+  mul(a.spellRadius, txt('app.archetypeMods.spellSize'));
+  mul(a.summonDuration, txt('app.archetypeMods.summonTime'));
+  mul(a.summonBites, txt('app.archetypeMods.strikeDamage'));
+  mul(a.summonSpeed, txt('app.archetypeMods.summonMoveSpeed'));
   return out;
 }
 
@@ -9758,7 +9750,7 @@ function archetypeMods(a: WeaponArchetype): string[] {
 function titleWithFilter(title: HTMLElement, open: () => void): HTMLElement {
   const row = el('div', 'title-row');
   const btn = el('button', 'filter-btn filter-corner', '⚙️');
-  btn.title = 'Filter';
+  btn.title = txt('app.titleWithFilter.filter');
   btn.setAttribute('aria-label', 'Filter');
   btn.addEventListener('click', open);
   row.append(title, btn);
@@ -9817,27 +9809,27 @@ function nodeBonusLines(n: TreeNode, rank: number): string[] {
   for (const [stat, per] of Object.entries(n.effect) as Array<[TreeStat, number]>) {
     const v = per * rank;
     switch (stat) {
-      case 'damage': out.push(`${pct(v)} damage`); break;
-      case 'rate': out.push(`${pct(v)} attack speed`); break;
-      case 'recovery': out.push(`−${pctText(1 - SKILL_RECOVERY ** v)} stun time`); break;
-      case 'crit': out.push(`${pct(v)} crit chance`); break;
-      case 'critDamage': out.push(`${pct(v)} crit damage`); break;
-      case 'range': out.push(`+${+v.toFixed(1)} range`); break;
-      case 'pierce': out.push(`+${v} pierce`); break;
-      case 'radius': out.push(`${pct(v)} area size`); break;
-      case 'bane': out.push(`${pct(v)} bonus damage`); break;
-      case 'bolts': out.push(`+${+v.toFixed(2)} blood bolts`); break;
-      case 'guard': out.push(`+${v} shield charge${v === 1 ? '' : 's'}`); break;
-      case 'rally': out.push(`+${v} shield charge${v === 1 ? '' : 's'} for every other Hunter in the same area`); break;
+      case 'damage': out.push(`${txt('ui.nodeBonusLines.damage', { v: pct(v) })}`); break;
+      case 'rate': out.push(`${txt('app.nodeBonusLines.attackSpeed', { v: pct(v) })}`); break;
+      case 'recovery': out.push(`${txt('app.nodeBonusLines.stunTime', { v: pctText(1 - SKILL_RECOVERY ** v) })}`); break;
+      case 'crit': out.push(`${txt('app.nodeBonusLines.critChance', { v: pct(v) })}`); break;
+      case 'critDamage': out.push(`${txt('app.nodeBonusLines.critDamage', { v: pct(v) })}`); break;
+      case 'range': out.push(`${txt('app.nodeBonusLines.range', { v: +v.toFixed(1) })}`); break;
+      case 'pierce': out.push(`${txt('app.nodeBonusLines.pierce', { v })}`); break;
+      case 'radius': out.push(`${txt('app.nodeBonusLines.areaSize', { v: pct(v) })}`); break;
+      case 'bane': out.push(`${txt('app.nodeBonusLines.bonusDamage', { v: pct(v) })}`); break;
+      case 'bolts': out.push(`${txt('app.nodeBonusLines.bloodBolts', { v: +v.toFixed(2) })}`); break;
+      case 'guard': out.push(`${txt('app.nodeBonusLines.shieldCharge', { v, s: v === 1 ? '' : 's' })}`); break;
+      case 'rally': out.push(`${txt('app.nodeBonusLines.shieldChargeForEvery', { v, s: v === 1 ? '' : 's' })}`); break;
       case 'gold': out.push(`${pct(v)} gold`); break;
-      case 'drops': out.push(`${pct(v)} material drops`); break;
-      case 'tapPower': out.push(`${pct(v)} tap damage`); break;
-      case 'tapSize': out.push(`${pct(v)} tap area`); break;
-      case 'cooldown': out.push(`−${pctText(v)} cooldowns`); break;
-      case 'duration': out.push(`${pct(v)} status duration`); break;
-      case 'multishot': out.push(`+${+v.toFixed(2)} extra shot${v === 1 ? '' : 's'}`); break;
-      case 'bounces': out.push(`+${v} bounce${v === 1 ? '' : 's'}`); break;
-      case 'ghosts': out.push(`${pct(v)} ghost chance`); break;
+      case 'drops': out.push(`${txt('app.nodeBonusLines.materialDrops', { v: pct(v) })}`); break;
+      case 'tapPower': out.push(`${txt('app.nodeBonusLines.tapDamage', { v: pct(v) })}`); break;
+      case 'tapSize': out.push(`${txt('app.nodeBonusLines.tapArea', { v: pct(v) })}`); break;
+      case 'cooldown': out.push(`${txt('app.nodeBonusLines.cooldowns', { v: pctText(v) })}`); break;
+      case 'duration': out.push(`${txt('app.nodeBonusLines.statusDuration', { v: pct(v) })}`); break;
+      case 'multishot': out.push(`${txt('app.nodeBonusLines.extraShot', { v: +v.toFixed(2), s: v === 1 ? '' : 's' })}`); break;
+      case 'bounces': out.push(`${txt('app.nodeBonusLines.bounce', { v, s: v === 1 ? '' : 's' })}`); break;
+      case 'ghosts': out.push(`${txt('app.nodeBonusLines.ghostChance', { v: pct(v) })}`); break;
       default: {
         // A Guild Hunter's own skills (Pack Leader, Reverberate...).
         const line = perkLine(stat, v);
@@ -9855,22 +9847,22 @@ function evoStatLines(g: Game, id: EnemyId, n: TreeNode): string[] {
   const out: string[] = [];
   for (const stat of Object.keys(n.effect) as EvoStat[]) {
     switch (stat) {
-      case 'hp': out.push(`HP ${fmt(st.hp)}`); break;
-      case 'gold': out.push(`Gold ${fmt(st.gold)}`); break;
-      case 'drops': out.push(`Drop chance ${pctText(st.dropChance)}`); break;
-      case 'spawn': out.push(`Spawns ${+st.spawnRate.toFixed(2)}/s`); break;
+      case 'hp': out.push(`${txt('app.evoStatLines.hp', { v: fmt(st.hp) })}`); break;
+      case 'gold': out.push(`${txt('app.evoStatLines.gold', { v: fmt(st.gold) })}`); break;
+      case 'drops': out.push(`${txt('app.evoStatLines.dropChance', { v: pctText(st.dropChance) })}`); break;
+      case 'spawn': out.push(`${txt('app.evoStatLines.spawnsS', { v: +st.spawnRate.toFixed(2) })}`); break;
       case 'pack': {
         const [lo, hi] = g.packOf(id);
-        out.push(`Horde size ${lo === hi ? lo : `${lo}–${hi}`}`);
+        out.push(`${txt('app.evoStatLines.hordeSize', { v: lo === hi ? lo : `${lo}–${hi}` })}`);
         break;
       }
-      case 'speed': out.push(`Speed ${Math.round(st.speed)}`); break;
-      case 'split': out.push(`Split chance ${pctText(st.split)}`); break;
-      case 'fireTrail': out.push(`Burning sticks ${pctText(st.fireTrail)}`); break;
-      case 'lunge': out.push(st.lunge ? 'Lunges at Hunters' : 'No lunge'); break;
-      case 'loot': out.push(`Loot chance +${pctText(evo.loot)}`); break;
-      case 'rise': out.push(`Rise chance ${pctText(st.rise)}`); break;
-      case 'burst': out.push(`Burst chance ${pctText(st.burst)}`); break;
+      case 'speed': out.push(`${txt('app.evoStatLines.speed', { v: Math.round(st.speed) })}`); break;
+      case 'split': out.push(`${txt('app.evoStatLines.splitChance', { v: pctText(st.split) })}`); break;
+      case 'fireTrail': out.push(`${txt('app.evoStatLines.burningSticks', { v: pctText(st.fireTrail) })}`); break;
+      case 'lunge': out.push(st.lunge ? txt('app.evoStatLines.lungesAtHunters') : txt('app.evoStatLines.noLunge')); break;
+      case 'loot': out.push(`${txt('app.evoStatLines.lootChance', { v: pctText(evo.loot) })}`); break;
+      case 'rise': out.push(`${txt('app.evoStatLines.riseChance', { v: pctText(st.rise) })}`); break;
+      case 'burst': out.push(`${txt('app.evoStatLines.burstChance', { v: pctText(st.burst) })}`); break;
     }
   }
   return out;

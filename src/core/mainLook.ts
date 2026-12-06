@@ -1,3 +1,6 @@
+import { txt } from './textRegistry';
+import './gameTexts';
+
 /**
  * Your Hunter's look, chosen in the appearance editor: any head and any body from the Warrior, Mage and Archer
  * outfits (levels 1-9 of CraftPix's top-down Swordsman, Mage and Archer packs, public/hunters/parts/), a skin tone
@@ -7,9 +10,9 @@
 
 export type LookClass = 's' | 'm' | 'a';
 export const LOOK_CLASSES: Array<{ id: LookClass; name: string }> = [
-  { id: 's', name: 'Warrior' },
-  { id: 'm', name: 'Mage' },
-  { id: 'a', name: 'Archer' },
+  { id: 's', name: txt('mainLook.LOOK_CLASSES.warrior') },
+  { id: 'm', name: txt('mainLook.LOOK_CLASSES.mage') },
+  { id: 'a', name: txt('mainLook.LOOK_CLASSES.archer') },
 ];
 export const LOOK_TIERS = 9;
 
@@ -34,28 +37,28 @@ type RGB = [number, number, number];
 
 /** Skin tones (shown as Tone 1-8), lightest first; each: highlight, base, shade, deep shade, darkest. */
 export const SKIN_TONES: Array<{ id: string; name: string; ramp: RGB[] }> = [
-  { id: 'pale', name: 'Tone 1', ramp: [[255, 236, 220], [250, 222, 202], [228, 190, 170], [198, 154, 138], [162, 120, 110]] },
-  { id: 'fair', name: 'Tone 2', ramp: [[250, 214, 184], [234, 188, 160], [204, 156, 132], [164, 118, 106], [140, 100, 92]] },
-  { id: 'rose', name: 'Tone 3', ramp: [[255, 202, 150], [233, 179, 142], [192, 138, 123], [165, 116, 108], [126, 86, 85]] },
-  { id: 'golden', name: 'Tone 4', ramp: [[246, 202, 116], [225, 178, 110], [190, 134, 95], [164, 111, 89], [121, 80, 72]] },
-  { id: 'tan', name: 'Tone 5', ramp: [[208, 148, 108], [187, 123, 95], [158, 102, 85], [120, 80, 72], [98, 64, 63]] },
-  { id: 'bronze', name: 'Tone 6', ramp: [[201, 129, 85], [174, 109, 79], [157, 95, 75], [141, 82, 70], [110, 62, 57]] },
-  { id: 'brown', name: 'Tone 7', ramp: [[208, 142, 78], [187, 117, 66], [160, 97, 66], [125, 71, 50], [94, 50, 39]] },
-  { id: 'deep', name: 'Tone 8', ramp: [[130, 86, 60], [106, 68, 48], [86, 54, 40], [66, 40, 32], [50, 30, 26]] },
+  { id: 'pale', name: txt('mainLook.SKIN_TONES.tone1'), ramp: [[255, 236, 220], [250, 222, 202], [228, 190, 170], [198, 154, 138], [162, 120, 110]] },
+  { id: 'fair', name: txt('mainLook.SKIN_TONES.tone2'), ramp: [[250, 214, 184], [234, 188, 160], [204, 156, 132], [164, 118, 106], [140, 100, 92]] },
+  { id: 'rose', name: txt('mainLook.SKIN_TONES.tone3'), ramp: [[255, 202, 150], [233, 179, 142], [192, 138, 123], [165, 116, 108], [126, 86, 85]] },
+  { id: 'golden', name: txt('mainLook.SKIN_TONES.tone4'), ramp: [[246, 202, 116], [225, 178, 110], [190, 134, 95], [164, 111, 89], [121, 80, 72]] },
+  { id: 'tan', name: txt('mainLook.SKIN_TONES.tone5'), ramp: [[208, 148, 108], [187, 123, 95], [158, 102, 85], [120, 80, 72], [98, 64, 63]] },
+  { id: 'bronze', name: txt('mainLook.SKIN_TONES.tone6'), ramp: [[201, 129, 85], [174, 109, 79], [157, 95, 75], [141, 82, 70], [110, 62, 57]] },
+  { id: 'brown', name: txt('mainLook.SKIN_TONES.tone7'), ramp: [[208, 142, 78], [187, 117, 66], [160, 97, 66], [125, 71, 50], [94, 50, 39]] },
+  { id: 'deep', name: txt('mainLook.SKIN_TONES.tone8'), ramp: [[130, 86, 60], [106, 68, 48], [86, 54, 40], [66, 40, 32], [50, 30, 26]] },
 ];
 
 /** Eye colours: the iris and its darker lower pixel. */
 export const EYE_COLORS: Array<{ id: string; name: string; ramp: RGB[] }> = [
-  { id: 'blue', name: 'Blue', ramp: [[63, 106, 212], [55, 74, 143]] },
-  { id: 'sky', name: 'Sky', ramp: [[96, 196, 236], [48, 124, 164]] },
-  { id: 'green', name: 'Green', ramp: [[37, 170, 83], [34, 125, 86]] },
-  { id: 'hazel', name: 'Hazel', ramp: [[150, 132, 54], [98, 84, 36]] },
-  { id: 'amber', name: 'Amber', ramp: [[226, 152, 40], [152, 94, 28]] },
-  { id: 'brown', name: 'Brown', ramp: [[138, 84, 46], [90, 52, 30]] },
-  { id: 'dark', name: 'Dark', ramp: [[51, 53, 65], [36, 36, 44]] },
-  { id: 'grey', name: 'Grey', ramp: [[150, 160, 174], [98, 106, 122]] },
-  { id: 'violet', name: 'Violet', ramp: [[152, 92, 222], [96, 56, 152]] },
-  { id: 'red', name: 'Red', ramp: [[212, 52, 52], [132, 28, 34]] },
+  { id: 'blue', name: txt('mainLook.EYE_COLORS.blue'), ramp: [[63, 106, 212], [55, 74, 143]] },
+  { id: 'sky', name: txt('mainLook.EYE_COLORS.sky'), ramp: [[96, 196, 236], [48, 124, 164]] },
+  { id: 'green', name: txt('mainLook.EYE_COLORS.green'), ramp: [[37, 170, 83], [34, 125, 86]] },
+  { id: 'hazel', name: txt('mainLook.EYE_COLORS.hazel'), ramp: [[150, 132, 54], [98, 84, 36]] },
+  { id: 'amber', name: txt('mainLook.EYE_COLORS.amber'), ramp: [[226, 152, 40], [152, 94, 28]] },
+  { id: 'brown', name: txt('mainLook.EYE_COLORS.brown'), ramp: [[138, 84, 46], [90, 52, 30]] },
+  { id: 'dark', name: txt('mainLook.EYE_COLORS.dark'), ramp: [[51, 53, 65], [36, 36, 44]] },
+  { id: 'grey', name: txt('mainLook.EYE_COLORS.grey'), ramp: [[150, 160, 174], [98, 106, 122]] },
+  { id: 'violet', name: txt('mainLook.EYE_COLORS.violet'), ramp: [[152, 92, 222], [96, 56, 152]] },
+  { id: 'red', name: txt('mainLook.EYE_COLORS.red'), ramp: [[212, 52, 52], [132, 28, 34]] },
 ];
 
 /**
@@ -63,21 +66,21 @@ export const EYE_COLORS: Array<{ id: string; name: string; ramp: RGB[] }> = [
  * hair shades (darkest first).
  */
 export const HAIR_COLORS: Array<{ id: string; name: string; ramp: RGB[] }> = [
-  { id: 'natural', name: 'Natural', ramp: [] },
-  { id: 'black', name: 'Black', ramp: [[20, 18, 24], [44, 42, 52], [84, 82, 96]] },
-  { id: 'darkBrown', name: 'Dark brown', ramp: [[34, 20, 16], [76, 48, 34], [124, 84, 58]] },
-  { id: 'brown', name: 'Brown', ramp: [[52, 30, 18], [120, 76, 44], [178, 124, 76]] },
-  { id: 'auburn', name: 'Auburn', ramp: [[60, 18, 16], [140, 52, 30], [206, 98, 56]] },
-  { id: 'ginger', name: 'Ginger', ramp: [[86, 30, 14], [200, 88, 30], [250, 160, 70]] },
-  { id: 'blonde', name: 'Blonde', ramp: [[92, 58, 30], [196, 148, 64], [250, 226, 140]] },
-  { id: 'platinum', name: 'Platinum', ramp: [[96, 88, 74], [206, 196, 170], [252, 248, 232]] },
-  { id: 'white', name: 'White', ramp: [[78, 80, 96], [188, 190, 204], [250, 250, 252]] },
-  { id: 'grey', name: 'Grey', ramp: [[40, 40, 48], [104, 104, 116], [170, 170, 182]] },
-  { id: 'red', name: 'Red', ramp: [[70, 14, 18], [176, 40, 36], [236, 96, 70]] },
-  { id: 'pink', name: 'Pink', ramp: [[96, 30, 66], [222, 104, 166], [255, 186, 220]] },
-  { id: 'purple', name: 'Purple', ramp: [[40, 20, 64], [110, 62, 170], [184, 140, 236]] },
-  { id: 'blue', name: 'Blue', ramp: [[18, 26, 64], [48, 84, 170], [110, 170, 236]] },
-  { id: 'green', name: 'Green', ramp: [[14, 44, 30], [40, 124, 70], [120, 206, 120]] },
+  { id: 'natural', name: txt('mainLook.HAIR_COLORS.natural'), ramp: [] },
+  { id: 'black', name: txt('mainLook.HAIR_COLORS.black'), ramp: [[20, 18, 24], [44, 42, 52], [84, 82, 96]] },
+  { id: 'darkBrown', name: txt('mainLook.HAIR_COLORS.darkBrown'), ramp: [[34, 20, 16], [76, 48, 34], [124, 84, 58]] },
+  { id: 'brown', name: txt('mainLook.HAIR_COLORS.brown'), ramp: [[52, 30, 18], [120, 76, 44], [178, 124, 76]] },
+  { id: 'auburn', name: txt('mainLook.HAIR_COLORS.auburn'), ramp: [[60, 18, 16], [140, 52, 30], [206, 98, 56]] },
+  { id: 'ginger', name: txt('mainLook.HAIR_COLORS.ginger'), ramp: [[86, 30, 14], [200, 88, 30], [250, 160, 70]] },
+  { id: 'blonde', name: txt('mainLook.HAIR_COLORS.blonde'), ramp: [[92, 58, 30], [196, 148, 64], [250, 226, 140]] },
+  { id: 'platinum', name: txt('mainLook.HAIR_COLORS.platinum'), ramp: [[96, 88, 74], [206, 196, 170], [252, 248, 232]] },
+  { id: 'white', name: txt('mainLook.HAIR_COLORS.white'), ramp: [[78, 80, 96], [188, 190, 204], [250, 250, 252]] },
+  { id: 'grey', name: txt('mainLook.HAIR_COLORS.grey'), ramp: [[40, 40, 48], [104, 104, 116], [170, 170, 182]] },
+  { id: 'red', name: txt('mainLook.HAIR_COLORS.red'), ramp: [[70, 14, 18], [176, 40, 36], [236, 96, 70]] },
+  { id: 'pink', name: txt('mainLook.HAIR_COLORS.pink'), ramp: [[96, 30, 66], [222, 104, 166], [255, 186, 220]] },
+  { id: 'purple', name: txt('mainLook.HAIR_COLORS.purple'), ramp: [[40, 20, 64], [110, 62, 170], [184, 140, 236]] },
+  { id: 'blue', name: txt('mainLook.HAIR_COLORS.blue'), ramp: [[18, 26, 64], [48, 84, 170], [110, 170, 236]] },
+  { id: 'green', name: txt('mainLook.HAIR_COLORS.green'), ramp: [[14, 44, 30], [40, 124, 70], [120, 206, 120]] },
 ];
 
 /** Each pack's hair shades, darkest (its outline) first, and the heads that show hair (the rest are helmets and hoods). */

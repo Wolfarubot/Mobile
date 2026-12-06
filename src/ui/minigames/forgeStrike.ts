@@ -1,3 +1,5 @@
+import { txt } from '../../core/textRegistry';
+import '../texts';
 import { TITLE_Y, type MinigameApi, type MinigameGame } from './shell';
 import { mgArt } from './dpad';
 import { GEAR, WEAPON_CLASSES } from '../../core/balance';
@@ -199,7 +201,7 @@ export function forgeStrike(api: MinigameApi): MinigameGame {
         const perfect = off <= zone.w * 0.15;
         api.addScore((perfect ? 2 : 1) * mult(), it.x, it.y - 30 * api.k);
         if (mult() > before) api.pop(it.x + 40 * api.k, it.y - 80 * api.k, `×${mult()}!`, '#ffd34d');
-        else if (perfect) api.pop(it.x + 64 * api.k, it.y - 36 * api.k, 'Perfect!', '#fff2b0');
+        else if (perfect) api.pop(it.x + 64 * api.k, it.y - 36 * api.k, txt('forgeStrike.tap.perfect'), '#fff2b0');
         burst(it.x, it.y, perfect ? 30 : 18, ['#ffd34d', '#fff2b0', '#ff8a2a', '#ffffff'], perfect ? 560 : 440, perfect ? 520 : 380);
         rings.push({ x: it.x, y: it.y, t: 0, r: (perfect ? 70 : 50) * api.k, color: perfect ? '255,242,176' : '255,170,70' });
         flash = 1;
@@ -215,8 +217,8 @@ export function forgeStrike(api: MinigameApi): MinigameGame {
           pieces++;
           if (clean) {
             api.addScore(3 * mult());
-            api.pop(it.x, it.y - 56 * api.k, `Flawless! +${3 * mult()}`, '#ffd34d');
-          } else api.pop(it.x, it.y - 56 * api.k, 'Forged!', '#ffb866');
+            api.pop(it.x, it.y - 56 * api.k, `${txt('forgeStrike.tap.flawless', { v: 3 * mult() })}`, '#ffd34d');
+          } else api.pop(it.x, it.y - 56 * api.k, txt('forgeStrike.tap.forged'), '#ffb866');
           // Quenched: a hiss of steam as it comes off the anvil.
           puff(it.x, it.y - 6 * api.k, 9, '235,235,240');
           hits = 0;
@@ -227,7 +229,7 @@ export function forgeStrike(api: MinigameApi): MinigameGame {
         // A dull clang off the side of the anvil.
         swingHit = false;
         clean = false;
-        if (streak >= FS_STREAK_STEP) api.pop(it.x + 40 * api.k, it.y - 80 * api.k, 'Streak lost', '#ff8a6a');
+        if (streak >= FS_STREAK_STEP) api.pop(it.x + 40 * api.k, it.y - 80 * api.k, txt('forgeStrike.tap.streakLost'), '#ff8a6a');
         streak = 0;
         spd = Math.max(START, spd / 2);
         burst(it.x + 30 * api.k, it.y + 10 * api.k, 8, ['#8a8494', '#5d5866'], 160);
@@ -259,8 +261,8 @@ export function forgeStrike(api: MinigameApi): MinigameGame {
         if (heat <= 0) {
           // Gone cold: spoiled (the multiplier lost), and back to the fire for a new ingot.
           const it = ingotTop();
-          api.pop(it.x, it.y - 56 * api.k, 'Too cold!', '#8ab4ff');
-          if (streak >= FS_STREAK_STEP) api.pop(it.x + 40 * api.k, it.y - 80 * api.k, 'Streak lost', '#ff8a6a');
+          api.pop(it.x, it.y - 56 * api.k, txt('forgeStrike.step.tooCold'), '#8ab4ff');
+          if (streak >= FS_STREAK_STEP) api.pop(it.x + 40 * api.k, it.y - 80 * api.k, txt('forgeStrike.step.streakLost'), '#ff8a6a');
           streak = 0;
           burst(it.x, it.y, 8, ['#5d5866'], 120);
           puff(it.x, it.y - 6 * api.k, 7, '170,200,255');

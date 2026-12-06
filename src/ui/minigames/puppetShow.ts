@@ -1,3 +1,5 @@
+import { txt } from '../../core/textRegistry';
+import '../texts';
 import { drawFramedSegments } from '../../render/hudBars';
 import { pixelShadow } from '../../render/pixelShadow';
 import { TITLE_Y, type MinigameApi, type MinigameGame } from './shell';
@@ -197,7 +199,7 @@ export function puppetShow(api: MinigameApi): MinigameGame {
       g.lineWidth = 3;
       g.lineJoin = 'round';
       g.strokeStyle = '#000';
-      const text = phase === 'input' ? 'Your turn!' : phase === 'show' ? 'Watch the puppet…' : oops > 0 ? 'Tangled! Again…' : 'Get ready…';
+      const text = phase === 'input' ? txt('puppetShow.draw.yourTurn') : phase === 'show' ? txt('puppetShow.draw.watchThePuppet') : oops > 0 ? txt('puppetShow.draw.tangledAgain') : txt('puppetShow.draw.getReady');
       g.strokeText(text, across(0.5), st.floor + 44 * api.k);
       g.fillStyle = phase === 'input' ? '#ffe8a3' : '#e8dcc0';
       g.fillText(text, across(0.5), st.floor + 44 * api.k);
