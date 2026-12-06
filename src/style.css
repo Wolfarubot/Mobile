@@ -10612,7 +10612,6 @@ body.ui-parchment .gear-pair > .gear-sub {
   vertical-align: -5px;
 }
 /* Regress page: Total bonuses (abilities first, each with its node's icon) and the run's worth, folded by default. */
-.reg-bonuses h3,
 .reg-worth .rw-more h3 {
   margin: 0 0 6px;
 }
@@ -10679,15 +10678,15 @@ body.ui-parchment .gear-pair > .gear-sub {
   font-size: 20px;
   transition: transform 0.15s;
 }
-.reg-worth.open .rw-arrow {
+.reg-fold.open .rw-arrow {
   transform: rotate(90deg);
 }
-.reg-worth .rw-more {
+.reg-fold .rw-more {
   display: none;
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
-.reg-worth.open .rw-more {
+.reg-fold.open .rw-more {
   display: block;
 }

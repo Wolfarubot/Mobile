@@ -724,8 +724,8 @@ export class AppUI {
   private preloading = false;
   /** The Regression web's pinch zoom, kept while the view is rebuilt. */
   private regZoom = 1;
-  /** The Regress page's breakdown of the run's worth: folded away until opened (for as long as the game runs). */
-  private regWorthOpen = false;
+  /** The Regress page's Total bonuses and breakdown of the run's worth: folded away until opened (while the game runs). */
+  private regOpen = { bonuses: false, worth: false };
 
   /**
    * Behind the loading screen: builds the heavy tabs and pages once (the Bestiary, Events, Areas, a monster's and a
@@ -7010,22 +7010,29 @@ export class AppUI {
       const note = el('div', 'hd-note reg-note');
       body.appendChild(note);
       // Everything the tree gives a run, once it gives anything: its abilities first, then each bonus in all.
-      const bonuses = el('div', 'card reg-bonuses');
+      // Folded like the worth below: just its title until opened.
+      const bonuses = el('div', 'card reg-bonuses reg-fold');
+      bonuses.innerHTML = `<button type="button" class="rw-toggle"><span class="rw-sum-label">${tx('menu.regression.bonusesTitle')}</span><i class="rw-arrow">›</i></button><div class="rw-more"></div>`;
       body.appendChild(bonuses);
       // The run's worth: just the shards it would pay, until opened for the breakdown.
-      const card = el('div', 'card reg-worth');
+      const card = el('div', 'card reg-worth reg-fold');
       card.innerHTML = `<button type="button" class="rw-toggle"><span class="rw-sum-label"></span><b class="rw-sum"></b><i class="rw-arrow">›</i></button><div class="rw-more"></div>`;
       body.appendChild(card);
-      const toggle = $('.rw-toggle', card);
-      const drawOpen = () => {
-        card.classList.toggle('open', this.regWorthOpen);
-        toggle.setAttribute('aria-expanded', String(this.regWorthOpen));
+      // Each folded card opens and closes on its title, and stays as it was left while the game runs.
+      const fold = (box: HTMLElement, key: 'bonuses' | 'worth') => {
+        const toggle = $('.rw-toggle', box);
+        const draw = () => {
+          box.classList.toggle('open', this.regOpen[key]);
+          toggle.setAttribute('aria-expanded', String(this.regOpen[key]));
+        };
+        toggle.addEventListener('click', () => {
+          this.regOpen[key] = !this.regOpen[key];
+          draw();
+        });
+        draw();
       };
-      toggle.addEventListener('click', () => {
-        this.regWorthOpen = !this.regWorthOpen;
-        drawOpen();
-      });
-      drawOpen();
+      fold(bonuses, 'bonuses');
+      fold(card, 'worth');
       const btn = el('button', 'buy reg-go') as HTMLButtonElement;
       body.appendChild(btn);
       btn.addEventListener('click', () => this.confirmRegress());
@@ -7035,7 +7042,7 @@ export class AppUI {
         setHtml(note, txp('menu.regression.regressNote', { shards: fmt(shards) }));
         const bonusHtml = this.regBonusesHtml();
         bonuses.classList.toggle('hidden', !bonusHtml);
-        if (bonusHtml) setHtml(bonuses, `<h3>${tx('menu.regression.bonusesTitle')}</h3>${bonusHtml}`);
+        if (bonusHtml) setHtml($('.rw-more', bonuses), bonusHtml);
         const row = (label: string, v: string) => `<div class="rw-row"><span>${label}</span><b>${v}</b></div>`;
         setHtml($('.rw-sum-label', card), tx('menu.regression.worthSummary'));
         setHtml($('.rw-sum', card), this.shardsHtml(shards));
