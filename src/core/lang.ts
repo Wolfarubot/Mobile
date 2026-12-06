@@ -20,6 +20,8 @@ export interface LanguageDef {
 export const LANGUAGES: LanguageDef[] = [
   { id: 'en', name: 'English', locale: 'en-US', auto: true },
   { id: 'es', name: 'Español', locale: 'es', auto: true },
+  // French is still being translated: only the dev version offers it until it's done.
+  ...(import.meta.env.DEV ? [{ id: 'fr', name: 'Français', locale: 'fr' }] : []),
 ];
 
 const KEY = 'pocket-hunter-lang';
