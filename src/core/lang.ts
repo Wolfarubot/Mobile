@@ -24,6 +24,13 @@ export const LANGUAGES: LanguageDef[] = [
   { id: 'de', name: 'Deutsch', locale: 'de', auto: true },
   { id: 'pt', name: 'Português (Brasil)', locale: 'pt-BR', auto: true },
   { id: 'it', name: 'Italiano', locale: 'it', auto: true },
+  // Still being translated: only the dev version offers these until each is done.
+  ...(import.meta.env.DEV
+    ? [
+        { id: 'tr', name: 'Türkçe', locale: 'tr' },
+        { id: 'id', name: 'Bahasa Indonesia', locale: 'id' },
+      ]
+    : []),
 ];
 
 const KEY = 'pocket-hunter-lang';
@@ -42,6 +49,8 @@ function chosen(): string {
     // No storage (a private window): the device's language, or English.
   }
   const device = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().split('-')[0];
+  // Older Android reports Indonesian by its retired code "in".
+  if (device === 'in') return LANGUAGES.find((l) => l.id === 'id' && l.auto) ? 'id' : 'en';
   return LANGUAGES.find((l) => l.id === device && l.auto)?.id ?? 'en';
 }
 
