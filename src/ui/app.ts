@@ -206,7 +206,7 @@ import { MINIGAMES, runMinigame } from './minigames';
 import { decodeSaveCode, encodeSaveCode } from '../core/saveCode';
 import { applyAreaTheme, applyUiStyle } from './theme';
 import './texts';
-import { plural, tx, txp, txt } from '../core/textRegistry';
+import { localNumber, plural, tx, txp, txt } from '../core/textRegistry';
 import { chooseLanguage, language, LANGUAGES } from '../core/lang';
 import { playCutscene, TIME_EATER_CUTSCENE } from './cutscene';
 import { regress, startGold } from '../core/regression';
@@ -1501,10 +1501,10 @@ export class AppUI {
           cells.push([txt('app.openHunterDetail.arrowDamage'), hit], [txt('app.openHunterDetail.rainSize'), fmt(rain.radius)], [txt('app.openHunterDetail.rainLasts'), `${rain.time.toFixed(2)}s`], [`${txt('app.openHunterDetail.every', { name: def.special.name })}`, `${cd}s`]);
         } else if (def?.special?.kind === 'laser')
           cells.push([txt('app.openHunterDetail.laserDamage'), hit], [txt('app.openHunterDetail.beamWidth'), fmt((def.special.width ?? 12) * (g.specialRadius(who) / def.special.radius))], [`${txt('app.openHunterDetail.every', { name: def.special.name })}`, `${cd}s`]);
-        else if (potion) cells.push([txt('app.openHunterDetail.puddleDamage'), `${hit}/tick`], [txt('app.openHunterDetail.puddleSize'), fmt(g.specialRadius(who))], [txt('app.openHunterDetail.potionEvery'), `${cd}s`]);
+        else if (potion) cells.push([txt('app.openHunterDetail.puddleDamage'), hit], [txt('app.openHunterDetail.puddleSize'), fmt(g.specialRadius(who))], [txt('app.openHunterDetail.potionEvery'), `${cd}s`]);
         else cells.push([`${txt('ui.openHunterDetail.damage', { name: def?.special?.name ?? txt('app.openHunterDetail.special') })}`, hit], [`${txt('ui.openHunterDetail.size', { name: def?.special?.name ?? txt('app.openHunterDetail.special') })}`, fmt(g.specialRadius(who))], [`${txt('app.openHunterDetail.every', { name: def?.special?.name ?? txt('app.openHunterDetail.special') })}`, `${cd}s`]);
       }
-      setHtml(stats, cells.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join(''));
+      setHtml(stats, cells.map(([k, v]) => `<div><b>${localNumber(v)}</b>${k}</div>`).join(''));
     });
 
     this.detail.refreshers = this.refreshers;
@@ -2241,7 +2241,7 @@ export class AppUI {
           const cost = g.gearUpgradeCost(uid);
           const cols = cost ? [{ label: `${txt('app.draw.now', { stars: item.stars })}`, stars: item.stars }, { label: `${txt('app.draw.next', { v: item.stars + 1 })}`, stars: item.stars + 1 }] : [{ label: `${item.stars}★`, stars: item.stars }];
           // Attack speed doesn't change with stars: only under the current ones, so it doesn't read as something upgrading raises.
-          const speed = gd.weaponClass ? [{ label: txt('app.draw.attacksS'), values: cols.map((c, i) => (i ? '' : String(Number(weaponSpeed(gd, c.stars).toFixed(2))))) }] : [];
+          const speed = gd.weaponClass ? [{ label: txt('app.draw.attacksS'), values: cols.map((c, i) => (i ? '' : localNumber(Number(weaponSpeed(gd, c.stars).toFixed(2))))) }] : [];
           sub.innerHTML = `<b class="rarity-tag" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd)} · <span class="stars">${starsHtml(item.stars)}</span>${gd.unboundOf ? ` · <span class="ub-tag">${txt('app.draw.unbound')}</span>` : ''}${worn ? ` · <span class="worn-by">${wearerIcon(worn.who)} ${wearerName(worn.who)}</span>` : ''}`;
           body.innerHTML = `
           ${gd.unboundOf ? `<p class="hd-note">${txt('app.draw.unboundAnUnboundArea')}</p>` : ''}
@@ -2809,7 +2809,7 @@ export class AppUI {
         [txt('app.openAreaDetail.escaped'), fmt(st.escaped)],
         [txt('app.openAreaDetail.knockouts'), fmt(st.knockouts)],
       ];
-      setHtml(stats, cells.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join(''));
+      setHtml(stats, cells.map(([k, v]) => `<div><b>${localNumber(v)}</b>${k}</div>`).join(''));
     });
 
     this.detail.refreshers = this.refreshers;
@@ -3733,7 +3733,7 @@ export class AppUI {
       ];
       const legacies = g.legacyDrops(def.archetype);
       if (legacies.length) cells.push([txt('app.openMonsterDetail.legacyDrops'), legacies.map((d) => `${gemHtml(d.material)}<small>${materialDef(d.material).name}</small>`).join('')]);
-      setHtml(stats, cells.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join(''));
+      setHtml(stats, cells.map(([k, v]) => `<div><b>${localNumber(v)}</b>${k}</div>`).join(''));
     });
 
     this.detail.refreshers = this.refreshers;
@@ -4477,7 +4477,7 @@ export class AppUI {
       if (gd) {
         const owned = g.state.inventory.filter((x) => x.base === gd.id).length;
         // A weapon's attack speed set a line apart, under the 1★ it's crafted at only (as in Equipment's details).
-        const speed = gd.weaponClass ? [{ label: txt('app.update.attacksS'), values: [String(Number(weaponSpeed(gd, 1).toFixed(2))), ''] }] : [];
+        const speed = gd.weaponClass ? [{ label: txt('app.update.attacksS'), values: [localNumber(Number(weaponSpeed(gd, 1).toFixed(2))), ''] }] : [];
         $('.fc-effect', card).innerHTML = `${statTable(
           gd,
           [

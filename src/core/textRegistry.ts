@@ -165,7 +165,7 @@ export function setDecimalMark(mark: string): void {
   DECIMAL_MARK = mark;
 }
 /** A filled-in value as text, its decimals in the language's mark ("73.5%" → "73,5%"); HTML is left alone. */
-function localNumber(v: unknown): string {
+export function localNumber(v: unknown): string {
   const s = String(v);
   if (DECIMAL_MARK === '.' || (typeof v !== 'number' && /[<=]/.test(s))) return s;
   // A dot before one or two digits is a decimal ("73.5", "1.32"); before three it groups thousands ("10.000").
