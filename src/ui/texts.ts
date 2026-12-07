@@ -2675,6 +2675,9 @@ section(Screens, 'ui.settings.lang', 'Settings · Language names', {
   en: 'English',
   es: 'Spanish',
   fr: 'French',
+  de: 'German',
+  pt: 'Portuguese (Brazil)',
+  it: 'Italian',
 }, { label: 'Language name' });
 section(Screens, 'ui.hunterTree', 'Skill trees · points', { skillPoints: 'skill points' }, { label: 'Plural' });
 section(Screens, 'ui.monsterTree', 'Evolution trees · points', { evolutionPoints: 'evolution points' }, { label: 'Plural' });
