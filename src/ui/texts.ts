@@ -181,8 +181,10 @@ section(
     title: 'You are the Slayer!',
     body: "{name} {is} now **the Slayer**! The Slayer's **Skill Tree** is now open, and training can continue up to **Lv {max}**.",
     ok: 'Onward',
+    is: 'is',
+    are: 'are',
   },
-  { note: 'When your Hunter takes the Ascend node.', vars: { name: "your Hunter's name", is: '"is" (or "are" if unnamed: "You are")', max: 'new level cap' } },
+  { note: 'When your Hunter takes the Ascend node. "is" follows a named Hunter ("Ana is now…"), "are" follows the unnamed "You" ("You are now…").', vars: { name: "your Hunter's name", is: 'the "is" or "are" word below', max: 'new level cap' } },
 );
 section(
   P,
@@ -705,7 +707,7 @@ section(
       material: 'the material',
       text: "the enchantment's effect",
       creature: 'what it summons',
-      a: '"a" or "an"',
+      a: '"a" or "an" (English only: other languages can leave it out)',
       every: 'seconds between summons (your Hunter)',
       guild: 'seconds between summons (a Guild Hunter)',
       duration: 'seconds it hunts',

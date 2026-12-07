@@ -25,4 +25,4 @@ export function writePack(lang, pack) {
 }
 
 /** The {placeholders} and **bold** marks a line has, to check a translation kept them. */
-export const marks = (s) => [...(s.match(/\{\w+\}/g) ?? [])].filter((m) => m !== "{s}").sort().join(' ') + ` |bold:${(s.match(/\*\*/g) ?? []).length} |paras:${(s.match(/\n\s*\n/g) ?? []).length > 0}`;
+export const marks = (s) => [...(s.match(/\{\w+\}/g) ?? [])].filter((m) => m !== "{s}" && m !== "{a}").sort().join(' ') + ` |bold:${(s.match(/\*\*/g) ?? []).length} |paras:${(s.match(/\n\s*\n/g) ?? []).length > 0}`;

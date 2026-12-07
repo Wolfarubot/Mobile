@@ -5,7 +5,7 @@ import { textHash } from '../src/core/lang';
 import { TEXT_REGISTRY } from '../src/core/textRegistry';
 import { readdirSync, readFileSync } from 'node:fs';
 
-const marks = (s: string) => [...(s.match(/\{\w+\}/g) ?? [])].filter((m) => m !== '{s}').sort().join(' ') + `|${(s.match(/\*\*/g) ?? []).length}`;
+const marks = (s: string) => [...(s.match(/\{\w+\}/g) ?? [])].filter((m) => m !== '{s}' && m !== '{a}').sort().join(' ') + `|${(s.match(/\*\*/g) ?? []).length}`;
 
 describe('Languages', () => {
   it('hashes English the same way as tools/i18n', () => {

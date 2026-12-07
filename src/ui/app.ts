@@ -1548,7 +1548,7 @@ export class AppUI {
         if (which !== 'base' || id !== ASCEND_NODE.id) return;
         if (who === 'main') {
           this.openHunterDetail(who, 'skills');
-          this.showModal(`<h2>${tx('popup.slayer.title')}</h2>${txp('popup.slayer.body', { name: esc(mainName()), is: mainHunterName ? 'is' : 'are', max: MAIN_MAX_LEVEL, next: MAIN_ASCEND_LEVEL + 1 })}`, [{ label: txt('popup.slayer.ok') }]);
+          this.showModal(`<h2>${tx('popup.slayer.title')}</h2>${txp('popup.slayer.body', { name: esc(mainName()), is: txt(mainHunterName ? 'popup.slayer.is' : 'popup.slayer.are'), max: MAIN_MAX_LEVEL, next: MAIN_ASCEND_LEVEL + 1 })}`, [{ label: txt('popup.slayer.ok') }]);
           return;
         }
         const def = hunterDef(who);
