@@ -1479,7 +1479,7 @@ export class AppUI {
         [txt('app.openHunterDetail.cooldowns'), mul(g.cooldownMult(who))],
         [txt('app.openHunterDetail.abilityPower'), `+${pc(g.abilityPower(who))}`],
         [txt('app.openHunterDetail.stunTime'), `${g.stunTime(false, who).toFixed(2)}s`],
-        [txt('app.openHunterDetail.shield'), guard ? `${txt('ui.openHunterDetail.hit', { guard, v: guard > 1 ? 's' : '' })}` : '—'],
+        [txt('app.openHunterDetail.shield'), guard ? `${txt('ui.openHunterDetail.hit', { guard, s: guard > 1 ? 's' : '' })}` : '—'],
         [txt('app.openHunterDetail.gold'), mul(g.shooterGold(who))],
         [txt('app.openHunterDetail.drops'), mul(g.shooterDrops(who))],
       );
@@ -4869,7 +4869,7 @@ export class AppUI {
           : tx('popup.buff.charges', { n: b.per + g.premiumBonus('charges'), great: Math.round(b.per * 1.5) + g.premiumBonus('charges'), cap: g.buffCap(mg) });
     const tier = ev.blessing && g.blessingCharges(ev.blessing.kind) > 0 ? g.state.blessings[ev.blessing.kind] : 0;
     this.showModal(
-      `<h2>${eventGlyph(ev)} ${b.name}</h2><p>${b.desc}</p><p class="buff-left">${txt(b.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b>${tier ? ` ${txt('app.showBuff.extraRollEach', { tier, v: tier > 1 ? 's' : '' })}` : ''}</p><p>${tx('popup.buff.from', { event: ev.name, hunter: txt('game.hunterName.titled', { name: h.name, title: h.title }) })} ${fill}</p>`,
+      `<h2>${eventGlyph(ev)} ${b.name}</h2><p>${b.desc}</p><p class="buff-left">${txt(b.kind === 'timed' ? 'popup.buff.left' : 'popup.buff.chargesLeft')}: <b>${this.buffAmount(mg)}</b>${tier ? ` ${txt('app.showBuff.extraRollEach', { tier, s: tier > 1 ? 's' : '' })}` : ''}</p><p>${tx('popup.buff.from', { event: ev.name, hunter: txt('game.hunterName.titled', { name: h.name, title: h.title }) })} ${fill}</p>`,
       [{ label: txt('popup.buff.close') }],
     );
   }
@@ -5343,7 +5343,7 @@ export class AppUI {
         const record = `<p class="mg-stars">${rankStars(xs, expert ? 5 : 3)}</p>${score > best && best > 0 ? `<p class="mg-best">${tx('minigame.screen.newBest')}</p>` : ''}`;
         const tier = g.blessingFor(ev.id, score);
         const held = bless ? g.state.blessings[bless.kind] : 0;
-        const blessed = bless && tier > 0 ? `<p class="mg-bless">${txt('app.playMinigame_onEnd.blessedYourRollExtra', { v: bless.kind === 'refine' ? txt('app.playMinigame_onEnd.refines') : txt('app.playMinigame_onEnd.enchants'), held, v2: held > 1 ? 's' : '', v3: Math.round(g.perfectChance(held) * 100) })}</p>` : '';
+        const blessed = bless && tier > 0 ? `<p class="mg-bless">${txt('app.playMinigame_onEnd.blessedYourRollExtra', { v: bless.kind === 'refine' ? txt('app.playMinigame_onEnd.refines') : txt('app.playMinigame_onEnd.enchants'), held, s: held > 1 ? 's' : '', v3: Math.round(g.perfectChance(held) * 100) })}</p>` : '';
         // Where this score places on the leaderboards (once it's gone up, when uploads are on).
         const home = ev.echo ? homeEvent(ev.minigame!).id : ev.id;
         played = { home, expert, score, ev, aim: !!xb?.target && xs > 0, hunt: !!r.hunt };

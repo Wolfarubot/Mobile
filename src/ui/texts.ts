@@ -1740,8 +1740,8 @@ section(Screens, 'app.buffBar', "Buff bar (buffBar)", {
     tapForDetails: "Tap for details",
 }, { label: 'Text' });
 section(Screens, 'app.showBuff', "Buff (showBuff)", {
-    extraRollEach: "· {tier} extra roll{v} each",
-}, { vars: { tier: "tier", v: "tier > 1 ? 's' : ''" }, label: 'Text' });
+    extraRollEach: "· {tier} extra roll{s} each",
+}, { vars: { tier: "tier", s: "tier > 1 ? 's' : ''" }, label: 'Text' });
 section(Screens, 'app.costLine', "Cost line (costLine)", {
     cost: "Cost {v}",
 }, { vars: { v: "this.energyPips(ev)" }, label: 'Text' });
@@ -1788,7 +1788,7 @@ section(Screens, 'app.playMinigame_onEnd', "Play minigame · on end (playMinigam
     now: "{v} {name} +{v2} (now {v3})",
     now2: "({xs}★) now {v}",
     charge: ": {v} charge{s}",
-    blessedYourRollExtra: "✨ Blessed: your {v} roll {held} extra time{v2} ({v3}% perfect a roll)",
+    blessedYourRollExtra: "✨ Blessed: your {v} roll {held} extra time{s} ({v3}% perfect a roll)",
     refines: "Refines",
     enchants: "Enchants",
 }, { vars: { v: "eventGlyph(ev)", name: "buff.name", v2: "buff.kind === 'timed' ? fmtTime(gained) : `${Math.round(gained)} charge${Math.ro", v3: "this.buffAmount(ev.minigame!)", xs: "xs", s: "g.expertCharges(ev.minigame!) === 1 ? '' : 's'", held: "held" }, label: 'Text' });
@@ -2548,11 +2548,11 @@ section(Screens, 'app.span', 'Round times (span)', { hours: '{h} h' }, { label: 
 // ---- Screens: short labels (a number and a word) and the page's own labels ----
 
 section("Screens", 'ui.openHunterDetail', "Hunter detail (openHunterDetail)", {
-    hit: "{guard} hit{v}",
+    hit: "{guard} hit{s}",
     strike: "{v} strike",
     damage: "{name} damage",
     size: "{name} size",
-}, { vars: { guard: "guard", v: "guard > 1 ? 's' : ''", name: "def?.special?.name ?? txt('app.openHunterDetail.special')" }, label: 'Text' });
+}, { vars: { guard: "guard", s: "guard > 1 ? 's' : ''", name: "def?.special?.name ?? txt('app.openHunterDetail.special')" }, label: 'Text' });
 section("Screens", 'ui.treeView', "Tree view (treeView)", {
     pts: "{cost} pts",
 }, { vars: { cost: "n.cost" }, label: 'Text' });
