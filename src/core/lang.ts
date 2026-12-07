@@ -21,14 +21,9 @@ export const LANGUAGES: LanguageDef[] = [
   { id: 'en', name: 'English', locale: 'en-US', auto: true },
   { id: 'es', name: 'Español', locale: 'es', auto: true },
   { id: 'fr', name: 'Français', locale: 'fr', auto: true },
-  // Still being translated: only the dev version offers these until each is done.
-  ...(import.meta.env.DEV
-    ? [
-        { id: 'de', name: 'Deutsch', locale: 'de' },
-        { id: 'pt', name: 'Português (Brasil)', locale: 'pt-BR' },
-        { id: 'it', name: 'Italiano', locale: 'it' },
-      ]
-    : []),
+  { id: 'de', name: 'Deutsch', locale: 'de', auto: true },
+  { id: 'pt', name: 'Português (Brasil)', locale: 'pt-BR', auto: true },
+  { id: 'it', name: 'Italiano', locale: 'it', auto: true },
 ];
 
 const KEY = 'pocket-hunter-lang';
