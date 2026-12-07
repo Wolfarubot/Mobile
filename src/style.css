@@ -8104,6 +8104,13 @@ body.ui-parchment .font-option small {
   flex: 1;
   min-width: 0;
 }
+.settings-cat .sc-extra {
+  flex: none;
+  font-size: 0.85em;
+  opacity: 0.85;
+  text-transform: none;
+  letter-spacing: 0;
+}
 .settings-cat .sc-arrow {
   flex: none;
   font-size: 18px;

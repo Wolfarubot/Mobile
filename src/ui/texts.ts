@@ -2668,6 +2668,13 @@ section(M, 'menu.regression.perk', 'Regression · Total bonuses: abilities (shor
 section(Screens, 'ui.settings', 'Settings · Language', {
   language: 'Language',
   languageNote: 'The language the game is written in. Changing it restarts the game (your progress is saved first).',
+  current: 'Current language: {name}',
 }, { label: 'Text' });
+// Each language's name in the language in use, under its own name on the Language setting's buttons.
+section(Screens, 'ui.settings.lang', 'Settings · Language names', {
+  en: 'English',
+  es: 'Spanish',
+  fr: 'French',
+}, { label: 'Language name' });
 section(Screens, 'ui.hunterTree', 'Skill trees · points', { skillPoints: 'skill points' }, { label: 'Plural' });
 section(Screens, 'ui.monsterTree', 'Evolution trees · points', { evolutionPoints: 'evolution points' }, { label: 'Plural' });

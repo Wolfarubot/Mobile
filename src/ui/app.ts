@@ -7565,10 +7565,10 @@ export class AppUI {
     // Settings come in categories; each one's header opens and closes it (they start closed, and stay as you
     // left them until the game restarts). Every setting below goes into the category opened last.
     let body: HTMLElement = scroll;
-    const section = (key: string, title: string) => {
+    const section = (key: string, title: string, extra = '') => {
       const head = el('button', 'section-title settings-cat') as HTMLButtonElement;
       head.type = 'button';
-      head.innerHTML = `<span class="sc-name">${title}</span><span class="sc-arrow">›</span>`;
+      head.innerHTML = `<span class="sc-name">${title}</span>${extra ? `<span class="sc-extra">${extra}</span>` : ''}<span class="sc-arrow">›</span>`;
       const list = el('div', 'settings-cat-body');
       const draw = () => {
         const open = openSettingsCats.has(key);
@@ -7617,6 +7617,28 @@ export class AppUI {
     if (focus === 'feedback') openSettingsCats.add('feedback');
     section('feedback', txt('app.openSettings.section.feedback'));
     body.appendChild(this.feedbackCard());
+
+    // Language: its own category, the header naming the language in use. Inside, every language in its own words
+    // (and, under it, its name in the language in use); choosing one saves and restarts the game in it.
+    section('language', txt('ui.settings.language'), language().name);
+    const langCard = el('div', 'card setting');
+    langCard.innerHTML = `<div class="setting-name">${txt('ui.settings.current', { name: language().name })}</div><p>${txt('ui.settings.languageNote')}</p><div class="font-options lang-options"></div>`;
+    const langList = $('.lang-options', langCard);
+    for (const l of LANGUAGES) {
+      const b = el('button', 'font-option lang-option') as HTMLButtonElement;
+      b.type = 'button';
+      b.lang = l.locale;
+      b.classList.toggle('on', l.id === language().id);
+      b.innerHTML = `<b>${l.name}</b><small>${txt(`ui.settings.lang.${l.id}`)}</small>`;
+      b.addEventListener('click', () => {
+        if (l.id === language().id) return;
+        chooseLanguage(l.id);
+        this.hooks.save();
+        location.reload();
+      });
+      langList.appendChild(b);
+    }
+    body.appendChild(langCard);
 
     if (focus === 'name') openSettingsCats.add('gameplay');
     section('gameplay', txt('app.openSettings.section.gameplay'));
@@ -7776,19 +7798,6 @@ export class AppUI {
       },
     );
     section('text', txt('app.openSettings.section.text'));
-    // Language: each listed in its own words; switching saves and restarts the game in it.
-    choices(
-      txt('ui.settings.language'),
-      txt('ui.settings.languageNote'),
-      LANGUAGES.map((l) => [l.id, l.name]),
-      () => language().id,
-      (v) => {
-        if (v === language().id) return;
-        chooseLanguage(v);
-        this.hooks.save();
-        location.reload();
-      },
-    );
     const fontCard = el('div', 'card setting');
     fontCard.innerHTML = `<div class="setting-name">${txt('app.openSettings.font')}</div><p>${txt('app.openSettings.theLetteringUsedIn')}</p><div class="font-options"></div>`;
     const fontList = $('.font-options', fontCard);
