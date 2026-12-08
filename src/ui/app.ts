@@ -1359,7 +1359,7 @@ export class AppUI {
             <div class="hd-sub"></div>
           </div>
         </div>
-        <div class="subtabs">
+        <div class="subtabs hero-tabs">
           <button data-sub="overview">${txt('app.openHunterDetail.overview')}</button>
           <button data-sub="equipment">${txt('app.openHunterDetail.equipment')}</button>
           <button data-sub="skills">${txt('app.openHunterDetail.skills')} <b class="sp-count hidden"></b></button>
@@ -3635,7 +3635,7 @@ export class AppUI {
     this.refreshers = [() => $('.max-crown', view).classList.toggle('hidden', asGuardian ? !g.guardianBeaten(def.area) : !g.state.bestiary[id].unlocked || g.monsterLevelInfo(id).level < MAX_MONSTER_LEVEL)];
 
     // Sub-tabs, like the Hunter view: Stats (Empower and what it's worth) and Evolution (its tree).
-    const tabs = el('div', 'subtabs');
+    const tabs = el('div', 'subtabs hero-tabs');
     tabs.innerHTML = `<button data-sub="stats">${txt('app.openMonsterDetail.stats')}</button><button data-sub="evolution">${txt('app.openMonsterDetail.evolution')} <b class="sp-count hidden"></b></button>`;
     scroll.appendChild(tabs);
     const body = el('div', 'hd-body');

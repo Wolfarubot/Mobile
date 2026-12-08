@@ -10736,3 +10736,28 @@ body.ui-parchment .gear-pair > .gear-sub {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+
+/*
+ * The Hunter and monster views' sub-tabs (Overview / Equipment / Skills, Stats / Evolution): the icon's well sits
+ * out at the button's edge, just inside its outline, over the frame's bevel, so the label has more of the button.
+ */
+.subtabs.hero-tabs button > .btn-ic {
+  left: 0;
+}
+.subtabs.hero-tabs button:has(> .btn-ic) {
+  padding-left: 42px;
+}
+body.ui-parchment .subtabs.hero-tabs button > .btn-ic {
+  left: -6px;
+}
+body.ui-parchment .subtabs.hero-tabs button:has(> .btn-ic) {
+  padding-left: 36px !important;
+}
+@media (max-width: 420px) {
+  body.ui-parchment .subtabs.hero-tabs button:has(> .btn-ic) {
+    padding-left: 28px !important;
+  }
+}
+body.landscape.ui-parchment .subtabs.hero-tabs button:has(> .btn-ic) {
+  padding-left: 30px !important;
+}
