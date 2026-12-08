@@ -5,14 +5,19 @@ import '@fontsource/jersey-10/400.css';
 import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/800.css';
 import '@fontsource/press-start-2p/400.css';
-import cjkUrl from '@fontsource/fusion-pixel-12px-proportional-jp/files/fusion-pixel-12px-proportional-jp-latin-400-normal.woff2?url';
+import jpUrl from '@fontsource/fusion-pixel-12px-proportional-jp/files/fusion-pixel-12px-proportional-jp-latin-400-normal.woff2?url';
+import scUrl from '@fontsource/fusion-pixel-12px-proportional-sc/files/fusion-pixel-12px-proportional-sc-latin-400-normal.woff2?url';
+import { language } from '../core/lang';
 import { CJK } from '../render/fx';
 import { setCanvasFont } from '../render/fx';
 
 // Fusion Pixel 12px (SIL Open Font License): a pixel font for Japanese, Chinese and Korean, kana, kanji and hangul.
 // It has one weight, declared for all of them so bold text isn't smeared into a fake bold. It only covers those scripts (unicode-range), so every font below keeps its own Latin letters and digits and this
 // fills in the rest. The whole font is bundled, so new texts never fall back to a system font.
+// Simplified Chinese draws its characters in their mainland shapes (the SC build); every other language uses the
+// Japanese build, which also has all of hangul. The language is chosen before this loads, and only one file is fetched.
 if (typeof document !== 'undefined') {
+  const cjkUrl = language().id === 'zh' ? scUrl : jpUrl;
   const face = document.createElement('style');
   face.textContent = `@font-face{font-family:'Pocket CJK';font-style:normal;font-weight:100 900;font-display:swap;src:url(${cjkUrl}) format('woff2');unicode-range:U+1100-11FF,U+2E80-2FDF,U+3000-30FF,U+3130-318F,U+31F0-31FF,U+3400-4DBF,U+4E00-9FFF,U+AC00-D7AF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF;}`;
   document.head.append(face);
