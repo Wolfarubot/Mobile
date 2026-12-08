@@ -2694,9 +2694,9 @@ export class AppUI {
           <button class="buy secondary-btn observe-btn">${txt('app.openAreaDetail.observe')}</button>
           <button class="buy travel-btn">${txt('app.openAreaDetail.travel')}</button>
         </div>
-        <div class="subtabs">
+        <div class="subtabs hero-tabs">
           <button data-sub="stats">${txt('app.openAreaDetail.stats')}</button>
-          <button data-sub="hunters">${txt('app.openAreaDetail.hunters')}</button>
+          <button data-sub="hunters"><img class="ei" src="${gearIconUrl('status5/015')}" alt="">${txt('app.openAreaDetail.hunters').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')}</button>
         </div>
         <div class="hd-body" data-sub="stats"></div>
         <div class="hd-body" data-sub="hunters"></div>
