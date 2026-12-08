@@ -32,6 +32,7 @@ export const LANGUAGES: LanguageDef[] = [
       { id: 'ja', name: '日本語', locale: 'ja' },
       { id: 'ko', name: '한국어', locale: 'ko' },
       { id: 'zh', name: '简体中文', locale: 'zh-CN' },
+      { id: 'zht', name: '繁體中文', locale: 'zh-TW' },
       ]
     : []),
 ];
@@ -54,8 +55,9 @@ function chosen(): string {
   const device = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().split('-')[0];
   // Older Android reports Indonesian by its retired code "in".
   if (device === 'in') return LANGUAGES.find((l) => l.id === 'id' && l.auto) ? 'id' : 'en';
-  // Traditional Chinese readers (Taiwan, Hong Kong, Macau) aren't handed Simplified Chinese: they get English.
-  if (device === 'zh' && /hant|-tw|-hk|-mo/.test(navigator.language.toLowerCase())) return 'en';
+  // Chinese comes in two scripts: Traditional for Taiwan, Hong Kong and Macau (or a device set to Hant), else Simplified.
+  if (device === 'zh' && /hant|-tw|-hk|-mo/.test(navigator.language.toLowerCase()))
+    return LANGUAGES.find((l) => l.id === 'zht' && l.auto) ? 'zht' : 'en';
   return LANGUAGES.find((l) => l.id === device && l.auto)?.id ?? 'en';
 }
 
