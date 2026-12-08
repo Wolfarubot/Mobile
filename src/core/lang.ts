@@ -33,6 +33,7 @@ export const LANGUAGES: LanguageDef[] = [
       { id: 'ko', name: '한국어', locale: 'ko' },
       { id: 'zh', name: '简体中文', locale: 'zh-CN' },
       { id: 'zht', name: '繁體中文', locale: 'zh-TW' },
+      { id: 'ru', name: 'Русский', locale: 'ru' },
       ]
     : []),
 ];

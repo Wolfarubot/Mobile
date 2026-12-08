@@ -13,6 +13,7 @@ import { CJK } from '../render/fx';
 import { setCanvasFont } from '../render/fx';
 
 // Fusion Pixel 12px (SIL Open Font License): a pixel font for Japanese, Chinese and Korean, kana, kanji and hangul.
+// It also fills in Cyrillic for Russian, for the fonts below that have none of their own (VT323, Jersey 10).
 // It has one weight, declared for all of them so bold text isn't smeared into a fake bold. It only covers those scripts (unicode-range), so every font below keeps its own Latin letters and digits and this
 // fills in the rest. The whole font is bundled, so new texts never fall back to a system font.
 // Simplified Chinese draws its characters in their mainland shapes (the SC build), Traditional Chinese in Taiwan's
@@ -22,7 +23,7 @@ if (typeof document !== 'undefined') {
   const id = language().id;
   const cjkUrl = id === 'zh' ? scUrl : id === 'zht' ? tcUrl : jpUrl;
   const face = document.createElement('style');
-  face.textContent = `@font-face{font-family:'Pocket CJK';font-style:normal;font-weight:100 900;font-display:swap;src:url(${cjkUrl}) format('woff2');unicode-range:U+1100-11FF,U+2E80-2FDF,U+3000-30FF,U+3130-318F,U+31F0-31FF,U+3400-4DBF,U+4E00-9FFF,U+AC00-D7AF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF;}`;
+  face.textContent = `@font-face{font-family:'Pocket CJK';font-style:normal;font-weight:100 900;font-display:swap;src:url(${cjkUrl}) format('woff2');unicode-range:U+0400-04FF,U+1100-11FF,U+2E80-2FDF,U+3000-30FF,U+3130-318F,U+31F0-31FF,U+3400-4DBF,U+4E00-9FFF,U+AC00-D7AF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF;}`;
   document.head.append(face);
 }
 

@@ -10707,10 +10707,12 @@ body.ui-parchment .gear-pair > .gear-sub {
 }
 
 /* Kanji, kana and hangul have strokes a pixel apart: the thick black outline the Latin text wears fills those gaps,
-   so these languages get a thinner one, and the smallest labels are drawn at the pixel font's own 12px grid. */
+   so these languages get a thinner one, and the smallest labels are drawn at the pixel font's own 12px grid.
+   Russian's Cyrillic comes from the same pixel font in most of the game's fonts, so it gets the thinner outline too. */
 :root:lang(ja),
 :root:lang(zh),
-:root:lang(ko) {
+:root:lang(ko),
+:root:lang(ru) {
   --outline: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
   --outline-thick: -1.5px 0 #000, 1.5px 0 #000, 0 -1.5px #000, 0 1.5px #000, -1px -1px #000, 1px -1px #000, -1px 1px #000, 1px 1px #000;
 }
@@ -10721,6 +10723,11 @@ body.ui-parchment .gear-pair > .gear-sub {
 :root:lang(zh) .area-stats,
 :root:lang(ko) .area-stats {
   font-size: 12px;
+}
+
+/* Russian words run long: a word too long for a narrow box is hyphenated where the browser knows how. */
+:root:lang(ru) {
+  hyphens: auto;
 }
 
 /* Korean puts spaces between words: lines break at the spaces, never inside a word (keep-all), and a word too long
