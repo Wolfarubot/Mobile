@@ -24,18 +24,13 @@ export const LANGUAGES: LanguageDef[] = [
   { id: 'de', name: 'Deutsch', locale: 'de', auto: true },
   { id: 'pt', name: 'Português (Brasil)', locale: 'pt-BR', auto: true },
   { id: 'it', name: 'Italiano', locale: 'it', auto: true },
-  // Still being translated: only the dev version offers these until each is done.
-  ...(import.meta.env.DEV
-    ? [
-        { id: 'tr', name: 'Türkçe', locale: 'tr' },
-        { id: 'id', name: 'Bahasa Indonesia', locale: 'id' },
-      { id: 'ja', name: '日本語', locale: 'ja' },
-      { id: 'ko', name: '한국어', locale: 'ko' },
-      { id: 'zh', name: '简体中文', locale: 'zh-CN' },
-      { id: 'zht', name: '繁體中文', locale: 'zh-TW' },
-      { id: 'ru', name: 'Русский', locale: 'ru' },
-      ]
-    : []),
+  { id: 'tr', name: 'Türkçe', locale: 'tr', auto: true },
+  { id: 'id', name: 'Bahasa Indonesia', locale: 'id', auto: true },
+  { id: 'ja', name: '日本語', locale: 'ja', auto: true },
+  { id: 'ko', name: '한국어', locale: 'ko', auto: true },
+  { id: 'zh', name: '简体中文', locale: 'zh-CN', auto: true },
+  { id: 'zht', name: '繁體中文', locale: 'zh-TW', auto: true },
+  { id: 'ru', name: 'Русский', locale: 'ru', auto: true },
 ];
 
 const KEY = 'pocket-hunter-lang';

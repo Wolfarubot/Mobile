@@ -14,6 +14,13 @@
 		<string>de</string>
 		<string>pt-BR</string>
 		<string>it</string>
+		<string>tr</string>
+		<string>id</string>
+		<string>ja</string>
+		<string>ko</string>
+		<string>zh-Hans</string>
+		<string>zh-Hant</string>
+		<string>ru</string>
 	</array>
 	<key>CFBundleDisplayName</key>
         <string>Pocket Hunter</string>
