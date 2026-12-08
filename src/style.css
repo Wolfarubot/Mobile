@@ -10705,3 +10705,20 @@ body.ui-parchment .gear-pair > .gear-sub {
   line-break: strict;
   overflow-wrap: anywhere;
 }
+
+/* Kanji, kana and hangul have strokes a pixel apart: the thick black outline the Latin text wears fills those gaps,
+   so these languages get a thinner one, and the smallest labels are drawn at the pixel font's own 12px grid. */
+:root:lang(ja),
+:root:lang(zh),
+:root:lang(ko) {
+  --outline: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+  --outline-thick: -1.5px 0 #000, 1.5px 0 #000, 0 -1.5px #000, 0 1.5px #000, -1px -1px #000, 1px -1px #000, -1px 1px #000, 1px 1px #000;
+}
+:root:lang(ja) .hd-stats,
+:root:lang(zh) .hd-stats,
+:root:lang(ko) .hd-stats,
+:root:lang(ja) .area-stats,
+:root:lang(zh) .area-stats,
+:root:lang(ko) .area-stats {
+  font-size: 12px;
+}
