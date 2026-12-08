@@ -167,7 +167,9 @@ export class Fx {
 
 /** Sizes a canvas to its CSS box at device pixel ratio; returns CSS width/height. */
 /** The UI's font (chosen in Settings), also used for text drawn on canvases. */
-let canvasFamily = "'Pixelify Sans', system-ui, sans-serif";
+/** The pixel font for Japanese, Chinese and Korean (see ui/fonts.ts), in every font list after the chosen font. */
+export const CJK = "'Pocket CJK'";
+let canvasFamily = `'Pixelify Sans', ${CJK}, system-ui, sans-serif`;
 let canvasScale = 1;
 
 export function setCanvasFont(family: string, scale = 1): void {

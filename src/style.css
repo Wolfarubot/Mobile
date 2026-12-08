@@ -10697,3 +10697,11 @@ body.ui-parchment .gear-pair > .gear-sub {
 .reg-fold.open .rw-more {
   display: block;
 }
+
+/* Japanese and Chinese have no spaces between words: lines may break between any two characters, but never before
+   closing punctuation or small kana (strict), and a long Latin word still wraps rather than overflowing. */
+:root:lang(ja),
+:root:lang(zh) {
+  line-break: strict;
+  overflow-wrap: anywhere;
+}

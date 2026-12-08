@@ -1,3 +1,4 @@
+import { canvasFont } from '../../render/fx';
 import { txt } from '../../core/textRegistry';
 import '../texts';
 import { drawNine } from './art';
@@ -251,7 +252,7 @@ export function runeMatch(api: MinigameApi): MinigameGame {
       drawMarceline(g);
 
       if (preview > 0) {
-        g.font = `bold ${Math.round(15 * api.k)}px monospace`;
+        g.font = canvasFont(Math.round(15 * api.k), 700);
         g.textAlign = 'center';
         g.lineWidth = 4;
         g.strokeStyle = '#000';

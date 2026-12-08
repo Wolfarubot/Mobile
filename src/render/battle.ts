@@ -10,7 +10,7 @@ import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
 import type { Game, Shooter } from '../core/game';
 import type { ClarityLevel, FxKey } from '../core/state';
-import { canvasFont, fitCanvas, Fx } from './fx';
+import { canvasFont, CJK, fitCanvas, Fx } from './fx';
 import { effectImage, gearImage, hunterSheetImage, monsterSheetImage, sprite, spriteUrl } from './sprites';
 import { HUNTER_SHEETS } from './hunterSheets';
 import { EFFECTS, type EffectKey } from './effectSheets';
@@ -1166,7 +1166,7 @@ export class BattleView {
     this.drawDivinePiece(g, w, h, p);
     g.save();
     g.globalAlpha = Math.min(1, act.t / 0.2) * (1 - Math.max(0, (p - 0.75) / 0.25));
-    g.font = 'bold 22px "Pixelify Sans", monospace';
+    g.font = `bold 22px "Pixelify Sans", ${CJK}, monospace`;
     g.textAlign = 'center';
     g.fillStyle = act.dv.color;
     g.strokeStyle = '#000';
