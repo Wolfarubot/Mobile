@@ -36,7 +36,7 @@ export interface FontDef {
   aspect: number;
 }
 
-export const FONTS: FontDef[] = [
+const ALL_FONTS: FontDef[] = [
   { id: 'terminal', name: 'Terminal', family: `'VT323', ${CJK}, monospace`, aspect: 0.4 },
   { id: 'pixel', name: 'Pixel', family: `'Pixelify Sans', ${CJK}, system-ui, sans-serif`, aspect: 0.45 },
   { id: 'jersey', name: 'Jersey', family: `'Jersey 10', ${CJK}, system-ui, sans-serif`, aspect: 0.43 },
@@ -46,7 +46,12 @@ export const FONTS: FontDef[] = [
 ];
 
 // Font names in Settings → Font, for the Text editor and translations.
-editableTree('Settings', 'font', FONTS, { name: 'Name' }, () => 'Fonts');
+editableTree('Settings', 'font', ALL_FONTS, { name: 'Name' }, () => 'Fonts');
+
+/** Fonts with every Vietnamese letter (Jersey, Pixel and Arcade lack its stacked accents, and no fallback has them). */
+const VIETNAMESE_FONTS = new Set(['terminal', 'rounded', 'system']);
+/** The fonts Settings offers: in Vietnamese only those that can write it, so a word never mixes two typefaces. */
+export const FONTS: FontDef[] = language().id === 'vi' ? ALL_FONTS.filter((f) => VIETNAMESE_FONTS.has(f.id)) : ALL_FONTS;
 
 /** The x-height every font is drawn at: Pixel's, which the UI was sized for. (Terminal, first, is the default.) */
 const BASE_ASPECT = 0.45;

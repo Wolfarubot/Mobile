@@ -1,3 +1,4 @@
+import { language } from '../core/lang';
 import { plural, txt } from '../core/textRegistry';
 import '../ui/texts';
 import { buzz } from '../ui/haptics';
@@ -1166,7 +1167,8 @@ export class BattleView {
     this.drawDivinePiece(g, w, h, p);
     g.save();
     g.globalAlpha = Math.min(1, act.t / 0.2) * (1 - Math.max(0, (p - 0.75) / 0.25));
-    g.font = `bold 22px "Pixelify Sans", ${CJK}, monospace`;
+    // Pixelify Sans has no Vietnamese accents: VT323 does.
+    g.font = `bold 22px ${language().id === 'vi' ? "'VT323'" : '"Pixelify Sans"'}, ${CJK}, monospace`;
     g.textAlign = 'center';
     g.fillStyle = act.dv.color;
     g.strokeStyle = '#000';
