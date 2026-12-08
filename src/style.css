@@ -10722,3 +10722,10 @@ body.ui-parchment .gear-pair > .gear-sub {
 :root:lang(ko) .area-stats {
   font-size: 12px;
 }
+
+/* Korean puts spaces between words: lines break at the spaces, never inside a word (keep-all), and a word too long
+   for its box still wraps rather than overflowing. */
+:root:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

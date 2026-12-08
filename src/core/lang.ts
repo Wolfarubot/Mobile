@@ -30,6 +30,7 @@ export const LANGUAGES: LanguageDef[] = [
         { id: 'tr', name: 'Türkçe', locale: 'tr' },
         { id: 'id', name: 'Bahasa Indonesia', locale: 'id' },
       { id: 'ja', name: '日本語', locale: 'ja' },
+      { id: 'ko', name: '한국어', locale: 'ko' },
       ]
     : []),
 ];

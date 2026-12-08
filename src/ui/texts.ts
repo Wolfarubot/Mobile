@@ -2683,6 +2683,7 @@ section(Screens, 'ui.settings.lang', 'Settings · Language names', {
   tr: 'Turkish',
   id: 'Indonesian',
   ja: 'Japanese',
+  ko: 'Korean',
 }, { label: 'Language name' });
 section(Screens, 'ui.hunterTree', 'Skill trees · points', { skillPoints: 'skill points' }, { label: 'Plural' });
 section(Screens, 'ui.monsterTree', 'Evolution trees · points', { evolutionPoints: 'evolution points' }, { label: 'Plural' });
