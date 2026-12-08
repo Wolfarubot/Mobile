@@ -10747,17 +10747,24 @@ body.ui-parchment .gear-pair > .gear-sub {
 .subtabs.hero-tabs button:has(> .btn-ic) {
   padding-left: 42px;
 }
+/* As far from the left edge as from the top and bottom (the 9px frame, then the gap the icon leaves in the button's height). */
 body.ui-parchment .subtabs.hero-tabs button > .btn-ic {
-  left: -6px;
+  left: -4px;
 }
 body.ui-parchment .subtabs.hero-tabs button:has(> .btn-ic) {
-  padding-left: 36px !important;
+  padding-left: 38px !important;
 }
 @media (max-width: 420px) {
+  body.ui-parchment .subtabs.hero-tabs button > .btn-ic {
+    left: 0;
+  }
   body.ui-parchment .subtabs.hero-tabs button:has(> .btn-ic) {
-    padding-left: 28px !important;
+    padding-left: 34px !important;
   }
 }
+body.landscape.ui-parchment .subtabs.hero-tabs button > .btn-ic {
+  left: -0.8px;
+}
 body.landscape.ui-parchment .subtabs.hero-tabs button:has(> .btn-ic) {
-  padding-left: 30px !important;
+  padding-left: 33px !important;
 }
