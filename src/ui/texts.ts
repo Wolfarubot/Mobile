@@ -2687,6 +2687,9 @@ section(Screens, 'ui.settings.lang', 'Settings · Language names', {
   zh: 'Chinese (Simplified)',
   zht: 'Chinese (Traditional)',
   ru: 'Russian',
+  pl: 'Polish',
+  vi: 'Vietnamese',
+  th: 'Thai',
 }, { label: 'Language name' });
 section(Screens, 'ui.hunterTree', 'Skill trees · points', { skillPoints: 'skill points' }, { label: 'Plural' });
 section(Screens, 'ui.monsterTree', 'Evolution trees · points', { evolutionPoints: 'evolution points' }, { label: 'Plural' });
