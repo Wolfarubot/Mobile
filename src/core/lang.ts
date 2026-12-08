@@ -33,6 +33,7 @@ export const LANGUAGES: LanguageDef[] = [
   { id: 'ru', name: 'Русский', locale: 'ru', auto: true },
   { id: 'pl', name: 'Polski', locale: 'pl', auto: true },
   { id: 'vi', name: 'Tiếng Việt', locale: 'vi', auto: true },
+  { id: 'th', name: 'ไทย', locale: 'th', auto: true },
 ];
 
 const KEY = 'pocket-hunter-lang';

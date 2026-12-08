@@ -7223,7 +7223,7 @@ export class AppUI {
       body.appendChild(b);
     }
     const hidden = JOURNAL.length - open.length;
-    if (hidden) body.appendChild(el('p', 'journal-more', `${txt('app.openJournal.moreStillToFind', { hidden, v: hidden === 1 ? 'entry' : 'entries' })}`));
+    if (hidden) body.appendChild(el('p', 'journal-more', `${txt('app.openJournal.moreStillToFind', { hidden, v: txt(hidden === 1 ? 'app.openJournal.entry' : 'app.openJournal.entries') })}`));
   }
 
   // ---- Item Prestige (menu, under Regression, once its node is owned) ----

@@ -613,6 +613,8 @@
 "app.openInvFilter.filter":["zx82fx","⚙️ 筛选"],
 "app.openJournal.back":["1hzmxtu","返回"],
 "app.openJournal.close":["1l0xxoj","关闭"],
+"app.openJournal.entries":["uw79bn","条目"],
+"app.openJournal.entry":["1k9d2mr","条目"],
 "app.openJournal.journal":["d01n2w","日志"],
 "app.openJournal.moreStillToFind":["k7wufe","还有{hidden}个{v}待发现。"],
 "app.openJournal.noEntriesYet":["1rbih56","暂无条目。"],

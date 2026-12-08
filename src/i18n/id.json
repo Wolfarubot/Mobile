@@ -613,6 +613,8 @@
 "app.openInvFilter.filter":["zx82fx","⚙️ Filter"],
 "app.openJournal.back":["1hzmxtu","Kembali"],
 "app.openJournal.close":["1l0xxoj","Tutup"],
+"app.openJournal.entries":["uw79bn","catatan"],
+"app.openJournal.entry":["1k9d2mr","catatan"],
 "app.openJournal.journal":["d01n2w","Jurnal"],
 "app.openJournal.moreStillToFind":["k7wufe","{hidden} {v} lagi masih harus ditemukan."],
 "app.openJournal.noEntriesYet":["1rbih56","Belum ada entri."],

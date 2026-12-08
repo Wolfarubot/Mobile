@@ -613,6 +613,8 @@
 "app.openInvFilter.filter":["zx82fx","⚙️ Filtrer"],
 "app.openJournal.back":["1hzmxtu","Retour"],
 "app.openJournal.close":["1l0xxoj","Fermer"],
+"app.openJournal.entries":["uw79bn","entrées"],
+"app.openJournal.entry":["1k9d2mr","entrée"],
 "app.openJournal.journal":["d01n2w","Journal"],
 "app.openJournal.moreStillToFind":["k7wufe","Encore {hidden} {v} à trouver."],
 "app.openJournal.noEntriesYet":["1rbih56","Aucune entrée pour l'instant."],

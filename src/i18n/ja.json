@@ -613,6 +613,8 @@
 "app.openInvFilter.filter":["zx82fx","⚙️ フィルター"],
 "app.openJournal.back":["1hzmxtu","戻る"],
 "app.openJournal.close":["1l0xxoj","閉じる"],
+"app.openJournal.entries":["uw79bn","項目"],
+"app.openJournal.entry":["1k9d2mr","項目"],
 "app.openJournal.journal":["d01n2w","日誌"],
 "app.openJournal.moreStillToFind":["k7wufe","{v}があと{hidden}個見つかっていない。"],
 "app.openJournal.noEntriesYet":["1rbih56","まだ記録はありません。"],

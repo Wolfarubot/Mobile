@@ -1888,7 +1888,9 @@ section(Screens, 'app.openJournal', "Journal (openJournal)", {
     journal: "Journal",
     noEntriesYet: "No entries yet.",
     moreStillToFind: "{hidden} more {v} still to find.",
-}, { vars: { hidden: "hidden", v: "hidden === 1 ? 'entry' : 'entries'" }, label: 'Text' });
+    entry: "entry",
+    entries: "entries",
+}, { vars: { hidden: "hidden", v: "hidden === 1 ? entry : entries" }, label: 'Text' });
 section(Screens, 'app.openPrestige', "Prestige (openPrestige)", {
     achieveIncredibleGoalsTo: "Achieve incredible goals to unlock permanent power increases",
     close: "Close",
