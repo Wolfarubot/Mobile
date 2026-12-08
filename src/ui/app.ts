@@ -8869,9 +8869,11 @@ function sprite(key: string): string {
 }
 
 /** A Journal entry's icon: a pixel icon ("<pack>/<NNN>") or an emoji. */
+/** A journal entry's icon, framed like a Hunter tile's: the Hunter's own icon for one joining, else the entry's. */
 function journalIcon(e: JournalEntry): string {
+  if (e.unlock.kind === 'hunter') return hunterIconHtml(e.unlock.hunter, 'px-icon jicon');
   const url = /^[\w-]+\/\d+$/.test(e.icon) ? gearIconUrl(e.icon) : null;
-  return url ? `<img class="px-icon" src="${url}" alt="">` : esc(e.icon);
+  return url ? `<img class="px-icon jicon" src="${url}" alt="">` : esc(e.icon);
 }
 
 /**

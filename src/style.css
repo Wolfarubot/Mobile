@@ -10768,3 +10768,14 @@ body.landscape.ui-parchment .subtabs.hero-tabs button > .btn-ic {
 body.landscape.ui-parchment .subtabs.hero-tabs button:has(> .btn-ic) {
   padding-left: 33px !important;
 }
+
+/* Journal icons: one framed set, like the Hunter tiles' icons. */
+.journal img.jicon {
+  box-shadow: 0 0 0 2px #000;
+  border-radius: 2px;
+  filter: none !important;
+}
+.journal .tut-icon img.jicon {
+  width: 32px;
+  height: 32px;
+}

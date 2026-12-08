@@ -30,7 +30,7 @@ export type JournalUnlock =
 export interface JournalEntry {
   id: string;
   title: string;
-  /** An emoji, or a pixel icon "<pack>/<NNN>" from public/icons. */
+  /** A pixel icon "<pack>/<NNN>" from public/icons (a class ability icon, so the Journal reads as one set). An entry for a Hunter joining shows that Hunter's own icon instead. */
   icon: string;
   /** The page's text; blank lines split paragraphs. */
   body: string;
@@ -41,14 +41,14 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'firstPage',
     title: 'The Beginning of the Journey',
-    icon: 'wands-books/081',
+    icon: 'ab-hunter-warrior/008',
     body: "I picked up a quest to get rid of some slimes within the woods. Something is causing the monsters to attack, and they've been getting very close to the village. I can defeat them for now, but I have to find out why the monsters have been going wild.",
     unlock: { kind: 'start' },
   },
   {
     id: 'slimeScience',
     title: 'Slime Science',
-    icon: 'rpg-items/041',
+    icon: 'ab-alchemist-shaman/044',
     body: "A hundred slimes down. When slain, they leave behind a goo that manages to keep its shape. \n\nAn alchemist named Andrejz keeps asking for more of it. He won't say what it's for, but he's promised to help me if I get him enough of it. I could use the help.",
     unlock: { kind: 'kills', count: 100, enemy: 'greenSlime' },
   },
@@ -69,7 +69,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'feyGrove',
     title: 'Into the Fey Grove',
-    icon: 'nature/043',
+    icon: 'ab-priest-bard/002',
     body: "The trees glow here, and the pixies laugh at everything. The mushrooms looked beautiful, until they started walking towards me.\n\nThere's music in the grove that doesn't come from anyone I can see. Maybe if I can clear out these pixies, I'll find the source of this music.",
     unlock: { kind: 'area', area: 'glade' },
   },
@@ -90,7 +90,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'graveyard',
     title: 'Restless Ground',
-    icon: '📜',
+    icon: 'ab-paladin-dk/065',
     body: 'The dead here do not stay down. Someone, or something, keeps calling them back up.\n\nI have started sleeping with my boots on.',
     unlock: { kind: 'area', area: 'graveyard' },
   },
@@ -111,7 +111,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'area-crypt',
     title: 'The Forbidden Crypt',
-    icon: '⚰️',
+    icon: 'ab-paladin-dk/057',
     body: "Under the graveyard there are stairs, and under the stairs there is a crypt older than the village.\n\nThe puppets down here move on their own. I don't like the way they look at me.",
     unlock: { kind: 'area', area: 'crypt' },
   },
@@ -132,7 +132,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'area-depths',
     title: 'The Shadowy Depths',
-    icon: '🕳️',
+    icon: 'ab-rogue-warlock/041',
     body: 'Below the crypt the dark has weight. Our torches only reach a few feet, and something always seems to be just past the light.\n\nWhatever is behind all this is still further down.',
     unlock: { kind: 'area', area: 'depths' },
   },
@@ -153,7 +153,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'area-caves',
     title: 'The Ember Mines',
-    icon: '🌋',
+    icon: 'ab-pyro-hydro/008',
     body: "The tunnels open into old mines, and the mines are on fire. Imps run through the flames laughing.\n\nThe heat is unbearable. Kargesh, a smith we met at the entrance, says that's what makes the ore so good.",
     unlock: { kind: 'area', area: 'caves' },
   },
@@ -181,7 +181,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'area-mines',
     title: 'The Venom Caverns',
-    icon: '🦂',
+    icon: 'ab-alchemist-shaman/058',
     body: 'Someone dug too deep, and the caverns below the mines are full of poison. Kobolds swarm the tunnels.\n\nEvery breath tastes green. We are not staying long.',
     unlock: { kind: 'area', area: 'mines' },
   },
@@ -195,7 +195,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'area-peaks',
     title: 'The Frost Peaks',
-    icon: '🏔️',
+    icon: 'ab-pyro-hydro/078',
     body: 'We climbed out of the caverns into snow. The wind up here cuts like a blade, and the wolves are made of ice.\n\nThe path keeps going up.',
     unlock: { kind: 'area', area: 'peaks' },
   },
@@ -216,7 +216,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'area-cliffs',
     title: 'The Ascendant Steps',
-    icon: '🪜',
+    icon: 'ab-paladin-dk/023',
     body: 'Above the peaks there are stairs cut into the mountain, climbing into the clouds. Nobody knows who carved them.\n\nHarpies nest on every landing.',
     unlock: { kind: 'area', area: 'cliffs' },
   },
@@ -237,7 +237,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'area-fortress',
     title: 'The Cloud Fortress',
-    icon: '🏰',
+    icon: 'ab-geo-aero/016',
     body: 'At the top of the steps, a fortress sits on the clouds. Storms circle it, and knights in silver armour guard the gates.\n\nWhoever built this did not want visitors.',
     unlock: { kind: 'area', area: 'fortress' },
   },
@@ -258,7 +258,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'area-meteors',
     title: 'The Meteor Field',
-    icon: '☄️',
+    icon: 'ab-pyro-hydro/005',
     body: 'Past the fortress, the sky has broken. Stars fall here and keep moving after they land.\n\nSomething out there is eating them.',
     unlock: { kind: 'area', area: 'meteors' },
   },
@@ -279,7 +279,7 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'area-rift',
     title: 'The Void Rift',
-    icon: '♾️',
+    icon: 'ab-engineer-psionic/078',
     body: 'At the edge of the meteor field, the world simply ends. Beyond it is the rift: no sky, no ground, only things that should not exist.\n\nThis is where the madness comes from. I can feel it.',
     unlock: { kind: 'area', area: 'rift' },
   },
@@ -293,35 +293,35 @@ export const JOURNAL: JournalEntry[] = [
   {
     id: 'regress-1',
     title: 'Again',
-    icon: '⏳',
+    icon: 'ab-geo-aero/004',
     body: "The Time Eater swallowed everything, and I woke up at the edge of the Wandering Woods with this journal in my hands.\n\nThe pages are still written. I remember all of it. This time, I know what's coming.",
     unlock: { kind: 'regressions', count: 1 },
   },
   {
     id: 'regress-5',
     title: 'Again, and Again',
-    icon: '⌛',
+    icon: 'ab-priest-bard/084',
     body: 'Five times now I have watched the world unwind and start over.\n\nEach time I am a little stronger, and each time the monsters are a little more familiar. I wonder if the Time Eater remembers me too.',
     unlock: { kind: 'regressions', count: 5 },
   },
   {
     id: 'unbound-forest',
     title: 'The Woods, Unbound',
-    icon: '🌲',
+    icon: 'ab-gunslinger-druid/076',
     body: 'The Wandering Woods are not the woods I remember. The trees are darker, and the slimes are not afraid of me anymore.\n\nSomething has broken loose here. I think it was me.',
     unlock: { kind: 'unbound', area: 'forest' },
   },
   {
     id: 'unbound-rift',
     title: 'The Rift, Unbound',
-    icon: '♾️',
+    icon: 'ab-geo-aero/099',
     body: 'I have come back to the Void Rift, and it has come loose from everything holding it together.\n\nThe Time Eater is waiting at the centre. It is bigger than before.',
     unlock: { kind: 'unbound', area: 'rift' },
   },
   {
     id: 'unbound-timeEater',
     title: 'The End of Time',
-    icon: '🕰️',
+    icon: 'ab-engineer-psionic/087',
     body: 'The Unbound Time Eater is dead.\n\nNo world unwinding, no waking at the edge of the woods. Just quiet, and the sound of a clock that has started ticking again.',
     unlock: { kind: 'unboundGuardian', area: 'rift' },
   },
