@@ -3873,6 +3873,7 @@
 "leaderboard.expert":["12b3ocx","Esperto"],
 "leaderboard.loading":["cwepyb","Caricamento…"],
 "leaderboard.mine":["18khykv","La tua posizione: **#{rank}** su {total}"],
+"leaderboard.noneYet":["10o1h6l","Gioca a un minigioco per vederne qui le classifiche."],
 "leaderboard.normal":["onobjm","Normale"],
 "leaderboard.note":["zs1m7t","Giorni e settimane cambiano a mezzanotte UTC (la settimana inizia di lunedì)."],
 "leaderboard.notOn":["1m0b352","Non sei ancora in questa classifica."],

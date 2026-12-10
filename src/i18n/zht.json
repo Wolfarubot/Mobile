@@ -3873,6 +3873,7 @@
 "leaderboard.expert":["12b3ocx","專家"],
 "leaderboard.loading":["cwepyb","載入中…"],
 "leaderboard.mine":["18khykv","你的排名：**#{rank}** / {total}"],
+"leaderboard.noneYet":["10o1h6l","玩一次小遊戲，就能在這裡查看它的排行榜。"],
 "leaderboard.normal":["onobjm","普通"],
 "leaderboard.note":["zs1m7t","日和周在UTC午夜更替（每週從週一開始）。"],
 "leaderboard.notOn":["1m0b352","你還不在這個榜上。"],

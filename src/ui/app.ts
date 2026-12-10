@@ -6013,10 +6013,18 @@ export class AppUI {
     const refreshers: Array<() => void> = [];
     this.detail = { el: view, refreshers };
     const body = $('.hd-scroll', view);
-    // The games on offer: each minigame (one entry for its two boards), then Boss Rush once it's open.
+    // The games on offer: each minigame played at least once, ever (one entry for its two boards; never-played games
+    // stay hidden, and a Regression doesn't hide them again), then Boss Rush once it's open.
     const rushOpen = g.hasRegFlag('bossRush') || BOARDS.some((b) => b.low && g.state.events[b.event]?.best);
-    const bases = BOARDS.filter((b) => !b.expert && (eventDef(b.event).kind !== 'rush' || rushOpen));
-    let cur = boardDef(boardId ?? '') ?? boardDef(bases[0].id)!;
+    const bases = BOARDS.filter((b) => !b.expert && (eventDef(b.event).kind === 'rush' ? rushOpen : !!g.state.events[b.event]?.played));
+    // Expert boards only once that game's Expert version is open.
+    const expertOk = (b: Board) => !b.expert || g.expertUnlocked(b.event);
+    const asked = boardDef(boardId ?? '');
+    if (!bases.length && !asked) {
+      body.appendChild(el('p', 'empty', tx('leaderboard.noneYet')));
+      return;
+    }
+    let cur = asked && expertOk(asked) ? asked : asked ? boardDef(asked.id.slice(0, -2))! : boardDef(bases[0].id)!;
     let per = period;
 
     const who = el('div', 'card lb-who');
@@ -6054,7 +6062,7 @@ export class AppUI {
 
     const drawPick = () => {
       const base = cur.expert ? cur.id.slice(0, -2) : cur.id;
-      const mg = !!eventDef(cur.event).minigame;
+      const mg = !!eventDef(cur.event).minigame && g.expertUnlocked(cur.event);
       // The game: its icon and name, an arrow to the list of games (lbGamePicker).
       const icon = this.eventIcon(eventDef(cur.event), 'ec-icon');
       pick.innerHTML = `<button type="button" class="lb-game">${icon.html}<b class="lb-game-name">${esc(eventDef(cur.event).name)}</b><span class="lb-arrow">›</span></button>
@@ -6064,7 +6072,8 @@ export class AppUI {
       icon.draw($('.lb-game', pick));
       $('.lb-game', pick).addEventListener('click', () =>
         this.lbGamePicker(bases, base, (id) => {
-          cur = boardDef(cur.expert && boardDef(`${id}-x`) ? `${id}-x` : id)!;
+          const x = boardDef(`${id}-x`);
+          cur = boardDef(cur.expert && x && expertOk(x) ? `${id}-x` : id)!;
           drawPick();
           void drawList();
         }),

@@ -922,6 +922,7 @@ section(
   {
     title: 'Leaderboards',
     pickGame: 'Choose a game',
+    noneYet: 'Play a minigame to see its leaderboards here.',
     day: 'Today',
     week: 'This week',
     all: 'All-time',

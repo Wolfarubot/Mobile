@@ -3873,6 +3873,7 @@
 "leaderboard.expert":["12b3ocx","Эксперт"],
 "leaderboard.loading":["cwepyb","Загрузка…"],
 "leaderboard.mine":["18khykv","Ваше место: **#{rank}** из {total}"],
+"leaderboard.noneYet":["10o1h6l","Сыграйте в мини-игру, чтобы увидеть здесь её таблицы лидеров."],
 "leaderboard.normal":["onobjm","Обычный"],
 "leaderboard.note":["zs1m7t","Дни и недели сменяются в полночь UTC (неделя начинается с понедельника)."],
 "leaderboard.notOn":["1m0b352","Вас пока нет в этой таблице."],

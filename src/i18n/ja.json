@@ -3873,6 +3873,7 @@
 "leaderboard.expert":["12b3ocx","エキスパート"],
 "leaderboard.loading":["cwepyb","読み込み中…"],
 "leaderboard.mine":["18khykv","あなたの順位:{total}人中**{rank}位**"],
+"leaderboard.noneYet":["10o1h6l","ミニゲームを遊ぶと、ここにランキングが表示されます。"],
 "leaderboard.normal":["onobjm","ノーマル"],
 "leaderboard.note":["zs1m7t","日と週の切り替わりはUTCの深夜0時(週は月曜始まり)。"],
 "leaderboard.notOn":["1m0b352","まだこのランキングに載っていません。"],

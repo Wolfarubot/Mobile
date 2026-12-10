@@ -3873,6 +3873,7 @@
 "leaderboard.expert":["12b3ocx","Ahli"],
 "leaderboard.loading":["cwepyb","Memuat…"],
 "leaderboard.mine":["18khykv","Peringkatmu: **#{rank}** dari {total}"],
+"leaderboard.noneYet":["10o1h6l","Mainkan minigame untuk melihat papan peringkatnya di sini."],
 "leaderboard.normal":["onobjm","Normal"],
 "leaderboard.note":["zs1m7t","Hari dan minggu berganti tengah malam UTC (minggu dimulai hari Senin)."],
 "leaderboard.notOn":["1m0b352","Kamu belum ada di papan ini."],

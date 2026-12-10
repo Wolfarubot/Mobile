@@ -3605,11 +3605,13 @@ export class Game {
     }
     if (score > 0) this.emit({ type: 'score', event: def.echo && def.minigame ? homeEvent(def.minigame).id : id, expert, score });
     const st = s.events[id];
+    if (st) st.played = true;
     if (st && expert) st.bestExpert = Math.max(st.bestExpert ?? 0, score);
     else if (st) st.best = Math.max(st.best ?? 0, score);
     // A Rift Echo score is also that game's own score (its best and star rank).
     if (def.echo && def.minigame) {
       const hs = s.events[homeEvent(def.minigame).id];
+      if (hs) hs.played = true;
       if (hs && expert) hs.bestExpert = Math.max(hs.bestExpert ?? 0, score);
       else if (hs) hs.best = Math.max(hs.best ?? 0, score);
     }

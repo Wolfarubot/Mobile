@@ -5,8 +5,8 @@ import { newGame, type GameState, type GearItem, type Invested } from './state';
 /**
  * Regression: going back to day 1 in the Wandering Woods for Memory Shards. Your Hunter and every Guild Hunter keep
  * their training, levels and skill trees (Guild Hunters must be recruited again, and come back as they were); gold,
- * materials, gear, Upgrades, areas, events and the Bestiary start over (but each event's best scores and Expert
- * mode). Gems, premium items, quests, minigame buffs, settings and the Regression Tree are kept. Shards are paid on the run's worth: gold, materials and
+ * materials, gear, Upgrades, areas, events and the Bestiary start over (but each event's best scores, Expert
+ * mode, and whether it was ever played). Gems, premium items, quests, minigame buffs, settings and the Regression Tree are kept. Shards are paid on the run's worth: gold, materials and
  * everything invested in gear and Upgrades, in gold (MATERIAL_WORTH prices each material; gear counts
  * GEAR_WORTH_WEIGHT times over, so the time spent on it pays off).
  */
@@ -185,6 +185,7 @@ export function regress(old: GameState, now: number): { state: GameState; shards
     if (e.best) now.best = e.best;
     if (e.bestExpert) now.bestExpert = e.bestExpert;
     if (e.expert) now.expert = true;
+    if (e.played) now.played = true;
   }
   // Practice Makes Perfect: the Expert buffs carry on too.
   if (owns('keepExpert')) s.expertBuffs = JSON.parse(JSON.stringify(old.expertBuffs));

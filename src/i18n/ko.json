@@ -3873,6 +3873,7 @@
 "leaderboard.expert":["12b3ocx","전문가"],
 "leaderboard.loading":["cwepyb","불러오는 중…"],
 "leaderboard.mine":["18khykv","내 순위: {total}명 중 **{rank}위**"],
+"leaderboard.noneYet":["10o1h6l","미니게임을 플레이하면 여기에서 순위표를 볼 수 있습니다."],
 "leaderboard.normal":["onobjm","노멀"],
 "leaderboard.note":["zs1m7t","날짜와 주는 UTC 자정에 바뀐다(주는 월요일 시작)."],
 "leaderboard.notOn":["1m0b352","아직 이 순위표에 없습니다."],

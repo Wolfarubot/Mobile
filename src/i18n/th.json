@@ -3873,6 +3873,7 @@
 "leaderboard.expert":["12b3ocx","ผู้เชี่ยวชาญ"],
 "leaderboard.loading":["cwepyb","กำลังโหลด…"],
 "leaderboard.mine":["18khykv","อันดับของคุณ: **#{rank}** จาก {total}"],
+"leaderboard.noneYet":["10o1h6l","เล่นมินิเกมเพื่อดูกระดานผู้นำของมันที่นี่"],
 "leaderboard.normal":["onobjm","ปกติ"],
 "leaderboard.note":["zs1m7t","วันและสัปดาห์เปลี่ยนตอนเที่ยงคืน UTC (สัปดาห์เริ่มวันจันทร์)"],
 "leaderboard.notOn":["1m0b352","คุณยังไม่อยู่บนกระดานนี้"],

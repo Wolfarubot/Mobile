@@ -90,6 +90,8 @@ export interface EventState {
   bestExpert?: number;
   /** Play the Expert version (the Play button's choice, kept). */
   expert?: boolean;
+  /** A minigame played at least once, ever (kept through every Regression): its leaderboards show from then on. */
+  played?: boolean;
 }
 
 export type BuyAmount = 1 | 5 | 10 | 100 | 'max';
@@ -1124,7 +1126,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
         const at = AREAS.findIndex((a) => a.id === e.area);
         const beaten = e.kind === 'guardian' && AREAS.some((a, i) => i > at && (data.areas as Record<string, { unlocked?: boolean }> | undefined)?.[a.id]?.unlocked);
         const completed = typeof saved?.completed === 'number' ? num(saved.completed) : beaten ? 1 : 0;
-        return [e.id, { runs: num(saved?.runs), completed, ...(num(saved?.best) > 0 ? { best: num(saved?.best) } : {}), ...(num(saved?.bestExpert) > 0 ? { bestExpert: num(saved?.bestExpert) } : {}), ...(saved?.expert === true ? { expert: true } : {}) }];
+        return [e.id, { runs: num(saved?.runs), completed, ...(num(saved?.best) > 0 ? { best: num(saved?.best) } : {}), ...(num(saved?.bestExpert) > 0 ? { bestExpert: num(saved?.bestExpert) } : {}), ...(saved?.expert === true ? { expert: true } : {}), ...(saved?.played === true || num(saved?.best) > 0 || num(saved?.bestExpert) > 0 ? { played: true } : {}) }];
       }),
     ),
     version: SAVE_VERSION,

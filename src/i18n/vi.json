@@ -3873,6 +3873,7 @@
 "leaderboard.expert":["12b3ocx","Chuyên Gia"],
 "leaderboard.loading":["cwepyb","Đang tải…"],
 "leaderboard.mine":["18khykv","Vị trí của bạn: **#{rank}** trên {total}"],
+"leaderboard.noneYet":["10o1h6l","Chơi một minigame để xem bảng xếp hạng của nó tại đây."],
 "leaderboard.normal":["onobjm","Thường"],
 "leaderboard.note":["zs1m7t","Ngày và tuần chuyển vào nửa đêm UTC (tuần bắt đầu từ thứ Hai)."],
 "leaderboard.notOn":["1m0b352","Bạn chưa có mặt trên bảng này."],

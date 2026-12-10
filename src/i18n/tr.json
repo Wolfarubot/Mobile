@@ -3873,6 +3873,7 @@
 "leaderboard.expert":["12b3ocx","Uzman"],
 "leaderboard.loading":["cwepyb","Yükleniyor…"],
 "leaderboard.mine":["18khykv","Sıran: {total} kişi içinde **#{rank}**"],
+"leaderboard.noneYet":["10o1h6l","Liderlik tablolarını burada görmek için bir mini oyun oyna."],
 "leaderboard.normal":["onobjm","Normal"],
 "leaderboard.note":["zs1m7t","Günler ve haftalar UTC gece yarısında değişir (hafta Pazartesi başlar)."],
 "leaderboard.notOn":["1m0b352","Henüz bu tabloda değilsin."],
