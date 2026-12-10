@@ -356,7 +356,8 @@ export function runMinigame(spec: MinigameSpec): void {
       game.draw(g);
       // The game's title (its name, without the emoji), outlined so it reads over anything.
       const suffix = game.titleSuffix?.();
-      const title = spec.title.replace(/^[^\p{L}]+/u, '').toUpperCase() + (suffix ? ` · ${suffix}` : '');
+      // Plain text: any HTML in the title (a Rift Echo's icon) is for the intro card only.
+      const title = spec.title.replace(/<[^>]*>/g, '').replace(/^[^\p{L}]+/u, '').toUpperCase() + (suffix ? ` · ${suffix}` : '');
       g.font = canvasFont(Math.round(18 * api.k), 700);
       g.textAlign = 'center';
       g.textBaseline = 'middle';

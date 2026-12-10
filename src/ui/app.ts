@@ -5321,7 +5321,8 @@ export class AppUI {
       title: ev.echo ? `${eventGlyph(ev)} ${txt('event.echo.title', { game: mg.title.replace(/^[^\p{L}]+/u, '') })}` : mg.title,
       intro: (ev.echo ? `<p class="mg-bless">${tx('event.echo.intro')}</p>` : '') + (expert ? `<p class="mg-expert">${tx('event.expert.intro')}</p>` : '') + mg.intro + (bless ? `<p class="mg-bless">${blessingIntro(g, ev)}</p>` : ''),
       expert,
-      area: ev.area,
+      // A Rift Echo plays its game on that game's own ground, not the Rift's.
+      area: ev.echo ? homeEvent(ev.minigame!).area : ev.area,
       decor: mg.decor,
       room: mg.room,
       backdrop: mg.backdrop,
