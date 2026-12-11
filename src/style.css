@@ -6520,6 +6520,18 @@ button.pressing:not(:disabled) {
   height: 22px;
   pointer-events: none;
 }
+/*
+ * The white "!" on tiles is one pre-outlined image, not the mask + four drop-shadow filters of .alert-mark: a list
+ * of 100+ new recipes otherwise gave Safari hundreds of offscreen filter passes and crashed the page on iOS.
+ */
+.alert-mark.tile-new {
+  filter: none;
+  background: url(/ui/icon-alert-new.png) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.alert-mark.tile-new::before {
+  content: none;
+}
 .inv-tile .tile-new {
   right: 2px;
   bottom: 2px;
