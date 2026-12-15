@@ -1,6 +1,6 @@
 # Google Play listing text
 
-Draft, written from the game as it stands. Limits: app name 30 characters, short description 80, full description 4,000.
+The live English listing; translations are in store/listings/. Limits: app name 30 characters, short description 80, full description 4,000.
 
 ## App name
 
@@ -12,42 +12,40 @@ Slay endless monster swarms, gear up a guild of Hunters and grow while you idle.
 
 ## Full description
 
-Monsters pour in from every side. Your Hunter holds the line, and with every kill you grow stronger.
+The monsters are waking. Your hunt begins now.
 
-Pocket Hunter is a pixel-art idle RPG about slaying swarms. Your Hunter fights on their own, so tap when you want to blast a crowd and let the hunt run when you don't. Gold, materials and loot keep rolling in, even while you're away.
+Pocket Hunter is a pixel-art idle RPG where your hunters battle on, even when you're away. Recruit a band of heroes, forge powerful gear, and fight your way from the quiet Wandering Woods to the edge of the Void Rift.
 
-TWELVE REALMS TO CONQUER
-Start in the Wandering Woods and push on through the Fey Grove, haunted graveyards and crypts, burning mines, frozen peaks, a fortress in the clouds and a field of falling stars, all the way to the Void Rift. 77 monsters to slay, each with its own drop, weaknesses and resistances.
+BUILD YOUR HUNTING PARTY
+Recruit more than 20 hunters, each with their own special ability: rangers raining arrows, necromancers raising skeleton legions, warlocks, brawlers, gunslingers and stranger things still. Station groups in different realms to hunt for you around the clock.
 
-GUARDIANS AND SWARMS
-Every realm is ruled by a Guardian. Bring your strongest Hunters, watch for its signature moves, and bring it down to open the next realm. Survive monster swarms that flood the field with twice the foes.
+CONQUER THE REALMS
+Haunted graveyards, venom-soaked caverns, frozen peaks, a fortress in the clouds and a meteor-scarred wasteland. Every realm brings new monsters, new materials and a Guardian waiting at its heart.
 
-A GUILD OF HUNTERS
-Recruit more than twenty Guild Hunters: an alchemist who hurls potions, a bard whose song draws monsters in, a thief whose crits throw flurries of knives, a druid with a pack of wolves, and many more. Train them, unlock their skill trees, and station them in realms you've left behind to keep farming while you push ahead.
+TOPPLE THE GUARDIANS
+Each realm is ruled by a mighty Guardian that brings its own challenges. Beat it to open the path ahead, then return for its bounty.
 
-HUNDREDS OF WEAPONS AND ARMOR
-Craft swords, bows, staves, rifles, tomes and more, each with its own way of fighting and its own damage type: fire that spreads, frost that slows, poison, lightning, void and others. Upgrade gear to five stars, refine its stats, enchant it with magic, and build the loadout that melts each realm.
+CRAFT, REFINE, ENCHANT
+Turn monster drops into weapons, armor and accessories. Upgrade them with stars, refine their stats and enchant them with rare effects. Every realm unlocks new recipes to chase.
 
-ELEVEN MINIGAMES
-Hunting practice, a rhythm serenade, grave robbing, a puppet show, a shooting gallery, a smith's forge and more. Each one pays gold and materials and fills a buff that powers up your whole guild, and each has a harder Expert mode to master.
+GROW STRONGER, YOUR WAY
+Train your hunters, fill out their skill trees, customize their equipment. Create the perfect adventuring party.
 
-EMPOWER THE MONSTERS
-Make the monsters stronger and richer, and evolve them into deadlier forms that drop rarer loot.
+ACTIVE MINIGAMES
+Sort parts on Reginald's conveyor belts, hop across a card table with Ted, shatter falling icicles, bounce meteors back into space and more. Each one earns gold, materials and powerful buffs for your hunt.
 
-REGRESSION AND THE UNBOUND
-Beat the Time Eater and you can turn back time: start over with Memory Shards to spend on a web of lasting powers, and climb faster every run. Then step into the Unbound realms, far stronger versions of everything you've conquered.
+PROGRESS WHILE YOU'RE AWAY
+Your hunters keep fighting while you're gone. Come back to gold, loot and materials waiting for you.
 
-FEATURES
-• Idle and active play: your Hunters fight on their own, and taps add bursts of damage
-• Offline gains: come back to gold and materials earned while you were away
-• Twelve realms, 77 monsters and a Guardian in every realm
-• More than twenty Guild Hunters with their own abilities and skill trees
-• Hundreds of craftable pieces of gear, with stars, refines and enchantments
-• Eleven minigames, each with an Expert mode
-• Daily and weekly quests
-• Regression for lasting power, and Unbound realms beyond
+PLAY YOUR WAY
+• Play without an account, or sign in to save to the cloud and carry your hunt to any device
+• Portrait or landscape
+• Ads are always optional: watch one for a reward, or never if you so choose.
+• Tons of settings to make the game look and feel just how you like
 
-Pick up your weapon. The swarm is coming.
+Your hunters are ready. Are you?
+
+Questions or feedback? Use Submit Feedback in Settings, or email VarietteStudios@gmail.com.
 
 ---
 
