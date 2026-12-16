@@ -41,7 +41,7 @@ const FONT = (lang) => {
   if (lang === 'ja' || lang === 'ko') return { css: fusion('jp'), family: "'Cap'", link: '', spacing: 2 };
   if (lang === 'zh') return { css: fusion('sc'), family: "'Cap'", link: '', spacing: 2 };
   if (lang === 'zht') return { css: fusion('tc'), family: "'Cap'", link: '', spacing: 2 };
-  if (lang === 'vi') return { css: '', family: "'Tiny5'", link: 'Tiny5', spacing: 4 };
+  if (lang === 'vi' || lang === 'ru') return { css: '', family: "'Tiny5'", link: 'Tiny5', spacing: 4 };
   if (lang === 'th') return { css: '', family: "'Kanit'", link: 'Kanit:wght@800', spacing: 1 };
   return { css: '', family: "'Pixelify Sans'", link: 'Pixelify+Sans:wght@700', spacing: 6 };
 };
@@ -62,7 +62,7 @@ function page(c, cap, lang, f) {
   .l1{font-size:${f.l1}px;color:${c.top}}.l2{font-size:${f.l2}px;color:#fff;margin-top:${f.gap}px}
   .phone{position:absolute;background:#1b1b22;border:${Math.max(3, Math.round(5 * f.k))}px solid #4a4a58;box-shadow:0 40px 80px rgba(0,0,0,.55), inset 0 0 0 4px #000}
   .phone img{width:100%;display:block}
-  .ribbon{position:absolute;left:-60px;right:-60px;top:${f.ribTop}px;height:${f.ribH}px;background:${c.rib};transform:rotate(-5deg);z-index:6;display:flex;align-items:center;justify-content:center;
+  .ribbon{position:absolute;left:-60px;right:-60px;top:${f.ribTop}px;height:${f.ribH}px;background:${c.rib};transform:rotate(-5deg);z-index:8;display:flex;align-items:center;justify-content:center;
   border-top:${Math.round(10 * f.k)}px solid rgba(255,255,255,.25);border-bottom:${Math.round(14 * f.k)}px solid rgba(0,0,0,.35);box-shadow:0 20px 40px rgba(0,0,0,.5)}
   .ribbon span{font-size:${f.ribFont}px;color:#fff;white-space:nowrap;letter-spacing:${Math.round((font.spacing / 2) * f.k)}px;text-shadow:${outline(sh2, 12)}}
   .sprite{position:absolute;bottom:${f.spriteBottom}px;z-index:7;image-rendering:pixelated;filter:drop-shadow(0 ${Math.round(14 * f.k)}px 0 rgba(0,0,0,.35))}
@@ -77,9 +77,16 @@ async function finish(p, f) {
     for (const el of document.querySelectorAll('.cap div, .ribbon span')) {
       const max = el.closest('.ribbon') ? W - 90 : W - 70;
       let size = parseFloat(getComputedStyle(el).fontSize);
+      const base = size;
       el.style.display = 'inline-block';
-      while (el.getBoundingClientRect().width > max && size > 20) { size -= 2; el.style.fontSize = size + 'px'; }
-      el.style.display = '';
+      while (el.offsetWidth > max && size > 20) { size -= 2; el.style.fontSize = size + 'px'; }
+      // A long ribbon line goes onto two lines rather than shrinking past readability.
+      const rib = el.closest('.ribbon');
+      if (rib && size < base * 0.8) {
+        Object.assign(el.style, { whiteSpace: 'normal', textAlign: 'center', lineHeight: '1.08', maxWidth: max + 'px', textWrap: 'balance' });
+        size = Math.round(base * 0.82); el.style.fontSize = size + 'px';
+        while ((el.offsetHeight > rib.clientHeight * 0.92 || el.scrollWidth > max) && size > 20) { size -= 2; el.style.fontSize = size + 'px'; }
+      } else el.style.display = '';
     }
     for (const im of document.querySelectorAll('img.sprite')) {
       await im.decode();

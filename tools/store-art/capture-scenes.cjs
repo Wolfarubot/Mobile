@@ -39,11 +39,13 @@ async function mg(p, id, wait) {
     const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('pageerror', e.message));
     await p.addInitScript(() => { try { localStorage.setItem('pocket-hunter-lang', localStorage.getItem('__shotlang') || 'en'); } catch {} });
-    await p.goto(URL); await p.waitForTimeout(4000); await clearModals(p);
-    await p.evaluate(() => window.__ui.openDevPhases()); await p.waitForTimeout(1500);
-    await p.click(`.dev-phase[data-key="${G.preset}"]`); await p.waitForTimeout(4000);
+    await p.goto(URL); await p.waitForTimeout(3000);
     for (const lang of LANGS) {
       await p.evaluate((l) => localStorage.setItem('__shotlang', l), lang);
+      // A fresh copy of the save for every language (a Guardian fought in one is beaten in the next otherwise).
+      await p.goto(URL); await p.waitForTimeout(4000); await clearModals(p);
+      await p.evaluate(() => window.__ui.openDevPhases()); await p.waitForTimeout(1500);
+      await p.click(`.dev-phase[data-key="${G.preset}"]`); await p.waitForTimeout(4000);
       for (const s of scenes) {
         await p.goto(URL); await p.waitForTimeout(4500); await clearModals(p);
         await s.run(p);
