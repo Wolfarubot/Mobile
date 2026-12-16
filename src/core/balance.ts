@@ -2021,6 +2021,12 @@ export const REFLEX_IDLE_SEC = 1;
 export const LIMITLESS_FLOOR = 0.25;
 /** Old Rivals: the share of its usual kills a Guardian Challenge needs to open. */
 export const OLD_RIVALS_SHARE = 0.5;
+/**
+ * Time not yet steady: in the second and third Regressions (regression.runs 2 and 3), every Original Guardian
+ * Challenge needs this many times its usual kills, so those runs last about 15 and 10 days (the levels gained in the
+ * first Regression run and the damage nodes bought after it otherwise end them in about 5). Normal from the fourth.
+ */
+export const UNSTEADY_MASTERY: Record<number, number> = { 2: 3, 3: 2 };
 /** Old Haunts: the areas every run starts with open. */
 export const OLD_HAUNTS: AreaId[] = ['forest', 'glade', 'graveyard'];
 /** Impending Doom: Guardians (but the Time Eater) have this many times the health, and drop this many times the gold and materials. */

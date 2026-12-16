@@ -289,6 +289,7 @@ import {
   LOOT_CURRENT_SHARE,
   enemyUnlockKills,
   OLD_RIVALS_SHARE,
+  UNSTEADY_MASTERY,
   UNLOCK_SPAWN_BONUS,
 } from './balance';
 import { capAway, type OfflineResult } from './offline';
@@ -2145,11 +2146,16 @@ export class Game {
     return this.eventProgress(id) >= this.eventUnlockKills(id);
   }
 
-  /** Kills an event needs to open: its own count, halved for a Guardian Challenge with Old Rivals. */
+  /**
+   * Kills an event needs to open: its own count, halved for a Guardian Challenge with Old Rivals, and more for an
+   * Original Guardian in the second and third Regressions (UNSTEADY_MASTERY).
+   */
   eventUnlockKills(id: string): number {
     const def = EVENTS.find((e) => e.id === id);
     if (!def) return 0;
-    return def.kind === 'guardian' && this.hasRegFlag('oldRivals') ? Math.ceil(def.unlockKills * OLD_RIVALS_SHARE) : def.unlockKills;
+    if (def.kind !== 'guardian') return def.unlockKills;
+    const unsteady = def.area && !this.isUnbound(def.area) ? (UNSTEADY_MASTERY[this.state.regression.runs] ?? 1) : 1;
+    return Math.ceil(def.unlockKills * unsteady * (this.hasRegFlag('oldRivals') ? OLD_RIVALS_SHARE : 1));
   }
 
   /** What still stands between an event and unlocking: the event it waits on, if its kills are done. */
