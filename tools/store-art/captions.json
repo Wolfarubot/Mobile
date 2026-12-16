@@ -1,0 +1,162 @@
+{
+  "en": [
+    ["YOUR HUNT", "NEVER STOPS", "HUNTERS FIGHT ON WHILE YOU'RE AWAY"],
+    ["TOPPLE", "MIGHTY GUARDIANS", "POWERFUL ENEMIES TO CHALLENGE YOUR MIGHT"],
+    ["RECRUIT", "20+ HUNTERS", "WITH POWERFUL SIGNATURE ABILITIES"],
+    ["FORGE", "LEGENDARY GEAR", "CRAFT HUNDREDS OF ITEMS"],
+    ["GROW YOUR", "SKILLS", "BECOME THE MOST POWERFUL HUNTER"],
+    ["PLAY", "MINIGAMES", "EARN GOLD AND POWERFUL BUFFS"],
+    ["EXPLORE", "MANY REALMS", "FROM THE WOODS TO THE VOID RIFT"],
+    ["SURVIVE", "MONSTER SWARMS", "TAP THE FIELD TO UNLEASH SPELLS"]
+  ],
+  "es": [
+    ["TU CACERÍA", "NUNCA SE DETIENE", "TUS CAZADORES LUCHAN AUNQUE NO ESTÉS"],
+    ["DERRIBA", "GUARDIANES", "ENEMIGOS PODEROSOS QUE PONEN A PRUEBA TU FUERZA"],
+    ["RECLUTA", "+20 CAZADORES", "CON PODEROSAS HABILIDADES ÚNICAS"],
+    ["FORJA", "EQUIPO LEGENDARIO", "CREA CIENTOS DE OBJETOS"],
+    ["MEJORA TUS", "HABILIDADES", "CONVIÉRTETE EN EL CAZADOR MÁS PODEROSO"],
+    ["JUEGA", "MINIJUEGOS", "GANA ORO Y POTENTES MEJORAS"],
+    ["EXPLORA", "MUCHOS REINOS", "DEL BOSQUE A LA GRIETA DEL VACÍO"],
+    ["SOBREVIVE", "A LAS HORDAS", "TOCA EL CAMPO PARA DESATAR HECHIZOS"]
+  ],
+  "fr": [
+    ["VOTRE CHASSE", "NE S'ARRÊTE JAMAIS", "VOS CHASSEURS SE BATTENT EN VOTRE ABSENCE"],
+    ["TERRASSEZ", "LES GARDIENS", "DES ENNEMIS REDOUTABLES POUR TESTER VOTRE FORCE"],
+    ["RECRUTEZ", "20+ CHASSEURS", "AUX CAPACITÉS UNIQUES ET PUISSANTES"],
+    ["FORGEZ", "DU MATÉRIEL LÉGENDAIRE", "FABRIQUEZ DES CENTAINES D'OBJETS"],
+    ["DÉVELOPPEZ", "VOS COMPÉTENCES", "DEVENEZ LE CHASSEUR LE PLUS PUISSANT"],
+    ["JOUEZ AUX", "MINI-JEUX", "GAGNEZ DE L'OR ET DE PUISSANTS BONUS"],
+    ["EXPLOREZ", "DE NOMBREUX ROYAUMES", "DES BOIS À LA FAILLE DU NÉANT"],
+    ["SURVIVEZ", "AUX HORDES", "TOUCHEZ LE TERRAIN POUR LANCER DES SORTS"]
+  ],
+  "de": [
+    ["DEINE JAGD", "ENDET NIE", "DEINE JÄGER KÄMPFEN WEITER, AUCH OHNE DICH"],
+    ["STÜRZE", "MÄCHTIGE WÄCHTER", "STARKE GEGNER, DIE DEINE KRAFT HERAUSFORDERN"],
+    ["REKRUTIERE", "20+ JÄGER", "MIT STARKEN EINZIGARTIGEN FÄHIGKEITEN"],
+    ["SCHMIEDE", "LEGENDÄRE AUSRÜSTUNG", "STELLE HUNDERTE GEGENSTÄNDE HER"],
+    ["STEIGERE", "DEINE FÄHIGKEITEN", "WERDE DER MÄCHTIGSTE JÄGER"],
+    ["SPIELE", "MINISPIELE", "VERDIENE GOLD UND STARKE BUFFS"],
+    ["ERKUNDE", "VIELE REICHE", "VOM WALD BIS ZUM LEERENRISS"],
+    ["ÜBERLEBE", "MONSTERHORDEN", "TIPPE AUFS FELD UND ENTFESSLE ZAUBER"]
+  ],
+  "pt": [
+    ["SUA CAÇADA", "NUNCA PARA", "SEUS CAÇADORES LUTAM MESMO SEM VOCÊ"],
+    ["DERRUBE", "GUARDIÕES", "INIMIGOS PODEROSOS PARA DESAFIAR SUA FORÇA"],
+    ["RECRUTE", "20+ CAÇADORES", "COM HABILIDADES ÚNICAS E PODEROSAS"],
+    ["FORJE", "EQUIPAMENTO LENDÁRIO", "CRIE CENTENAS DE ITENS"],
+    ["EVOLUA SUAS", "HABILIDADES", "TORNE-SE O CAÇADOR MAIS PODEROSO"],
+    ["JOGUE", "MINIGAMES", "GANHE OURO E BÔNUS PODEROSOS"],
+    ["EXPLORE", "MUITOS REINOS", "DO BOSQUE À FENDA DO VAZIO"],
+    ["SOBREVIVA", "ÀS HORDAS", "TOQUE NO CAMPO PARA LANÇAR FEITIÇOS"]
+  ],
+  "it": [
+    ["LA TUA CACCIA", "NON SI FERMA MAI", "I CACCIATORI COMBATTONO ANCHE SENZA DI TE"],
+    ["ABBATTI", "POTENTI GUARDIANI", "NEMICI TEMIBILI PER METTERE ALLA PROVA LA TUA FORZA"],
+    ["RECLUTA", "20+ CACCIATORI", "CON POTENTI ABILITÀ UNICHE"],
+    ["FORGIA", "EQUIPAGGIAMENTO LEGGENDARIO", "CREA CENTINAIA DI OGGETTI"],
+    ["POTENZIA LE TUE", "ABILITÀ", "DIVENTA IL CACCIATORE PIÙ POTENTE"],
+    ["GIOCA AI", "MINIGIOCHI", "GUADAGNA ORO E POTENTI BONUS"],
+    ["ESPLORA", "TANTI REGNI", "DAL BOSCO ALLO SQUARCIO DEL VUOTO"],
+    ["SOPRAVVIVI", "ALLE ORDE", "TOCCA IL CAMPO PER SCATENARE INCANTESIMI"]
+  ],
+  "tr": [
+    ["AVIN", "HİÇ DURMAZ", "SEN YOKKEN DE AVCILARIN SAVAŞIR"],
+    ["DEVİR", "GÜÇLÜ MUHAFIZLARI", "GÜCÜNÜ SINAYACAK ZORLU DÜŞMANLAR"],
+    ["TOPLA", "20+ AVCI", "GÜÇLÜ ÖZEL YETENEKLERİYLE"],
+    ["DÖV", "EFSANEVİ TEÇHİZAT", "YÜZLERCE EŞYA ÜRET"],
+    ["GELİŞTİR", "YETENEKLERİNİ", "EN GÜÇLÜ AVCI OL"],
+    ["OYNA", "MİNİ OYUNLAR", "ALTIN VE GÜÇLÜ TAKVİYELER KAZAN"],
+    ["KEŞFET", "BİRÇOK DİYAR", "ORMANDAN HİÇLİK YARIĞI'NA"],
+    ["HAYATTA KAL", "CANAVAR SÜRÜLERİ", "BÜYÜLERİ SALMAK İÇİN ALANA DOKUN"]
+  ],
+  "id": [
+    ["PERBURUANMU", "TAK PERNAH BERHENTI", "PEMBURU TERUS BERTARUNG SAAT KAMU PERGI"],
+    ["TUMBANGKAN", "PENJAGA PERKASA", "MUSUH KUAT YANG MENANTANG KEKUATANMU"],
+    ["REKRUT", "20+ PEMBURU", "DENGAN KEMAMPUAN KHAS YANG HEBAT"],
+    ["TEMPA", "PERLENGKAPAN LEGENDARIS", "BUAT RATUSAN ITEM"],
+    ["TINGKATKAN", "KETERAMPILAN", "JADILAH PEMBURU TERKUAT"],
+    ["MAINKAN", "MINIGAME", "DAPATKAN EMAS DAN BUFF KUAT"],
+    ["JELAJAHI", "BANYAK WILAYAH", "DARI HUTAN HINGGA CELAH HAMPA"],
+    ["BERTAHAN DARI", "SERBUAN MONSTER", "KETUK MEDAN UNTUK MELEPAS SIHIR"]
+  ],
+  "ja": [
+    ["狩りは", "止まらない", "離れている間もハンターが戦い続ける"],
+    ["打ち倒せ", "強大なガーディアン", "あなたの力を試す強敵たち"],
+    ["仲間にしよう", "20人以上のハンター", "強力な固有能力を持つ仲間たち"],
+    ["鍛え上げろ", "伝説の装備", "数百のアイテムを作成"],
+    ["伸ばそう", "スキル", "最強のハンターを目指せ"],
+    ["遊ぼう", "ミニゲーム", "ゴールドと強力なバフを獲得"],
+    ["冒険しよう", "数々の領域", "森から虚無の裂け目まで"],
+    ["生き残れ", "モンスターの大群", "フィールドをタップして魔法を放て"]
+  ],
+  "ko": [
+    ["당신의 사냥은", "멈추지 않는다", "자리를 비워도 헌터들은 계속 싸운다"],
+    ["쓰러뜨려라", "강력한 가디언", "당신의 힘을 시험할 강적들"],
+    ["모집하라", "20명 이상의 헌터", "강력한 고유 능력을 지닌 동료들"],
+    ["제작하라", "전설의 장비", "수백 가지 아이템 제작"],
+    ["키워라", "스킬", "가장 강한 헌터가 되어라"],
+    ["즐겨라", "미니게임", "골드와 강력한 버프 획득"],
+    ["탐험하라", "수많은 지역", "숲에서 공허의 균열까지"],
+    ["살아남아라", "몬스터 무리", "필드를 탭해 마법을 발동하라"]
+  ],
+  "zh": [
+    ["你的狩猎", "永不停歇", "你不在时，猎人们仍在战斗"],
+    ["击倒", "强大的守护者", "挑战你实力的强敌"],
+    ["招募", "20多名猎人", "拥有强大的专属能力"],
+    ["锻造", "传奇装备", "打造数百件物品"],
+    ["提升你的", "技能", "成为最强的猎人"],
+    ["畅玩", "小游戏", "赢取金币和强力增益"],
+    ["探索", "众多领域", "从森林到虚空裂隙"],
+    ["抵御", "怪物大军", "点击战场释放法术"]
+  ],
+  "zht": [
+    ["你的狩獵", "永不停歇", "你不在時，獵人們仍在戰鬥"],
+    ["擊倒", "強大的守護者", "挑戰你實力的強敵"],
+    ["招募", "20多名獵人", "擁有強大的專屬能力"],
+    ["鍛造", "傳奇裝備", "打造數百件物品"],
+    ["提升你的", "技能", "成為最強的獵人"],
+    ["暢玩", "小遊戲", "贏取金幣和強力增益"],
+    ["探索", "眾多領域", "從森林到虛空裂隙"],
+    ["抵禦", "怪物大軍", "點擊戰場釋放法術"]
+  ],
+  "ru": [
+    ["ВАША ОХОТА", "НЕ ПРЕКРАЩАЕТСЯ", "ОХОТНИКИ СРАЖАЮТСЯ, ДАЖЕ КОГДА ВАС НЕТ"],
+    ["СВЕРГНИТЕ", "МОГУЧИХ СТРАЖЕЙ", "СИЛЬНЫЕ ВРАГИ БРОСАЮТ ВАМ ВЫЗОВ"],
+    ["НАБЕРИТЕ", "20+ ОХОТНИКОВ", "С МОЩНЫМИ ОСОБЫМИ СПОСОБНОСТЯМИ"],
+    ["ВЫКУЙТЕ", "ЛЕГЕНДАРНОЕ СНАРЯЖЕНИЕ", "СОЗДАВАЙТЕ СОТНИ ПРЕДМЕТОВ"],
+    ["РАЗВИВАЙТЕ", "НАВЫКИ", "СТАНЬТЕ САМЫМ СИЛЬНЫМ ОХОТНИКОМ"],
+    ["ИГРАЙТЕ В", "МИНИ-ИГРЫ", "ПОЛУЧАЙТЕ ЗОЛОТО И МОЩНЫЕ УСИЛЕНИЯ"],
+    ["ИССЛЕДУЙТЕ", "МНОЖЕСТВО ЗЕМЕЛЬ", "ОТ ЛЕСА ДО РАЗЛОМА ПУСТОТЫ"],
+    ["ВЫЖИВИТЕ", "В НАТИСКЕ ОРД", "КОСНИТЕСЬ ПОЛЯ, ЧТОБЫ ПРИМЕНИТЬ ЗАКЛИНАНИЯ"]
+  ],
+  "pl": [
+    ["TWOJE POLOWANIE", "NIGDY SIĘ NIE KOŃCZY", "ŁOWCY WALCZĄ, NAWET GDY CIĘ NIE MA"],
+    ["POKONAJ", "POTĘŻNYCH STRAŻNIKÓW", "SILNI WROGOWIE WYSTAWIĄ CIĘ NA PRÓBĘ"],
+    ["ZWERBUJ", "20+ ŁOWCÓW", "Z POTĘŻNYMI WYJĄTKOWYMI ZDOLNOŚCIAMI"],
+    ["WYKUJ", "LEGENDARNY EKWIPUNEK", "TWÓRZ SETKI PRZEDMIOTÓW"],
+    ["ROZWIJAJ", "UMIEJĘTNOŚCI", "ZOSTAŃ NAJPOTĘŻNIEJSZYM ŁOWCĄ"],
+    ["GRAJ W", "MINIGRY", "ZDOBYWAJ ZŁOTO I POTĘŻNE WZMOCNIENIA"],
+    ["ODKRYWAJ", "WIELE KRAIN", "OD LASU AŻ PO SZCZELINĘ PUSTKI"],
+    ["PRZETRWAJ", "HORDY POTWORÓW", "DOTKNIJ POLA, BY RZUCAĆ ZAKLĘCIA"]
+  ],
+  "vi": [
+    ["CUỘC SĂN", "KHÔNG BAO GIỜ DỪNG", "THỢ SĂN VẪN CHIẾN ĐẤU KHI BẠN VẮNG MẶT"],
+    ["HẠ GỤC", "HỘ VỆ HÙNG MẠNH", "KẺ THÙ MẠNH MẼ THỬ THÁCH SỨC MẠNH CỦA BẠN"],
+    ["CHIÊU MỘ", "HƠN 20 THỢ SĂN", "VỚI KỸ NĂNG ĐẶC TRƯNG MẠNH MẼ"],
+    ["RÈN", "TRANG BỊ HUYỀN THOẠI", "CHẾ TẠO HÀNG TRĂM VẬT PHẨM"],
+    ["PHÁT TRIỂN", "KỸ NĂNG", "TRỞ THÀNH THỢ SĂN MẠNH NHẤT"],
+    ["CHƠI", "MINIGAME", "NHẬN VÀNG VÀ HIỆU ỨNG MẠNH MẼ"],
+    ["KHÁM PHÁ", "NHIỀU VÙNG ĐẤT", "TỪ KHU RỪNG ĐẾN KHE NỨT HƯ KHÔNG"],
+    ["SỐNG SÓT", "TRƯỚC BẦY QUÁI VẬT", "CHẠM VÀO CHIẾN TRƯỜNG ĐỂ TUNG PHÉP"]
+  ],
+  "th": [
+    ["การล่าของคุณ", "ไม่มีวันหยุด", "นักล่ายังคงสู้ต่อแม้คุณไม่อยู่"],
+    ["โค่นล้ม", "ผู้พิทักษ์ผู้ยิ่งใหญ่", "ศัตรูทรงพลังที่ท้าทายพลังของคุณ"],
+    ["รวบรวม", "นักล่ากว่า 20 คน", "พร้อมความสามารถเฉพาะตัวอันทรงพลัง"],
+    ["หลอม", "อุปกรณ์ระดับตำนาน", "คราฟต์ไอเทมนับร้อย"],
+    ["พัฒนา", "สกิลของคุณ", "กลายเป็นนักล่าที่แข็งแกร่งที่สุด"],
+    ["เล่น", "มินิเกม", "รับทองและบัฟทรงพลัง"],
+    ["สำรวจ", "ดินแดนมากมาย", "จากผืนป่าสู่รอยแยกความว่างเปล่า"],
+    ["เอาชีวิตรอด", "จากฝูงมอนสเตอร์", "แตะสนามเพื่อปล่อยเวทมนตร์"]
+  ]
+}
