@@ -1983,8 +1983,11 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // prices that land on its target, so a price a few percent off moves it by a run at most. Those later prices hang on
 // the ×2.5: at ×2.3 a run the Void Rift would take about 76 days, at ×2.7 every area about 22, so the pacing chain
 // should check them as it reaches each area.
+// Dec 16 chain (Regressions 2 and 3 lengthened by UNSTEADY_MASTERY): runs in the Unbound Woods ended after 0.6 to 2
+// days, paying 1.4M to 3.5M each, and the Woods went in 10.1 days at 1.38M (target 14): ×1.38 on its base. The Fey
+// Grove went in 15.2 days at 11.2M (target 17): ×1.12.
 export const UNBOUND_AREA_BASES = [
-  1_380_000, 11_200_000, 41_000_000, 290_000_000, 800_000_000, 4_600_000_000, 19_000_000_000, 95_000_000_000,
+  1_900_000, 12_500_000, 41_000_000, 290_000_000, 800_000_000, 4_600_000_000, 19_000_000_000, 95_000_000_000,
   350_000_000_000, 1_700_000_000_000, 6_000_000_000_000, 38_000_000_000_000,
 ];
 export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.2, 1.1];
