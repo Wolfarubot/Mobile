@@ -583,13 +583,23 @@ export class AppUI {
     $('#menuBtn').addEventListener('click', () => this.openMenu());
     // Turning the phone switches between the stacked layout and the side-by-side one.
     const wide = window.matchMedia('(orientation: landscape) and (min-width: 640px)');
+    let orientW = window.innerWidth;
     const orient = (): void => {
       this.landscape = wide.matches;
+      orientW = window.innerWidth;
       document.body.classList.toggle('landscape', this.landscape);
       if (this.landscape && this.menuFull) this.setMenuFull(false);
     };
     orient();
+    // The on-screen keyboard shortens the page, which can make a tall, wide screen (an unfolded phone held upright)
+    // read as landscape: while typing with the width unchanged it's the keyboard, not a turn, so the layout stays.
+    const typing = (): boolean => {
+      const a = document.activeElement;
+      return a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || (a instanceof HTMLElement && a.isContentEditable);
+    };
     wide.addEventListener('change', () => {
+      if (wide.matches === this.landscape) return;
+      if (typing() && window.innerWidth === orientW) return;
       orient();
       this.closeFieldCard();
       this.setTab(this.tab, true);
