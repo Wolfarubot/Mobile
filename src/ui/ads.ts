@@ -12,6 +12,7 @@
  */
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { holdAudio } from './sound';
+import { holdOrientation, releaseOrientation } from './orientation';
 
 export type AdSpot = 'checkIn' | 'energy' | 'offline';
 
@@ -123,6 +124,7 @@ export async function showRewardedAd(spot: AdSpot): Promise<boolean> {
   if (!platform()) return true;
   if (showing) return false;
   showing = true;
+  let held = false;
   try {
     const m = await initAds();
     const adId = unitFor(spot);
@@ -133,6 +135,10 @@ export async function showRewardedAd(spot: AdSpot): Promise<boolean> {
     const { AdMob, RewardAdPluginEvents } = m;
     // The game goes quiet while the ad plays (the ad has its own sound), and carries on once it's closed.
     holdAudio(true);
+    // The game keeps the way round it is: some ads want portrait, and without this a wide screen (an unfolded
+    // foldable, a tablet) could stay turned once the ad closes.
+    holdOrientation();
+    held = true;
     const handles: PluginListenerHandle[] = [];
     const result = await new Promise<boolean>((resolve) => {
       let earned = false;
@@ -160,6 +166,7 @@ export async function showRewardedAd(spot: AdSpot): Promise<boolean> {
     return result;
   } finally {
     holdAudio(false);
+    if (held) releaseOrientation();
     showing = false;
   }
 }

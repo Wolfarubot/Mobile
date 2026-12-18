@@ -17,27 +17,44 @@ const LOCKS: Record<Exclude<Orientation, 'rotate'>, OrientationLockType> = {
 let setting: Orientation = 'rotate';
 
 /**
- * Holds the screen the way round it is now (while a minigame plays, so turning the phone can't reshape it).
- * `release` goes back to the Orientation setting.
+ * Which way round the screen is now. The orientation plugin reads it from the display's rotation and takes an
+ * unrotated display to be portrait, which is wrong on a screen that is landscape at rest (an unfolded wide foldable,
+ * a tablet): it would turn the game sideways. The web view's own reading knows the screen's natural shape; and if it
+ * disagrees with the window's shape, the shape wins.
+ */
+function currentType(): OrientationLockType {
+  const wide = window.innerWidth > window.innerHeight;
+  const t = (screen.orientation?.type ?? '') as OrientationLockType;
+  if (t && t.startsWith('landscape') === wide) return t;
+  return wide ? 'landscape-primary' : 'portrait-primary';
+}
+
+/** Holds open (a minigame, an ad): the screen is released only once the last is let go. */
+let holds = 0;
+
+/**
+ * Holds the screen the way round it is now (while a minigame or an ad plays, so turning the phone, or an ad that
+ * wants portrait, can't reshape the game). `releaseOrientation` goes back to the Orientation setting.
  */
 export function holdOrientation(): void {
-  if (setting !== 'rotate') return; // already locked one way round
+  holds++;
+  if (holds > 1 || setting !== 'rotate') return; // already held, or locked one way round
+  const type = currentType();
   if (Capacitor.isNativePlatform()) {
-    void ScreenOrientation.orientation()
-      .then(({ type }) => ScreenOrientation.lock({ orientation: type as OrientationLockType }))
-      .catch(() => {});
+    void ScreenOrientation.lock({ orientation: type }).catch(() => {});
     return;
   }
   const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
   try {
-    if (so?.type) void so.lock?.(so.type).catch(() => {});
+    void so?.lock?.(type).catch(() => {});
   } catch {
     // Not supported here.
   }
 }
 
 export function releaseOrientation(): void {
-  applyOrientation(setting);
+  holds = Math.max(0, holds - 1);
+  if (!holds) applyOrientation(setting);
 }
 
 export function applyOrientation(o: Orientation): void {
