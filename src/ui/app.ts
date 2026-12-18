@@ -175,6 +175,7 @@ import {
   type ItemDef,
   type MaterialId,
   type Rarity,
+  effectChance,
 } from '../core/balance';
 import { fmt, fmtDps, fmtTime, grouped } from '../core/format';
 import { DEV_FLAGS, DEV_NAME } from '../core/devFlags';
@@ -8703,6 +8704,13 @@ function gearCardHtml(it: GearItem, vs: GearItem | null = null): string {
       return `<li>${shown}${cmp}</li>`;
     })
     .join('');
+  // Its chance to evade (Boots, light armor), as a stat line, compared like the rest.
+  const ev = evadeChance(gd, it.stars);
+  const otherEv = vs ? evadeChance(gearDef(vs.base), vs.stars) : 0;
+  const evLine =
+    ev || otherEv
+      ? `<li>${ev ? `<span>+${evadePct(ev)} ${EFFECT_TAG.evade}</span>` : `<s>${txt('ui.gearCardHtml.no', { v: EFFECT_TAG.evade })}</s>`}${vs && Math.abs(ev - otherEv) > 1e-9 ? `<span class="${ev > otherEv ? 'up' : 'down'}">${ev > otherEv ? '▲' : '▼'} ${evadePct(Math.abs(ev - otherEv))}</span>` : ''}</li>`
+      : '';
   // A weapon's base damage per hit comes first (compared with the weapon it would replace).
   const hit = weaponHit(gd, it.stars);
   const otherHit = vs ? weaponHit(gearDef(vs.base), vs.stars) : 0;
@@ -8719,6 +8727,7 @@ function gearCardHtml(it: GearItem, vs: GearItem | null = null): string {
     : '';
   const all =
     lines +
+    evLine +
     (gd.special
       ? `<li class="gc-effect">${specialText(gd)}</li>`
       : '') +
@@ -9782,6 +9791,13 @@ function statValue(k: GearStat, v: number): string {
  * A piece's stats as a table, one stat per row and one column per star count (e.g. 1★ and 5★, or Now and Next),
  * its ability's own damage last. Empty when the piece raises nothing.
  */
+/** A piece's own chance to evade (Boots, light armor and the like), at `stars`: 0 if it has none. */
+function evadeChance(gd: GearDef, stars: number): number {
+  const ef = [gd.identity, gd.effect].find((e) => e?.kind === 'evade');
+  return ef ? effectChance(ef, stars, gd) : 0;
+}
+const evadePct = (c: number): string => `${Number((c * 100).toFixed(1))}%`;
+
 function statTable(gd: GearDef, cols: Array<{ label: string; stars: number }>, apart: Array<{ label: string; values: string[] }> = []): string {
   const totals = cols.map((c) => gearTotals(gd, c.stars));
   const keys = BONUS_FILTERS.map((b) => b.id).filter((k) => totals.some((t) => (t[k] ?? 0) !== 0));
@@ -9795,6 +9811,8 @@ function statTable(gd: GearDef, cols: Array<{ label: string; stars: number }>, a
   }
   for (const ef of [gd.identity, gd.effect])
     if (ef && 'base' in ef) rows.push(`<div class="st-row"><span>${txt('ui.statTable.damage', { v: ef.kind === 'summon' ? txt('app.statTable.summon') : ef.kind === 'pulse' ? txt('app.statTable.pulse') : ef.kind === 'thorns' ? txt('app.statTable.thorns') : txt('app.statTable.ability') })}</span>${cols.map((c) => `<b>${fmt(effectBase(ef, c.stars, gd))}</b>`).join('')}</div>`);
+  // Its chance to evade a monster entirely, which grows with the stars like a stat.
+  if (evadeChance(gd, 1)) rows.push(`<div class="st-row"><span>${EFFECT_TAG.evade}</span>${cols.map((c) => `<b>${evadePct(evadeChance(gd, c.stars))}</b>`).join('')}</div>`);
   // Rows set a line apart below (a weapon's attack speed): shown at the same stars, but not what upgrading is about.
   const below = apart.map((a, i) => `<div class="st-row${i ? '' : ' st-apart'}"><span>${a.label}</span>${a.values.map((v) => `<b>${v}</b>`).join('')}</div>`);
   if (!rows.length && !below.length) return '';
