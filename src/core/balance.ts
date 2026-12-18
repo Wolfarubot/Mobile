@@ -6673,18 +6673,18 @@ export function starsFromLevel(levels: number[], level: number, recipe: Partial<
 /** A swarm brings at least this many times the monsters a second its area usually has (all of its archetype). */
 export const SWARM_SPAWN = 3;
 const AREA_SWARMS: Record<AreaId, { id: string; name: string; icon: string; archetype: Archetype; blurb: string; unlockKills: number }> = {
-  forest: { id: 'slimeSwarm', name: 'Slime Swarm', icon: '🟢', archetype: 'slime', blurb: 'Slimes flood the forest for 60 seconds', unlockKills: 1000 },
-  glade: { id: 'sporeBloom', name: 'Spore Bloom', icon: '🍄', archetype: 'plant', blurb: 'The grove blooms: walking mushrooms and man traps pour in for 60 seconds', unlockKills: 15_000 },
-  graveyard: { id: 'nightOfTheDead', name: 'Night of the Dead', icon: '💀', archetype: 'undead', blurb: 'The graves empty for 60 seconds: skeletons, zombies and wraiths', unlockKills: 70_000 },
-  crypt: { id: 'carrionFlock', name: 'Carrion Flock', icon: '🐦', archetype: 'beast', blurb: 'A black cloud of carrion crows descends for 60 seconds', unlockKills: 52_000 },
-  depths: { id: 'gloomSwarm', name: 'Gloom Swarm', icon: '🌑', archetype: 'beast', blurb: 'Gloomcrawlers and duskmoths boil up from the dark for 60 seconds', unlockKills: 100_000 },
-  caves: { id: 'demonSurge', name: 'Demon Surge', icon: '😈', archetype: 'demon', blurb: 'The mines open onto the pit for 60 seconds: imps and hellhounds', unlockKills: 140_000 },
-  mines: { id: 'koboldRaid', name: 'Kobold Raid', icon: '⛏️', archetype: 'humanoid', blurb: 'Every kobold in the Caverns comes yipping out at once, for 60 seconds', unlockKills: 125_000 },
-  peaks: { id: 'wolfBlizzard', name: 'Wolf Blizzard', icon: '🐺', archetype: 'beast', blurb: 'The pack howls down the mountain in a blizzard for 60 seconds: ice wolves and yetis', unlockKills: 265_000 },
-  cliffs: { id: 'harpyStorm', name: 'Harpy Storm', icon: '🪶', archetype: 'beast', blurb: 'Harpies, owls and griffins dive from the sky for 60 seconds', unlockKills: 68_000 },
-  fortress: { id: 'cloudburst', name: 'Cloudburst', icon: '☁️', archetype: 'slime', blurb: 'The clouds break open for 60 seconds and cloudlings rain down', unlockKills: 125_000 },
-  meteors: { id: 'meteorShower', name: 'Meteor Shower', icon: '☄️', archetype: 'elemental', blurb: 'A meteor shower for 60 seconds: meteorites and comet wisps crash in', unlockKills: 115_000 },
-  rift: { id: 'shadowTide', name: 'Shadow Tide', icon: '🌀', archetype: 'slime', blurb: 'The Rift spills over with shadow slimes for 60 seconds', unlockKills: 480_000 },
+  forest: { id: 'slimeSwarm', name: 'Slime Swarm', icon: '🟢', archetype: 'slime', blurb: 'A massive swarm of Slimes invades the forest. Survive against them for 60 seconds.', unlockKills: 1000 },
+  glade: { id: 'sporeBloom', name: 'Spore Bloom', icon: '🍄', archetype: 'plant', blurb: 'The grove bursts into bloom as walking mushrooms and man traps pour in. Survive against them for 60 seconds.', unlockKills: 15_000 },
+  graveyard: { id: 'nightOfTheDead', name: 'Night of the Dead', icon: '💀', archetype: 'undead', blurb: 'The graves empty as skeletons, zombies and wraiths rise. Survive against them for 60 seconds.', unlockKills: 70_000 },
+  crypt: { id: 'carrionFlock', name: 'Carrion Flock', icon: '🐦', archetype: 'beast', blurb: 'A black cloud of carrion crows descends. Survive against them for 60 seconds.', unlockKills: 52_000 },
+  depths: { id: 'gloomSwarm', name: 'Gloom Swarm', icon: '🌑', archetype: 'beast', blurb: 'Gloomcrawlers and duskmoths boil up from the dark. Survive against them for 60 seconds.', unlockKills: 100_000 },
+  caves: { id: 'demonSurge', name: 'Demon Surge', icon: '😈', archetype: 'demon', blurb: 'The mines break open onto the pit, and imps and hellhounds pour out. Survive against them for 60 seconds.', unlockKills: 140_000 },
+  mines: { id: 'koboldRaid', name: 'Kobold Raid', icon: '⛏️', archetype: 'humanoid', blurb: 'Every kobold in the Caverns comes yipping out at once. Survive against them for 60 seconds.', unlockKills: 125_000 },
+  peaks: { id: 'wolfBlizzard', name: 'Wolf Blizzard', icon: '🐺', archetype: 'beast', blurb: 'Ice wolves and yetis howl down the mountain in a blizzard. Survive against them for 60 seconds.', unlockKills: 265_000 },
+  cliffs: { id: 'harpyStorm', name: 'Harpy Storm', icon: '🪶', archetype: 'beast', blurb: 'Harpies, owls and griffins dive from the sky. Survive against them for 60 seconds.', unlockKills: 68_000 },
+  fortress: { id: 'cloudburst', name: 'Cloudburst', icon: '☁️', archetype: 'slime', blurb: 'The clouds break open and cloudlings rain down. Survive against them for 60 seconds.', unlockKills: 125_000 },
+  meteors: { id: 'meteorShower', name: 'Meteor Shower', icon: '☄️', archetype: 'elemental', blurb: 'A meteor shower sends meteorites and comet wisps crashing in. Survive against them for 60 seconds.', unlockKills: 115_000 },
+  rift: { id: 'shadowTide', name: 'Shadow Tide', icon: '🌀', archetype: 'slime', blurb: 'The Rift spills over with shadow slimes. Survive against them for 60 seconds.', unlockKills: 480_000 },
 };
 
 /** Minigames by area (more to come): the third event, opened by recruiting the Hunter who stars in it. */
@@ -6948,7 +6948,7 @@ export const EVENTS: EventDef[] = AREAS.flatMap((a): EventDef[] => {
       kind: 'swarm',
       name: sw.name,
       icon: sw.icon,
-      blurb: `${sw.blurb}: at least ${SWARM_SPAWN} times as many monsters as usual (and never fewer than 10 ${first.name}s a second), twice as fast.`,
+      blurb: sw.blurb,
       unlockKills: sw.unlockKills,
       unlockArchetype: sw.archetype,
       duration: 60,
