@@ -9803,7 +9803,13 @@ const evadePct = (c: number): string => `${Number((c * 100).toFixed(1))}%`;
 function statTable(gd: GearDef, cols: Array<{ label: string; stars: number }>, apart: Array<{ label: string; values: string[] }> = []): string {
   const totals = cols.map((c) => gearTotals(gd, c.stars));
   const keys = BONUS_FILTERS.map((b) => b.id).filter((k) => totals.some((t) => (t[k] ?? 0) !== 0));
-  const rows = keys.map((k) => `<div class="st-row"><span>${BONUS_FILTERS.find((b) => b.id === k)!.name}</span>${totals.map((t) => `<b>${statValue(k, t[k] ?? 0)}</b>`).join('')}</div>`);
+  // Stats only some armor has explain themselves when tapped (like the feature tags).
+  const statName = (k: GearStat): string => {
+    const name = BONUS_FILTERS.find((b) => b.id === k)!.name;
+    const tip = k === 'flurry' || k === 'rally' || k === 'knockback' ? tx(`tip.stat.${k}`) : '';
+    return tip ? `<span class="feat-tag stat-tip" data-tip="${esc(tip)}">${name}</span>` : name;
+  };
+  const rows = keys.map((k) => `<div class="st-row"><span>${statName(k)}</span>${totals.map((t) => `<b>${statValue(k, t[k] ?? 0)}</b>`).join('')}</div>`);
   // A weapon's own hit damage grows with its stars too.
   if (gd.weaponClass) rows.unshift(`<div class="st-row"><span>${txt('app.statTable.hitDamage')}</span>${cols.map((c) => `<b>${fmt(weaponHit(gd, c.stars))}</b>`).join('')}</div>`);
   // A bane's bonus damage grows with the stars like any stat (the tag says who it's against).

@@ -6090,6 +6090,17 @@ textarea {
   color: #fff;
   text-shadow: var(--outline);
 }
+/* A stat name that explains itself when tapped (Flurry, Rally, Knockback): plain row text, dotted underline. */
+.feat-tag.stat-tip,
+.feat-tag.stat-tip * {
+  color: inherit;
+  text-shadow: inherit;
+}
+.feat-tag.stat-tip {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 
 /* The header plate of a Hunter's or monster's full view: a thicker outline. */
 .hero-plate h2,

@@ -656,6 +656,17 @@ section(
 );
 section(
   TT,
+  'tip.stat',
+  'Gear stat popups',
+  {
+    flurry: 'Each attack has a chance to go off **twice** in a row.',
+    rally: 'Now and then an attack, ability or special hits this much harder, glowing **gold**. Each one that doesn\'t makes the next likelier.',
+    knockback: 'Every hit knocks monsters this much further back.',
+  },
+  { note: 'Tapping a stat name in a gear card (Flurry from light armor and Boots, Rally from robes, Knockback from heavy armor).' },
+);
+section(
+  TT,
   'tip.gear',
   'Gear tags',
   {
