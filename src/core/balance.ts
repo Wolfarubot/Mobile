@@ -1990,9 +1990,10 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // not the ×2.5 the later prices assumed, so its nodes (9B in all) would take some 50 days: ×0.5 on the Depths and every
 // area after. At ×0.5 the Depths went in 17.4 days (target 24), its run's shards climbing 290M to 900M, and buying the
 // Ember Mines lifted them to about 2B, paying its first three nodes in four runs: ×1.4 on the Depths and every area
-// after (×0.7 of the old prices).
+// after (×0.7 of the old prices). At ×1.4 the Depths went in 29.6 days (14 runs, all but one of 2-3 days; target 24),
+// its run's shards climbing 290M to 1.1B: ×0.8 on the Depths' own nodes (its base 560M to 450M), the areas after as they were.
 export const UNBOUND_AREA_BASES = [
-  1_900_000, 12_500_000, 41_000_000, 290_000_000, 560_000_000, 3_200_000_000, 13_300_000_000, 66_000_000_000,
+  1_900_000, 12_500_000, 41_000_000, 290_000_000, 450_000_000, 3_200_000_000, 13_300_000_000, 66_000_000_000,
   245_000_000_000, 1_190_000_000_000, 4_200_000_000_000, 26_600_000_000_000,
 ];
 export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.2, 1.1];
