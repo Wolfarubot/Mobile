@@ -8203,6 +8203,8 @@ export class AppUI {
         <a class="buy privacy-link" href="${TERMS_URL}" target="_blank" rel="noopener">${tx('settings.privacy.terms')}</a>
       </div>`;
     body.appendChild(privacy);
+    // The app's version, under Privacy and Terms, folded or not (to tell which version a phone is running).
+    scroll.append(el('p', 'app-version', txt('settings.privacy.version', { v: __VERSION__ })));
 
     // Dev: jump to any point of the game, and save codes. In release builds only for the Dev name.
     if (import.meta.env.MODE === 'release' && !devUnlocked(g.state.settings.name)) return;

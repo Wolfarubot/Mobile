@@ -1009,8 +1009,9 @@ section(
     note: 'These links may open in a separate browser.',
     open: 'View Privacy Policy',
     terms: 'View Terms of Service',
+    version: 'Version {v}',
   },
-  { note: 'The Privacy section of Settings.', labels: { section: 'Section header', note: 'Note above the links', open: 'Privacy link button', terms: 'Terms link button' } },
+  { note: 'The Privacy section of Settings.', labels: { section: 'Section header', note: 'Note above the links', open: 'Privacy link button', terms: 'Terms link button', version: 'The app version, under the section' }, vars: { v: 'the version, e.g. 1.3' } },
 );
 section(
   M,
