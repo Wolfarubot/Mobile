@@ -4869,7 +4869,7 @@
 "popup.maxTrain.settingBody":["7jdt40","Den Knopf **Trainieren** oder **Stärken** auf einer Karte gedrückt zu halten, trainiert so viel, wie du dir leisten kannst. **Erst fragen** zeigt ein Bestätigungsfenster, und **Direkt trainieren** überspringt es."],
 "popup.maxTrain.title":["wchqxd","Maximal trainieren?"],
 "popup.maxTrain.train":["1tpv79u","**{name}** {count}-mal für 🪙 **{cost}** trainieren? Mehr kannst du dir gerade nicht leisten."],
-"popup.minigames.body":["1brneh7","**{game}** ist im Tab Ereignisse geöffnet. Jedes Spiel kostet 🗲 **{cost} Energie**.\n\nMinispiele zahlen **Gold** und gewähren einen **zeitbegrenzten Bonus**. Erziele bis zu **3 Sterne** für größere Belohnungen."],
+"popup.minigames.body":["1iay870","**{game}** ist im Tab Ereignisse geöffnet. Jedes Spiel kostet 🗲 **{cost} Energie**.\n\nJeden Tag erhältst du den Bonus **Ausgeruht**: Das erste Minispiel, das du an diesem Tag spielst, kostet 🗲 **0 Energie**.\n\nMinispiele zahlen **Gold** und gewähren einen **zeitbegrenzten Bonus**. Erziele bis zu **3 Sterne** für größere Belohnungen."],
 "popup.minigames.go":["66yp8b","Jetzt spielen"],
 "popup.minigames.later":["an1pf7","Schließen"],
 "popup.minigames.title":["154k12p","Minispiele freigeschaltet!"],

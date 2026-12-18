@@ -4869,7 +4869,7 @@
 "popup.maxTrain.settingBody":["7jdt40","Bir karttaki **Eğit** ya da **Güçlendir** düğmesine basılı tutmak karşılayabildiğin kadar eğitir. **Önce sor** onaylamak için bir pencere gösterir, **Doğrudan eğit** onu atlar."],
 "popup.maxTrain.title":["wchqxd","Sonuna kadar eğitilsin mi?"],
 "popup.maxTrain.train":["1tpv79u","**{name}** 🪙 **{cost}** karşılığında {count} kez eğitilsin mi? Şu an karşılayabileceğin en fazla bu."],
-"popup.minigames.body":["1brneh7","**{game}** Etkinlikler sekmesinde açık. Her oynayış 🗲 **{cost} enerji** tutar.\n\nMini oyunlar **altın** öder ve **süreli bir güçlendirme** verir. Daha büyük ödüller için **3 yıldıza** kadar puan topla."],
+"popup.minigames.body":["1iay870","**{game}** Etkinlikler sekmesinde açık. Her oynayış 🗲 **{cost} enerji** tutar.\n\nHer gün **Dinlenmiş** bonusunu kazanırsın: o gün oynadığın ilk mini oyun 🗲 **0 enerji** tutar.\n\nMini oyunlar **altın** öder ve **süreli bir güçlendirme** verir. Daha büyük ödüller için **3 yıldıza** kadar puan topla."],
 "popup.minigames.go":["66yp8b","Şimdi oyna"],
 "popup.minigames.later":["an1pf7","Kapat"],
 "popup.minigames.title":["154k12p","Mini oyunlar açıldı!"],

@@ -4869,7 +4869,7 @@
 "popup.maxTrain.settingBody":["7jdt40","Maintenir le bouton **Entraîner** ou **Renforcer** sur une carte entraîne autant que tu peux te le permettre. **Demander d'abord** affiche une fenêtre de confirmation, et **Entraîner directement** la passe."],
 "popup.maxTrain.title":["wchqxd","Entraîner au maximum ?"],
 "popup.maxTrain.train":["1tpv79u","Entraîner **{name}** {count} fois pour 🪙 **{cost}** ? C'est le maximum que tu peux te permettre pour l'instant."],
-"popup.minigames.body":["1brneh7","**{game}** est ouvert dans l'onglet Événements. Chaque partie coûte 🗲 **{cost} d'énergie**.\n\nLes mini-jeux rapportent de l'**or** et accordent un **bonus temporaire**. Obtiens jusqu'à **3 étoiles** pour de plus grosses récompenses."],
+"popup.minigames.body":["1iay870","**{game}** est ouvert dans l'onglet Événements. Chaque partie coûte 🗲 **{cost} d'énergie**.\n\nChaque jour, tu obtiens le bonus **Bien Reposé** : le premier mini-jeu auquel tu joues ce jour-là coûte 🗲 **0 d'énergie**.\n\nLes mini-jeux rapportent de l'**or** et accordent un **bonus temporaire**. Obtiens jusqu'à **3 étoiles** pour de plus grosses récompenses."],
 "popup.minigames.go":["66yp8b","Jouer"],
 "popup.minigames.later":["an1pf7","Fermer"],
 "popup.minigames.title":["154k12p","Mini-jeux débloqués !"],

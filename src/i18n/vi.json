@@ -4869,7 +4869,7 @@
 "popup.maxTrain.settingBody":["7jdt40","Nhấn giữ nút **Huấn Luyện** hoặc **Cường Hóa** trên thẻ sẽ huấn luyện nhiều nhất bạn đủ tiền. **Hỏi trước** hiện hộp thoại xác nhận, và **Huấn luyện luôn** bỏ qua bước này."],
 "popup.maxTrain.title":["wchqxd","Huấn luyện tối đa?"],
 "popup.maxTrain.train":["1tpv79u","Huấn luyện **{name}** {count} lần với 🪙 **{cost}**? Đây là mức tối đa bạn đủ tiền lúc này."],
-"popup.minigames.body":["1brneh7","**{game}** đã mở ở thẻ Sự Kiện. Mỗi lượt chơi tốn 🗲 **{cost} năng lượng**.\n\nMinigame trả **vàng** và cho một **tăng cường có thời hạn**. Đạt tối đa **3 sao** để nhận thưởng lớn hơn."],
+"popup.minigames.body":["1iay870","**{game}** đã mở ở thẻ Sự Kiện. Mỗi lượt chơi tốn 🗲 **{cost} năng lượng**.\n\nMỗi ngày bạn nhận được hiệu ứng **Nghỉ Ngơi Đầy Đủ**: minigame đầu tiên bạn chơi trong ngày tốn 🗲 **0 năng lượng**.\n\nMinigame trả **vàng** và cho một **tăng cường có thời hạn**. Đạt tối đa **3 sao** để nhận thưởng lớn hơn."],
 "popup.minigames.go":["66yp8b","Chơi ngay"],
 "popup.minigames.later":["an1pf7","Bỏ qua"],
 "popup.minigames.title":["154k12p","Đã mở khóa Minigame!"],

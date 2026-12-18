@@ -4869,7 +4869,7 @@
 "popup.maxTrain.settingBody":["7jdt40","Manter pressionado o botão **Treinar** ou **Fortalecer** num card treina o máximo que você pode pagar. **Perguntar antes** mostra uma janela de confirmação, e **Só treinar** pula essa etapa."],
 "popup.maxTrain.title":["wchqxd","Treinar ao máximo?"],
 "popup.maxTrain.train":["1tpv79u","Treinar **{name}** {count} vezes por 🪙 **{cost}**? É o máximo que você pode pagar agora."],
-"popup.minigames.body":["1brneh7","**{game}** está aberto na aba Eventos. Cada partida custa 🗲 **{cost} de energia**.\n\nMinijogos pagam **ouro** e dão um **bônus temporário**. Faça até **3 estrelas** para recompensas maiores."],
+"popup.minigames.body":["1iay870","**{game}** está aberto na aba Eventos. Cada partida custa 🗲 **{cost} de energia**.\n\nTodo dia você ganha o bônus **Bem Descansado**: o primeiro minigame que você jogar no dia custa 🗲 **0 de energia**.\n\nMinijogos pagam **ouro** e dão um **bônus temporário**. Faça até **3 estrelas** para recompensas maiores."],
 "popup.minigames.go":["66yp8b","Jogar agora"],
 "popup.minigames.later":["an1pf7","Dispensar"],
 "popup.minigames.title":["154k12p","Minijogos desbloqueados!"],

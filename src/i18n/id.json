@@ -4869,7 +4869,7 @@
 "popup.maxTrain.settingBody":["7jdt40","Menekan lama tombol **Latih** atau **Perkuat** pada kartu melatih sebanyak yang bisa kamu bayar. **Tanya dulu** menampilkan jendela konfirmasi, dan **Langsung latih** melewatinya."],
 "popup.maxTrain.title":["wchqxd","Latih hingga maksimal?"],
 "popup.maxTrain.train":["1tpv79u","Latih **{name}** {count} kali seharga 🪙 **{cost}**? Ini yang paling banyak bisa kamu bayar sekarang."],
-"popup.minigames.body":["1brneh7","**{game}** terbuka di tab Event. Setiap permainan memakai 🗲 **{cost} energi**.\n\nMinigame memberi **emas** dan **buff berwaktu**. Raih hingga **3 bintang** untuk hadiah lebih besar."],
+"popup.minigames.body":["1iay870","**{game}** terbuka di tab Event. Setiap permainan memakai 🗲 **{cost} energi**.\n\nSetiap hari kamu mendapat buff **Cukup Istirahat**: minigame pertama yang kamu mainkan hari itu memakai 🗲 **0 energi**.\n\nMinigame memberi **emas** dan **buff berwaktu**. Raih hingga **3 bintang** untuk hadiah lebih besar."],
 "popup.minigames.go":["66yp8b","Main sekarang"],
 "popup.minigames.later":["an1pf7","Tutup"],
 "popup.minigames.title":["154k12p","Minigame terbuka!"],

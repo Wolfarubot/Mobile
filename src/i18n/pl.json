@@ -4869,7 +4869,7 @@
 "popup.maxTrain.settingBody":["7jdt40","Przytrzymanie przycisku **Trenuj** lub **Wzmocnij** na karcie trenuje za całe dostępne złoto. **Pytaj** pokazuje okno potwierdzenia, a **Od razu trenuj** je pomija."],
 "popup.maxTrain.title":["wchqxd","Trenować do maksimum?"],
 "popup.maxTrain.train":["1tpv79u","Trenować **{name}** {count} razy za 🪙 **{cost}**? To najwięcej, na ile cię teraz stać."],
-"popup.minigames.body":["1brneh7","**{game}** jest dostępna w karcie Wydarzenia. Każda gra kosztuje 🗲 **{cost} energii**.\n\nMinigry dają **złoto** i **czasową premię**. Zdobądź do **3 gwiazdek** po większe nagrody."],
+"popup.minigames.body":["1iay870","**{game}** jest dostępna w karcie Wydarzenia. Każda gra kosztuje 🗲 **{cost} energii**.\n\nKażdego dnia zyskujesz bonus **Wypoczęty**: pierwsza minigra rozegrana tego dnia kosztuje 🗲 **0 energii**.\n\nMinigry dają **złoto** i **czasową premię**. Zdobądź do **3 gwiazdek** po większe nagrody."],
 "popup.minigames.go":["66yp8b","Graj teraz"],
 "popup.minigames.later":["an1pf7","Zamknij"],
 "popup.minigames.title":["154k12p","Minigry odblokowane!"],

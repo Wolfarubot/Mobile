@@ -4869,7 +4869,7 @@
 "popup.maxTrain.settingBody":["7jdt40","Tenere premuto il pulsante **Allena** o **Potenzia** su una scheda allena quanto puoi permetterti. **Chiedi prima** mostra una finestra di conferma, e **Allena e basta** la salta."],
 "popup.maxTrain.title":["wchqxd","Allenare al massimo?"],
 "popup.maxTrain.train":["1tpv79u","Allenare **{name}** {count} volte per 🪙 **{cost}**? È il massimo che puoi permetterti ora."],
-"popup.minigames.body":["1brneh7","**{game}** è aperto nella scheda Eventi. Ogni partita costa 🗲 **{cost} di energia**.\n\nI minigiochi danno **oro** e un **bonus a tempo**. Ottieni fino a **3 stelle** per ricompense maggiori."],
+"popup.minigames.body":["1iay870","**{game}** è aperto nella scheda Eventi. Ogni partita costa 🗲 **{cost} di energia**.\n\nOgni giorno ottieni il bonus **Ben Riposato**: il primo minigioco che giochi quel giorno costa 🗲 **0 di energia**.\n\nI minigiochi danno **oro** e un **bonus a tempo**. Ottieni fino a **3 stelle** per ricompense maggiori."],
 "popup.minigames.go":["66yp8b","Gioca ora"],
 "popup.minigames.later":["an1pf7","Ignora"],
 "popup.minigames.title":["154k12p","Minigiochi sbloccati!"],

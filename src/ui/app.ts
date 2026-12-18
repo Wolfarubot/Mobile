@@ -176,6 +176,7 @@ import {
   type MaterialId,
   type Rarity,
   effectChance,
+  eventEnergyCost,
 } from '../core/balance';
 import { fmt, fmtDps, fmtTime, grouped } from '../core/format';
 import { DEV_FLAGS, DEV_NAME } from '../core/devFlags';
@@ -5369,7 +5370,8 @@ export class AppUI {
   private showMinigameIntro(replay = false): void {
     if (!replay) this.game.state.flags.minigameIntro = true;
     const first = eventDef('huntingPractice');
-    this.showModal(`<h2>${tx('popup.minigames.title')}</h2>${txp('popup.minigames.body', { game: first.name, cost: this.game.energyCost(first.id) })}`, [
+    // A play's usual cost (not the 0 a Well Rested day shows): the text explains the free daily play itself.
+    this.showModal(`<h2>${tx('popup.minigames.title')}</h2>${txp('popup.minigames.body', { game: first.name, cost: eventEnergyCost(first) })}`, [
       { label: txt('popup.minigames.later'), secondary: true },
       { label: txt('popup.minigames.go'), action: () => this.openEventDetail(first) },
     ]);

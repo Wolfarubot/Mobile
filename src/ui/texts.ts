@@ -125,7 +125,7 @@ section(
   'Minigames unlocked',
   {
     title: "Minigames unlocked!",
-    body: '**{game}** is open in the Events tab. Each play costs 🗲 **{cost} energy**.\n\nMinigames pay **gold** and grant a **timed buff**. Score up to **3 stars** for bigger rewards.',
+    body: '**{game}** is open in the Events tab. Each play costs 🗲 **{cost} energy**.\n\nEvery day you gain the **Well Rested** buff: the first minigame you play that day costs 🗲 **0 energy**.\n\nMinigames pay **gold** and grant a **timed buff**. Score up to **3 stars** for bigger rewards.',
     later: "Dismiss",
     go: 'Play now',
   },

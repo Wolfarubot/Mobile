@@ -4869,7 +4869,7 @@
 "popup.maxTrain.settingBody":["7jdt40","在卡片上長按**訓練**或**強化**按鈕會訓練到能負擔的最大次數。**先詢問**會彈出確認視窗，**直接訓練**則跳過。"],
 "popup.maxTrain.title":["wchqxd","訓練到最大？"],
 "popup.maxTrain.train":["1tpv79u","花費🪙**{cost}**訓練**{name}**{count}次？這是你目前能負擔的最大次數。"],
-"popup.minigames.body":["1brneh7","**{game}**已在活動標籤頁開放。每局消耗🗲**{cost}能量**。\n\n小遊戲會給予**金幣**和**限時增益**。最高可獲得**3顆星**，獎勵更多。"],
+"popup.minigames.body":["1iay870","**{game}**已在活動標籤頁開放。每局消耗🗲**{cost}能量**。\n\n每天你都會獲得**精力充沛**增益：當天玩的第一局小遊戲消耗🗲**0能量**。\n\n小遊戲會給予**金幣**和**限時增益**。最高可獲得**3顆星**，獎勵更多。"],
 "popup.minigames.go":["66yp8b","立即遊玩"],
 "popup.minigames.later":["an1pf7","關閉"],
 "popup.minigames.title":["154k12p","小遊戲已解鎖！"],
