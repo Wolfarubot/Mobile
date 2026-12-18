@@ -1985,10 +1985,13 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // should check them as it reaches each area.
 // Dec 16 chain (Regressions 2 and 3 lengthened by UNSTEADY_MASTERY): runs in the Unbound Woods ended after 0.6 to 2
 // days, paying 1.4M to 3.5M each, and the Woods went in 10.1 days at 1.38M (target 14): ×1.38 on its base. The Fey
-// Grove went in 15.2 days at 11.2M (target 17): ×1.12.
+// Grove went in 15.2 days at 11.2M (target 17): ×1.12. Then, at those prices, the Fey Grove 17.2 days, the Graveyard
+// 20.7 and the Crypt 23.2 (targets 17, 20, 22), but buying the Depths lifted a run's shards only ×1.5 (200M to 300M),
+// not the ×2.5 the later prices assumed, so its nodes (9B in all) would take some 50 days: ×0.5 on the Depths and every
+// area after.
 export const UNBOUND_AREA_BASES = [
-  1_900_000, 12_500_000, 41_000_000, 290_000_000, 800_000_000, 4_600_000_000, 19_000_000_000, 95_000_000_000,
-  350_000_000_000, 1_700_000_000_000, 6_000_000_000_000, 38_000_000_000_000,
+  1_900_000, 12_500_000, 41_000_000, 290_000_000, 400_000_000, 2_300_000_000, 9_500_000_000, 47_000_000_000,
+  175_000_000_000, 850_000_000_000, 3_000_000_000_000, 19_000_000_000_000,
 ];
 export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.2, 1.1];
 export const UNBOUND_IN_STEP = 1.1;
