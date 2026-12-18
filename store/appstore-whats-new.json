@@ -1,0 +1,22 @@
+{
+ "version": "1.3",
+ "whatsNew": {
+  "en-US": "Version 1.3\n-Now supporting 16 Languages\n-Pacing Changes\n-UI and Bug Fixes",
+  "fr-FR": "Version 1.3\n-Désormais disponible en 16 langues\n-Ajustements du rythme de jeu\n-Améliorations de l'interface et corrections de bugs",
+  "de-DE": "Version 1.3\n-Jetzt in 16 Sprachen verfügbar\n-Änderungen am Spieltempo\n-UI-Verbesserungen und Fehlerbehebungen",
+  "pt-BR": "Versão 1.3\n-Agora com suporte a 16 idiomas\n-Mudanças no ritmo do jogo\n-Melhorias na interface e correções de bugs",
+  "it": "Versione 1.3\n-Ora disponibile in 16 lingue\n-Modifiche al ritmo di gioco\n-Miglioramenti all'interfaccia e correzioni di bug",
+  "tr": "Sürüm 1.3\n-Artık 16 dil destekleniyor\n-Oyun temposu değişiklikleri\n-Arayüz iyileştirmeleri ve hata düzeltmeleri",
+  "id": "Versi 1.3\n-Kini mendukung 16 bahasa\n-Perubahan tempo permainan\n-Perbaikan UI dan bug",
+  "ja": "バージョン1.3\n-16言語に対応\n-ゲーム進行ペースの調整\n-UIの改善と不具合の修正",
+  "ko": "버전 1.3\n-16개 언어 지원\n-게임 진행 속도 조정\n-UI 개선 및 버그 수정",
+  "zh-Hans": "版本 1.3\n-现已支持16种语言\n-游戏节奏调整\n-界面优化与问题修复",
+  "zh-Hant": "版本 1.3\n-現已支援16種語言\n-遊戲節奏調整\n-介面優化與問題修正",
+  "ru": "Версия 1.3\n-Теперь доступна на 16 языках\n-Изменения темпа игры\n-Улучшения интерфейса и исправления ошибок",
+  "pl": "Wersja 1.3\n-Teraz dostępna w 16 językach\n-Zmiany tempa rozgrywki\n-Poprawki interfejsu i błędów",
+  "vi": "Phiên bản 1.3\n-Hiện hỗ trợ 16 ngôn ngữ\n-Thay đổi nhịp độ trò chơi\n-Cải thiện giao diện và sửa lỗi",
+  "th": "เวอร์ชัน 1.3\n-รองรับ 16 ภาษาแล้ว\n-ปรับจังหวะการเล่น\n-ปรับปรุง UI และแก้ไขบั๊ก",
+  "es-ES": "Versión 1.3\n-Ahora disponible en 16 idiomas\n-Cambios en el ritmo de juego\n-Mejoras de interfaz y corrección de errores",
+  "es-MX": "Versión 1.3\n-Ahora disponible en 16 idiomas\n-Cambios en el ritmo de juego\n-Mejoras de interfaz y corrección de errores"
+ }
+}

@@ -1,12 +1,17 @@
 name: App Store in-app purchase translations
 
-# Adds the in-app purchases' names and descriptions in every language (store/appstore-iap.json) to App Store Connect.
-# Run by hand (Actions -> this workflow -> Run workflow). It only changes the in-app purchases' translations: nothing
-# is submitted. Uses the same App Store Connect key as the iOS build (it needs the App Manager or Admin role).
+# Task "iap": adds the in-app purchases' names and descriptions in every language (store/appstore-iap.json).
+# Task "whats_new": sets the version's What's New text in every language it has (store/appstore-whats-new.json).
+# Run by hand (Actions -> this workflow -> Run workflow). Nothing is submitted. Uses the same App Store Connect key as the iOS build (it needs the App Manager or Admin role).
 
 on:
   workflow_dispatch:
     inputs:
+      task:
+        description: 'What to update'
+        type: choice
+        options: [iap, whats_new]
+        default: iap
       dry_run:
         description: 'Only list what would change'
         type: boolean
@@ -25,4 +30,4 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: node tools/release/asc-iap-localize.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: node tools/release/${{ inputs.task == 'whats_new' && 'asc-whats-new' || 'asc-iap-localize' }}.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
