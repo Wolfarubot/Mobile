@@ -783,10 +783,19 @@ export class AppUI {
     }
   }
 
+  /** Gear not yet seen: newer than the last look at the Equipment list, and its card not opened since. */
+  private newGear(uid: number): boolean {
+    const seen = this.game.state.seen;
+    return uid > seen.gearUid && !seen.gearOpened.includes(uid);
+  }
+
   setTab(tab: Tab, keepScroll = false): void {
     if (tab !== this.tab || this.invSub !== 'crafting') this.closeFieldCard();
     // Gear shown in the Equipment list counts as seen once you leave it (its "!" stays up while you look).
-    if (this.gearListOpen && !(tab === 'inventory' && this.invSub === 'equipment')) this.game.state.seen.gearUid = this.game.state.nextGearUid - 1;
+    if (this.gearListOpen && !(tab === 'inventory' && this.invSub === 'equipment')) {
+      this.game.state.seen.gearUid = this.game.state.nextGearUid - 1;
+      this.game.state.seen.gearOpened = [];
+    }
     this.gearListOpen = false;
     if (tab !== 'inventory' || this.invSub !== 'equipment') this.leaveSalvage();
     this.tab = tab;
@@ -853,7 +862,7 @@ export class AppUI {
     this.syncSeen();
     $('#eventsBadge').classList.toggle('hidden', !EVENTS.some((e) => e.area === g.area && this.newEvent(e.id)));
     const newRecipes = GEAR.some((gd) => this.newRecipe(gd));
-    const newGear = s.inventory.some((it) => it.uid > s.seen.gearUid);
+    const newGear = s.inventory.some((it) => this.newGear(it.uid));
     $('#forgeBadge').classList.toggle('hidden', !newRecipes && !newGear);
     this.panel.querySelector('.craft-dot')?.classList.toggle('hidden', !newRecipes);
     this.panel.querySelector('.gear-dot')?.classList.toggle('hidden', !newGear);
@@ -2214,10 +2223,44 @@ export class AppUI {
     const btn = el('button', 'buy toast-equip', txt('toast.gear.equip')) as HTMLButtonElement;
     t.appendChild(btn);
     btn.addEventListener('click', () => {
+      if (swiped) return;
       t.remove();
       this.closeFieldCard();
       this.openEquipScreen(uid);
     });
+    // Swiped left or right, it slides away early (for when you'd rather not equip it now).
+    let x0: number | null = null;
+    let dx = 0;
+    let swiped = false;
+    t.addEventListener('pointerdown', (e) => {
+      x0 = e.clientX;
+      dx = 0;
+      swiped = false;
+      t.style.transition = 'none';
+    });
+    t.addEventListener('pointermove', (e) => {
+      if (x0 === null) return;
+      dx = e.clientX - x0;
+      if (Math.abs(dx) > 8 && !swiped) {
+        swiped = true;
+        // Held from here, so the swipe carries on past its edge (not before: a plain tap must still reach Equip).
+        t.setPointerCapture(e.pointerId);
+      }
+      if (swiped) t.style.translate = `${dx}px 0`;
+    });
+    const end = () => {
+      if (x0 === null) return;
+      x0 = null;
+      t.style.transition = 'translate 0.18s ease-out';
+      if (Math.abs(dx) > 50) {
+        t.style.translate = `${Math.sign(dx) * window.innerWidth}px 0`;
+        setTimeout(() => t.remove(), 180);
+      } else t.style.translate = '';
+      // The tap that ends a swipe isn't a press of Equip.
+      setTimeout(() => (swiped = false), 0);
+    };
+    t.addEventListener('pointerup', end);
+    t.addEventListener('pointercancel', end);
   }
 
   /** Details for one inventory piece: upgrade or salvage. */
@@ -3976,7 +4019,7 @@ export class AppUI {
         const tile = el('button', `inv-tile rar${gd.unboundOf ? ' ubg' : ''}`) as HTMLButtonElement;
         tile.style.setProperty('--rc', gearColor(gd.id));
         const slots = g.modSlots(it.uid);
-        tile.innerHTML = `<i>${gearIcon(gd)}</i><span>${gd.name}</span><small class="stars">${starsHtml(it.stars)}</small>${worn ? `<em>${wearerIcon(worn.who)}</em>` : ''}${slots.length ? `<b class="mod-pips" title="${txt('app.gearTile.modifiers')}">${slots.map((m) => `<i class="mp ${m ? (modPerfect(m) ? 'perfect' : 'full') : 'empty'}"><i></i></i>`).join('')}</b>` : ''}${stack.length > 1 ? `<b class="stack-n">×${stack.length}</b>` : ''}${affordable(it) ? `<b class="can-up" title="${txt('app.gearTile.canUpgrade')}"></b>` : ''}${stack.some((x) => x.uid > g.state.seen.gearUid) ? '<span class="alert-mark white tile-new"></span>' : ''}`;
+        tile.innerHTML = `<i>${gearIcon(gd)}</i><span>${gd.name}</span><small class="stars">${starsHtml(it.stars)}</small>${worn ? `<em>${wearerIcon(worn.who)}</em>` : ''}${slots.length ? `<b class="mod-pips" title="${txt('app.gearTile.modifiers')}">${slots.map((m) => `<i class="mp ${m ? (modPerfect(m) ? 'perfect' : 'full') : 'empty'}"><i></i></i>`).join('')}</b>` : ''}${stack.length > 1 ? `<b class="stack-n">×${stack.length}</b>` : ''}${affordable(it) ? `<b class="can-up" title="${txt('app.gearTile.canUpgrade')}"></b>` : ''}${stack.some((x) => this.newGear(x.uid)) ? '<span class="alert-mark white tile-new"></span>' : ''}`;
         if (salvaging) {
           // Worn gear can't be salvaged; a stack is picked (and salvaged) whole.
           tile.classList.toggle('sv-worn', !!worn);
@@ -3993,6 +4036,12 @@ export class AppUI {
         }
         tile.addEventListener('click', () => {
           if (this.heldFor === tile) return void (this.heldFor = null);
+          // Opening a new piece's card is looking at it: its "!" (and the tab's, once none are left) goes now.
+          const fresh = stack.filter((x) => this.newGear(x.uid)).map((x) => x.uid);
+          if (fresh.length) {
+            g.state.seen.gearOpened.push(...fresh);
+            this.refresh();
+          }
           if (refining) this.openModify(it.uid);
           else this.openGearDetail(it.uid);
         });
@@ -4005,7 +4054,7 @@ export class AppUI {
         return tile;
       };
       const tileKey = (it: GearItem, stack: GearItem[]) =>
-        `${it.uid}:${stack.length}:${it.stars}:${wornBy.get(it.uid) ?? ''}:${it.mods ? it.mods.filter(Boolean).length : 0}:${affordable(it) ? 1 : 0}:${stack.some((x) => x.uid > g.state.seen.gearUid) ? 1 : 0}`;
+        `${it.uid}:${stack.length}:${it.stars}:${wornBy.get(it.uid) ?? ''}:${it.mods ? it.mods.filter(Boolean).length : 0}:${affordable(it) ? 1 : 0}:${stack.some((x) => this.newGear(x.uid)) ? 1 : 0}`;
       // Identical spare pieces share one tile with a count: the same gear at the same stars, unworn and untouched (no
       // modifiers, no roll waiting, no free roll). Equipping, upgrading or modifying one moves it out of its stack
       // (into the stack for its new stars, if it's still untouched). A stack keeps the spot it first took (where its
@@ -4463,11 +4512,12 @@ export class AppUI {
     const fade = () => scroller.classList.toggle('more', scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 2);
     scroller.addEventListener('scroll', fade, { passive: true });
     requestAnimationFrame(fade);
-    // Tapping anywhere off the card closes it (a recipe tile opens its own card instead).
+    // Tapping anywhere off the card closes it (a recipe tile opens its own card instead; a crafted toast, tapped or
+    // swiped away, leaves it open).
     const offTap = (e: Event) => {
       if (!card.isConnected) return document.removeEventListener('click', offTap, true);
       const t = e.target as HTMLElement;
-      if (card.contains(t) || t.closest('.craft-tile, .toast-equip')) return;
+      if (card.contains(t) || t.closest('.craft-tile, .toast')) return;
       this.closeFieldCard();
       document.removeEventListener('click', offTap, true);
     };
@@ -4687,6 +4737,16 @@ export class AppUI {
       t.classList.add('floating');
       document.body.appendChild(t);
     } else $('.battle-wrap').appendChild(t);
+    // A crafting card raised over the screen (expanded, or with the menu full screen) would cover it: just under the card.
+    const card = this.fieldCard?.el;
+    if (card?.isConnected && card.classList.contains('floating')) {
+      const below = card.getBoundingClientRect().bottom + 8;
+      if (below + 56 < window.innerHeight) {
+        if (!t.classList.contains('floating')) document.body.appendChild(t);
+        t.classList.add('floating');
+        t.style.top = `${below}px`;
+      }
+    }
     // Its own fade, not an Equip button's inside it.
     t.addEventListener('animationend', (e) => e.target === t && t.remove());
     return t;
@@ -8914,8 +8974,9 @@ function esc(text: string): string {
 
 
 /** A piece's kind for display: its weapon class ("Longbow") or its gear kind ("Armor"). */
+/** A piece's kind for its card's line under the name (the name alone, beside the rarity: no icon). */
 const gearKindName = (gd: GearDef): string =>
-  gd.weaponClass ? WEAPON_CLASSES[gd.weaponClass].name : gd.armorType ? `${ARMOR_TYPES[gd.armorType].icon} ${ARMOR_TYPES[gd.armorType].name}` : gd.accType ? `${ACC_TYPES[gd.accType].icon} ${ACC_TYPES[gd.accType].name}` : gd.trinket ? `${TRINKET_TYPES[gd.trinket].icon} ${TRINKET_TYPES[gd.trinket].name}` : GEAR_KINDS[gd.kind].name;
+  gd.weaponClass ? WEAPON_CLASSES[gd.weaponClass].name : gd.armorType ? ARMOR_TYPES[gd.armorType].name : gd.accType ? ACC_TYPES[gd.accType].name : gd.trinket ? TRINKET_TYPES[gd.trinket].name : GEAR_KINDS[gd.kind].name;
 
 /** How a weapon attacks (for your Hunter), what an armor kind is good at, and any special effect (at `stars`). */
 /** How a weapon differs from the rest of its class (its stabs, a staff's bolts, a focus's wave). */

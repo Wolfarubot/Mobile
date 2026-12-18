@@ -480,6 +480,8 @@ export interface SeenState {
   events: string[];
   /** Gear with a uid up to this has been seen in the Equipment list. */
   gearUid: number;
+  /** Newer gear (past gearUid) already looked at by opening its card: its "!" goes then, not only on leaving the list. */
+  gearOpened: number[];
   /** Set once the lists above have been filled for a save from before they existed (everything counts as seen). */
   init: boolean;
 }
@@ -545,7 +547,7 @@ export function newGame(now = Date.now()): GameState {
     quests: newQuests(),
     freePlayDay: '',
     events: Object.fromEntries(EVENTS.map((e) => [e.id, { runs: 0, completed: 0 }])),
-    seen: { journal: [], journalFound: [], recipes: [], beasts: [], events: [], gearUid: 3, init: true },
+    seen: { journal: [], journalFound: [], recipes: [], beasts: [], events: [], gearUid: 3, gearOpened: [], init: true },
     buyAmount: 1,
     empowerAmount: 1,
     mailbox: [],
@@ -947,6 +949,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
         beasts: strs(s.beasts),
         events: strs(s.events),
         gearUid: typeof s.gearUid === 'number' && Number.isFinite(s.gearUid) ? s.gearUid : 0,
+        gearOpened: Array.isArray(s.gearOpened) ? s.gearOpened.filter((x): x is number => typeof x === 'number' && Number.isFinite(x)) : [],
         init: s.init === true,
       };
     })(),

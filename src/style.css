@@ -3551,6 +3551,11 @@ button.mat:not(:disabled):active {
   display: flex;
   align-items: center;
   gap: 10px;
+  /* Swiped left or right to dismiss it. */
+  pointer-events: auto;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .toast .toast-equip {
   pointer-events: auto;
