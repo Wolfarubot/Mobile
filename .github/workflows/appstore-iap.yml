@@ -1,0 +1,28 @@
+name: App Store in-app purchase translations
+
+# Adds the in-app purchases' names and descriptions in every language (store/appstore-iap.json) to App Store Connect.
+# Run by hand (Actions -> this workflow -> Run workflow). It only changes the in-app purchases' translations: nothing
+# is submitted. Uses the same App Store Connect key as the iOS build (it needs the App Manager or Admin role).
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only list what would change'
+        type: boolean
+        default: false
+
+jobs:
+  localize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Add the translations
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/release/asc-iap-localize.mjs ${{ inputs.dry_run && '--dry-run' || '' }}

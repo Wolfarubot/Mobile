@@ -1,0 +1,464 @@
+{
+ "remove_ads": {
+  "es-ES": {
+   "name": "Quitar Anuncios",
+   "description": "Sin anuncios, más energía y ganancias offline dobles"
+  },
+  "es-MX": {
+   "name": "Quitar Anuncios",
+   "description": "Sin anuncios, más energía y ganancias offline dobles"
+  },
+  "fr-FR": {
+   "name": "Retirer les Pubs",
+   "description": "Sans pubs, plus d'énergie et gains hors ligne doublés"
+  },
+  "de-DE": {
+   "name": "Werbung entfernen",
+   "description": "Keine Werbung, mehr Energie, doppelte Offline-Erträge"
+  },
+  "pt-BR": {
+   "name": "Remover Anúncios",
+   "description": "Sem anúncios, mais energia e ganhos offline em dobro"
+  },
+  "it": {
+   "name": "Rimuovi Pubblicità",
+   "description": "Niente pubblicità, più energia, guadagni offline doppi"
+  },
+  "tr": {
+   "name": "Reklamları Kaldır",
+   "description": "Reklamsız, daha çok enerji, 2 kat çevrimdışı kazanç"
+  },
+  "id": {
+   "name": "Hapus Iklan",
+   "description": "Tanpa iklan, energi lebih banyak, hasil offline 2x"
+  },
+  "ja": {
+   "name": "広告削除",
+   "description": "広告なし、エネルギー上限アップ、オフライン報酬2倍"
+  },
+  "ko": {
+   "name": "광고 제거",
+   "description": "광고 제거, 에너지 증가, 오프라인 보상 2배"
+  },
+  "zh-Hans": {
+   "name": "去除广告",
+   "description": "去除广告，能量上限提升，离线收益翻倍"
+  },
+  "zh-Hant": {
+   "name": "去除廣告",
+   "description": "去除廣告，能量上限提升，離線收益翻倍"
+  },
+  "ru": {
+   "name": "Отключить рекламу",
+   "description": "Без рекламы, больше энергии, двойной офлайн-доход"
+  },
+  "pl": {
+   "name": "Usuń reklamy",
+   "description": "Bez reklam, więcej energii, podwójne zyski offline"
+  },
+  "vi": {
+   "name": "Gỡ Quảng Cáo",
+   "description": "Không quảng cáo, thêm năng lượng, x2 thu nhập offline"
+  },
+  "th": {
+   "name": "ลบโฆษณา",
+   "description": "ไม่มีโฆษณา พลังงานมากขึ้น รายได้ออฟไลน์ x2"
+  }
+ },
+ "gems_50": {
+  "es-ES": {
+   "name": "Bolsita de Gemas",
+   "description": "50 Gemas Exaltadas"
+  },
+  "es-MX": {
+   "name": "Bolsita de Gemas",
+   "description": "50 Gemas Exaltadas"
+  },
+  "fr-FR": {
+   "name": "Bourse de Gemmes",
+   "description": "50 Gemmes Exaltées"
+  },
+  "de-DE": {
+   "name": "Edelsteinbeutel",
+   "description": "50 Erhabene Edelsteine"
+  },
+  "pt-BR": {
+   "name": "Bolsinha de Gemas",
+   "description": "50 Gemas Exaltadas"
+  },
+  "it": {
+   "name": "Borsellino di Gemme",
+   "description": "50 Gemme Esaltate"
+  },
+  "tr": {
+   "name": "Mücevher Kesesi",
+   "description": "50 Yüce Mücevher"
+  },
+  "id": {
+   "name": "Kantong Permata",
+   "description": "50 Permata Agung"
+  },
+  "ja": {
+   "name": "宝石の小袋",
+   "description": "至高の宝石 50個"
+  },
+  "ko": {
+   "name": "보석 주머니",
+   "description": "지고의 보석 50개"
+  },
+  "zh-Hans": {
+   "name": "一小袋宝石",
+   "description": "50颗至尊宝石"
+  },
+  "zh-Hant": {
+   "name": "一小袋寶石",
+   "description": "50顆至尊寶石"
+  },
+  "ru": {
+   "name": "Мешочек самоцветов",
+   "description": "50 Возвышенных самоцветов"
+  },
+  "pl": {
+   "name": "Sakiewka klejnotów",
+   "description": "50 Wzniosłych klejnotów"
+  },
+  "vi": {
+   "name": "Túi Ngọc Nhỏ",
+   "description": "50 Ngọc Tối Thượng"
+  },
+  "th": {
+   "name": "ถุงอัญมณีเล็ก",
+   "description": "อัญมณีสูงส่ง 50 เม็ด"
+  }
+ },
+ "gems_275": {
+  "es-ES": {
+   "name": "Bolsa de Gemas",
+   "description": "275 Gemas Exaltadas (250 + 25 extra)"
+  },
+  "es-MX": {
+   "name": "Bolsa de Gemas",
+   "description": "275 Gemas Exaltadas (250 + 25 extra)"
+  },
+  "fr-FR": {
+   "name": "Sac de Gemmes",
+   "description": "275 Gemmes Exaltées (250 + 25 en bonus)"
+  },
+  "de-DE": {
+   "name": "Edelsteinsack",
+   "description": "275 Erhabene Edelsteine (250 + 25 Bonus)"
+  },
+  "pt-BR": {
+   "name": "Saco de Gemas",
+   "description": "275 Gemas Exaltadas (250 + 25 de bônus)"
+  },
+  "it": {
+   "name": "Sacchetto di Gemme",
+   "description": "275 Gemme Esaltate (250 + 25 bonus)"
+  },
+  "tr": {
+   "name": "Mücevher Torbası",
+   "description": "275 Yüce Mücevher (250 + 25 bonus)"
+  },
+  "id": {
+   "name": "Tas Permata",
+   "description": "275 Permata Agung (250 + 25 bonus)"
+  },
+  "ja": {
+   "name": "宝石の袋",
+   "description": "至高の宝石 275個 (250 + ボーナス25)"
+  },
+  "ko": {
+   "name": "보석 자루",
+   "description": "지고의 보석 275개 (250 + 보너스 25)"
+  },
+  "zh-Hans": {
+   "name": "一袋宝石",
+   "description": "275颗至尊宝石（250 + 赠送25）"
+  },
+  "zh-Hant": {
+   "name": "一袋寶石",
+   "description": "275顆至尊寶石（250 + 贈送25）"
+  },
+  "ru": {
+   "name": "Сумка самоцветов",
+   "description": "275 Возвышенных самоцветов (250 + 25 в подарок)"
+  },
+  "pl": {
+   "name": "Worek klejnotów",
+   "description": "275 Wzniosłych klejnotów (250 + 25 gratis)"
+  },
+  "vi": {
+   "name": "Túi Ngọc",
+   "description": "275 Ngọc Tối Thượng (250 + 25 thưởng)"
+  },
+  "th": {
+   "name": "ถุงอัญมณี",
+   "description": "อัญมณีสูงส่ง 275 เม็ด (250 + โบนัส 25)"
+  }
+ },
+ "gems_600": {
+  "es-ES": {
+   "name": "Cofre de Gemas",
+   "description": "600 Gemas Exaltadas (500 + 100 extra)"
+  },
+  "es-MX": {
+   "name": "Cofre de Gemas",
+   "description": "600 Gemas Exaltadas (500 + 100 extra)"
+  },
+  "fr-FR": {
+   "name": "Coffre de Gemmes",
+   "description": "600 Gemmes Exaltées (500 + 100 en bonus)"
+  },
+  "de-DE": {
+   "name": "Edelsteintruhe",
+   "description": "600 Erhabene Edelsteine (500 + 100 Bonus)"
+  },
+  "pt-BR": {
+   "name": "Baú de Gemas",
+   "description": "600 Gemas Exaltadas (500 + 100 de bônus)"
+  },
+  "it": {
+   "name": "Forziere di Gemme",
+   "description": "600 Gemme Esaltate (500 + 100 bonus)"
+  },
+  "tr": {
+   "name": "Mücevher Sandığı",
+   "description": "600 Yüce Mücevher (500 + 100 bonus)"
+  },
+  "id": {
+   "name": "Peti Permata",
+   "description": "600 Permata Agung (500 + 100 bonus)"
+  },
+  "ja": {
+   "name": "宝石の箱",
+   "description": "至高の宝石 600個 (500 + ボーナス100)"
+  },
+  "ko": {
+   "name": "보석 상자",
+   "description": "지고의 보석 600개 (500 + 보너스 100)"
+  },
+  "zh-Hans": {
+   "name": "一箱宝石",
+   "description": "600颗至尊宝石（500 + 赠送100）"
+  },
+  "zh-Hant": {
+   "name": "一箱寶石",
+   "description": "600顆至尊寶石（500 + 贈送100）"
+  },
+  "ru": {
+   "name": "Сундук самоцветов",
+   "description": "600 Возвышенных самоцветов (500 + 100 в подарок)"
+  },
+  "pl": {
+   "name": "Skrzynia klejnotów",
+   "description": "600 Wzniosłych klejnotów (500 + 100 gratis)"
+  },
+  "vi": {
+   "name": "Rương Ngọc",
+   "description": "600 Ngọc Tối Thượng (500 + 100 thưởng)"
+  },
+  "th": {
+   "name": "หีบอัญมณี",
+   "description": "อัญมณีสูงส่ง 600 เม็ด (500 + โบนัส 100)"
+  }
+ },
+ "gems_1300": {
+  "es-ES": {
+   "name": "Tesoro de Gemas",
+   "description": "1300 Gemas Exaltadas (1000 + 300 extra)"
+  },
+  "es-MX": {
+   "name": "Tesoro de Gemas",
+   "description": "1300 Gemas Exaltadas (1000 + 300 extra)"
+  },
+  "fr-FR": {
+   "name": "Magot de Gemmes",
+   "description": "1300 Gemmes Exaltées (1000 + 300 en bonus)"
+  },
+  "de-DE": {
+   "name": "Edelsteinschatz",
+   "description": "1300 Erhabene Edelsteine (1000 + 300 Bonus)"
+  },
+  "pt-BR": {
+   "name": "Tesouro de Gemas",
+   "description": "1300 Gemas Exaltadas (1000 + 300 de bônus)"
+  },
+  "it": {
+   "name": "Tesoretto di Gemme",
+   "description": "1300 Gemme Esaltate (1000 + 300 bonus)"
+  },
+  "tr": {
+   "name": "Mücevher Define",
+   "description": "1300 Yüce Mücevher (1000 + 300 bonus)"
+  },
+  "id": {
+   "name": "Simpanan Permata",
+   "description": "1300 Permata Agung (1000 + 300 bonus)"
+  },
+  "ja": {
+   "name": "宝石の山",
+   "description": "至高の宝石 1,300個 (1,000 + ボーナス300)"
+  },
+  "ko": {
+   "name": "보석 무더기",
+   "description": "지고의 보석 1,300개 (1,000 + 보너스 300)"
+  },
+  "zh-Hans": {
+   "name": "一堆宝石",
+   "description": "1300颗至尊宝石（1000 + 赠送300）"
+  },
+  "zh-Hant": {
+   "name": "一堆寶石",
+   "description": "1300顆至尊寶石（1000 + 贈送300）"
+  },
+  "ru": {
+   "name": "Тайник самоцветов",
+   "description": "1300 Возвышенных самоцветов (1000 + 300 в подарок)"
+  },
+  "pl": {
+   "name": "Skarbczyk klejnotów",
+   "description": "1300 Wzniosłych klejnotów (1000 + 300 gratis)"
+  },
+  "vi": {
+   "name": "Kho Ngọc Nhỏ",
+   "description": "1300 Ngọc Tối Thượng (1000 + 300 thưởng)"
+  },
+  "th": {
+   "name": "คลังอัญมณีเล็ก",
+   "description": "อัญมณีสูงส่ง 1,300 เม็ด (1,000 + โบนัส 300)"
+  }
+ },
+ "gems_3500": {
+  "es-ES": {
+   "name": "Botín de Gemas",
+   "description": "3500 Gemas Exaltadas (2500 + 1000 extra)"
+  },
+  "es-MX": {
+   "name": "Botín de Gemas",
+   "description": "3500 Gemas Exaltadas (2500 + 1000 extra)"
+  },
+  "fr-FR": {
+   "name": "Trésor de Gemmes",
+   "description": "3500 Gemmes Exaltées (2500 + 1000 en bonus)"
+  },
+  "de-DE": {
+   "name": "Edelsteinhort",
+   "description": "3500 Erhabene Edelsteine (2500 + 1000 Bonus)"
+  },
+  "pt-BR": {
+   "name": "Pilha de Gemas",
+   "description": "3500 Gemas Exaltadas (2500 + 1000 de bônus)"
+  },
+  "it": {
+   "name": "Tesoro di Gemme",
+   "description": "3500 Gemme Esaltate (2500 + 1000 bonus)"
+  },
+  "tr": {
+   "name": "Mücevher İstifi",
+   "description": "3500 Yüce Mücevher (2500 + 1000 bonus)"
+  },
+  "id": {
+   "name": "Timbunan Permata",
+   "description": "3500 Permata Agung (2500 + 1000 bonus)"
+  },
+  "ja": {
+   "name": "宝石の財宝",
+   "description": "至高の宝石 3,500個 (2,500 + ボーナス1,000)"
+  },
+  "ko": {
+   "name": "보석 보물",
+   "description": "지고의 보석 3,500개 (2,500 + 보너스 1,000)"
+  },
+  "zh-Hans": {
+   "name": "宝石宝藏",
+   "description": "3500颗至尊宝石（2500 + 赠送1000）"
+  },
+  "zh-Hant": {
+   "name": "寶石寶藏",
+   "description": "3500顆至尊寶石（2500 + 贈送1000）"
+  },
+  "ru": {
+   "name": "Клад самоцветов",
+   "description": "3500 Возвышенных самоцветов (2500 + 1000 в подарок)"
+  },
+  "pl": {
+   "name": "Skarb klejnotów",
+   "description": "3500 Wzniosłych klejnotów (2500 + 1000 gratis)"
+  },
+  "vi": {
+   "name": "Kho Ngọc",
+   "description": "3500 Ngọc Tối Thượng (2500 + 1000 thưởng)"
+  },
+  "th": {
+   "name": "คลังอัญมณี",
+   "description": "อัญมณีสูงส่ง 3,500 เม็ด (2,500 + โบนัส 1,000)"
+  }
+ },
+ "gems_7500": {
+  "es-ES": {
+   "name": "Cámara de Gemas",
+   "description": "7500 Gemas Exaltadas (5000 + 2500 extra)"
+  },
+  "es-MX": {
+   "name": "Cámara de Gemas",
+   "description": "7500 Gemas Exaltadas (5000 + 2500 extra)"
+  },
+  "fr-FR": {
+   "name": "Chambre Forte de Gemmes",
+   "description": "7500 Gemmes Exaltées (5000 + 2500 en bonus)"
+  },
+  "de-DE": {
+   "name": "Edelsteintresor",
+   "description": "7500 Erhabene Edelsteine (5000 + 2500 Bonus)"
+  },
+  "pt-BR": {
+   "name": "Cofre de Gemas",
+   "description": "7500 Gemas Exaltadas (5000 + 2500 de bônus)"
+  },
+  "it": {
+   "name": "Caveau di Gemme",
+   "description": "7500 Gemme Esaltate (5000 + 2500 bonus)"
+  },
+  "tr": {
+   "name": "Mücevher Kasası",
+   "description": "7500 Yüce Mücevher (5000 + 2500 bonus)"
+  },
+  "id": {
+   "name": "Brankas Permata",
+   "description": "7500 Permata Agung (5000 + 2500 bonus)"
+  },
+  "ja": {
+   "name": "宝石の金庫",
+   "description": "至高の宝石 7,500個 (5,000 + ボーナス2,500)"
+  },
+  "ko": {
+   "name": "보석 금고",
+   "description": "지고의 보석 7,500개 (5,000 + 보너스 2,500)"
+  },
+  "zh-Hans": {
+   "name": "宝石宝库",
+   "description": "7500颗至尊宝石（5000 + 赠送2500）"
+  },
+  "zh-Hant": {
+   "name": "寶石寶庫",
+   "description": "7500顆至尊寶石（5000 + 贈送2500）"
+  },
+  "ru": {
+   "name": "Хранилище самоцветов",
+   "description": "7500 Возвышенных самоцветов (5000 + 2500 в подарок)"
+  },
+  "pl": {
+   "name": "Skarbiec klejnotów",
+   "description": "7500 Wzniosłych klejnotów (5000 + 2500 gratis)"
+  },
+  "vi": {
+   "name": "Hầm Ngọc",
+   "description": "7500 Ngọc Tối Thượng (5000 + 2500 thưởng)"
+  },
+  "th": {
+   "name": "ห้องนิรภัยอัญมณี",
+   "description": "อัญมณีสูงส่ง 7,500 เม็ด (5,000 + โบนัส 2,500)"
+  }
+ }
+}
