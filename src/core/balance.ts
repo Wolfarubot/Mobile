@@ -1988,10 +1988,12 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // Grove went in 15.2 days at 11.2M (target 17): ×1.12. Then, at those prices, the Fey Grove 17.2 days, the Graveyard
 // 20.7 and the Crypt 23.2 (targets 17, 20, 22), but buying the Depths lifted a run's shards only ×1.5 (200M to 300M),
 // not the ×2.5 the later prices assumed, so its nodes (9B in all) would take some 50 days: ×0.5 on the Depths and every
-// area after.
+// area after. At ×0.5 the Depths went in 17.4 days (target 24), its run's shards climbing 290M to 900M, and buying the
+// Ember Mines lifted them to about 2B, paying its first three nodes in four runs: ×1.4 on the Depths and every area
+// after (×0.7 of the old prices).
 export const UNBOUND_AREA_BASES = [
-  1_900_000, 12_500_000, 41_000_000, 290_000_000, 400_000_000, 2_300_000_000, 9_500_000_000, 47_000_000_000,
-  175_000_000_000, 850_000_000_000, 3_000_000_000_000, 19_000_000_000_000,
+  1_900_000, 12_500_000, 41_000_000, 290_000_000, 560_000_000, 3_200_000_000, 13_300_000_000, 66_000_000_000,
+  245_000_000_000, 1_190_000_000_000, 4_200_000_000_000, 26_600_000_000_000,
 ];
 export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.2, 1.1];
 export const UNBOUND_IN_STEP = 1.1;
