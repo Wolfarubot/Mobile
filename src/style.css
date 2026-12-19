@@ -9013,10 +9013,10 @@ body .title-row .quick-type .cyc-cur {
     animation: none;
   }
 }
-.gear-sub.ubg img,
-.es-slot.ubg img,
-.craft-tile.ubg img,
-.fc-icon.ubg img {
+.gear-sub.ubg img.ld,
+.es-slot.ubg img.ld,
+.craft-tile.ubg img.ld,
+.fc-icon.ubg img.ld {
   filter: drop-shadow(0 0 1px #ff7ad9) drop-shadow(0 0 1px #7af0ff);
 }
 /* A small Unbound material icon: an iridescent glow round it. */
