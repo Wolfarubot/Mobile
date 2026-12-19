@@ -4740,13 +4740,16 @@ export class AppUI {
       document.body.appendChild(t);
     } else $('.battle-wrap').appendChild(t);
     // A crafting card raised over the screen (expanded, or with the menu full screen) would cover it: just under the card.
+    // In landscape the card sits in the side panel, across the screen from the battlefield: under it there too.
     const card = this.fieldCard?.el;
-    if (card?.isConnected && card.classList.contains('floating')) {
-      const below = card.getBoundingClientRect().bottom + 8;
-      if (below + 56 < window.innerHeight) {
+    if (card?.isConnected && (card.classList.contains('floating') || this.landscape)) {
+      const r = card.getBoundingClientRect();
+      const below = r.bottom + 8;
+      if (this.landscape || below + 56 < window.innerHeight) {
         if (!t.classList.contains('floating')) document.body.appendChild(t);
         t.classList.add('floating');
-        t.style.top = `${below}px`;
+        t.style.top = `${Math.min(below, window.innerHeight - 64)}px`;
+        if (this.landscape) t.style.left = `${r.left + r.width / 2}px`;
       }
     }
     // Its own fade, not an Equip button's inside it.
