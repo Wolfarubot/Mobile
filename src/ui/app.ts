@@ -868,7 +868,7 @@ export class AppUI {
     $('#forgeBadge').classList.toggle('hidden', !newRecipes && !newGear);
     this.panel.querySelector('.craft-dot')?.classList.toggle('hidden', !newRecipes);
     this.panel.querySelector('.gear-dot')?.classList.toggle('hidden', !newGear);
-    $('#beastBadge').classList.toggle('hidden', !ENEMIES.some((e) => this.newBeast(e) || (g.isUnlocked(e.id) && g.evoPoints(e.id) > 0)));
+    $('#beastBadge').classList.toggle('hidden', !ENEMIES.some((e) => this.newBeast(e) || (g.isUnlocked(e.id) && g.canSpendEvo(e.id))));
     $('#huntersBadge').classList.toggle(
       'hidden',
       !HUNTERS.some((h) => g.canRecruit(h.id) || (s.hunters[h.id].recruited && g.skillPoints(h.id) > 0)) && g.skillPoints('main') <= 0,
