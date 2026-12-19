@@ -5683,7 +5683,7 @@
 "tip.settings.title":["148u4a5","Erweiterte Tooltips"],
 "tip.stat.flurry":["bmjuyr","Jeder Angriff hat eine Chance, **zweimal** hintereinander auszulösen."],
 "tip.stat.knockback":["1p8d0v5","Jeder Treffer stößt Monster um so viel weiter zurück."],
-"tip.stat.rally":["elax3w","Ab und zu trifft ein Angriff, eine Fähigkeit oder ein Spezial um so viel härter und leuchtet **golden**. Jeder, der es nicht tut, macht den nächsten wahrscheinlicher."],
+"tip.stat.rally":["7pn7as","Alle Angriffe und Fähigkeiten haben eine Chance, zusätzlichen Schaden zu verursachen. Die Chance steigt mit jedem Angriff oder jeder Fähigkeit, die keinen Sammelruf auslöst."],
 "toast.areas.busy":["1e8web2","Beende zuerst das Ereignis!"],
 "toast.areas.full":["1hdn4sb","{area} ist voll"],
 "toast.areas.fullSwap":["1m5emfv","{area} ist voll: tippe dort auf einen Jäger zum Tauschen"],

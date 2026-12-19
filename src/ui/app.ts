@@ -9238,6 +9238,8 @@ function featureTags(gd: GearDef, stars = 1, modSlots = false): string {
   const summonAb = gearSummonAbility(gd);
   if (summonAb && !gd.summon?.dash) tags.push(featTag(FEATURE_TAG_ICONS.ability, summonAb.name, summonAb.desc));
   if (gd.armorType) tags.push(featTag(ARMOR_TAG_ICONS[gd.armorType], ARMOR_TYPES[gd.armorType].name, ARMOR_TYPES[gd.armorType].desc));
+  // Rally (robes) gets a tag of its own, like any feature, explaining it.
+  if ((gearTotals(gd, stars).rally ?? 0) > 0) tags.push(featTag(FEATURE_TAG_ICONS.ability, txt('app.BONUS_FILTERS.rally'), tx('tip.stat.rally')));
   if (gd.accType) tags.push(featTag(ACC_TAG_ICONS[gd.accType], ACC_TYPES[gd.accType].name, ACC_TYPES[gd.accType].desc));
   if (gd.trinket) tags.push(featTag(TRINKET_TAG_ICONS[gd.trinket], TRINKET_TYPES[gd.trinket].name, TRINKET_TYPES[gd.trinket].desc));
   if (gd.ability) tags.push(featTag(FEATURE_TAG_ICONS.ability, txt('app.featureTags.ability'), gd.ability));
@@ -9836,7 +9838,7 @@ function statTable(gd: GearDef, cols: Array<{ label: string; stars: number }>, a
   // Stats only some armor has explain themselves when tapped (like the feature tags).
   const statName = (k: GearStat): string => {
     const name = BONUS_FILTERS.find((b) => b.id === k)!.name;
-    const tip = k === 'flurry' || k === 'rally' || k === 'knockback' ? tx(`tip.stat.${k}`) : '';
+    const tip = k === 'flurry' || k === 'knockback' ? tx(`tip.stat.${k}`) : '';
     return tip ? `<span class="feat-tag stat-tip" data-tip="${esc(tip)}">${name}</span>` : name;
   };
   const rows = keys.map((k) => `<div class="st-row"><span>${statName(k)}</span>${totals.map((t) => `<b>${statValue(k, t[k] ?? 0)}</b>`).join('')}</div>`);

@@ -5683,7 +5683,7 @@
 "tip.settings.title":["148u4a5","상세 설명"],
 "tip.stat.flurry":["bmjuyr","공격할 때마다 확률로 **두 번** 연속 발동한다."],
 "tip.stat.knockback":["1p8d0v5","적중할 때마다 몬스터를 이만큼 더 멀리 밀어낸다."],
-"tip.stat.rally":["elax3w","이따금 공격, 능력, 특수기가 이만큼 더 강하게 적중하며 **금빛**으로 빛난다. 발동하지 않을 때마다 다음 확률이 높아진다."],
+"tip.stat.rally":["7pn7as","모든 공격과 능력은 추가 피해를 줄 확률이 있습니다. 고양이 발동하지 않은 공격이나 능력마다 확률이 올라갑니다."],
 "toast.areas.busy":["1e8web2","먼저 이벤트를 끝내세요!"],
 "toast.areas.full":["1hdn4sb","가득 참: {area}"],
 "toast.areas.fullSwap":["1m5emfv","가득 참: {area}. 그곳의 헌터를 탭해 교체하세요"],

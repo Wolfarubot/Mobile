@@ -5683,7 +5683,7 @@
 "tip.settings.title":["148u4a5","高级提示"],
 "tip.stat.flurry":["bmjuyr","每次攻击都有几率连续触发**两次**。"],
 "tip.stat.knockback":["1p8d0v5","每次命中都会把怪物多击退这么远。"],
-"tip.stat.rally":["elax3w","攻击、技能或特技不时会额外造成这么多伤害，并闪耀**金光**。每次未触发都会让下一次更容易触发。"],
+"tip.stat.rally":["7pn7as","所有攻击和技能都有几率造成额外伤害。每次攻击或技能未触发激励，几率都会提高。"],
 "toast.areas.busy":["1e8web2","请先完成活动！"],
 "toast.areas.full":["1hdn4sb","{area}已满"],
 "toast.areas.fullSwap":["1m5emfv","{area}已满：点击那里的猎人进行交换"],

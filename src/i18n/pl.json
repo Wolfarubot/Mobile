@@ -5683,7 +5683,7 @@
 "tip.settings.title":["148u4a5","Zaawansowane podpowiedzi"],
 "tip.stat.flurry":["bmjuyr","Każdy atak ma szansę zadziałać **dwa razy** z rzędu."],
 "tip.stat.knockback":["1p8d0v5","Każde trafienie odrzuca potwory o tyle dalej."],
-"tip.stat.rally":["elax3w","Od czasu do czasu atak, umiejętność lub specjał uderza o tyle mocniej, błyszcząc **złotem**. Każdy, który tego nie robi, zwiększa szansę na następny."],
+"tip.stat.rally":["7pn7as","Wszystkie ataki i umiejętności mają szansę zadać dodatkowe obrażenia. Szansa rośnie z każdym atakiem lub umiejętnością, które nie wywołają Zrywu."],
 "toast.areas.busy":["1e8web2","Najpierw dokończ wydarzenie!"],
 "toast.areas.full":["1hdn4sb","Kraina „{area}” jest pełna"],
 "toast.areas.fullSwap":["1m5emfv","Kraina „{area}” jest pełna: stuknij Łowcę tam, by zamienić"],

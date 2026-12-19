@@ -5683,7 +5683,7 @@
 "tip.settings.title":["148u4a5","Dicas avançadas"],
 "tip.stat.flurry":["bmjuyr","Cada ataque tem uma chance de acontecer **duas vezes** seguidas."],
 "tip.stat.knockback":["1p8d0v5","Cada golpe empurra os monstros para trás essa distância a mais."],
-"tip.stat.rally":["elax3w","De vez em quando, um ataque, habilidade ou especial acerta com essa força extra, brilhando em **dourado**. Cada um que não acerta torna o próximo mais provável."],
+"tip.stat.rally":["7pn7as","Todos os ataques e habilidades têm uma chance de causar dano adicional. A chance aumenta a cada ataque ou habilidade que não ativa o Ímpeto."],
 "toast.areas.busy":["1e8web2","Termine o evento primeiro!"],
 "toast.areas.full":["1hdn4sb","A área {area} está cheia"],
 "toast.areas.fullSwap":["1m5emfv","A área {area} está cheia: toque num Caçador de lá para trocar"],

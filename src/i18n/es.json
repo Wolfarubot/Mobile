@@ -5683,7 +5683,7 @@
 "tip.settings.title":["148u4a5","Descripciones avanzadas"],
 "tip.stat.flurry":["bmjuyr","Cada ataque tiene una probabilidad de activarse **dos veces** seguidas."],
 "tip.stat.knockback":["1p8d0v5","Cada golpe empuja a los monstruos así de lejos."],
-"tip.stat.rally":["elax3w","De vez en cuando, un ataque, habilidad o especial golpea así de fuerte, brillando en **dorado**. Cada uno que no lo hace hace más probable el siguiente."],
+"tip.stat.rally":["7pn7as","Todos los ataques y habilidades tienen una probabilidad de infligir daño adicional. La probabilidad aumenta con cada ataque o habilidad que no activa Arenga."],
 "toast.areas.busy":["1e8web2","¡Termina el evento primero!"],
 "toast.areas.full":["1hdn4sb","{area} está llena"],
 "toast.areas.fullSwap":["1m5emfv","{area} está llena: toca un Cazador de allí para intercambiarlo"],

@@ -676,10 +676,10 @@ section(
   'Gear stat popups',
   {
     flurry: 'Each attack has a chance to go off **twice** in a row.',
-    rally: 'Now and then an attack, ability or special hits this much harder, glowing **gold**. Each one that doesn\'t makes the next likelier.',
+    rally: "All attacks and abilities have a chance to deal additional damage. The chance increases for each attack or ability that doesn't trigger Rally.",
     knockback: 'Every hit knocks monsters this much further back.',
   },
-  { note: 'Tapping a stat name in a gear card (Flurry from light armor and Boots, Rally from robes, Knockback from heavy armor).' },
+  { note: 'Tapping a stat name in a gear card (Flurry from light armor and Boots, Knockback from heavy armor); rally is the popup of the Rally tag on robes. Keep the word Rally as the stat is named in your language.' },
 );
 section(
   TT,
