@@ -186,6 +186,7 @@ import { COOLDOWN_POSITIONS, deserialize, newGame, EMPOWER_AMOUNTS, TAB_IDS, TRA
 import { drawEventBackdrop, loadMonsterArt, portraitsDrawn, queuePortrait } from '../render/battle';
 import { drawFramedBar, drawFramedSegments, TIMER_COLOR } from '../render/hudBars';
 import { adStatus, showRewardedAd } from './ads';
+import { askNotifications, notificationsAvailable } from './notify';
 import { GEM_PACKS, loadPrices, purchase, REMOVE_ADS, restorePurchases, STORE_TEST_MODE, type Product } from './store';
 import { gearIconUrl, spriteUrl } from '../render/sprites';
 import { emojiImg } from './emojiIcons';
@@ -7830,6 +7831,30 @@ export class AppUI {
         st.autoEvoPopup = v === 'ask';
       },
     );
+    // Phone notifications while away (the phone apps only): turning one on asks the phone's permission if it hasn't yet.
+    if (notificationsAvailable()) {
+      for (const [k, title, blurb] of [
+        ['notifyOffline', txt('notify.offlineSetting'), txt('notify.offlineSettingBody')],
+        ['notifyEnergy', txt('notify.energySetting'), txt('notify.energySettingBody')],
+      ] as const) {
+        choices(
+          title,
+          blurb,
+          [
+            ['on', txt('app.openSettings.on')],
+            ['off', txt('app.openSettings.off')],
+          ],
+          () => (st[k] ? 'on' : 'off'),
+          (v) => {
+            st[k] = v === 'on';
+            if (st[k]) {
+              st.notifyAsked = true;
+              void askNotifications();
+            }
+          },
+        );
+      }
+    }
 
     choices(
       tx('tip.settings.title'),

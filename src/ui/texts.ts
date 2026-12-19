@@ -656,6 +656,22 @@ section(
 );
 section(
   TT,
+  'notify',
+  'Phone notifications',
+  {
+    offlineTitle: 'Offline gains full',
+    offlineBody: 'Your Hunters have gathered all the offline gains they can hold. Come back to collect them!',
+    energyTitle: 'Energy full',
+    energyBody: 'Your Event energy is full. Come back and spend it!',
+    offlineSetting: 'Offline gains notification',
+    offlineSettingBody: "A notification when you've been away long enough that your offline gains are full.",
+    energySetting: 'Energy notification',
+    energySettingBody: 'A notification when your Event energy is full again.',
+  },
+  { note: 'Phone notifications sent while the game is closed (the titles and bodies are shown by the phone, plain text), and their two Settings switches.' },
+);
+section(
+  TT,
   'tip.stat',
   'Gear stat popups',
   {

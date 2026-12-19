@@ -6,6 +6,7 @@ import { installEmojiIcons } from './ui/emojiIcons';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor, SystemBars } from '@capacitor/core';
 import { GUARDIAN_MOVES_ON, OFFLINE_POPUP_SEC } from './core/balance';
+import { askNotifications, clearNotifications, notificationsAvailable, scheduleNotifications } from './ui/notify';
 import { Field } from './core/field';
 import { Game } from './core/game';
 import { hasDevBackup, loadDevPhase, loadGame, restoreDevBackup, saveGame, wipeSave } from './core/save';
@@ -241,10 +242,21 @@ async function boot(): Promise<void> {
     }
     return true;
   });
+  // The first time back from being away (offline gains to collect): the phone asks, once, whether the game may send
+  // notifications (offline gains full, Event energy full; see notify.ts).
+  const askNotificationsOnce = () => {
+    if (!notificationsAvailable() || game.state.settings.notifyAsked) return;
+    game.state.settings.notifyAsked = true;
+    save();
+    void askNotifications();
+  };
   // Measures each farming group on a hidden copy of its battlefield, for offline gains and stationed Hunters.
   new SamplerHost(game, () => field.view);
   if (!game.state.flags.welcome) ui.showWelcome();
-  else if (offline && offline.away >= OFFLINE_POPUP_SEC) ui.showOffline(offline);
+  else if (offline && offline.away >= OFFLINE_POPUP_SEC) {
+    ui.showOffline(offline);
+    askNotificationsOnce();
+  }
   // Back in the game: tips that came due while you were away wait behind the envelope rather than popping up.
   else ui.collectAwayTips();
 
@@ -334,6 +346,7 @@ async function boot(): Promise<void> {
     away = true;
     save();
     cloudPutAway();
+    void scheduleNotifications(game, true);
   };
   const onShow = () => {
     if (!away) return;
@@ -341,10 +354,21 @@ async function boot(): Promise<void> {
     last = performance.now();
     ui.quietLoot();
     cloudResume();
+    void clearNotifications();
     const r = game.applyOffline();
-    if (r.away >= OFFLINE_POPUP_SEC) ui.showOffline(r);
+    if (r.away >= OFFLINE_POPUP_SEC) {
+      ui.showOffline(r);
+      askNotificationsOnce();
+    }
     ui.refresh();
   };
+  // While the game is open, the notifications are kept set a few minutes ahead (see notify.ts).
+  if (notificationsAvailable()) {
+    void clearNotifications();
+    setInterval(() => {
+      if (!away) void scheduleNotifications(game, false);
+    }, 60_000);
+  }
   document.addEventListener('visibilitychange', () => (document.hidden ? onHide() : onShow()));
   window.addEventListener('pagehide', onHide);
 

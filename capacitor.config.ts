@@ -34,6 +34,9 @@ const config: CapacitorConfig = {
     FirebaseAuthentication: { skipNativeAuth: true, providers: ['google.com', 'apple.com'] },
     // Purchases are finished only after the game has granted them (src/ui/store.ts), from the very first moment.
     NativePurchases: { autoFinishTransactions: false },
+    // Offline gains full / Event energy full (src/ui/notify.ts): Android's status bar icon is a white sword
+    // (res/drawable-*/ic_stat_notify.png); on iPhone none shows while the game is open (they're cancelled on return).
+    LocalNotifications: { smallIcon: 'ic_stat_notify', iconColor: '#e8b04a', presentationOptions: [] },
   },
   experimental: {
     // Avoids a Swift Package Manager package-name clash, and links only the Google sign-in SDK, not Facebook's (see the
