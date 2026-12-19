@@ -17,12 +17,14 @@ const MAX_VOICES = 8;
 let volume = 0.64;
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+/** Everything the game plays (sound effects and music) goes out through this, which goes silent while audio is held. */
+let out: GainNode | null = null;
 /** Each moment's clip, decoded, and stretched for its pitch shift and length where it has one. */
 const buffers = new Map<SfxEvent, AudioBuffer>();
 const lastPlayed = new Map<SfxEvent, number>();
 let voices = 0;
 /** Called once audio has started (the music player waits for it). */
-const onStart: Array<(ctx: AudioContext) => void> = [];
+const onStart: Array<(ctx: AudioContext, out: AudioNode) => void> = [];
 /** When a sound other than a button click last played (a button that plays its own sound skips the click). */
 let lastSpecial = -Infinity;
 
@@ -54,10 +56,13 @@ export function initSound(): void {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AC) return;
       ctx = new AC();
+      out = ctx.createGain();
+      out.gain.value = held ? 0 : 1;
+      out.connect(ctx.destination);
       master = ctx.createGain();
       master.gain.value = volume;
-      master.connect(ctx.destination);
-      for (const fn of onStart) fn(ctx);
+      master.connect(out);
+      for (const fn of onStart) fn(ctx, out);
       for (const clip of new Set(Object.values(SFX).map((s) => s.clip))) {
         if (!clip) continue;
         fetch(`${import.meta.env.BASE_URL}sfx/${clip}.mp3`)
@@ -89,6 +94,13 @@ let resync: () => void = () => {};
 let held = false;
 export function holdAudio(on: boolean): void {
   held = on;
+  // Pausing the audio isn't always enough (a phone has been heard playing the music under an ad), so the game's
+  // output is also turned right down, and back up once the ad's closed.
+  if (out && ctx) {
+    out.gain.cancelScheduledValues(ctx.currentTime);
+    out.gain.setValueAtTime(on ? 0 : 1, ctx.currentTime);
+    out.gain.value = on ? 0 : 1;
+  }
   resync();
 }
 
@@ -99,8 +111,8 @@ function audible(): boolean {
 }
 
 /** Runs `fn` with the audio context once audio has started (right away if it already has). */
-export function whenAudioStarts(fn: (ctx: AudioContext) => void): void {
-  if (ctx) fn(ctx);
+export function whenAudioStarts(fn: (ctx: AudioContext, out: AudioNode) => void): void {
+  if (ctx && out) fn(ctx, out);
   else onStart.push(fn);
 }
 

@@ -187,11 +187,11 @@ export function overrideMusic(id: TrackId | null): void {
   playMusic(asked);
 }
 
-whenAudioStarts((c) => {
+whenAudioStarts((c, out) => {
   ctx = c;
   bus = c.createGain();
   bus.gain.value = volume * MAX_GAIN;
-  bus.connect(c.destination);
+  bus.connect(out);
   update();
 });
 
