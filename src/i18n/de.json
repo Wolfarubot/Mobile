@@ -4335,6 +4335,7 @@
 "minigame.screen.best":["1h21odj","Bestwert: {score}"],
 "minigame.screen.cancel":["ew9em3","Abbrechen"],
 "minigame.screen.collect":["1u53aa9","Einsammeln"],
+"minigame.screen.confirmQuit":["54ff5c","Bestätigen?"],
 "minigame.screen.done":["9i76pj","Fertig!"],
 "minigame.screen.newBest":["ytfx98","Neuer Bestwert!"],
 "minigame.screen.none":["vogqf7","Diesmal keine Belohnung."],

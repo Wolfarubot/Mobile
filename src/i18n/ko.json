@@ -4335,6 +4335,7 @@
 "minigame.screen.best":["1h21odj","최고: {score}"],
 "minigame.screen.cancel":["ew9em3","취소"],
 "minigame.screen.collect":["1u53aa9","받기"],
+"minigame.screen.confirmQuit":["54ff5c","확인?"],
 "minigame.screen.done":["9i76pj","모두 완료!"],
 "minigame.screen.newBest":["ytfx98","신기록!"],
 "minigame.screen.none":["vogqf7","이번엔 보상이 없어요."],

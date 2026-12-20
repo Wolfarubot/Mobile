@@ -289,7 +289,27 @@ export function runMinigame(spec: MinigameSpec): void {
     close();
   };
   root.querySelector('.mg-cancel')!.addEventListener('click', cancel);
-  root.querySelector('.mg-quit')!.addEventListener('click', () => (running ? end() : over ? undefined : cancel()));
+  // Mid-round, Quit takes two taps: the first turns it into "Confirm?" for a few seconds, so a stray tap while aiming
+  // near the top of the screen can't end the round.
+  const quitBtn = root.querySelector<HTMLButtonElement>('.mg-quit')!;
+  let quitArmed: ReturnType<typeof setTimeout> | null = null;
+  const disarmQuit = () => {
+    if (quitArmed) clearTimeout(quitArmed);
+    quitArmed = null;
+    quitBtn.classList.remove('armed');
+    quitBtn.innerHTML = tx('minigame.screen.quit');
+  };
+  quitBtn.addEventListener('click', () => {
+    if (!running) return over ? undefined : cancel();
+    if (!quitArmed) {
+      quitBtn.innerHTML = tx('minigame.screen.confirmQuit');
+      quitBtn.classList.add('armed');
+      quitArmed = setTimeout(disarmQuit, 3000);
+      return;
+    }
+    disarmQuit();
+    end();
+  });
   root.querySelector('.mg-go')!.addEventListener('click', () => {
     root.querySelector('.mg-intro')!.remove();
     game = spec.create(api);

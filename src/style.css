@@ -5355,6 +5355,10 @@ body.ui-parchment .hunter-dock .buy {
   border: 2px solid var(--c0);
   opacity: 1;
 }
+.mg-quit.armed {
+  background: var(--danger);
+  color: #fff;
+}
 .mg-intro {
   position: absolute;
   inset: 0;

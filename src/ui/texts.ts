@@ -917,7 +917,7 @@ section(
   E,
   'minigame.screen',
   'Minigame screen',
-  { start: 'Start', cancel: 'Cancel', quit: 'Quit', best: 'Best: {score}', done: 'All done!', points: '{n} point{s}', none: 'No rewards this time.', newBest: 'New best!', collect: 'Collect' },
+  { start: 'Start', cancel: 'Cancel', quit: 'Quit', confirmQuit: 'Confirm?', best: 'Best: {score}', done: 'All done!', points: '{n} point{s}', none: 'No rewards this time.', newBest: 'New best!', collect: 'Collect' },
   {
     note: "Every minigame's intro card, buttons and results card. Each game's own intro is on its own page.",
     vars: { score: 'best score', n: 'score' },

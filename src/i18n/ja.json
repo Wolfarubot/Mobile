@@ -4335,6 +4335,7 @@
 "minigame.screen.best":["1h21odj","ベスト:{score}"],
 "minigame.screen.cancel":["ew9em3","キャンセル"],
 "minigame.screen.collect":["1u53aa9","受け取る"],
+"minigame.screen.confirmQuit":["54ff5c","本当に?"],
 "minigame.screen.done":["9i76pj","完了!"],
 "minigame.screen.newBest":["ytfx98","新記録!"],
 "minigame.screen.none":["vogqf7","今回は報酬なし。"],

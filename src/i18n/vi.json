@@ -4335,6 +4335,7 @@
 "minigame.screen.best":["1h21odj","Cao nhất: {score}"],
 "minigame.screen.cancel":["ew9em3","Hủy"],
 "minigame.screen.collect":["1u53aa9","Nhận"],
+"minigame.screen.confirmQuit":["54ff5c","Xác nhận?"],
 "minigame.screen.done":["9i76pj","Xong rồi!"],
 "minigame.screen.newBest":["ytfx98","Kỷ lục mới!"],
 "minigame.screen.none":["vogqf7","Lần này không có phần thưởng."],

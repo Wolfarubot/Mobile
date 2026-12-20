@@ -4335,6 +4335,7 @@
 "minigame.screen.best":["1h21odj","Record : {score}"],
 "minigame.screen.cancel":["ew9em3","Annuler"],
 "minigame.screen.collect":["1u53aa9","Récupérer"],
+"minigame.screen.confirmQuit":["54ff5c","Confirmer ?"],
 "minigame.screen.done":["9i76pj","Terminé !"],
 "minigame.screen.newBest":["ytfx98","Nouveau record !"],
 "minigame.screen.none":["vogqf7","Pas de récompense cette fois."],

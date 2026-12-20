@@ -4335,6 +4335,7 @@
 "minigame.screen.best":["1h21odj","ดีที่สุด: {score}"],
 "minigame.screen.cancel":["ew9em3","ยกเลิก"],
 "minigame.screen.collect":["1u53aa9","รับ"],
+"minigame.screen.confirmQuit":["54ff5c","ยืนยัน?"],
 "minigame.screen.done":["9i76pj","เสร็จแล้ว!"],
 "minigame.screen.newBest":["ytfx98","สถิติใหม่!"],
 "minigame.screen.none":["vogqf7","ครั้งนี้ไม่มีรางวัล"],

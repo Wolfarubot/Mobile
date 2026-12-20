@@ -4335,6 +4335,7 @@
 "minigame.screen.best":["1h21odj","En iyi: {score}"],
 "minigame.screen.cancel":["ew9em3","İptal"],
 "minigame.screen.collect":["1u53aa9","Topla"],
+"minigame.screen.confirmQuit":["54ff5c","Onayla?"],
 "minigame.screen.done":["9i76pj","Hepsi bitti!"],
 "minigame.screen.newBest":["ytfx98","Yeni rekor!"],
 "minigame.screen.none":["vogqf7","Bu sefer ödül yok."],

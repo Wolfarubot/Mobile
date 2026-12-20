@@ -4335,6 +4335,7 @@
 "minigame.screen.best":["1h21odj","最高：{score}"],
 "minigame.screen.cancel":["ew9em3","取消"],
 "minigame.screen.collect":["1u53aa9","領取"],
+"minigame.screen.confirmQuit":["54ff5c","確認?"],
 "minigame.screen.done":["9i76pj","全部完成！"],
 "minigame.screen.newBest":["ytfx98","新紀錄！"],
 "minigame.screen.none":["vogqf7","這次沒有獎勵。"],
