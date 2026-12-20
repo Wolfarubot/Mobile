@@ -43,9 +43,14 @@ interface Built {
   shade: number[];
   x0: number;
   x1: number;
-  canvas: HTMLCanvasElement;
-  key: string;
+  /**
+   * Each look drawn at this size, on a canvas of its own that never changes once drawn. (One shared canvas, redrawn
+   * for each bar, could show a phone the last bar drawn in every bar using it: an energy bar with a buff's timer.)
+   */
+  looks: Map<string, HTMLCanvasElement>;
 }
+/** Looks kept per size (the oldest are let go). */
+const MAX_LOOKS = 24;
 
 const built = new Map<string, Built>();
 
@@ -77,10 +82,7 @@ function build(src: ImageData, w: number, h: number): Built {
         x1 = Math.max(x1, x);
       }
     }
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const b: Built = { w, h, base, slot, shade, x0, x1: x1 + 1, canvas, key: '' };
+  const b: Built = { w, h, base, slot, shade, x0, x1: x1 + 1, looks: new Map() };
   built.set(key, b);
   return b;
 }
@@ -119,8 +121,17 @@ export function drawFramedSegments(g: CanvasRenderingContext2D, x: number, y: nu
   const spans = segs.map(([from, to, color]) => ({ a: at(from), z: at(to), fill: shades(color), color }));
   const frames = frame === undefined ? [] : typeof frame === 'string' ? [[0, 1, frame] as [number, number, string]] : frame;
   const key = frames.map((f) => f.join(',')).join(';') + '#' + spans.map((sp) => `${sp.a}-${sp.z}:${sp.color}`).join('|');
-  if (b.key !== key) {
-    b.key = key;
+  let canvas = b.looks.get(key);
+  if (canvas) {
+    // The most recently used last, so the oldest go first.
+    b.looks.delete(key);
+    b.looks.set(key, canvas);
+  } else {
+    canvas = document.createElement('canvas');
+    canvas.width = b.w;
+    canvas.height = b.h;
+    b.looks.set(key, canvas);
+    if (b.looks.size > MAX_LOOKS) b.looks.delete(b.looks.keys().next().value!);
     const img = new ImageData(new Uint8ClampedArray(b.base.data), b.w, b.h);
     if (frames.length) {
       // The frame's greys become the colour, by brightness: dark edges stay dark, highlights go pale.
@@ -154,10 +165,10 @@ export function drawFramedSegments(g: CanvasRenderingContext2D, x: number, y: nu
       img.data[q * 4 + 1] = c[1];
       img.data[q * 4 + 2] = c[2];
     });
-    b.canvas.getContext('2d')!.putImageData(img, 0, 0);
+    canvas.getContext('2d')!.putImageData(img, 0, 0);
   }
   g.imageSmoothingEnabled = false;
-  g.drawImage(b.canvas, x, y, b.w * s, b.h * s);
+  g.drawImage(canvas, x, y, b.w * s, b.h * s);
   return true;
 }
 
