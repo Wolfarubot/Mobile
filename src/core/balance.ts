@@ -1997,8 +1997,9 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // time follows its prices: ×0.77 (3.2B to 2.5B). At 2.5B it went in 28.3 days (12 runs): kept.
 // Buying the Venom Caverns lifted a run's shards only to about 4B (2 to 4 days a run), so its nodes at 13.3B (116B in
 // all) were heading for some 70 days (target 28): ×0.39 on its own nodes (13.3B to 5.2B), the areas after as they were.
+// At 5.2B its nodes lifted a run's shards 5B to 10B and it went in 17 days (8 runs; target 28): 8.4B, between the two.
 export const UNBOUND_AREA_BASES = [
-  1_900_000, 12_500_000, 41_000_000, 290_000_000, 490_000_000, 2_500_000_000, 5_200_000_000, 66_000_000_000,
+  1_900_000, 12_500_000, 41_000_000, 290_000_000, 490_000_000, 2_500_000_000, 8_400_000_000, 66_000_000_000,
   245_000_000_000, 1_190_000_000_000, 4_200_000_000_000, 26_600_000_000_000,
 ];
 export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.2, 1.1];
