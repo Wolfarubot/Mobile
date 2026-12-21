@@ -2539,6 +2539,14 @@ body {
 canvas {
   image-rendering: pixelated;
 }
+/* Pictures can't be held to save, selected or dragged out (the long-press "Download image" menu). */
+img,
+canvas {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
 
 .topbar {
   background: var(--c0);

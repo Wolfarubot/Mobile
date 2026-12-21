@@ -381,6 +381,13 @@ describe('Areas', () => {
     const b = setup();
     for (let t = 0; t < 10; t += 0.1) { b.clock(t); b.hit(b.max / 400); }
     expect(b.boss.hp / b.max).toBeCloseTo(0.75, 2);
+    // Held back, then everything at once: it still loses no more than a second's share (3.3%) in any one second.
+    const c = setup();
+    c.clock(15);
+    c.hit(c.max);
+    expect(1 - c.boss.hp / c.max).toBeLessThanOrEqual(1 / GUARDIAN_ARMOR.beatIn + 1e-9);
+    for (let t = 15.1; t < 16.05; t += 0.1) { c.clock(t); c.hit(c.max); }
+    expect(1 - c.boss.hp / c.max).toBeLessThanOrEqual(2 / GUARDIAN_ARMOR.beatIn + 1e-9);
     // Beaten once (a lifetime record): the next fight has no armor.
     a.g.registerKill(GUARDIAN_ENEMY.forest, true);
     expect(a.g.state.stats.guardiansWon).toContain('forest');

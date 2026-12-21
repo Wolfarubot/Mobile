@@ -254,7 +254,7 @@ export interface Enemy {
   /** A Boss Rush Guardian (its kill is the rush's, not a Guardian Challenge's). */
   inRush?: boolean;
   /** A never-beaten Guardian's hyper armor (GUARDIAN_ARMOR): full damage it took while being measured, and the scale on every hit after. */
-  armor?: { dealt: number; k: number; set: boolean };
+  armor?: { dealt: number; k: number; set: boolean; budget?: number; at?: number };
   id: number;
   type: EnemyId;
   x: number;
@@ -6446,7 +6446,8 @@ export class Field {
   /**
    * A never-beaten Guardian's hyper armor (GUARDIAN_ARMOR): what a hit really takes. Measured at full strength for
    * its first seconds, then scaled so the rest of its health takes the rest of `beatIn` seconds at that pace; and
-   * never below a straight line from full to beaten over `beatIn` (so it can't be wiped, even by damage that grows).
+   * never below a straight line from full to beaten over `beatIn` (so it can't be wiped, even by damage that grows),
+   * nor faster than 1/`beatIn` of its health in any one second.
    */
   private throughArmor(e: Enemy, dmg: number): number {
     const a = e.armor!;
@@ -6464,7 +6465,16 @@ export class Field {
       dmg *= a.k;
     }
     const floor = winHp + (e.maxHp - winHp) * Math.max(0, 1 - t / beatIn);
-    return Math.min(dmg, Math.max(0, e.hp - floor));
+    dmg = Math.min(dmg, Math.max(0, e.hp - floor));
+    // And never faster than its share a second (1/beatIn of its health, 3.3%), from its very first hit: what it may
+    // still take refills at that rate and banks at most a second's worth, so time spent not hitting it can't be
+    // cashed in as one big burst later.
+    const rate = (e.maxHp - winHp) / beatIn;
+    a.budget = Math.min(rate, (a.budget ?? 0) + Math.max(0, t - (a.at ?? 0)) * rate);
+    a.at = t;
+    dmg = Math.min(dmg, a.budget);
+    a.budget -= dmg;
+    return dmg;
   }
 
   /** The newer tap abilities' effects, where the tap landed (TAP_EFFECTS). */
