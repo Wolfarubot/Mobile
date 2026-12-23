@@ -679,7 +679,7 @@ section(
     rally: "All attacks and abilities have a chance to deal additional damage. The chance increases for each attack or ability that doesn't trigger Rally.",
     knockback: 'Every hit knocks monsters this much further back.',
   },
-  { note: 'Tapping a stat name in a gear card (Flurry from light armor and Boots, Knockback from heavy armor); rally is the popup of the Rally tag on robes. Keep the word Rally as the stat is named in your language.' },
+  { note: 'The popups of the Flurry (light armor, Boots), Rally (robes) and Knockback (heavy armor) tags on a gear card. Keep the word Rally as the stat is named in your language.' },
 );
 section(
   TT,

@@ -9253,8 +9253,11 @@ function featureTags(gd: GearDef, stars = 1, modSlots = false): string {
   const summonAb = gearSummonAbility(gd);
   if (summonAb && !gd.summon?.dash) tags.push(featTag(FEATURE_TAG_ICONS.ability, summonAb.name, summonAb.desc));
   if (gd.armorType) tags.push(featTag(ARMOR_TAG_ICONS[gd.armorType], ARMOR_TYPES[gd.armorType].name, ARMOR_TYPES[gd.armorType].desc));
-  // Rally (robes) gets a tag of its own, like any feature, explaining it.
-  if ((gearTotals(gd, stars).rally ?? 0) > 0) tags.push(featTag(FEATURE_TAG_ICONS.ability, txt('app.BONUS_FILTERS.rally'), tx('tip.stat.rally')));
+  // Stats that need explaining (Flurry on light armor, Rally on robes, Knockback on heavy armor) get a tag of their own,
+  // like any feature; their names in the stat table are plain text.
+  const totals = gearTotals(gd, stars);
+  for (const k of ['flurry', 'rally', 'knockback'] as const)
+    if ((totals[k] ?? 0) > 0) tags.push(featTag(FEATURE_TAG_ICONS.ability, BONUS_FILTERS.find((b) => b.id === k)!.name, tx(`tip.stat.${k}`)));
   if (gd.accType) tags.push(featTag(ACC_TAG_ICONS[gd.accType], ACC_TYPES[gd.accType].name, ACC_TYPES[gd.accType].desc));
   if (gd.trinket) tags.push(featTag(TRINKET_TAG_ICONS[gd.trinket], TRINKET_TYPES[gd.trinket].name, TRINKET_TYPES[gd.trinket].desc));
   if (gd.ability) tags.push(featTag(FEATURE_TAG_ICONS.ability, txt('app.featureTags.ability'), gd.ability));
@@ -9850,12 +9853,7 @@ const evadePct = (c: number): string => `${Number((c * 100).toFixed(1))}%`;
 function statTable(gd: GearDef, cols: Array<{ label: string; stars: number }>, apart: Array<{ label: string; values: string[] }> = []): string {
   const totals = cols.map((c) => gearTotals(gd, c.stars));
   const keys = BONUS_FILTERS.map((b) => b.id).filter((k) => totals.some((t) => (t[k] ?? 0) !== 0));
-  // Stats only some armor has explain themselves when tapped (like the feature tags).
-  const statName = (k: GearStat): string => {
-    const name = BONUS_FILTERS.find((b) => b.id === k)!.name;
-    const tip = k === 'flurry' || k === 'knockback' ? tx(`tip.stat.${k}`) : '';
-    return tip ? `<span class="feat-tag stat-tip" data-tip="${esc(tip)}">${name}</span>` : name;
-  };
+  const statName = (k: GearStat): string => BONUS_FILTERS.find((b) => b.id === k)!.name;
   const rows = keys.map((k) => `<div class="st-row"><span>${statName(k)}</span>${totals.map((t) => `<b>${statValue(k, t[k] ?? 0)}</b>`).join('')}</div>`);
   // A weapon's own hit damage grows with its stars too.
   if (gd.weaponClass) rows.unshift(`<div class="st-row"><span>${txt('app.statTable.hitDamage')}</span>${cols.map((c) => `<b>${fmt(weaponHit(gd, c.stars))}</b>`).join('')}</div>`);
