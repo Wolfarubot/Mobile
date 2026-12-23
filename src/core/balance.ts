@@ -2001,10 +2001,11 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // Frost Peaks at 66B: a run made a flat 28B (3 days) and its first two nodes took 18 days, heading for some 57 (target
 // 30): 37B, which took 29.4 days.
 // Buying the Ascendant Steps doubled a run's shards to some 58B (3 days), so its nodes at 245B (2.1T in all) were
-// heading for about 110 days (target 32): 90B.
+// heading for about 110 days (target 32): 90B. Its nodes lifted a run's shards 62B to 140B, so at 90B it was heading
+// for 24 days: 120B.
 export const UNBOUND_AREA_BASES = [
   1_900_000, 12_500_000, 41_000_000, 290_000_000, 490_000_000, 2_500_000_000, 8_400_000_000, 37_000_000_000,
-  90_000_000_000, 1_190_000_000_000, 4_200_000_000_000, 26_600_000_000_000,
+  120_000_000_000, 1_190_000_000_000, 4_200_000_000_000, 26_600_000_000_000,
 ];
 export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.2, 1.1];
 export const UNBOUND_IN_STEP = 1.1;
