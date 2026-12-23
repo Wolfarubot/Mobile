@@ -229,7 +229,7 @@ import { ACC_TAG_ICONS, TRINKET_TAG_ICONS, ARCHETYPE_TAG_ICONS, ARMOR_TAG_ICONS,
 
 type Tab = TabId;
 /** The one-time tips (see App.tips), as the envelope keeps them. */
-type TipId = 'events' | 'train' | 'wolf' | 'craft' | 'empower' | 'minigames' | 'quests' | 'feedback' | 'quickTrain' | 'salvage';
+type TipId = 'events' | 'train' | 'wolf' | 'craft' | 'empower' | 'minigames' | 'quests' | 'feedback' | 'quickTrain' | 'salvage' | 'unbound';
 /** What treeView needs to draw and drive a skill or evolution tree. */
 interface TreeAdapter {
   nodes: TreeNode[];
@@ -2724,7 +2724,7 @@ export class AppUI {
     }
     $('.details', bar).addEventListener('click', () => this.openAreaDetail(a.id));
     const travel = $<HTMLButtonElement>('.travel', bar);
-    travel.addEventListener('click', () => g.travel(a.id));
+    travel.addEventListener('click', () => this.travelFrom(a.id, () => g.travel(a.id)));
     this.refreshers.push(() => {
       const here = g.area === a.id;
       travel.disabled = here || g.eventRunning;
@@ -2797,10 +2797,12 @@ export class AppUI {
     const travelBtn = $<HTMLButtonElement>('.travel-btn', view);
     travelBtn.addEventListener('click', () => {
       if (g.area === id || g.eventRunning) return;
-      g.travel(id);
-      this.toast(txt('toast.areas.traveled', { area: a.name }));
-      this.closeHunterDetail();
-      this.refresh();
+      this.travelFrom(id, () => {
+        g.travel(id);
+        this.toast(txt('toast.areas.traveled', { area: a.name }));
+        this.closeHunterDetail();
+        this.refresh();
+      });
     });
     this.refreshers.push(() => {
       const here = g.area === id;
@@ -3118,10 +3120,12 @@ export class AppUI {
     this.selectedArea = id;
     if (g.area === id) this.toast(txt('toast.areas.here', { area: areaDef(id).name }));
     else if (g.eventRunning) this.toast(txt('toast.areas.busy'));
-    else {
-      g.travel(id);
-      this.toast(txt('toast.areas.traveled', { area: areaDef(id).name }));
-    }
+    else
+      this.travelFrom(id, () => {
+        g.travel(id);
+        this.toast(txt('toast.areas.traveled', { area: areaDef(id).name }));
+        this.setTab('areas', true);
+      });
     this.setTab('areas', true);
   }
 
@@ -5701,6 +5705,7 @@ export class AppUI {
       { id: 'quests', title: txt('popup.quests.title'), ready: () => !s.flags.questsIntro && g.questsOpen, mark: () => g.openQuestLog(), show: (r) => this.showQuestsIntro(r) },
       { id: 'quickTrain', title: txt('popup.quickTrain.title'), ready: () => !s.flags.quickTrainIntro && this.firstAtLevel(QUICK_TRAIN_TIP_LEVEL), mark: () => (s.flags.quickTrainIntro = true), show: (r) => this.showQuickTrainIntro(r) },
       { id: 'salvage', title: txt('popup.salvageTip.title'), ready: () => !s.flags.salvageIntro && g.autoSalvageOpen && s.inventory.length >= SALVAGE_TIP_ITEMS, mark: () => (s.flags.salvageIntro = true), show: (r) => this.showSalvageIntro(r) },
+      { id: 'unbound', title: txt('popup.unbound.title'), ready: () => !s.flags.unboundIntro && g.isUnbound('forest'), mark: () => (s.flags.unboundIntro = true), show: (r) => this.showUnboundIntro(r) },
       // An announcement for everyone (a new player gets it once past their first training tip).
       { id: 'feedback', title: txt('popup.feedback.title'), ready: () => !s.flags.feedbackIntro && s.flags.trainIntro, mark: () => (s.flags.feedbackIntro = true), show: (r) => this.showFeedbackIntro(r) },
     ];
@@ -5711,8 +5716,8 @@ export class AppUI {
     const s = this.game.state;
     if (!s.flags.welcome) return;
     for (const t of this.tips()) {
-      // An announcement pops up when you're back rather than waiting in the envelope.
-      if (!t.ready() || t.id === 'feedback') continue;
+      // An announcement (or the word on Unbound areas) pops up when you're back rather than waiting in the envelope.
+      if (!t.ready() || t.id === 'feedback' || t.id === 'unbound') continue;
       t.mark();
       if (!s.mailbox.includes(t.id)) s.mailbox.push(t.id);
     }
@@ -5748,6 +5753,32 @@ export class AppUI {
     this.showModal(`<h2>${tx('popup.welcome.title')}</h2>${txp('popup.welcome.body', { settings: sprite(MENU_SPRITES.settings) })}`, [
       { label: txt('popup.welcome.name'), secondary: true, action: () => this.openSettings('name') },
       { label: txt('popup.welcome.go') },
+    ]);
+  }
+
+  /** Shown once, as the Unbound Woods becomes yours: where to spend your time from now on. */
+  private showUnboundIntro(replay = false): void {
+    if (!replay) this.game.state.flags.unboundIntro = true;
+    // (Secondary: opened from the envelope, it goes back there while other tips wait.)
+    this.showModal(`<h2>${tx('popup.unbound.title')}</h2>${txp('popup.unbound.body')}`, [{ label: txt('popup.unbound.ok'), secondary: true }]);
+  }
+
+  /** Travels (`go`), with a word first when that leaves an Unbound area for a normal one (until told not to show it). */
+  private travelFrom(to: AreaId, go: () => void): void {
+    const g = this.game;
+    if (!g.state.settings.leaveUnboundPopup || !g.isAreaUnlocked(to) || !g.isUnbound(g.area) || g.isUnbound(to)) return go();
+    // An event may have started since it was asked.
+    const leave = () => (g.eventRunning ? undefined : go());
+    this.showModal(`<h2>${tx('popup.leaveUnbound.title')}</h2>${txp('popup.leaveUnbound.body')}`, [
+      {
+        label: txt('popup.leaveUnbound.never'),
+        secondary: true,
+        action: () => {
+          g.state.settings.leaveUnboundPopup = false;
+          leave();
+        },
+      },
+      { label: txt('popup.leaveUnbound.ok'), action: leave },
     ]);
   }
 
@@ -7285,6 +7316,7 @@ export class AppUI {
                   this.openRegression('tree');
                   const next = document.querySelector<HTMLElement>('.reg-pan');
                   if (next && keep) requestAnimationFrame(() => ([next.scrollLeft, next.scrollTop] = keep));
+                  if (id === 'unbound-forest' && !g.state.flags.unboundIntro) this.showUnboundIntro();
                 },
               },
             ]
@@ -7864,6 +7896,21 @@ export class AppUI {
         st.maxTrainPopup = v === 'ask';
       },
     );
+
+    // Not a word of Unbound areas before the first one.
+    if (AREAS.some((a) => g.isUnbound(a.id)))
+      choices(
+        tx('popup.leaveUnbound.setting'),
+        tx('popup.leaveUnbound.settingBody'),
+        [
+          ['ask', txt('app.openSettings.askFirst')],
+          ['go', txt('popup.leaveUnbound.justTravel')],
+        ],
+        () => (st.leaveUnboundPopup ? 'ask' : 'go'),
+        (v) => {
+          st.leaveUnboundPopup = v === 'ask';
+        },
+      );
 
     choices(
       tx('popup.autoSkills.hunterSetting'),

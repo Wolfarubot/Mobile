@@ -381,6 +381,32 @@ section(
 );
 section(
   P,
+  'popup.unbound',
+  'Tip: Unbound areas',
+  {
+    title: 'Unbound Areas Unlocked',
+    body: "You have now entered the **Unbound Woods**. Unbound areas pay **exponentially more** than normal areas.\n\nSpend your time in this space, unlocked from time itself, to gain strength. If you ever feel your gains in strength slowing down, don't be afraid to **regress**.\n\nUnbound items do **not** go away when you regress.",
+    ok: 'OK',
+  },
+  { note: 'Shown once, right as the Unbound Woods is bought in the Regression Tree. Use the names your language gives Unbound areas and Regression.' },
+);
+section(
+  P,
+  'popup.leaveUnbound',
+  'Leaving Unbound areas',
+  {
+    title: 'Leaving Unbound Areas',
+    body: 'You are about to leave an Unbound area to go to a normal area. Unbound areas pay **exponentially more** than normal areas.\n\nNormal areas are still useful for quests and Item Prestige mastery.',
+    never: 'Do not show again',
+    ok: 'OK',
+    setting: 'Leaving Unbound areas',
+    settingBody: 'Travelling from an Unbound area to a normal one shows a reminder that Unbound areas pay far more. **Ask first** shows it, and **Just travel** skips it.',
+    justTravel: 'Just travel',
+  },
+  { note: 'Travelling from an Unbound area to a normal one. OK travels and warns again next time; Do not show again travels and stops warning.' },
+);
+section(
+  P,
   'popup.holdCardTip',
   'Tip: hold a card to spend points',
   {

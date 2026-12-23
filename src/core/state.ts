@@ -325,6 +325,8 @@ export interface GameState {
     salvageConfirm: boolean;
     /** Holding a Hunter's card asks first before spending their skill points; off: it just spends them. */
     autoSkillPopup: boolean;
+    /** Travelling from an Unbound area to a normal one warns first; off: it just travels. */
+    leaveUnboundPopup: boolean;
     /** Holding a monster's card asks first before spending its evolution points; off: it just spends them. */
     autoEvoPopup: boolean;
     /** Rarities of looted gear to salvage the moment it drops (Equipment → Auto Salvage, from the Restless Graveyard). */
@@ -376,6 +378,8 @@ export interface GameState {
     quickTrainIntro: boolean;
     /** The tip on salvaging (Mass Salvage and Auto Salvage), shown once 100 pieces fill the inventory. */
     salvageIntro: boolean;
+    /** The tip on Unbound areas, shown once the Unbound Woods is yours. */
+    unboundIntro: boolean;
     /** The first time a piece's Salvage button is pressed: what salvaging does. */
     salvageExplained: boolean;
   };
@@ -534,8 +538,8 @@ export function newGame(now = Date.now()): GameState {
     nextGearUid: 5,
     lastSeen: now,
     samples: {},
-    settings: { leftHanded: false, name: '', look: { ...DEFAULT_LOOK }, tabOrder: [...TAB_IDS], font: 'terminal', dps: true, dpsCorner: 'tr', pickups: true, pickupCorner: 'bl', lootPopups: true, notifyOffline: true, notifyEnergy: true, notifyAsked: false, lbUpload: null, hudPos: 'bottom', cooldowns: true, cooldownPos: 'top', reloads: true, reloadPos: 'above', reloadStyle: 'fancy', summonText: false, cooldownStyle: 'fancy', advancedTips: false, maxTrainPopup: true, salvageConfirm: true, autoSkillPopup: true, autoEvoPopup: true, autoSalvage: [], fx: allFx(), aoeStyle: 'fancy', uiStyle: 'parchment', clarity: 'low', haptics: 'medium', orientation: 'rotate', fps: '60', textSize: 'medium', popupPos: 'menu', craftCardBig: false, audio: defaultAudio() },
-    flags: { eventsIntro: false, welcome: false, trainIntro: false, empowerIntro: false, craftIntro: false, wolfIntro: false, minigameIntro: false, questsIntro: false, feedbackIntro: false, quickTrainIntro: false, salvageIntro: false, salvageExplained: false },
+    settings: { leftHanded: false, name: '', look: { ...DEFAULT_LOOK }, tabOrder: [...TAB_IDS], font: 'terminal', dps: true, dpsCorner: 'tr', pickups: true, pickupCorner: 'bl', lootPopups: true, notifyOffline: true, notifyEnergy: true, notifyAsked: false, lbUpload: null, hudPos: 'bottom', cooldowns: true, cooldownPos: 'top', reloads: true, reloadPos: 'above', reloadStyle: 'fancy', summonText: false, cooldownStyle: 'fancy', advancedTips: false, maxTrainPopup: true, salvageConfirm: true, autoSkillPopup: true, leaveUnboundPopup: true, autoEvoPopup: true, autoSalvage: [], fx: allFx(), aoeStyle: 'fancy', uiStyle: 'parchment', clarity: 'low', haptics: 'medium', orientation: 'rotate', fps: '60', textSize: 'medium', popupPos: 'menu', craftCardBig: false, audio: defaultAudio() },
+    flags: { eventsIntro: false, welcome: false, trainIntro: false, empowerIntro: false, craftIntro: false, wolfIntro: false, minigameIntro: false, questsIntro: false, feedbackIntro: false, quickTrainIntro: false, salvageIntro: false, unboundIntro: false, salvageExplained: false },
     blessings: { refine: 0, enchant: 0 },
     energy: ENERGY_MAX,
     buffs: {},
@@ -901,6 +905,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       advancedTips: (data.settings as { advancedTips?: unknown } | undefined)?.advancedTips === true,
       maxTrainPopup: (data.settings as { maxTrainPopup?: unknown } | undefined)?.maxTrainPopup !== false,
       salvageConfirm: (data.settings as { salvageConfirm?: unknown } | undefined)?.salvageConfirm !== false,
+      leaveUnboundPopup: (data.settings as { leaveUnboundPopup?: unknown } | undefined)?.leaveUnboundPopup !== false,
       autoSkillPopup: (data.settings as { autoSkillPopup?: unknown } | undefined)?.autoSkillPopup !== false,
       autoEvoPopup: (data.settings as { autoEvoPopup?: unknown } | undefined)?.autoEvoPopup !== false,
       cooldownStyle: pick(INDICATOR_STYLES, (data.settings as { cooldownStyle?: unknown } | undefined)?.cooldownStyle, 'fancy'),
@@ -947,6 +952,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       // Every save from before it gets the announcement too.
       feedbackIntro: !!(data.flags as { feedbackIntro?: unknown } | undefined)?.feedbackIntro,
       quickTrainIntro: !!(data.flags as { quickTrainIntro?: unknown } | undefined)?.quickTrainIntro,
+      unboundIntro: !!(data.flags as { unboundIntro?: unknown } | undefined)?.unboundIntro,
       salvageIntro: !!(data.flags as { salvageIntro?: unknown } | undefined)?.salvageIntro,
       salvageExplained: !!(data.flags as { salvageExplained?: unknown } | undefined)?.salvageExplained,
     },
