@@ -820,7 +820,7 @@ export class AppUI {
   refresh(): void {
     const g = this.game;
     const s = g.state;
-    const area = g.areaStats(g.area); // its Unbound name once it's Unbound
+    const area = areaDef(g.area);
     $('#gold').textContent = fmt(s.gold);
     // After the first Regression: the shards regressing now would pay, under the gold (which shrinks to make room).
     const shardsOn = s.regression.runs > 0;
@@ -832,6 +832,10 @@ export class AppUI {
     $('#dpsMeter').className = `dps-meter dps-${s.settings.dpsCorner}${s.settings.dps ? '' : ' hidden'}`;
     $('#gainPops').className = `gain-pops gp-${s.settings.pickupCorner}${s.settings.pickups ? '' : ' hidden'}`;
     $('#areaName').textContent = area.name;
+    // "Unbound" on a line of its own, smaller (in front of the name it made some names wrap).
+    const tag = g.areaTag(g.area);
+    $('#areaTag').textContent = tag;
+    $('#areaTag').classList.toggle('hidden', !tag);
     this.observeBar();
     $('#areaLabel').classList.toggle('hidden', !this.menuFull);
     applyAreaTheme(g.area);
@@ -840,7 +844,10 @@ export class AppUI {
     $('.tabs button[data-tab=events]').classList.toggle('locked', !g.eventsOpen);
     $('.tabs button[data-tab=areas]').classList.toggle('locked', !this.areasOpen);
     // One-time tips, never two within POPUP_GAP of each other (or of any other popup).
-    const tipReady = s.flags.welcome && !this.preloading && !this.modalClose && !this.detail && performance.now() - this.lastPopup >= POPUP_GAP_MS;
+    const fieldSeen = s.flags.welcome && !this.preloading && !this.modalClose && !this.detail && !this.picker && (!this.menuFull || this.landscape);
+    // First time here since the area became Unbound: shown once the battlefield can be seen, between events.
+    if (fieldSeen && g.newlyUnbound && !g.eventRunning && !this.hooks.observing() && !this.revealing) this.unboundReveal();
+    const tipReady = s.flags.welcome && !this.revealing && !this.preloading && !this.modalClose && !this.detail && performance.now() - this.lastPopup >= POPUP_GAP_MS;
     if (tipReady) this.tips().find((t) => t.ready())?.show(false);
     // The envelope: tips that came due while you were away.
     const mailBtn = $('#mailBtn');
@@ -3437,7 +3444,7 @@ export class AppUI {
       // close stays closed until the game restarts).
       const title = el('button', 'section-title settings-cat beast-area') as HTMLButtonElement;
       title.type = 'button';
-      title.innerHTML = `<span class="sc-name">${g.areaStats(areaId).name}${areaId === g.area ? txt('app.buildBestiary.here') : ''}</span><span class="sc-arrow">›</span>`;
+      title.innerHTML = `<span class="sc-name">${areaDef(areaId).name}${areaId === g.area ? txt('app.buildBestiary.here') : ''}${areaTagHtml(g, areaId)}</span><span class="sc-arrow">›</span>`;
       title.classList.toggle('ub', g.isUnbound(areaId));
       const crown = el('img', 'area-crown hidden') as HTMLImageElement;
       crown.src = gearIconUrl('armor7/068') ?? '';
@@ -4803,7 +4810,7 @@ export class AppUI {
     for (const areaId of order) {
       const here = EVENTS.filter((e) => e.area === areaId && e.kind !== 'rush');
       if (!here.length) continue;
-      const areaTitle = sectionTitle(`${g.areaStats(areaId).name}${areaId === g.area ? txt('app.buildEvents.here') : ''}`);
+      const areaTitle = sectionTitle(`${areaDef(areaId).name}${areaId === g.area ? txt('app.buildEvents.here') : ''}${areaTagHtml(g, areaId)}`);
       areaTitle.classList.toggle('ub', g.isUnbound(areaId));
       this.panel.appendChild(areaTitle);
       const grid = el('div', 'hunter-grid event-grid');
@@ -5548,7 +5555,7 @@ export class AppUI {
       for (const areaId of areas) {
         const title = el('button', 'section-title settings-cat beast-area') as HTMLButtonElement;
         title.type = 'button';
-        title.innerHTML = `<span class="sc-name">${g.areaStats(areaId).name}</span><span class="sc-arrow">›</span>`;
+        title.innerHTML = `<span class="sc-name">${areaDef(areaId).name}${areaTagHtml(g, areaId)}</span><span class="sc-arrow">›</span>`;
         title.classList.toggle('ub', g.isUnbound(areaId));
         const grid = el('div', 'hunter-grid');
         const draw = () => {
@@ -5583,7 +5590,7 @@ export class AppUI {
       const a = areaDef(id);
       const tile = el('button', `area-tile${id === current ? ' selected' : ''}`) as HTMLButtonElement;
       tile.style.setProperty('--ac', a.palette[2]);
-      tile.innerHTML = `<i>${a.icon}</i><span>${xb.target === 'guardian' ? guardianName(id) : g.areaStats(id).name}</span>`;
+      tile.innerHTML = `<i>${a.icon}</i><span>${xb.target === 'guardian' ? guardianName(id) : `${a.name}${areaTagHtml(g, id)}`}</span>`;
       tile.addEventListener('click', () => close(id));
       grid.appendChild(tile);
     }
@@ -5705,7 +5712,7 @@ export class AppUI {
       { id: 'quests', title: txt('popup.quests.title'), ready: () => !s.flags.questsIntro && g.questsOpen, mark: () => g.openQuestLog(), show: (r) => this.showQuestsIntro(r) },
       { id: 'quickTrain', title: txt('popup.quickTrain.title'), ready: () => !s.flags.quickTrainIntro && this.firstAtLevel(QUICK_TRAIN_TIP_LEVEL), mark: () => (s.flags.quickTrainIntro = true), show: (r) => this.showQuickTrainIntro(r) },
       { id: 'salvage', title: txt('popup.salvageTip.title'), ready: () => !s.flags.salvageIntro && g.autoSalvageOpen && s.inventory.length >= SALVAGE_TIP_ITEMS, mark: () => (s.flags.salvageIntro = true), show: (r) => this.showSalvageIntro(r) },
-      { id: 'unbound', title: txt('popup.unbound.title'), ready: () => !s.flags.unboundIntro && g.isUnbound('forest'), mark: () => (s.flags.unboundIntro = true), show: (r) => this.showUnboundIntro(r) },
+      { id: 'unbound', title: txt('popup.unbound.title'), ready: () => !s.flags.unboundIntro && s.regression.ubEntered.includes('forest'), mark: () => (s.flags.unboundIntro = true), show: (r) => this.showUnboundIntro(r) },
       // An announcement for everyone (a new player gets it once past their first training tip).
       { id: 'feedback', title: txt('popup.feedback.title'), ready: () => !s.flags.feedbackIntro && s.flags.trainIntro, mark: () => (s.flags.feedbackIntro = true), show: (r) => this.showFeedbackIntro(r) },
     ];
@@ -5756,7 +5763,49 @@ export class AppUI {
     ]);
   }
 
-  /** Shown once, as the Unbound Woods becomes yours: where to spend your time from now on. */
+  /** An Unbound area's first arrival is playing (see unboundReveal). */
+  private revealing = false;
+
+  /**
+   * The first time in an area since it became Unbound: the screen shakes gently under an iridescent glow, the area's
+   * name comes up over the battlefield, and "Unbound" is etched under it, sparks flying off. The Unbound Woods, the
+   * first of them, is followed by its pop-up.
+   */
+  private unboundReveal(): void {
+    const g = this.game;
+    const area = g.area;
+    this.revealing = true;
+    g.state.regression.ubEntered.push(area);
+    this.hooks.save();
+    this.closeFieldCard();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const show = el('div', 'ub-reveal');
+    show.innerHTML = `<div class="ubr-glow"></div><div class="ubr-name"><b>${esc(areaDef(area).name)}</b><span class="ubr-tag"><i class="ub-name">${esc(g.areaTag(area))}</i></span></div>`;
+    // Over the middle of the battlefield, wherever the layout puts it.
+    const at = $('.battle-wrap').getBoundingClientRect();
+    Object.assign($('.ubr-name', show).style, { left: `${at.left}px`, width: `${at.width}px`, top: `${at.top + at.height * 0.3}px` });
+    document.body.appendChild(show);
+    if (!calm) document.body.classList.add('ub-shaking');
+    sfx('unlock');
+    for (const t of [0, 260, 520]) setTimeout(buzz, t);
+    const tag = $('.ubr-tag', show);
+    tag.style.visibility = 'hidden';
+    setTimeout(() => {
+      tag.style.visibility = '';
+      buzz();
+      revealWithPixels(tag, REVEAL_PIXELS.unbound, 1, () => {}, ETCH_REVEAL);
+    }, UNBOUND_FX.etch);
+    setTimeout(() => {
+      show.remove();
+      document.body.classList.remove('ub-shaking');
+      this.revealing = false;
+      this.lastPopup = performance.now();
+      // (Anything opened meanwhile, like an area's page, comes first: the tips bring this up after it.)
+      if (area === 'forest' && !g.state.flags.unboundIntro && !this.modalClose && !this.detail) this.showUnboundIntro();
+    }, UNBOUND_FX.ms);
+  }
+
+  /** Shown once, after the first arrival in the Unbound Woods: where to spend your time from now on. */
   private showUnboundIntro(replay = false): void {
     if (!replay) this.game.state.flags.unboundIntro = true;
     // (Secondary: opened from the envelope, it goes back there while other tips wait.)
@@ -7316,7 +7365,6 @@ export class AppUI {
                   this.openRegression('tree');
                   const next = document.querySelector<HTMLElement>('.reg-pan');
                   if (next && keep) requestAnimationFrame(() => ([next.scrollLeft, next.scrollTop] = keep));
-                  if (id === 'unbound-forest' && !g.state.flags.unboundIntro) this.showUnboundIntro();
                 },
               },
             ]
@@ -7495,7 +7543,7 @@ export class AppUI {
         const n = pieces.filter((gd) => g.prestigeDone(gd.id)).length;
         const ready = pieces.some((gd) => g.canPrestige(gd.id));
         // A piece ready to Prestige: the mark sits on the bar's top-right corner (beside the name it made the bar taller).
-        title.innerHTML = `<span class="sc-name">${g.areaStats(areaId).name}</span><small class="pc-count">${n} / ${pieces.length}</small><span class="sc-arrow">›</span>${ready ? '<span class="alert-mark pc-alert"></span>' : ''}`;
+        title.innerHTML = `<span class="sc-name">${areaDef(areaId).name}${areaTagHtml(g, areaId)}</span><small class="pc-count">${n} / ${pieces.length}</small><span class="sc-arrow">›</span>${ready ? '<span class="alert-mark pc-alert"></span>' : ''}`;
       };
       // An area's cards are made the first time it's opened (there are hundreds in all).
       const drawAll = () => {
@@ -9795,6 +9843,7 @@ function modSlotsHtml(g: Game, uid: number): string {
  * to right over 0.8s, and its edge sheds pixels (metal and sparks falling for Refine, magic rising for Enchant).
  */
 const REVEAL_PIXELS = {
+  unbound: ['#ff7ad9', '#7af0ff', '#b4ff7a', '#ffd27a', '#ffffff'],
   refine: ['#8a8f96', '#c4c8cc', '#5a5f66', '#ff3a2a', '#ff7a3a'],
   enchant: ['#ffffff', '#ffd34d', '#e8a800', '#5ab0ff', '#9fd8ff'],
   /** An upgrade's new numbers and stars: light sparks, white and gold. */
@@ -9809,6 +9858,10 @@ interface RevealSize {
   /** Pixels drawn over the page (not inside the box's container), so ones flying out of a scrolling list never stretch it. */
   overPage?: boolean;
 }
+/** Unbound etched under an area's name: slow, with plenty of sparks. */
+const ETCH_REVEAL: RevealSize = { ms: 1300, perFrame: 5, size: [1.5, 4], fly: 1.1, overPage: true };
+/** The first arrival in an Unbound area (unboundReveal; the .ub-reveal styles share its length): how long, and when the etching starts (ms). */
+const UNBOUND_FX = { ms: 4200, etch: 1100 };
 const ROLL_REVEAL: RevealSize = { ms: 800, perFrame: 4, size: [2, 5], fly: 1 };
 /** An upgrade's: a quick, small sparkle on just the number or star that changes. */
 const UPGRADE_REVEAL: RevealSize = { ms: 450, perFrame: 2, size: [1, 2.5], fly: 0.45, overPage: true };
@@ -10111,6 +10164,12 @@ function titleWithFilter(title: HTMLElement, open: () => void): HTMLElement {
 }
 /** The Filter button in a pane's title row (the last of the corner buttons). */
 const invFilterBtn = (pane: HTMLElement): HTMLElement => $('.filter-corner:last-child', pane.matches('.title-row') ? pane : $('.title-row', pane));
+
+/** "Unbound" under an area's name, once it is. */
+function areaTagHtml(g: Game, id: AreaId): string {
+  const tag = g.areaTag(id);
+  return tag ? `<small class="ub-under ub-name">${tag}</small>` : '';
+}
 
 function sectionTitle(text: string): HTMLElement {
   const t = el('div', 'section-title');

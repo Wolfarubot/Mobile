@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} godz. {m} min"],
 "format.timeMinutes":["1tl35dn","{m} min {sec} s"],
 "format.timeSeconds":["13bnuf7","{sec} s"],
+"game.areaTag.bound":["hm916z","W okowach"],
+"game.areaTag.unbound":["1xxl9a2","Bez więzów"],
 "game.baneEnchant_text.andFromSummons":["p130qz"," (działa też na przyzwańce: {v})"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","Obrażenia +{v}: {v2}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","Miejsce na drugą broń ({v}): atakuje sama z pełnymi statystykami w połowie tempa"],

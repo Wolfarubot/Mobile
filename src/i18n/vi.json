@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} giờ {m} phút"],
 "format.timeMinutes":["1tl35dn","{m} phút {sec} giây"],
 "format.timeSeconds":["13bnuf7","{sec} giây"],
+"game.areaTag.bound":["hm916z","Phong Ấn"],
+"game.areaTag.unbound":["1xxl9a2","Giải Phóng"],
 "game.baneEnchant_text.andFromSummons":["p130qz"," (cả triệu hồi {v} cũng vậy)"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","+{v} sát thương lên {v2}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","Ô vũ khí phụ ({v}): tự đánh với đầy đủ chỉ số ở nửa tốc độ"],

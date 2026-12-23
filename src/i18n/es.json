@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} h {m} min"],
 "format.timeMinutes":["1tl35dn","{m} min {sec} s"],
 "format.timeSeconds":["13bnuf7","{sec} s"],
+"game.areaTag.bound":["hm916z","Sellada"],
+"game.areaTag.unbound":["1xxl9a2","Desatado"],
 "game.baneEnchant_text.andFromSummons":["p130qz","(y de las invocaciones de tipo {v})"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","+{v} de daño contra monstruos de tipo {v2}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","una ranura de arma secundaria ({v}), que ataca por su cuenta a media velocidad con todas sus estadísticas"],

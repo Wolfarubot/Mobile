@@ -197,6 +197,8 @@ export interface RegressionState {
   matsAtStart: Partial<Record<MaterialId, number>>;
   /** Unbound materials found: a monster that drops one has been slain in its Unbound area (kept for good). */
   ubFound: MaterialId[];
+  /** Unbound areas you've been to since they became Unbound (the first time plays AppUI.unboundReveal). */
+  ubEntered: AreaId[];
 }
 
 /** A modifier on a piece of gear: a Refine stat (Kargesh) or an Enchantment (Marceline). */
@@ -552,7 +554,7 @@ export function newGame(now = Date.now()): GameState {
     boosts: {},
     shop: { day: '', items: [] },
     merchant: { day: '', offers: [], traded: [] },
-    regression: { unlocked: false, runs: 0, shards: 0, totalShards: 0, tree: {}, prestige: { prog: {}, done: [] }, runStart: now, autoShare: AUTO_EMPOWER_SHARES[0], goldAtStart: 0, matsAtStart: {}, ubFound: [] },
+    regression: { unlocked: false, runs: 0, shards: 0, totalShards: 0, tree: {}, prestige: { prog: {}, done: [] }, runStart: now, autoShare: AUTO_EMPOWER_SHARES[0], goldAtStart: 0, matsAtStart: {}, ubFound: [], ubEntered: [] },
     noAds: false,
     iapTx: [],
     earnings: [],
@@ -1112,7 +1114,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
           hands[k] = h;
         }
       const prestige = { prog, done: Array.isArray(ps.done) ? [...new Set(ps.done.filter((k): k is string => typeof k === 'string' && k in PRESTIGE))] : [], ...(Object.keys(hands).length ? { hands } : {}) };
-      return { unlocked: r.unlocked === true, runs: num(r.runs), shards: num(r.shards), totalShards: num(r.totalShards), tree, prestige, runStart: num(r.runStart) || Date.now(), autoShare, goldAtStart, matsAtStart, ubFound: Array.isArray(r.ubFound) ? [...new Set(r.ubFound.filter((m): m is MaterialId => typeof m === 'string' && UNBOUND_MATERIALS.some((u) => u.id === m)))] : [] };
+      return { unlocked: r.unlocked === true, runs: num(r.runs), shards: num(r.shards), totalShards: num(r.totalShards), tree, prestige, runStart: num(r.runStart) || Date.now(), autoShare, goldAtStart, matsAtStart, ubFound: Array.isArray(r.ubFound) ? [...new Set(r.ubFound.filter((m): m is MaterialId => typeof m === 'string' && UNBOUND_MATERIALS.some((u) => u.id === m)))] : [], ubEntered: Array.isArray(r.ubEntered) ? AREAS.map((a) => a.id).filter((id) => (r.ubEntered as unknown[]).includes(id)) : [] };
     })(),
     merchant: (() => {
       const m = (data.merchant ?? {}) as { day?: unknown; offers?: unknown; traded?: unknown };

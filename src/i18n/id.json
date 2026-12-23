@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} j {m} m"],
 "format.timeMinutes":["1tl35dn","{m} m {sec} d"],
 "format.timeSeconds":["13bnuf7","{sec} d"],
+"game.areaTag.bound":["hm916z","Tersegel"],
+"game.areaTag.unbound":["1xxl9a2","Tak Terikat"],
 "game.baneEnchant_text.andFromSummons":["p130qz","(dan dari panggilan {v})"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","+{v} kerusakan terhadap tipe {v2}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","slot senjata tangan kedua ({v}), yang menyerang sendiri dengan setengah kecepatan dan statistik penuh"],

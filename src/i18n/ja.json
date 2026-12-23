@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h}時間{m}分"],
 "format.timeMinutes":["1tl35dn","{m}分{sec}秒"],
 "format.timeSeconds":["13bnuf7","{sec}秒"],
+"game.areaTag.bound":["hm916z","封印"],
+"game.areaTag.unbound":["1xxl9a2","無縛"],
 "game.baneEnchant_text.andFromSummons":["p130qz","({v}召喚からも)"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","{v2}へのダメージ+{v}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","サブ武器スロット({v})。全ステータスのまま半分の速度で自動攻撃する"],

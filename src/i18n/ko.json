@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h}시간 {m}분"],
 "format.timeMinutes":["1tl35dn","{m}분 {sec}초"],
 "format.timeSeconds":["13bnuf7","{sec}초"],
+"game.areaTag.bound":["hm916z","봉인"],
+"game.areaTag.unbound":["1xxl9a2","해방"],
 "game.baneEnchant_text.andFromSummons":["p130qz","({v} 소환수에게도)"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","{v2} 대상 피해 +{v}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","보조 무기 슬롯({v}). 모든 능력치를 그대로 지닌 채 절반 속도로 스스로 공격한다"],

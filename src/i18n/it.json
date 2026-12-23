@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} h {m} min"],
 "format.timeMinutes":["1tl35dn","{m} min {sec} s"],
 "format.timeSeconds":["13bnuf7","{sec} s"],
+"game.areaTag.bound":["hm916z","Sotto Sigillo"],
+"game.areaTag.unbound":["1xxl9a2","Senza Catene"],
 "game.baneEnchant_text.andFromSummons":["p130qz","(e dalle evocazioni {v})"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","+{v} danni contro il tipo {v2}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","uno slot per arma secondaria ({v}), che attacca da sola a metà velocità con tutte le sue statistiche"],

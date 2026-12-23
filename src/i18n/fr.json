@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} h {m} min"],
 "format.timeMinutes":["1tl35dn","{m} min {sec} s"],
 "format.timeSeconds":["13bnuf7","{sec} s"],
+"game.areaTag.bound":["hm916z","Sous Scellés"],
+"game.areaTag.unbound":["1xxl9a2","Sans Entraves"],
 "game.baneEnchant_text.andFromSummons":["p130qz","(et de la part des invocations de {v})"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","+{v} de dégâts contre les {v2}s{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","un emplacement d'arme secondaire ({v}), qui attaque seule à mi-vitesse avec toutes ses statistiques"],

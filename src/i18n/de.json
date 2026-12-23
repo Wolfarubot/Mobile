@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} Std. {m} Min."],
 "format.timeMinutes":["1tl35dn","{m} Min. {sec} s"],
 "format.timeSeconds":["13bnuf7","{sec} s"],
+"game.areaTag.bound":["hm916z","Versiegelt"],
+"game.areaTag.unbound":["1xxl9a2","Entfesselt"],
 "game.baneEnchant_text.andFromSummons":["p130qz","(und von {v}-Beschwörungen)"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","+{v} Schaden gegen {v2}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","einen Nebenhand-Waffenplatz ({v}), der mit halbem Tempo und vollen Werten selbst angreift"],

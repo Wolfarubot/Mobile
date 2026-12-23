@@ -2811,6 +2811,16 @@ export class Game {
     return this.ownsReg(`unbound-${area}`);
   }
 
+  /** Where you are became Unbound and you haven't been here since: the first arrival is still to be shown. */
+  get newlyUnbound(): boolean {
+    return this.isUnbound(this.state.area) && !this.state.regression.ubEntered.includes(this.state.area);
+  }
+
+  /** The small line under an area's name: "Unbound" ("Bound", the Void Rift), or nothing. */
+  areaTag(area: AreaId): string {
+    return this.isUnbound(area) ? txt(area === 'rift' ? 'game.areaTag.bound' : 'game.areaTag.unbound') : '';
+  }
+
   /** An area's numbers: its own, or its Unbound self's (area 13 and on) once it's Unbound. */
   areaStats(area: AreaId): AreaDef {
     return this.isUnbound(area) ? unboundAreaDef(area) : areaDef(area);

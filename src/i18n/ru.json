@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} ч {m} мин"],
 "format.timeMinutes":["1tl35dn","{m} мин {sec} с"],
 "format.timeSeconds":["13bnuf7","{sec} с"],
+"game.areaTag.bound":["hm916z","В оковах"],
+"game.areaTag.unbound":["1xxl9a2","Без оков"],
 "game.baneEnchant_text.andFromSummons":["p130qz"," (действует и на призванных: {v})"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","Урон +{v}: {v2}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","Ячейка второго оружия ({v}): атакует само с полными характеристиками на половинной скорости"],

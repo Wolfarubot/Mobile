@@ -306,6 +306,10 @@ section(Gametext, 'game.EXPERT_BUFFS_desc', "Expert · buffs · desc (EXPERT_BUF
     eachUpgradeOrModification: "Each upgrade or modification spends a charge, with a {v}% chance it costs nothing.",
     eachChargeTriplesThe: "Each charge triples the gold and materials of an hour of your next time away (before Stardust doubles the next).",
 }, { vars: { v: "Math.round(EXPERT_HYMN_DOUBLE * n * 100)", eXPERT_GIANT_MULT: "EXPERT_GIANT_MULT" }, label: 'Text' });
+section(Gametext, 'game.areaTag', "Under an Unbound area's name (areaTag)", {
+    unbound: "Unbound",
+    bound: "Bound",
+}, { label: 'Text' });
 section(Gametext, 'game.unboundAreaDef', "Unbound area def (unboundAreaDef)", {
     bound: "Bound {name}",
     unbound: "Unbound {name}",

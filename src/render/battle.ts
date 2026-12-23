@@ -168,7 +168,7 @@ export class BattleView {
   private time = 0;
   private shake = 0;
   private stunTextCooldown = 0;
-  private banner: { text: string; color: string; life: number } | null = null;
+  private banner: { text: string; color: string; life: number; sub: string } | null = null;
   private w = 0;
   private h = 0;
   private specks: Array<{ x: number; y: number; r: number }> = [];
@@ -235,7 +235,8 @@ export class BattleView {
       if (e.type === 'travel') {
         this.pickups = [];
         this.falls = [];
-        this.showBanner(areaDef(game.area).name, '#ffffff');
+        // (The first time in an area since it became Unbound has a show of its own: AppUI.unboundReveal.)
+        if (!game.newlyUnbound) this.showBanner(areaDef(game.area).name, '#ffffff', game.areaTag(game.area));
       }
       if (e.type === 'eventStart' && eventDef(e.event).kind !== 'guardian') this.showBanner(`${eventDef(e.event).name}!`, '#7be07b');
       if (e.type === 'eventEnd') this.showBanner(`${txt('battle.constructor.isOver', { eventDef: eventDef(e.event).name })}`, '#c9c2dc');
@@ -257,8 +258,9 @@ export class BattleView {
     this.divinePanel.el.remove();
   }
 
-  showBanner(text: string, color: string): void {
-    this.banner = { text, color, life: 0 };
+  /** `sub`: a smaller line under it (an Unbound area's tag). */
+  showBanner(text: string, color: string, sub = ''): void {
+    this.banner = { text, color, life: 0, sub };
   }
 
   update(dt: number): void {
@@ -3138,6 +3140,16 @@ export class BattleView {
       g.strokeText(this.banner.text, w / 2, by);
       g.fillStyle = this.banner.color;
       g.fillText(this.banner.text, w / 2, by);
+      if (this.banner.sub) {
+        g.font = canvasFont(15, 700);
+        g.lineWidth = 5;
+        const wide = g.measureText(this.banner.sub).width;
+        const shine = g.createLinearGradient(w / 2 - wide / 2, 0, w / 2 + wide / 2, 0);
+        ['#ff7ad9', '#7af0ff', '#b4ff7a', '#ffd27a'].forEach((c, i) => shine.addColorStop(i / 3, c));
+        g.strokeText(this.banner.sub, w / 2, by + 27);
+        g.fillStyle = shine;
+        g.fillText(this.banner.sub, w / 2, by + 27);
+      }
       g.globalAlpha = 1;
     }
   }

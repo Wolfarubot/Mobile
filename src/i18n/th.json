@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} ชม. {m} นาที"],
 "format.timeMinutes":["1tl35dn","{m} นาที {sec} วิ"],
 "format.timeSeconds":["13bnuf7","{sec} วิ"],
+"game.areaTag.bound":["hm916z","ถูกผนึก"],
+"game.areaTag.unbound":["1xxl9a2","ไร้พันธนาการ"],
 "game.baneEnchant_text.andFromSummons":["p130qz"," (รวมถึงการอัญเชิญ{v})"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","+{v} ความเสียหายต่อ{v2}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","ช่องอาวุธมือรอง ({v}): โจมตีเองด้วยค่าสถานะเต็มที่ครึ่งความเร็ว"],

@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h}小时{m}分"],
 "format.timeMinutes":["1tl35dn","{m}分{sec}秒"],
 "format.timeSeconds":["13bnuf7","{sec}秒"],
+"game.areaTag.bound":["hm916z","封印"],
+"game.areaTag.unbound":["1xxl9a2","解缚"],
 "game.baneEnchant_text.andFromSummons":["p130qz","（{v}召唤物也适用）"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","对{v2}伤害 +{v}{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","副手武器栏（{v}），以完整属性、半速自动攻击"],

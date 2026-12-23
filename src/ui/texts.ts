@@ -388,7 +388,7 @@ section(
     body: "You have now entered the **Unbound Woods**. Unbound areas pay **exponentially more** than normal areas.\n\nSpend your time in this space, unlocked from time itself, to gain strength. If you ever feel your gains in strength slowing down, don't be afraid to **regress**.\n\nUnbound items do **not** go away when you regress.",
     ok: 'OK',
   },
-  { note: 'Shown once, right as the Unbound Woods is bought in the Regression Tree. Use the names your language gives Unbound areas and Regression.' },
+  { note: 'Shown once, over the battlefield, after the short animation of arriving in the Unbound Woods for the first time. Use the names your language gives Unbound areas and Regression.' },
 );
 section(
   P,

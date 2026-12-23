@@ -2615,6 +2615,8 @@
 "format.timeHours":["16xk40j","{h} sa {m} dk"],
 "format.timeMinutes":["1tl35dn","{m} dk {sec} sn"],
 "format.timeSeconds":["13bnuf7","{sec} sn"],
+"game.areaTag.bound":["hm916z","Mühürlü"],
+"game.areaTag.unbound":["1xxl9a2","Zincirsiz"],
 "game.baneEnchant_text.andFromSummons":["p130qz","(ve {v} çağırmalarından)"],
 "game.baneEnchant_text.damageAgainstS":["1byjfoc","{v2} türüne karşı +{v} hasar{v3}"],
 "game.bonusSlotText.anOffHandWeapon":["yw89em","bir yan el silah yuvası ({v}); tüm istatistikleriyle, yarı hızda kendi kendine saldırır"],

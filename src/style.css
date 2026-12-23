@@ -9008,6 +9008,11 @@ body .title-row .quick-type .cyc-cur {
   animation: ub-shimmer 16s linear infinite;
   animation-delay: var(--ubd, 0s);
 }
+/* The points to spend and the new mark, on a tile's corner: over the frame. */
+.ub > .sp-dot,
+.ub > .alert-mark {
+  z-index: 3;
+}
 @keyframes ub-shimmer {
   to {
     background-position: 300% 300%;
@@ -10853,4 +10858,97 @@ body.landscape.ui-parchment .subtabs.hero-tabs button:has(> .btn-ic) {
 .journal .tut-icon img.jicon {
   width: 32px;
   height: 32px;
+}
+
+/* "Unbound" on a line of its own under an area's name (iridescent: .ub-name). */
+.ub-under {
+  display: block;
+  width: fit-content;
+  font-size: 11px;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ub-under.hidden {
+  display: none;
+}
+.stage .ub-under,
+.area-tile .ub-under {
+  margin-inline: auto;
+}
+.area-tile .ub-under {
+  font-size: 9px;
+}
+
+/* The first arrival in an Unbound area (AppUI.unboundReveal, 4.2 s): a gentle shake, an iridescent glow over the whole
+   screen, and the area's name over the battlefield with "Unbound" etched under it. */
+body.ub-shaking #app {
+  animation: ub-shake 1.9s linear both;
+}
+@keyframes ub-shake {
+  0%, 100% { transform: translate(0, 0); }
+  8%, 40%, 72% { transform: translate(-2px, 1px); }
+  16%, 48% { transform: translate(3px, -1px); }
+  24%, 56% { transform: translate(-3px, -1px); }
+  32%, 64% { transform: translate(2px, 2px); }
+  84% { transform: translate(1px, -1px); }
+}
+.ub-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  /* Nothing behind it is tapped by accident while it plays. */
+  pointer-events: all;
+}
+.ubr-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, #ff5fd2, #a07aff 12%, #5fe6ff 25%, #9dff6a 38%, #ffd05a 50%, #ff5fd2 62%, #a07aff 75%, #5fe6ff 88%, #9dff6a);
+  background-size: 190% 190%;
+  opacity: 0;
+  animation: ubr-glow 4.2s ease-in-out both, ubr-drift 4.2s linear both;
+}
+@keyframes ubr-glow {
+  0% { opacity: 0; }
+  22% { opacity: 0.62; }
+  60% { opacity: 0.42; }
+  100% { opacity: 0; }
+}
+@keyframes ubr-drift {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+.ubr-name {
+  position: absolute;
+  padding: 0 14px;
+  text-align: center;
+  color: #fff;
+  text-shadow: var(--outline-thick);
+  animation: ubr-name 4.2s ease-out both;
+}
+@keyframes ubr-name {
+  0%, 8% { opacity: 0; transform: translateY(6px); }
+  20%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+.ubr-name b {
+  display: block;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.ubr-tag {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 19px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ubr-tag i {
+  font-style: normal;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ubr-glow {
+    animation: ubr-glow 4.2s ease-in-out both;
+  }
 }
