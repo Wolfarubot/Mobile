@@ -2913,7 +2913,7 @@ const EVO_OWN_TREES: Partial<Record<EnemyId, EvoNode[]>> = {
     evn('wealth2', 'Treasure Gel', '🪙', '+20% gold.', 5, { gold: 0.2 }, 2, 0, ['wealth', 'ooze']),
     evn('horde2', 'Splitting Slime', '🫧', 'When slain, Green Slimes have a 25% chance to split into 2 smaller slimes.', 4, { split: 0.25 }, 2, 1, ['wealth', 'ooze', 'horde']),
     evn('harvest2', 'Bursting Ooze', '💧', '+15% material drops.', 5, { drops: 0.15 }, 2, 2, ['ooze', 'horde']),
-    evn('capstone', "A Green Slime's Legacy", '👑', '+50% gold\n+30% drops.\nAll Slime type monsters have a small chance to drop Royal Slime.', 1, { gold: 0.5, drops: 0.3 }, 3, 1, ['wealth2', 'horde2', 'harvest2']),
+    evn('capstone', "A Green Slime's Legacy", '👑', '+50% gold\n+30% drops.\nAll Slime type monsters have a small chance to drop Green Slime.', 1, { gold: 0.5, drops: 0.3 }, 3, 1, ['wealth2', 'horde2', 'harvest2']),
   ],
   twiggling: [
     evn('root', 'Deep Roots', '🌿', '+30% HP\n+20% Material Drops', 1, { hp: 0.3, drops: 0.2 }, 0, 1, []),
@@ -2947,11 +2947,10 @@ const EVO_OWN_TREES: Partial<Record<EnemyId, EvoNode[]>> = {
 
 /**
  * Legacies: a monster's capstone passes something on to every monster of its archetype, a small chance to
- * drop a material. A monster whose boss version is its area's Guardian passes on the Guardian's material (fully
- * evolved Green Slimes: every slime can drop Royal Slime); the rest pass on their rarest drop.
+ * drop a material. Some monsters whose boss version is their area's Guardian pass on the Guardian's material (fully
+ * evolved Pixies: the Pixie Queen's); the rest pass on their rarest drop, or their only one (Green Slimes).
  */
 const LEGACY_GUARDIAN: Partial<Record<EnemyId, EnemyId>> = {
-  greenSlime: 'kingSlime',
   pixie: 'pixieQueen',
   skeleton: 'skeletonKing',
   mummy: 'awokenLich',
@@ -4512,7 +4511,7 @@ export interface GearDef {
   bane?: { archetype: Archetype; bonus: number };
   /** Gold monsters appear this much more often (a share, ×gearStarPower) in the area of the Hunter wearing it (some Lenses). */
   golden?: number;
-  /** From `stars`★: the wearer's kills of `archetype` have `chance` to also drop one `material` (the Slime Charm's Royal Slime). */
+  /** From `stars`★: the wearer's kills of `archetype` have `chance` to also drop one `material` (no piece does now). */
   findDrop?: { archetype: Archetype; material: MaterialId; chance: number; stars: number };
   /** Chance each hit triggers its damage type's status effect (0 or missing: never). */
   proc?: number;
@@ -5729,7 +5728,7 @@ export const GEAR: GearDef[] = [
   { id: 'fangTalisman', name: 'Fang Charm', icon: '🦷', kind: 'accessory', rarity: 'uncommon', stats: { rate: 0.05 }, bane: { archetype: 'beast', bonus: 0.05 }, recipe: { bearClaw: 4, beastBone: 4, pelt: 6, bone: 6 } },
   { id: 'forestBlade', name: 'Forest Blade', icon: '🗡️', kind: 'melee', rarity: 'uncommon', weaponClass: 'sword', damageType: 'physical', stats: {}, recipe: { scrap: 8, beastBone: 6, bearClaw: 4 } },
   { id: 'natureBow', name: 'Nature Bow', icon: '🏹', kind: 'weapon', rarity: 'uncommon', weaponClass: 'shortbow', damageType: 'physical', stats: {}, recipe: { bearClaw: 4, twig: 10, scrap: 5 } },
-  { id: 'slimeVial', name: 'Slime Charm', icon: '🧪', kind: 'accessory', rarity: 'uncommon', stats: { drops: 0.125 }, bane: { archetype: 'slime', bonus: 0.1 }, findDrop: { archetype: 'slime', material: 'royalSlime', chance: 0.01, stars: 5 }, recipe: { goo: 15, royalSlime: 2, vampEssence: 3 } },
+  { id: 'slimeVial', name: 'Slime Charm', icon: '🧪', kind: 'accessory', rarity: 'uncommon', stats: { drops: 0.125 }, bane: { archetype: 'slime', bonus: 0.1 }, recipe: { goo: 15, royalSlime: 2, vampEssence: 3 } },
   { id: 'forestCrossbow', name: 'Crossbow', icon: '🎯', kind: 'weapon', rarity: 'uncommon', weaponClass: 'crossbow', damageType: 'physical', stats: {}, recipe: { royalSlime: 2, twig: 12 } },
   { id: 'forestShield', name: 'Shield', icon: '🛡️', kind: 'accessory', accType: 'shield', rarity: 'uncommon', stats: mirrorStats('shield', gearTier({ recipe: { royalSlime: 2, scrap: 10 } } as GearDef)), recipe: { royalSlime: 2, scrap: 10 } },
   { id: 'royalGlaive', name: 'Royal Glaive', icon: '🪓', kind: 'melee', rarity: 'uncommon', weaponClass: 'glaive', damageType: 'physical', stats: {}, recipe: { scrap: 10, royalSlime: 2, beastBone: 6 } },

@@ -669,24 +669,27 @@ describe('Enemies & archetypes', () => {
 
   it('Legacies: a fully evolved monster gives every monster of its archetype a small chance at a material', () => {
     const g = rich();
-    // Green Slime passes on the King of Slimes' Royal Slime; others their rarest drop, or their only one.
-    expect(evoLegacy(enemyDef('greenSlime'))).toEqual({ material: 'royalSlime', share: LEGACY_GUARDIAN_SHARE });
+    // Pixies pass on the Pixie Queen's material; others their rarest drop, or their only one (Green Slime).
+    expect(evoLegacy(enemyDef('pixie'))).toEqual({ material: enemyDef('pixieQueen').material, share: LEGACY_GUARDIAN_SHARE });
+    expect(evoLegacy(enemyDef('greenSlime'))).toEqual({ material: 'goo', share: LEGACY_OWN_SHARE });
     expect(evoLegacy(enemyDef('geodeGolem'))).toEqual({ material: 'diamond', share: 0.03 * LEGACY_EXTRA_SHARE });
     expect(evoLegacy(enemyDef('twiggling'))).toEqual({ material: 'twig', share: LEGACY_OWN_SHARE });
     const cap = MONSTER_EVO_TREES.greenSlime.find((n) => n.id === 'capstone')!;
     expect(cap.name).toBe("A Green Slime's Legacy");
-    expect(cap.desc).toContain('Royal Slime');
+    expect(cap.desc).toContain('drop Green Slime');
     expect(cap.effect).toEqual({ gold: 0.5, drops: 0.3 }); // its own bonus stays
     expect(g.legacyDrops('slime')).toEqual([]);
     g.state.bestiary.greenSlime.evo.capstone = 1;
-    expect(g.legacyDrops('slime')).toEqual([{ material: 'royalSlime', share: LEGACY_GUARDIAN_SHARE }]);
+    expect(g.legacyDrops('slime')).toEqual([{ material: 'goo', share: LEGACY_OWN_SHARE }]);
     expect(g.legacyDrops('beast')).toEqual([]);
-    // Every slime now has the chance: a Magma Slime kill with the dice at 0 drops Royal Slime.
+    // Every slime now has the chance: a Magma Slime kill with the dice at 0 drops Green Slime.
     (g as unknown as { rng: () => number }).rng = () => 0;
-    const before = g.state.materials.royalSlime;
+    const before = g.state.materials.goo;
+    const royal = g.state.materials.royalSlime;
     g.state.bestiary.magmaSlime.unlocked = true;
     g.registerKill('magmaSlime', false);
-    expect(g.state.materials.royalSlime).toBeGreaterThan(before);
+    expect(g.state.materials.goo).toBeGreaterThan(before);
+    expect(g.state.materials.royalSlime).toBe(royal);
   });
 
   it('v10 -> v11: Swarm and Bounty levels carry over as Empower sessions', () => {
@@ -4247,7 +4250,7 @@ describe('Equipment', () => {
     expect(bite('druid', 'wolfTome') / spirit).toBeCloseTo(1.5);
   });
 
-  it('Forest gear: deeper materials make stronger gear; the Fang Charm and Slime Charm hit their archetypes harder; a 5★ Slime Charm finds Royal Slime', () => {
+  it('Forest gear: deeper materials make stronger gear; the Fang Charm and Slime Charm hit their archetypes harder', () => {
     expect(gearTier(gearDef('slimeSword'))).toBe(1);
     expect(gearTier(gearDef('forestBow'))).toBeGreaterThan(1);
     expect(gearTier(gearDef('slimeWand'))).toBeCloseTo(1.9);
@@ -4271,10 +4274,9 @@ describe('Equipment', () => {
     expect(g.shotDamage('main', 'slime')).toBeCloseTo(vsBeast * (1 + gearDef('slimeVial').bane!.bonus));
     const royal = g.state.materials.royalSlime;
     g.registerKill('greenSlime', false);
-    expect(g.state.materials.royalSlime).toBe(royal); // only at 5★
     vial.stars = 5;
     g.registerKill('greenSlime', false);
-    expect(g.state.materials.royalSlime).toBe(royal + 1);
+    expect(g.state.materials.royalSlime).toBe(royal); // the King's alone
   });
 
   it("summoners' own creatures copy their weapon: Theon's puppets with a Spark Wand bite with Fire and can set monsters burning", () => {

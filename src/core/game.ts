@@ -4119,10 +4119,10 @@ export class Game {
     gain(e.material, amount);
     // More drops (a Forest Wolf's Beast Bone, a golem's rarer stones), each at its share of the chance.
     for (const d of enemyExtraDrops(enemyDef(type))) gain(d.material, dropsFrom(chance * d.share, this.rng()) * lm);
-    // Legacies of fully evolved monsters of its archetype (every slime's chance at Royal Slime).
+    // Legacies of fully evolved monsters of its archetype (every slime's chance at Green Slime).
     for (const d of this.legacyDrops(enemyDef(type).archetype)) gain(d.material, dropsFrom(chance * d.share, this.rng()) * lm);
     s.areas[enemyDef(type).area].kills++;
-    // Gear that finds extra materials (the Slime Charm at 5★: Royal Slime from slimes).
+    // Gear that finds extra materials (GearDef.findDrop).
     for (const item of this.equipped(shooter)) {
       const fd = item ? gearDef(item.base).findDrop : undefined;
       if (item && fd && item.stars >= fd.stars && enemyDef(type).archetype === fd.archetype && this.rng() < fd.chance) gain(fd.material, 1);
