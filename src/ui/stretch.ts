@@ -25,8 +25,15 @@ export function timeStretch(channels: Float32Array[], factor: number, sampleRate
   const tol = Math.round(sampleRate * 0.008);
   const win = new Float32Array(N);
   for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
-  const at = (ch: Float32Array, i: number) => (i >= 0 && i < len ? ch[i] : 0);
-  const guide = channels[0];
+  // Silence on both sides, as far as any slice reaches, so the loops below needn't check where the clip ends.
+  const pad = N + tol + hop;
+  const end = Math.max(len, Math.ceil(outLen / factor)) + pad * 2 + N;
+  const padded = channels.map((ch) => {
+    const p = new Float32Array(end + pad);
+    p.set(ch, pad);
+    return p;
+  });
+  const guide = padded[0];
   const out = channels.map(() => new Float32Array(outLen + N));
   const norm = new Float32Array(outLen + N);
   let prev = 0;
@@ -39,8 +46,10 @@ export function timeStretch(channels: Float32Array[], factor: number, sampleRate
       let best = -Infinity;
       for (let d = -tol; d <= tol; d += 2) {
         const p = target + d;
+        const a = p + pad;
+        const b = natural + pad;
         let corr = 0;
-        for (let i = 0; i < hop; i += 2) corr += at(guide, p + i) * at(guide, natural + i);
+        for (let i = 0; i < hop; i += 2) corr += guide[a + i] * guide[b + i];
         if (corr > best) {
           best = corr;
           pos = p;
@@ -49,9 +58,10 @@ export function timeStretch(channels: Float32Array[], factor: number, sampleRate
     }
     const o = k * hop;
     for (let c = 0; c < channels.length; c++) {
-      const src = channels[c];
+      const src = padded[c];
       const dst = out[c];
-      for (let i = 0; i < N; i++) dst[o + i] += win[i] * at(src, pos + i);
+      const from = pos + pad;
+      for (let i = 0; i < N; i++) dst[o + i] += win[i] * src[from + i];
     }
     for (let i = 0; i < N; i++) norm[o + i] += win[i];
     prev = pos;

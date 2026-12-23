@@ -189,6 +189,7 @@ import { adStatus, showRewardedAd } from './ads';
 import { askNotifications, notificationsAvailable } from './notify';
 import { GEM_PACKS, loadPrices, purchase, REMOVE_ADS, restorePurchases, STORE_TEST_MODE, type Product } from './store';
 import { gearIconUrl, spriteUrl } from '../render/sprites';
+import { warmPictures } from './warmup';
 import { emojiImg } from './emojiIcons';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { GEAR_SPRITES } from '../core/gearSprites';
@@ -398,6 +399,8 @@ const upgradeIcon = (it: ItemDef): string => {
   return url ? `<img class="gi" src="${url}" alt="">` : it.icon;
 };
 
+/** On the web, how long from launch the loading screen may wait for icons still coming in (its own shortest time, SPLASH_MIN_MS). */
+const WEB_SPLASH_MS = 3000;
 /** Loot closer together than this (ms) goes to the pick-ups instead of a pop-up each. */
 const LOOT_POPUP_GAP = 3000;
 /** No loot pop-up for this long after the game opens or comes back to the screen. */
@@ -418,6 +421,26 @@ function setHtml(e: Element, html: string): void {
   if (htmlCache.get(e) === html) return;
   htmlCache.set(e, html);
   e.innerHTML = html;
+}
+
+/** The text an element shows, its icons and stars read as the emoji they stand for (see emojiIcons.ts); null if it holds anything else. */
+function shownText(e: Element): string | null {
+  let s = '';
+  for (let n = e.firstChild; n; n = n.nextSibling) {
+    if (n.nodeType === Node.TEXT_NODE) s += (n as Text).data;
+    else if (n instanceof HTMLImageElement && n.className.startsWith('ei')) s += n.alt;
+    else if (n instanceof HTMLElement && n.classList.contains('star') && !n.firstChild) s += n.classList.contains('on') ? '★' : '☆';
+    else return null;
+  }
+  return s;
+}
+
+/**
+ * Sets an element's text only when it changed, for the refreshes: writing the same text again still made the page work
+ * out that part's style and layout, and paint it (hundreds of labels, several times a second).
+ */
+function setText(e: Element, text: string): void {
+  if (shownText(e) !== text) e.textContent = text;
 }
 
 /**
@@ -663,7 +686,8 @@ export class AppUI {
     const lootTimes: number[] = [];
     game.on((e) => {
       // Not during a Guardian fight: the fight matters more than its drops.
-      if (e.type === 'gains' && !game.guardianActive && game.state.settings.pickups) for (const [m, n] of Object.entries(e.materials) as [MaterialId, number][]) pops.add(m, n);
+      // (Nor while a full-screen page covers the battlefield: nobody would see them.)
+      if (e.type === 'gains' && !game.guardianActive && game.state.settings.pickups && !this.battleHidden()) for (const [m, n] of Object.entries(e.materials) as [MaterialId, number][]) pops.add(m, n);
       if (e.type === 'travel' || e.type === 'guardianChallenge') pops.clear();
       if (e.type === 'areaUnlocked' || e.type === 'unlock') sfx('unlock');
       else if (e.type === 'recruit') sfx('recruit');
@@ -715,7 +739,7 @@ export class AppUI {
           const covered = (this.menuFull || this.picker || this.detail) && !this.landscape;
           if (game.state.settings.lootPopups && !quick && !covered)
             this.toast(e.salvaged ? txt('toast.gear.salvaged', { item: `${pieceIcon} ${d.name}` }) : txt('toast.gear.loot', { item: `${pieceIcon} ${d.name}${e.stars > 1 ? ` ${e.stars}★` : ''}` }), true);
-          else if (game.state.settings.pickups) pops.addLoot(`${emojiImg('🎒', 'gem-ic')}${pieceIcon}`);
+          else if (game.state.settings.pickups && !this.battleHidden()) pops.addLoot(`${emojiImg('🎒', 'gem-ic')}${pieceIcon}`);
         }
         // The open Inventory updates in place (its lists follow the loot), keeping where you've scrolled to: once
         // for a burst of loot (a horde can drop several pieces a frame), not once a piece.
@@ -738,7 +762,7 @@ export class AppUI {
   }
 
   /** Tabs and pages being built behind the loading screen (they mark nothing seen and show no tips). */
-  private preloading = false;
+  preloading = false;
   /** The Regression web's pinch zoom, kept while the view is rebuilt. */
   private regZoom = 1;
   /** The Regress page's Total bonuses and breakdown of the run's worth: folded away until opened (while the game runs). */
@@ -747,7 +771,8 @@ export class AppUI {
   /**
    * Behind the loading screen: builds the heavy tabs and pages once (the Bestiary, Events, Areas, a monster's and a
    * Hunter's page), so their images are decoded and their portraits drawn and cached before play, not on the first
-   * tap mid-game. Back on the tab it started on when done, or when `budgetMs` runs out.
+   * tap mid-game. Meanwhile every icon loads (warmup.ts). Back on the tab it started on when done, or when `budgetMs`
+   * runs out; whatever pictures are left load quietly during play.
    */
   async preload(budgetMs: number): Promise<void> {
     const g = this.game;
@@ -761,6 +786,7 @@ export class AppUI {
       await frame();
     };
     this.preloading = true;
+    const pictures = warmPictures(g.state);
     try {
       // The monsters' art first, so the portraits drawn (and kept) are the real ones, not stand-in shapes.
       await Promise.race([loadMonsterArt(), new Promise((r) => setTimeout(r, Math.max(0, left() * 0.6)))]);
@@ -781,7 +807,11 @@ export class AppUI {
         await settle();
         this.closeHunterDetail();
       }
+      // The icons still to come. (Not past the loading screen's own time on the web, where they come over the network.)
+      const wait = Capacitor.isNativePlatform() ? left() : Math.min(left(), WEB_SPLASH_MS - performance.now());
+      if (wait > 0) await Promise.race([pictures.icons, new Promise((r) => setTimeout(r, wait))]);
     } finally {
+      pictures.play();
       this.preloading = false;
       this.setTab(home);
     }
@@ -821,20 +851,20 @@ export class AppUI {
     const g = this.game;
     const s = g.state;
     const area = areaDef(g.area);
-    $('#gold').textContent = fmt(s.gold);
+    setText($('#gold'), fmt(s.gold));
     // After the first Regression: the shards regressing now would pay, under the gold (which shrinks to make room).
     const shardsOn = s.regression.runs > 0;
     $('#goldBox').classList.toggle('with-shards', shardsOn);
     $('#goldBox').classList.toggle('opens', g.canRegress);
     $('#shardLine').classList.toggle('hidden', !shardsOn);
-    if (shardsOn) $('#shardsNext').textContent = fmt(g.shardsNow);
-    $('#dps').textContent = fmtDps(g.dps);
+    if (shardsOn) setText($('#shardsNext'), fmt(g.shardsNow));
+    setText($('#dps'), fmtDps(g.dps));
     $('#dpsMeter').className = `dps-meter dps-${s.settings.dpsCorner}${s.settings.dps ? '' : ' hidden'}`;
     $('#gainPops').className = `gain-pops gp-${s.settings.pickupCorner}${s.settings.pickups ? '' : ' hidden'}`;
-    $('#areaName').textContent = area.name;
+    setText($('#areaName'), area.name);
     // "Unbound" on a line of its own, smaller (in front of the name it made some names wrap).
     const tag = g.areaTag(g.area);
-    $('#areaTag').textContent = tag;
+    setText($('#areaTag'), tag);
     $('#areaTag').classList.toggle('hidden', !tag);
     this.observeBar();
     $('#areaLabel').classList.toggle('hidden', !this.menuFull);
@@ -864,7 +894,7 @@ export class AppUI {
         .map((k) => `<button type="button" class="bd-chip" data-k="${k}" title="${esc(BOOSTS[k].text(g.boostBonus(k)))}">${sprite(BOOSTS[k].icon)}<b>+${Math.round(g.boostBonus(k) * 100)}%</b><span>${clockText(g.boostLeft(k))}</span></button>`)
         .join(''),
     );
-    $('.mail-count', mailBtn).textContent = s.mailbox.length > 1 ? String(s.mailbox.length) : '';
+    setText($('.mail-count', mailBtn), s.mailbox.length > 1 ? String(s.mailbox.length) : '');
     // The quest log's button only appears once you've reached the Restless Graveyard.
     $('#questBtn').classList.toggle('hidden', !g.questsOpen);
     $('#menuBtn .alert-mark').classList.toggle('hidden', !g.unreadJournal().length);
@@ -1112,15 +1142,15 @@ export class AppUI {
         if (joined) {
           const p = g.trainPurchase(who, 1);
           ready = p.count > 0 && g.state.gold >= p.cost;
-          lv.textContent = `${txt('app.buildHunters.lv', { v: g.levelOf(who) })}`;
+          setText(lv, `${txt('app.buildHunters.lv', { v: g.levelOf(who) })}`);
           const points = g.skillPoints(who);
-          dot.textContent = String(points);
+          setText(dot, String(points));
           dot.classList.toggle('hidden', points <= 0);
           // Points that nothing can be bought with yet (every node in reach costs more): greyed out.
           dot.classList.toggle('stuck', points > 0 && !g.canSpendSkill(who));
         } else {
           ready = g.canRecruit(def!.id);
-          lv.textContent = open ? txt('app.buildHunters.recruit') : txt('app.buildHunters.locked');
+          setText(lv, open ? txt('app.buildHunters.recruit') : txt('app.buildHunters.locked'));
         }
         tile.classList.toggle('ready', ready);
       }
@@ -1173,12 +1203,12 @@ export class AppUI {
       const p = g.trainPurchase(who, amount());
       const { level, into, need } = g.levelInfo(who);
       setHtml(btn, p.count === 0 ? (g.ascended(who) ? txt('app.trainParts.maxLevel') : txt('app.trainParts.ascendInSkills')) : `🪙 ${fmt(p.cost)}`);
-      label.textContent = `${txt('app.trainParts.training2', { v: p.count > 1 ? ` ×${p.count}` : '' })}`;
+      setText(label, `${txt('app.trainParts.training2', { v: p.count > 1 ? ` ×${p.count}` : '' })}`);
       btn.disabled = p.count === 0 || g.state.gold < p.cost;
       // The card's bar is just the bar; the numbers are in the full view.
       const capped = p.count === 0;
       levelBar(bar, level, capped ? 100 : (into / need) * 100);
-      $('span', bar).textContent = compact ? '' : capped ? (g.ascended(who) ? txt('app.trainParts.max') : txt('app.trainParts.ascend')) : `${into}/${need}`;
+      setText($('span', bar), compact ? '' : capped ? (g.ascended(who) ? txt('app.trainParts.max') : txt('app.trainParts.ascend')) : `${into}/${need}`);
     });
     return { btn, bar, label };
   }
@@ -1266,8 +1296,8 @@ export class AppUI {
         const open = g.hunterAvailable(def.id);
         card.classList.toggle('locked', !open);
         // Locked: a short story of how to win them over replaces their ability and location.
-        $('.hc-ability', card).textContent = def.short;
-        status.textContent = open ? txt('app.hunterCard.availableToRecruit') : '';
+        setText($('.hc-ability', card), def.short);
+        setText(status, open ? txt('app.hunterCard.availableToRecruit') : '');
         status.classList.toggle('hidden', !open);
         setHtml(mid, open ? txt('app.hunterCard.recruitToStartTraining') : `🔒 ${unlockText(g, def)}`);
         setHtml(recruitBtn, open ? `${txt('app.hunterCard.recruit')}<small>🪙 ${fmt(g.recruitCost(def.id))}</small>` : `🔒<small>${txt('app.hunterCard.locked')}</small>`);
@@ -1298,7 +1328,7 @@ export class AppUI {
     let gearKey = '';
     this.refreshers.push(() => {
       const points = g.skillPoints(who);
-      lv.textContent = `${txt('app.hunterCard.lv', { v: g.levelOf(who) })}`;
+      setText(lv, `${txt('app.hunterCard.lv', { v: g.levelOf(who) })}`);
       lv.classList.remove('hidden');
       expandTag($('.expand-tag', card), points, points > 0 && !g.canSpendSkill(who));
       const station = def ? g.state.hunters[def.id].station : g.area;
@@ -1423,7 +1453,7 @@ export class AppUI {
       });
       overview.appendChild(btn);
       this.refreshers.push(() => {
-        btn.innerHTML = g.hunterAvailable(def.id) ? `${txt('app.openHunterDetail.recruit')}<small>🪙 ${fmt(g.recruitCost(def.id))}</small>` : `🔒 ${unlockText(g, def)}`;
+        setHtml(btn, g.hunterAvailable(def.id) ? `${txt('app.openHunterDetail.recruit')}<small>🪙 ${fmt(g.recruitCost(def.id))}</small>` : `🔒 ${unlockText(g, def)}`);
         btn.disabled = !g.canRecruit(def.id);
       });
     } else {
@@ -1476,7 +1506,7 @@ export class AppUI {
     let subHtml = '';
     this.refreshers.push(() => {
       const points = recruited ? g.skillPoints(who) : 0;
-      spCount.textContent = String(points);
+      setText(spCount, String(points));
       spCount.classList.toggle('hidden', points <= 0);
       const station = def ? g.state.hunters[def.id].station : g.area;
       const html = [
@@ -1485,7 +1515,7 @@ export class AppUI {
       ].join('');
       // Only redrawn when it changes, so a tap on the location button isn't lost mid-press.
       if (html !== subHtml) subLine.innerHTML = subHtml = html;
-      headline.innerHTML = `<div><b>${this.dpsText(who)}</b>${txt('app.openHunterDetail.dps')}</div>${recruited ? `<div><b>${fmt(g.killsBy(who))}</b>${txt('app.openHunterDetail.enemiesSlain')}</div>` : ''}`;
+      setHtml(headline, `<div><b>${this.dpsText(who)}</b>${txt('app.openHunterDetail.dps')}</div>${recruited ? `<div><b>${fmt(g.killsBy(who))}</b>${txt('app.openHunterDetail.enemiesSlain')}</div>` : ''}`);
       // Every stat the game counts for them (their weapon, gear, skills, and Upgrades all in).
       const pc = (v: number) => `${+(v * 100).toFixed(1)}%`;
       const mul = (v: number) => `×${+v.toFixed(2)}`;
@@ -1722,7 +1752,7 @@ export class AppUI {
         b.classList.toggle('locked', !t.reachable(n.id));
         b.classList.toggle('gated', !!t.gate?.(n.id));
         b.classList.toggle('hidden', !!t.hidden?.(n.id));
-        $('em', b).textContent = `${rank}/${n.maxRank}`;
+        setText($('em', b), `${rank}/${n.maxRank}`);
       }
       tree.querySelectorAll<SVGLineElement>('line').forEach((l) => {
         l.classList.toggle('on', t.rank(l.dataset.from!) > 0);
@@ -1873,7 +1903,7 @@ export class AppUI {
     const span = $('span', bar);
     if (span.dataset.text !== text) {
       span.dataset.text = text;
-      span.textContent = text;
+      setText(span, text);
     }
   }
 
@@ -1947,7 +1977,7 @@ export class AppUI {
       const stats = describeGear(g.gear(who));
       const short = g.slotsOf(who).some((sl) => sl.role === 'short') ? describeGear(g.gear(who, 'short')) : '';
       const off = g.weaponItem(who as Shooter, 'off') ? describeGear(g.gear(who as Shooter, 'off')) : '';
-      summary.textContent = stats || short || off ? `Total: ${stats || txt('app.equipmentList.nothingYet')}${short ? ` ${txt('app.equipmentList.pistols', { short })}` : ''}${off ? ` ${txt('app.equipmentList.offHand', { off })}` : ''}` : '';
+      setText(summary, stats || short || off ? `Total: ${stats || txt('app.equipmentList.nothingYet')}${short ? ` ${txt('app.equipmentList.pistols', { short })}` : ''}${off ? ` ${txt('app.equipmentList.offHand', { off })}` : ''}` : '');
     });
     return wrap;
   }
@@ -2690,12 +2720,12 @@ export class AppUI {
         tile.classList.toggle('locked', !open);
         tile.classList.toggle('here', g.area === a.id);
         tile.classList.toggle('selected', this.selectedArea === a.id);
-        tile.innerHTML = open ? `<i>${a.icon}</i><span>${a.name}</span>${g.area === a.id ? '<b class="you-here">📍</b>' : ''}${this.areaGpsBadge(a.id)}` : '<i>🔒</i><span>???</span>';
+        setHtml(tile, open ? `<i>${a.icon}</i><span>${a.name}</span>${g.area === a.id ? '<b class="you-here">📍</b>' : ''}${this.areaGpsBadge(a.id)}` : '<i>🔒</i><span>???</span>');
         const here = open ? g.stationedIn(a.id) : [];
-        slots.innerHTML = Array.from({ length: STATION_CAPACITY }, (_, i) => {
+        setHtml(slots, Array.from({ length: STATION_CAPACITY }, (_, i) => {
           const h = here[i];
           return h ? `<span class="mini-hunter" style="--hc:${hunterDef(h).color}" title="${hunterDef(h).name}">${wearerIcon(h)}</span>` : '<span class="mini-hunter empty"></span>';
-        }).join('');
+        }).join(''));
       }
     });
 
@@ -2735,7 +2765,7 @@ export class AppUI {
     this.refreshers.push(() => {
       const here = g.area === a.id;
       travel.disabled = here || g.eventRunning;
-      travel.textContent = here ? txt('app.buildAreas.youAreHere') : txt('app.buildAreas.travel');
+      setText(travel, here ? txt('app.buildAreas.youAreHere') : txt('app.buildAreas.travel'));
     });
 
     const stats = el('div', 'card');
@@ -2751,7 +2781,7 @@ export class AppUI {
         [txt('app.buildAreas.goldEarned'), fmt(s.stats.totalGold)],
         [txt('app.buildAreas.taps'), fmt(s.stats.taps)],
       ];
-      $('.stats', stats).innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+      setHtml($('.stats', stats), rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join(''));
     });
     this.panel.appendChild(bar);
   }
@@ -2816,7 +2846,7 @@ export class AppUI {
       observeBtn.disabled = here || !g.stationedIn(id).length;
       observeBtn.title = here ? txt('app.openAreaDetail.youAreHuntingHere') : g.stationedIn(id).length ? txt('app.openAreaDetail.watchTheHuntersHere') : txt('app.openAreaDetail.noHuntersAreStationed');
       travelBtn.disabled = here || g.eventRunning;
-      travelBtn.textContent = here ? txt('app.openAreaDetail.youAreHere') : txt('app.openAreaDetail.travel');
+      setText(travelBtn, here ? txt('app.openAreaDetail.youAreHere') : txt('app.openAreaDetail.travel'));
     });
 
     body.appendChild(sectionTitle(txt('app.openAreaDetail.stats2')));
@@ -2877,9 +2907,9 @@ export class AppUI {
       const next = nextAreaOf(id);
       // The last area is cleared by beating its Guardian (the Time Eater) at least once.
       const cleared = next ? g.isAreaUnlocked(next.id) : (g.state.events[`guardian-${id}`]?.completed ?? 0) > 0;
-      mastery.innerHTML = cleared
+      setHtml(mastery, cleared
         ? `<div class="mastery done"><span>${next ? txt('app.openAreaDetail.guardianDefeated') : `${txt('app.openAreaDetail.defeated', { v: guardianName(id) })}`}</span></div>`
-        : `<div class="mastery"><i style="width:${Math.min(1, st.kills / a.mastery) * 100}%"></i><span>${txt('app.openAreaDetail.mastery', { v: fmt(st.kills), v2: fmt(a.mastery) })}</span></div>`;
+        : `<div class="mastery"><i style="width:${Math.min(1, st.kills / a.mastery) * 100}%"></i><span>${txt('app.openAreaDetail.mastery', { v: fmt(st.kills), v2: fmt(a.mastery) })}</span></div>`);
       const guardian = g.state.events[`guardian-${id}`];
       const runs = events.reduce((sum, e) => sum + g.state.events[e.id].runs, 0);
       const cells: Array<[string, string]> = [
@@ -2909,7 +2939,7 @@ export class AppUI {
     let key = '';
     this.refreshers.push(() => {
       const here = g.stationedIn(id);
-      you.innerHTML = g.area === id ? `${portraitHtml('main', 'mini')}<span>${txt('app.activeHunters.huntingHere', { v: esc(mainName()), mainHunterName: mainHunterName ? 'is' : 'are' })}</span>` : '';
+      setHtml(you, g.area === id ? `${portraitHtml('main', 'mini')}<span>${txt('app.activeHunters.huntingHere', { v: esc(mainName()), mainHunterName: mainHunterName ? 'is' : 'are' })}</span>` : '');
       you.classList.toggle('hidden', g.area !== id);
       const k = `${here.join(',')}|${g.area}`;
       if (k !== key) {
@@ -2925,7 +2955,7 @@ export class AppUI {
           row.appendChild(slot);
         }
       }
-      yieldEl.innerHTML = here.length && g.area !== id ? yieldHtml(this.rates(id, here, g.stationEfficiency), txt('app.activeHunters.togetherTheyEarn')) : '';
+      setHtml(yieldEl, here.length && g.area !== id ? yieldHtml(this.rates(id, here, g.stationEfficiency), txt('app.activeHunters.togetherTheyEarn')) : '');
     });
     return wrap;
   }
@@ -3494,7 +3524,7 @@ export class AppUI {
       for (const { def, boss, tile, lv, dot, crown } of tiles) {
         // A Guardian: no levels, nothing to empower or unlock.
         if (boss) {
-          lv.textContent = txt('app.buildBestiary.guardian');
+          setText(lv, txt('app.buildBestiary.guardian'));
           crown.classList.toggle('hidden', !g.guardianBeaten(def.area));
           continue;
         }
@@ -3502,14 +3532,14 @@ export class AppUI {
         crown.classList.toggle('hidden', !g.state.bestiary[def.id].unlocked || g.monsterLevelInfo(def.id).level < MAX_MONSTER_LEVEL);
         if (g.state.bestiary[def.id].unlocked) {
           const level = g.monsterLevelInfo(def.id).level;
-          lv.textContent = `${txt('app.buildBestiary.lv', { level })}`;
+          setText(lv, `${txt('app.buildBestiary.lv', { level })}`);
           ready = g.empowerUnlocked && level < MAX_MONSTER_LEVEL && g.state.gold >= g.empowerPurchase(def.id, 1).cost;
           const points = g.evoPoints(def.id);
-          dot.textContent = String(points);
+          setText(dot, String(points));
           dot.classList.toggle('hidden', points <= 0);
           dot.classList.toggle('stuck', points > 0 && !g.canSpendEvo(def.id));
         } else {
-          lv.textContent = txt('app.buildBestiary.locked');
+          setText(lv, txt('app.buildBestiary.locked'));
           ready = false;
         }
         // Still locked: a greyed-out square, with a silver (not gold) outline once you can afford to unlock it.
@@ -3611,7 +3641,7 @@ export class AppUI {
         return;
       }
       const tag = $('.lv-tag', card);
-      tag.textContent = `${txt('app.buildBeast.lv', { monsterLevelInfo: g.monsterLevelInfo(def.id).level })}`;
+      setText(tag, `${txt('app.buildBeast.lv', { monsterLevelInfo: g.monsterLevelInfo(def.id).level })}`);
       tag.classList.remove('hidden');
       const points = g.evoPoints(def.id);
       expandTag($('.expand-tag', card), points, points > 0 && !g.canSpendEvo(def.id));
@@ -3679,10 +3709,10 @@ export class AppUI {
         btn,
         maxed ? txt('app.empowerParts.maxLevel') : g.empowerUnlocked ? `🪙 ${fmt(p.cost)}` : `${txt('app.empowerParts.slimes', { v: fmt(g.slimeKills), eMPOWER_UNLOCK_KILLS: EMPOWER_UNLOCK_KILLS })}`,
       );
-      label.textContent = `${txt('app.empowerParts.power2', { v: p.count > 1 && !maxed ? ` ×${p.count}` : '' })}`;
+      setText(label, `${txt('app.empowerParts.power2', { v: p.count > 1 && !maxed ? ` ×${p.count}` : '' })}`);
       btn.disabled = maxed || !g.empowerUnlocked || g.state.gold < p.cost || !g.isUnlocked(id);
       levelBar(bar, level, maxed ? 100 : (into / need) * 100);
-      $('span', bar).textContent = compact ? '' : maxed ? txt('app.empowerParts.max') : `${into}/${need}`;
+      setText($('span', bar), compact ? '' : maxed ? txt('app.empowerParts.max') : `${into}/${need}`);
     });
     return { btn, bar, label };
   }
@@ -3796,7 +3826,7 @@ export class AppUI {
     const evoCount = $('.sp-count', tabs);
     this.refreshers.push(() => {
       const points = g.isUnlocked(id) ? g.evoPoints(id) : 0;
-      evoCount.textContent = String(points);
+      setText(evoCount, String(points));
       evoCount.classList.toggle('hidden', points <= 0);
     });
 
@@ -3876,7 +3906,9 @@ export class AppUI {
         const hint = g.isAreaUnlocked(source.area) ? (source.guardianOnly ? `${txt('app.buildMaterials.the', { name: source.name })}` : plural(source.name)) : '???';
         tile.classList.toggle('unknown', !known);
         tile.disabled = !known;
-        tile.innerHTML = `${gemHtml(m.id)}<span>${known ? m.name : hint}</span><b>${known ? fmt(g.state.materials[m.id]) : ''}</b>`;
+        // Only the count changes as they come in: the icon isn't made again for it.
+        setHtml(tile, `${gemHtml(m.id)}<span>${known ? m.name : hint}</span><b></b>`);
+        setText(tile.lastElementChild!, known ? fmt(g.state.materials[m.id]) : '');
       }
     });
   }
@@ -5201,30 +5233,30 @@ export class AppUI {
       const note = line ? `<small>${ev.kind === 'minigame' ? line : tx('event.card.reward', { what: line })}</small>` : '';
       if (!unlocked && ev.kind === 'minigame' && !ev.echo) {
         const h = hunterDef(ev.hunter!);
-        status.innerHTML = `<small>${txt('app.wireEventButton.recruitTheToPlay', { v: wearerIcon(h.id), name: h.name, title: h.title })}</small>`;
-        btn.innerHTML = '🔒';
+        setHtml(status, `<small>${txt('app.wireEventButton.recruitTheToPlay', { v: wearerIcon(h.id), name: h.name, title: h.title })}</small>`);
+        setHtml(btn, '🔒');
         btn.disabled = true;
       } else if (!unlocked && g.eventWaitingOn(ev.id) && kills >= g.eventUnlockKills(ev.id)) {
         const w = g.eventWaitingOn(ev.id)!;
-        status.innerHTML = `<small>${txt('app.wireEventButton.surviveTheFirst', { icon: w.icon, name: w.name })}</small>`;
-        btn.innerHTML = '🔒';
+        setHtml(status, `<small>${txt('app.wireEventButton.surviveTheFirst', { icon: w.icon, name: w.name })}</small>`);
+        setHtml(btn, '🔒');
         btn.disabled = true;
       } else if (!unlocked) {
-        status.innerHTML = `<div class="mastery"><i style="width:${Math.min(1, kills / g.eventUnlockKills(ev.id)) * 100}%"></i><span>${txt('app.wireEventButton.slayIn', { v: fmt(kills), v2: fmt(g.eventUnlockKills(ev.id)), v3: unlockNoun(ev), areaDef: areaDef(ev.area).name })}</span></div>`;
-        btn.innerHTML = '🔒';
+        setHtml(status, `<div class="mastery"><i style="width:${Math.min(1, kills / g.eventUnlockKills(ev.id)) * 100}%"></i><span>${txt('app.wireEventButton.slayIn', { v: fmt(kills), v2: fmt(g.eventUnlockKills(ev.id)), v3: unlockNoun(ev), areaDef: areaDef(ev.area).name })}</span></div>`);
+        setHtml(btn, '🔒');
         btn.disabled = true;
       } else if (running) {
         const left = ev.kind === 'guardian' ? (g.bossAlive ? g.bossTimer : ev.duration) : (g.activeEvent?.left ?? 0);
-        status.innerHTML = `<b class="ev-live">${txt('app.wireEventButton.runningSLeft', { v: Math.ceil(left) })}</b>`;
-        btn.innerHTML = txt('app.wireEventButton.live');
+        setHtml(status, `<b class="ev-live">${txt('app.wireEventButton.runningSLeft', { v: Math.ceil(left) })}</b>`);
+        setHtml(btn, txt('app.wireEventButton.live'));
         btn.disabled = true;
       } else if (wait > 0 && !g.eventRunning) {
-        status.innerHTML = note;
-        btn.innerHTML = `${ev.kind === 'minigame' ? txt('app.wireEventButton.play') : txt('app.wireEventButton.start')}<small>${txt('app.wireEventButton.need', { v: g.energyCost(ev.id) })}</small>`;
+        setHtml(status, note);
+        setHtml(btn, `${ev.kind === 'minigame' ? txt('app.wireEventButton.play') : txt('app.wireEventButton.start')}<small>${txt('app.wireEventButton.need', { v: g.energyCost(ev.id) })}</small>`);
         btn.disabled = false;
       } else {
-        status.innerHTML = note;
-        btn.innerHTML = g.eventRunning ? `${txt('app.wireEventButton.busy')}<small>${txt('app.wireEventButton.anotherEvent')}</small>` : ev.kind === 'minigame' ? txt('app.wireEventButton.play') : txt('app.wireEventButton.start');
+        setHtml(status, note);
+        setHtml(btn, g.eventRunning ? `${txt('app.wireEventButton.busy')}<small>${txt('app.wireEventButton.anotherEvent')}</small>` : ev.kind === 'minigame' ? txt('app.wireEventButton.play') : txt('app.wireEventButton.start'));
         btn.disabled = !g.eventReady(ev.id);
       }
     });
@@ -5252,7 +5284,7 @@ export class AppUI {
     head.innerHTML = `<div class="beast-head">${icon.html}<div class="info"><div class="name">${ev.name}</div>${who}</div></div><p>${ev.blurb}</p>${ev.echo ? '<p class="ed-echo"></p>' : ''}`;
     icon.draw(head);
     body.appendChild(head);
-    if (ev.echo) refreshers.push(() => ($('.ed-echo', head).innerHTML = this.echoLine()));
+    if (ev.echo) refreshers.push(() => (setHtml($('.ed-echo', head), this.echoLine())));
 
     if (ev.kind === 'minigame') this.buildMinigameDetail(ev, body, refreshers);
     else {
@@ -5298,11 +5330,11 @@ export class AppUI {
       const row = (label: string, v: number, stars: number, of?: number) =>
         `<div class="ed-best-row">${label ? `<span>${label}</span>` : ''}<b>${v > 0 ? fmt(v) : tx('event.card.notPlayed')}</b>${rankStars(stars, of)}</div>`;
       const normal = row('', b, b > 0 ? g.starsFor(ev.id, b) : 0);
-      best.innerHTML = `<div class="ed-best-head">${tx('event.detail.best')}</div>${
+      setHtml(best, `<div class="ed-best-head">${tx('event.detail.best')}</div>${
         g.expertUnlocked(ev.id)
           ? row(tx('event.expert.normal'), b, b > 0 ? g.starsFor(ev.id, b) : 0) + row(tx('event.expert.best'), be, be > 0 ? g.starsFor(ev.id, be, true) : 0, 5)
           : normal
-      }`;
+      }`);
     });
 
     body.appendChild(sectionTitle(txt('event.detail.ranks')));
@@ -6271,7 +6303,7 @@ export class AppUI {
     };
     refreshers.push(() => {
       const r = pick.querySelector('.lb-resets');
-      if (r) r.textContent = per === 'all' ? '' : txt('leaderboard.resets', { time: fmtTime(Math.max(0, (periodEnds(per, Date.now()) - Date.now()) / 1000)) });
+      if (r) setText(r, per === 'all' ? '' : txt('leaderboard.resets', { time: fmtTime(Math.max(0, (periodEnds(per, Date.now()) - Date.now()) / 1000)) }));
     });
 
     const score = (v: number) => (cur.low ? fmtTime(v) : fmt(v));
@@ -6393,7 +6425,7 @@ export class AppUI {
             : st.state === 'error'
               ? txt('menu.account.cloudError')
               : txt('menu.account.cloudOff');
-      if (line.textContent !== text) line.textContent = text;
+      if (line.textContent !== text) setText(line, text);
     });
 
     body.appendChild(this.earningsCard(refreshers));
@@ -6598,7 +6630,7 @@ export class AppUI {
     this.detail = { el: view, refreshers };
     const body = $('.hd-scroll', view);
     const count = $('.gem-count', view);
-    refreshers.push(() => (count.innerHTML = `${gemIcon()} ${gemsText(g.state.gems)}`));
+    refreshers.push(() => (setHtml(count, `${gemIcon()} ${gemsText(g.state.gems)}`)));
 
     // The book: each page a tab, with its title, how much is done and when it resets.
     const book = el('div', 'qbook');
@@ -6616,8 +6648,8 @@ export class AppUI {
       ];
       for (const [id, list, left] of pages) {
         const pg = $(`.qb-page[data-page=${id}]`, book);
-        $('.qb-done', pg).textContent = `${txt('ui.openQuests.done', { filter: list.filter((q) => q.have >= q.need).length, v: list.length })}`;
-        $('.qb-reset', pg).textContent = `${txt('app.openQuests.newIn', { v: fmtWait(left) })}`;
+        setText($('.qb-done', pg), `${txt('ui.openQuests.done', { filter: list.filter((q) => q.have >= q.need).length, v: list.length })}`);
+        setText($('.qb-reset', pg), `${txt('app.openQuests.newIn', { v: fmtWait(left) })}`);
       }
     });
 
@@ -6766,7 +6798,7 @@ export class AppUI {
     /** Where the page being built goes (the Shop's pane, then the Gems'). */
     let body = scroll;
     const count = $('.gem-count', view);
-    refreshers.push(() => (count.innerHTML = `${gemIcon()} ${gemsText(g.state.gems)}`));
+    refreshers.push(() => (setHtml(count, `${gemIcon()} ${gemsText(g.state.gems)}`)));
     const tabs = el('div', 'subtabs shop-tabs');
     tabs.innerHTML = `<button data-page="shop" class="${page === 'shop' ? 'on' : ''}">${txt('app.openShop.shop')}</button><button data-page="gems" class="${page === 'gems' ? 'on' : ''}">${txt('app.openShop.exaltedGems', { v: gemIcon() })}</button>`;
     body.appendChild(tabs);
@@ -6834,7 +6866,7 @@ export class AppUI {
       refreshers.push(() => {
         btn.disabled = g.state.noAds;
         ads.classList.toggle('owned', g.state.noAds);
-        btn.innerHTML = g.state.noAds ? txt('app.openShop.owned') : REMOVE_ADS.price;
+        setHtml(btn, g.state.noAds ? txt('app.openShop.owned') : REMOVE_ADS.price);
       });
       body.appendChild(stockTitle(txt('menu.shop.today')));
       body.appendChild(el('p', 'hd-note', txt('menu.shop.stock')));
@@ -6935,13 +6967,13 @@ export class AppUI {
           const done = g.state.merchant.traded.includes(m);
           const n = g.state.materials[mat];
           const ask = g.merchantAmount;
-          have.innerHTML = `<b class="${n >= ask ? 'mc-ok' : 'mc-short'}">${fmt(n)}</b> / ${fmt(ask)}`;
+          setHtml(have, `<b class="${n >= ask ? 'mc-ok' : 'mc-short'}">${fmt(n)}</b> / ${fmt(ask)}`);
           fill.style.width = `${Math.min(1, n / ask) * 100}%`;
           cell.classList.toggle('mc-ready', !done && g.canTrade(m));
           cell.classList.toggle('mc-done', done);
           cell.classList.toggle('sold', done);
           trade.disabled = done || !g.canTrade(m);
-          trade.innerHTML = done ? txt('app.openShop.traded') : `${gemIcon()} ${gemsText(MERCHANT_GEMS)}`;
+          setHtml(trade, done ? txt('app.openShop.traded') : `${gemIcon()} ${gemsText(MERCHANT_GEMS)}`);
         });
         grid.appendChild(cell);
       }
@@ -7543,7 +7575,7 @@ export class AppUI {
         const n = pieces.filter((gd) => g.prestigeDone(gd.id)).length;
         const ready = pieces.some((gd) => g.canPrestige(gd.id));
         // A piece ready to Prestige: the mark sits on the bar's top-right corner (beside the name it made the bar taller).
-        title.innerHTML = `<span class="sc-name">${areaDef(areaId).name}${areaTagHtml(g, areaId)}</span><small class="pc-count">${n} / ${pieces.length}</small><span class="sc-arrow">›</span>${ready ? '<span class="alert-mark pc-alert"></span>' : ''}`;
+        setHtml(title, `<span class="sc-name">${areaDef(areaId).name}${areaTagHtml(g, areaId)}</span><small class="pc-count">${n} / ${pieces.length}</small><span class="sc-arrow">›</span>${ready ? '<span class="alert-mark pc-alert"></span>' : ''}`);
       };
       // An area's cards are made the first time it's opened (there are hundreds in all).
       const drawAll = () => {

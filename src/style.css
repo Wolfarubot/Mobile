@@ -10162,7 +10162,9 @@ body.ui-parchment .look-box .buttons button {
 }
 .prest-card {
   cursor: default;
-  /* Not skipped off screen like Hunter cards: that would clip the Prestiged frame (drawn over the card's own). */
+}
+/* Skipped off screen like Hunter cards, except a Prestiged one: that would clip its frame (drawn over the card's own). */
+.prest-card.ub {
   content-visibility: visible;
 }
 .prest-card.ready {

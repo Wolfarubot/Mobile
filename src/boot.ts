@@ -82,8 +82,9 @@ async function hideSplash(preload: Promise<void>): Promise<void> {
     if (el) el.textContent = txt(key);
   }
   const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise<void>((r) => window.addEventListener('load', () => r(), { once: true }));
-  const frames = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-  await Promise.all([loaded, document.fonts?.ready, frames, preload.catch(() => {})]);
+  await Promise.all([loaded, document.fonts?.ready, preload.catch(() => {})]);
+  // The battlefield, running again (see frame), gets a couple of frames in before it shows.
+  await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
   await new Promise((r) => setTimeout(r, Math.max(0, SPLASH_MIN_MS - performance.now())));
   splash.classList.add('gone');
   setTimeout(() => splash.remove(), 500);
@@ -267,6 +268,7 @@ async function boot(): Promise<void> {
   let last = performance.now();
   let playAcc = 0;
   const auto = new AutoFrameRate();
+  let unseen = 0;
   let uiAcc = 0;
   let saveAcc = 0;
   const frame = (now: number) => {
@@ -276,6 +278,12 @@ async function boot(): Promise<void> {
     if (now - last > ASLEEP_MS) {
       away = true;
       onShow();
+      return;
+    }
+    // Behind the loading screen, once the battlefield has been drawn (so its scenery is loading), the fight waits: it
+    // took most of the time the menus being built there needed.
+    if (ui.preloading && ++unseen > 2) {
+      last = now;
       return;
     }
     // Settings → Frame rate: skip screen refreshes past the cap (the next frame simulates the time skipped).

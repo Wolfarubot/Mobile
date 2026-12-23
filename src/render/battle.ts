@@ -135,7 +135,7 @@ export class BattleView {
   /** Ba'al's sound waves: a ring of music notes swelling out to its reach, then fading. */
   private noteRings: Array<{ x: number; y: number; max: number; time: number; t: number; color: string }> = [];
   /** When each puddle first appeared (for its bubbles' animation). */
-  private puddleBorn = new WeakMap<object, number>();
+  private puddleBorn = new WeakMap<object, { at: number; look: number }>();
   /** Explosions (fireballs, staff spells): a burst of fiery squares that spreads and fades. */
   private blasts: Array<{ x: number; y: number; r: number; t: number; cells: Cell[]; colors: string[] }> = [];
   private beams: Beam[] = [];
@@ -836,8 +836,8 @@ export class BattleView {
       // A bubbling pool: it spills out where the flask breaks, its edge rippling, with bubbles rising and popping
       // across it, then shrinks and fades as it dries up.
       let born = this.puddleBorn.get(p);
-      if (born === undefined) this.puddleBorn.set(p, (born = this.time));
-      drawPixelPool(g, p, this.time - born, p.dtype === 'acid');
+      if (!born) this.puddleBorn.set(p, (born = { at: this.time, look: Math.floor(Math.random() * POOL_LOOKS) }));
+      if (!drawSharedPool(g, p, this.time - born.at, born.look, p.dtype === 'acid')) drawPixelPool(g, p, this.time - born.at, p.dtype === 'acid');
     }
 
     this.drawHazards(g);
@@ -4229,6 +4229,9 @@ const EDGE_PIXELS: Record<string, string[]> = {
   'SUMMONING!': ['#ff8ad8', '#e040c0', '#b020a0', '#2a2a7a', '#3a3aa0'],
 };
 
+/** How many steps a cooldown icon fills in (it's some 26 px tall). */
+const CD_STEPS = 40;
+
 /**
  * Ability cooldowns as icons along one edge of the battlefield (Settings picks the edge). A recharging icon
  * is greyed out and refills with colour from the top down; when it's ready it gives a little pulse. Icons are
@@ -4238,7 +4241,7 @@ const EDGE_PIXELS: Record<string, string[]> = {
 class CooldownBar {
   readonly el: HTMLDivElement;
   private lines: HTMLDivElement[] = [];
-  private icons = new Map<string, { el: HTMLDivElement; color: HTMLSpanElement; line: HTMLElement; ready: boolean }>();
+  private icons = new Map<string, { el: HTMLDivElement; color: HTMLSpanElement; line: HTMLElement; ready: boolean; shown: number }>();
 
   constructor(
     parent: HTMLElement,
@@ -4312,7 +4315,7 @@ class CooldownBar {
         const icon = art ? '<img class="ei" alt="">' : c.icon;
         el.innerHTML = `<span class="cd-gray">${icon}</span><span class="cd-color">${icon}</span><i class="cd-line"></i>`;
         if (art) void tintedIconUrl(art, c.tint).then((url) => el.querySelectorAll('img').forEach((im) => (im.src = url)));
-        ic = { el, color: el.querySelector('.cd-color') as HTMLSpanElement, line: el.querySelector('.cd-line') as HTMLElement, ready: c.progress >= 1 };
+        ic = { el, color: el.querySelector('.cd-color') as HTMLSpanElement, line: el.querySelector('.cd-line') as HTMLElement, ready: c.progress >= 1, shown: -1 };
         this.icons.set(c.key, ic);
         // A Divine ability: with auto use off, a tap once it's charged uses it (auto use is switched in the panel a
         // long press on the field opens).
@@ -4329,10 +4332,15 @@ class CooldownBar {
       const at = li === 0 ? i : (i - firstLine) % perLine;
       const target = this.line(li);
       if (target.children[at] !== ic.el) target.insertBefore(ic.el, target.children[at] ?? null);
-      // The coloured copy shows from the top down as it recharges.
-      ic.color.style.clipPath = `inset(0 0 ${(1 - Math.min(1, c.progress)) * 100}% 0)`;
-      // Fancy: a glowing line where the colour meets the grey.
-      ic.line.style.top = `${Math.min(1, c.progress) * 100}%`;
+      // The coloured copy shows from the top down as it recharges, in steps of about a pixel (moving it every frame
+      // repainted every icon every frame, waiting ones and full ones included).
+      const at100 = Math.floor((Math.max(0, Math.min(1, c.progress)) * CD_STEPS)) * (100 / CD_STEPS);
+      if (at100 !== ic.shown) {
+        ic.shown = at100;
+        ic.color.style.clipPath = `inset(0 0 ${100 - at100}% 0)`;
+        // Fancy: a glowing line where the colour meets the grey.
+        ic.line.style.top = `${at100}%`;
+      }
       ic.line.classList.toggle('hidden', st.cooldownStyle !== 'fancy' || c.progress >= 1);
       if (c.divine !== undefined) {
         ic.el.classList.toggle('held', !!c.held);
@@ -4406,14 +4414,13 @@ const POOL_COLORS = { potion: ['26,78,34', '52,140,58', '140,232,120', '214,255,
  * a darker middle under a bright rim and a glint of shine; bubbles swell up across it and pop in little rings; and
  * it shrinks a little and fades as it dries. Drawn from its age and remaining life alone, so nothing is stored.
  */
-function drawPotionPool(g: CanvasRenderingContext2D, p: { x: number; y: number; r: number; life: number }, age: number, acid: boolean): void {
+function drawPotionPool(g: CanvasRenderingContext2D, p: { x: number; y: number; r: number; life: number }, age: number, acid: boolean, seed = Math.abs(p.x * 0.37 + p.y * 0.61)): void {
   const [deep, body, rim, shine] = POOL_COLORS[acid ? 'acid' : 'potion'];
   const spill = 1 - Math.pow(1 - Math.min(1, age / 0.3), 3); // eases out as it spreads
   const dry = Math.min(1, p.life / 0.8);
   const fade = Math.min(1, age / 0.12) * dry;
   const r = p.r * spill * (0.85 + 0.15 * dry);
   if (r < 1) return;
-  const seed = Math.abs(p.x * 0.37 + p.y * 0.61);
   // The edge: a ring of points pushed in and out by two slow ripples.
   const edge = (k: number, wob: number) => {
     g.beginPath();
@@ -4490,7 +4497,7 @@ const poolCanvas = document.createElement('canvas');
  * with hard edges (a smooth vector pool looked flat beside the sprites).
  */
 /** Draws a pool's pixel art onto the scratch canvas (n×n, top left). */
-function renderPixelPool(p: { x: number; y: number; r: number; life: number }, age: number, acid: boolean, half: number, n: number): void {
+function renderPixelPool(p: { x: number; y: number; r: number; life: number }, age: number, acid: boolean, half: number, n: number, seed?: number): void {
   if (poolCanvas.width < n || poolCanvas.height < n) {
     poolCanvas.width = Math.max(poolCanvas.width, n);
     poolCanvas.height = Math.max(poolCanvas.height, n);
@@ -4499,7 +4506,7 @@ function renderPixelPool(p: { x: number; y: number; r: number; life: number }, a
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, n, n);
   c.setTransform(1 / POOL_PX, 0, 0, 1 / POOL_PX, half / POOL_PX - p.x / POOL_PX, half / POOL_PX - p.y / POOL_PX);
-  drawPotionPool(c, p, age, acid);
+  drawPotionPool(c, p, age, acid, seed);
   // Hard pixels: a faint edge is cut away and the rest snapped to a few levels of see-through, so the pool has
   // crisp steps rather than smooth gradients; then a one-pixel dark rim round it, as the sprites have.
   const d = c.getImageData(0, 0, n, n);
@@ -4547,6 +4554,72 @@ function reloadLabel(text: string, m: number): { c: HTMLCanvasElement; w: number
   if (reloadLabels.size > 40) reloadLabels.clear();
   reloadLabels.set(key, out);
   return out;
+}
+
+/**
+ * Small pools share their pixel art: a late fight has hundreds of acid puddles down at once, all one size, and drawing
+ * each its own several times a second took a third of the drawing time. Each size has POOL_LOOKS animations (which one a
+ * pool plays is picked as it lands), every frame drawn once, the first time it's shown: the splash (20 a second), the
+ * ripples and bubbles (10 a second, 8 seconds of them, then round again), and drying up in POOL_DRY steps.
+ */
+const POOL_LOOKS = 4;
+const POOL_SPLASH_FRAMES = 8;
+const POOL_WET_FRAMES = 80;
+const POOL_DRY = 4;
+const POOL_DRY_FRAMES = 20;
+const POOL_COLS = 16;
+/** Pools up to this many art pixels across share (bigger ones are few, and their sheets would be large), in up to this many sheets. */
+const POOL_SHARED_MAX = 40;
+const POOL_SHEETS = 32;
+const poolSheets = new Map<number, { c: HTMLCanvasElement; g: CanvasRenderingContext2D; drawn: Uint8Array }>();
+
+/** Draws a pool from its size's shared sheet; false if it's too big for one. */
+function drawSharedPool(g: CanvasRenderingContext2D, p: { x: number; y: number; r: number; life: number }, age: number, look: number, acid: boolean): boolean {
+  const half = p.r * 1.3;
+  const n = Math.ceil((half * 2) / POOL_PX);
+  // (A potion pool has bubbles from the effect pack over it too: see drawPixelPool.)
+  if (!acid || n < 2 || n > POOL_SHARED_MAX) return false;
+  const key = Math.round(p.r * 10) * POOL_LOOKS + look;
+  let sheet = poolSheets.get(key);
+  if (!sheet) {
+    if (poolSheets.size >= POOL_SHEETS) poolSheets.clear();
+    const c = document.createElement('canvas');
+    const frames = POOL_SPLASH_FRAMES + POOL_WET_FRAMES + POOL_DRY * POOL_DRY_FRAMES;
+    c.width = n * POOL_COLS;
+    c.height = n * Math.ceil(frames / POOL_COLS);
+    sheet = { c, g: c.getContext('2d')!, drawn: new Uint8Array(frames) };
+    poolSheets.set(key, sheet);
+  }
+  const dry = Math.min(1, p.life / 0.8);
+  let f: number;
+  let at: number;
+  let life = 1;
+  if (dry < 1) {
+    const step = Math.min(POOL_DRY - 1, Math.max(0, Math.floor(dry * POOL_DRY)));
+    const i = Math.floor(age * 5) % POOL_DRY_FRAMES;
+    f = POOL_SPLASH_FRAMES + POOL_WET_FRAMES + step * POOL_DRY_FRAMES + i;
+    at = Math.max(0.4, i / 5);
+    life = ((step + 0.5) / POOL_DRY) * 0.8;
+  } else if (age < 0.4) {
+    f = Math.floor(age * 20);
+    at = (f + 0.5) / 20;
+  } else {
+    f = Math.floor((age - 0.4) * 10) % POOL_WET_FRAMES;
+    at = 0.4 + f / 10;
+    f += POOL_SPLASH_FRAMES;
+  }
+  const sx = (f % POOL_COLS) * n;
+  const sy = Math.floor(f / POOL_COLS) * n;
+  if (!sheet.drawn[f]) {
+    sheet.drawn[f] = 1;
+    renderPixelPool({ x: 0, y: 0, r: p.r, life }, at, true, half, n, look * 13.7 + 5);
+    sheet.g.drawImage(poolCanvas, 0, 0, n, n, sx, sy, n, n);
+  }
+  const smooth = g.imageSmoothingEnabled;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(sheet.c, sx, sy, n, n, p.x - half, p.y - half, n * POOL_PX, n * POOL_PX);
+  g.imageSmoothingEnabled = smooth;
+  return true;
 }
 
 /** Each pool's pixel art, kept and redrawn POOL_REDRAW times a second (POOL_SPLASH_REDRAW while it splashes down). */
@@ -4599,13 +4672,24 @@ const FIRE_COLORS = ['#ffd23a', '#ff8a2a', '#e8321e'];
  * current fill colour.
  */
 function pixelCircle(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, px: number, thick = 1): void {
-  const n = Math.ceil(r / px) + 1;
-  for (let j = -n; j <= n; j++)
-    for (let i = -n; i <= n; i++) {
-      const d = Math.hypot(i * px, j * px);
-      if (d <= r + px / 2 && d > r - px * (thick - 0.5)) g.fillRect(cx + i * px - px / 2, cy + j * px - px / 2, px, px);
-    }
+  // Its squares worked out once per radius (to the unit): a burst swells through the same few dozen, three rings a frame.
+  const rad = Math.round(r);
+  const key = `${rad}:${px}:${thick}`;
+  let cells = circleCells.get(key);
+  if (!cells) {
+    cells = [];
+    const n = Math.ceil(rad / px) + 1;
+    for (let j = -n; j <= n; j++)
+      for (let i = -n; i <= n; i++) {
+        const d = Math.hypot(i * px, j * px);
+        if (d <= rad + px / 2 && d > rad - px * (thick - 0.5)) cells.push(i * px - px / 2, j * px - px / 2);
+      }
+    if (circleCells.size > 500) circleCells.clear();
+    circleCells.set(key, cells);
+  }
+  for (let i = 0; i < cells.length; i += 2) g.fillRect(cx + cells[i], cy + cells[i + 1], px, px);
 }
+const circleCells = new Map<string, number[]>();
 
 /** Two hex colours mixed: `k` of the way from `a` to `b`. */
 function mixHex(a: string, b: string, k: number): string {

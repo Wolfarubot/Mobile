@@ -115,9 +115,11 @@ export class Fx {
   }
 
   draw(g: CanvasRenderingContext2D): void {
-    for (const p of [...this.trails, ...this.particles]) {
+    // (Setting a colour makes the browser read it again, so only when it changes: most come in bursts of one.)
+    let color = '';
+    for (const list of [this.trails, this.particles]) for (const p of list) {
       g.globalAlpha = 1 - p.life / p.max;
-      g.fillStyle = p.color;
+      if (p.color !== color) g.fillStyle = color = p.color;
       if (p.square) {
         g.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
         continue;

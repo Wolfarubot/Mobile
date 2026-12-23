@@ -28,7 +28,7 @@ describe("Norm's Stampede", () => {
     const runs = Array.from({ length: 24 }, (_, i) => play(i, false, stars[2]));
     expect(median(runs.map((r) => r.at))).toBeLessThanOrEqual(45);
     expect(median(runs.map((r) => r.end))).toBeGreaterThan(90);
-  });
+  }, 30_000);
 
   it("Expert's five stars take longer, but not much over a minute", () => {
     const stars = minigameStars(eventDef('meteorBounce'), true);

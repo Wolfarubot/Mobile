@@ -68,9 +68,9 @@ export function initSound(): void {
         fetch(`${import.meta.env.BASE_URL}sfx/${clip}.mp3`)
           .then((r) => r.arrayBuffer())
           .then((data) => ctx!.decodeAudioData(data))
-          .then((buf) => {
-            for (const [id, spec] of Object.entries(SFX) as Array<[SfxEvent, (typeof SFX)[SfxEvent]]>) if (spec.clip === clip) buffers.set(id, shaped(buf, spec.pitch, spec.length));
-          })
+          .then((buf) =>
+            Promise.all((Object.entries(SFX) as Array<[SfxEvent, (typeof SFX)[SfxEvent]]>).filter(([, spec]) => spec.clip === clip).map(async ([id, spec]) => buffers.set(id, await shaped(buf, spec.pitch, spec.length)))),
+          )
           .catch(() => {});
       }
     }
@@ -152,11 +152,53 @@ export function sfx(id: SfxEvent): void {
   src.start();
 }
 
+/** The worker stretching clips, while there are any, and who's waiting for which. */
+let stretcher: Worker | null = null;
+let stretchId = 0;
+const stretching = new Map<number, { done: (channels: Float32Array[]) => void; here: () => void }>();
+
+/**
+ * timeStretch in a worker: dozens of clips at start-up (on the web, at the first press) held the game up for as long as
+ * they took, seconds on a slow phone. Done here if there's no worker to be had.
+ */
+function stretchAway(channels: Float32Array[], factor: number, sampleRate: number): Promise<Float32Array[]> {
+  return new Promise((done) => {
+    const here = () => done(timeStretch(channels, factor, sampleRate));
+    try {
+      if (!stretcher) {
+        stretcher = new Worker(new URL('./stretch.worker.ts', import.meta.url), { type: 'module' });
+        stretcher.onmessage = (e: MessageEvent<{ id: number; channels: Float32Array[] }>) => {
+          const job = stretching.get(e.data.id);
+          stretching.delete(e.data.id);
+          job?.done(e.data.channels);
+          // All done (nothing new for a while): the worker goes.
+          setTimeout(() => {
+            if (stretching.size) return;
+            stretcher?.terminate();
+            stretcher = null;
+          }, 5000);
+        };
+        stretcher.onerror = () => {
+          const jobs = [...stretching.values()];
+          stretching.clear();
+          stretcher = null;
+          for (const j of jobs) j.here();
+        };
+      }
+      const id = ++stretchId;
+      stretching.set(id, { done, here });
+      stretcher.postMessage({ id, channels, factor, sampleRate });
+    } catch {
+      here();
+    }
+  });
+}
+
 /** A clip stretched so that, played at its pitch shift's rate, it comes out at `length` times as long. */
-function shaped(buf: AudioBuffer, pitch: number, length: number): AudioBuffer {
+async function shaped(buf: AudioBuffer, pitch: number, length: number): Promise<AudioBuffer> {
   const factor = stretchFactor(pitch, length);
   if (Math.abs(factor - 1) < 1e-3 || !ctx) return buf;
-  const chans = timeStretch(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), factor, buf.sampleRate);
+  const chans = await stretchAway(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c).slice()), factor, buf.sampleRate);
   const out = ctx.createBuffer(chans.length, chans[0].length, buf.sampleRate);
   chans.forEach((ch, c) => out.getChannelData(c).set(ch));
   return out;

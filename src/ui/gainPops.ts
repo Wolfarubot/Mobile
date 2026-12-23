@@ -5,6 +5,12 @@ export const GAIN_POP_MS = 2000;
 export const GAIN_POP_ROWS = 4;
 /** A count's pulse (ms): restarted at most this often. */
 const PULSE_MS = 200;
+/**
+ * A row stays up at least this long (ms) before an ore, gem or loot may push it out: with more kinds of those coming in
+ * than there are rows (a late area), each pushing the last out rebuilt a row for nearly every pick-up. One that finds no
+ * room waits, and is counted in the row it gets next.
+ */
+const ROW_MIN_MS = 600;
 
 interface Row {
   /** A material, or 'loot' for the gear row. */
@@ -15,6 +21,11 @@ interface Row {
   timer: number;
   /** When it goes (performance.now): pushed back by each pick-up, its one timer checking when it fires. */
   until: number;
+  /** When it came up (see ROW_MIN_MS). */
+  born: number;
+  /** Loot: the newest piece's icon, still to be shown (see flushSoon). */
+  icon?: string;
+  iconShown?: string;
   /** The count's pulse, and when it last started. */
   pulse?: Animation;
   pulsedAt: number;
@@ -33,6 +44,8 @@ export class GainPops {
   /** Rows whose count changed since the last frame (see flushSoon). */
   private dirty = new Set<Row>();
   private flushing = false;
+  /** Pick-ups that found no room, counted until their row comes up. */
+  private waiting = new Map<Row['m'], number>();
 
   constructor(
     readonly el: HTMLElement,
@@ -50,8 +63,9 @@ export class GainPops {
    * piece's, counting the pieces. It ranks with the ores and gems.
    */
   addLoot(icon: string): void {
-    const row = this.row('loot', 1, () => '', true);
-    if (row) row.el.querySelector('.gp-icons')!.innerHTML = icon;
+    // (Its icon changes on the next frame, with the count: a flood brings several pieces a frame.)
+    const row = this.row('loot', 1, () => icon, true);
+    if (row) row.icon = icon;
   }
 
   private row(m: Row['m'], n: number, icon: () => string, rare: boolean): Row | null {
@@ -69,14 +83,20 @@ export class GainPops {
       // Only an ore, gem or loot pushes a row out. A common drop waits for a free row: with more kinds coming in
       // than there are rows (later areas drop many), each pushing the last out meant building a new row for nearly
       // every pick-up, hundreds a second, enough to stall the game.
-      const out = rare ? (this.rows.find((r) => !isRare(r)) ?? this.rows[0]) : undefined;
-      if (!out) return null;
+      const old = performance.now() - ROW_MIN_MS;
+      const out = rare ? (this.rows.find((r) => !isRare(r)) ?? this.rows.find((r) => r.born <= old)) : undefined;
+      if (!out) {
+        if (rare) this.waiting.set(m, (this.waiting.get(m) ?? 0) + n);
+        return null;
+      }
       this.remove(out);
     }
+    n += this.waiting.get(m) ?? 0;
+    this.waiting.delete(m);
     const el = document.createElement('div');
     el.className = `gain-pop${rare ? ' rare' : ''}`;
     el.innerHTML = `<span class="gp-icons">${icon()}</span><b>+${this.fmt(n)}</b>`;
-    const r: Row = { m, n, el, count: el.querySelector('b')!, timer: 0, until: 0, pulsedAt: 0 };
+    const r: Row = { m, n, el, count: el.querySelector('b')!, timer: 0, until: 0, born: performance.now(), pulsedAt: 0 };
     this.rows.push(r);
     this.byM.set(m, r);
     this.el.append(el);
@@ -87,6 +107,7 @@ export class GainPops {
   /** Drops every row at once (e.g. on travelling to another area). */
   clear(): void {
     for (const r of [...this.rows]) this.remove(r);
+    this.waiting.clear();
   }
 
   /** Keeps a row up another GAIN_POP_MS: just moves its end, rather than a new timer for every pick-up. */
@@ -109,6 +130,7 @@ export class GainPops {
       this.flushing = false;
       for (const r of this.dirty) {
         if (!r.el.isConnected) continue;
+        if (r.icon && r.icon !== r.iconShown) r.el.querySelector('.gp-icons')!.innerHTML = r.iconShown = r.icon;
         r.count.textContent = `+${this.fmt(r.n)}`;
         this.bump(r);
       }
@@ -135,6 +157,7 @@ export class GainPops {
     this.dirty.delete(r);
     r.el.remove();
     this.rows = this.rows.filter((x) => x !== r);
+    if (!this.rows.length) this.waiting.clear();
     if (this.byM.get(r.m) === r) this.byM.delete(r.m);
   }
 }
