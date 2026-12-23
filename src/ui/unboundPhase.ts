@@ -6,6 +6,8 @@
 const SEL = '.ub, .hf-max, .ub-name, .inv-tile.ubg > span, .gear-chip.ubg, .eq-card.ubg .eq-name, .gear-card.ubg .gc-head b';
 /** The longest of the cycles (style.css): any delay within it is a random point in each. */
 const CYCLE_SEC = 16;
+/** The cycles move in this many steps a second; delays are whole steps, so a screen of frames steps (and repaints) together. */
+const STEPS_A_SEC = 4;
 const byText = new Map<string, string>();
 
 function phase(el: HTMLElement): void {
@@ -13,7 +15,7 @@ function phase(el: HTMLElement): void {
   const text = el.classList.contains('ub') || el.classList.contains('hf-max') ? '' : (el.textContent ?? '').trim();
   let d = text ? byText.get(text) : undefined;
   if (!d) {
-    d = `${(-Math.random() * CYCLE_SEC).toFixed(2)}s`;
+    d = `${(-Math.floor(Math.random() * CYCLE_SEC * STEPS_A_SEC) / STEPS_A_SEC).toFixed(2)}s`;
     if (text) byText.set(text, d);
   }
   el.style.setProperty('--ubd', d);
