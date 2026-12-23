@@ -38,6 +38,8 @@ import { initSound } from './ui/sound';
 import { installIosTap, isIosWebKit } from './ui/iosTap';
 
 const AUTOSAVE_SEC = 10;
+/** A gap this long (ms) between two frames means the app was asleep (a locked phone), whatever the system said about it. */
+const ASLEEP_MS = 5000;
 /** The loading screen stays at least this long from launch, and until everything has loaded. */
 const SPLASH_MIN_MS = 3000;
 
@@ -267,6 +269,13 @@ async function boot(): Promise<void> {
   let saveAcc = 0;
   const frame = (now: number) => {
     requestAnimationFrame(frame);
+    // Asleep since the last frame, and the phone hasn't said we're back yet (or never said we left): the time away is
+    // paid now, before anything saves. A save stamps the time last seen, so one first would lose the whole night.
+    if (now - last > ASLEEP_MS) {
+      away = true;
+      onShow();
+      return;
+    }
     // Settings → Frame rate: skip screen refreshes past the cap (the next frame simulates the time skipped).
     const cap = FRAME_CAP[game.state.settings.fps];
     if (cap && now - last < 1000 / cap - 2) return;
