@@ -1,13 +1,13 @@
 import { areaBackground } from '../../render/backgrounds';
 import { playArea } from './dpad';
-import { MB_DECOR } from './meteorBounce';
+import { pubArt } from './art';
 import { puppetStage } from './puppetShow';
 import { SG_DECOR } from './shootingGallery';
 import { TITLE_Y, type MinigameApi } from './shell';
 
 /**
  * Minigames' own backdrops, drawn in pixel art in place of their area's background: Theon's theatre, Wilhelm's view
- * down into the nest, Marceline's reading table, Lilith's ice-cave camp, Ted's card table and Norm's night sky.
+ * down into the nest, Marceline's reading table, Lilith's ice-cave camp, Ted's card table and the open space round Norm's road.
  * Each is laid out to its game (the stage floor, the camp's edge, the ground) and drawn once per screen size.
  */
 
@@ -423,67 +423,17 @@ export const cardTable: Backdrop = (v) => {
   return upscale(A.c, v);
 };
 
-/**
- * Norm's night sky over the Meteor Field: deep space with a nebula's glow, stars and a ringed planet, a line of
- * distant hills, and the field's own cratered ground along the bottom where Norm slides.
- */
-export const meteorSky: Backdrop = (v) => {
-  const field = areaBackground('meteors', v.w, v.h, MB_DECOR);
-  if (!field) return null;
+/** The open space round Norm's road: the Meteor Field's own starfield and one of its moons, quite still. */
+export const starfield: Backdrop = (v) => {
+  const sky = pubArt('backgrounds/meteors/space');
+  const moon = pubArt('backgrounds/meteors/moon1');
+  if (!sky || !moon) return null;
   const c = canvas(v.w, v.h);
   const g = c.getContext('2d')!;
-  g.drawImage(field, 0, 0);
-  const { api } = v;
-  const A = pixels(v);
-  const { W, rect } = A;
-  const r = rng(79);
-  const horizon = Math.round(A.Y(api.H - 150 * api.k));
-  bands(rect, W, 0, horizon, ['#05031a', '#08051f', '#0c0826', '#110b2e', '#170f36', '#1e143e', '#271a46', '#30204e']);
-  // A nebula's glow across the sky.
-  for (let i = 0; i < 9; i++) {
-    const nx = r() * W;
-    const ny = r() * horizon * 0.8;
-    const nr = 6 + r() * 16;
-    for (let k = 0; k < nr * nr * 1.2; k++) {
-      const a = r() * Math.PI * 2;
-      const d = Math.sqrt(r()) * nr;
-      A.g.globalAlpha = 0.12;
-      rect(nx + Math.cos(a) * d * 1.6, ny + Math.sin(a) * d, 1, 1, i % 2 ? '#5a3a9a' : '#2a6a8a');
-    }
-  }
-  A.g.globalAlpha = 1;
-  // Stars: mostly faint points, a few bright crosses.
-  for (let i = 0; i < W * horizon * 0.012; i++) rect(Math.floor(r() * W), Math.floor(r() * horizon), 1, 1, r() < 0.75 ? '#6e6ca4' : '#ffffff');
-  for (let i = 0; i < 6; i++) {
-    const x = Math.floor(r() * W);
-    const y = Math.floor(r() * horizon * 0.8);
-    rect(x - 1, y, 3, 1, '#dfe4ff');
-    rect(x, y - 1, 1, 3, '#dfe4ff');
-  }
-  // A ringed planet high up.
-  const px = Math.round(W * 0.78);
-  const py = Math.round(horizon * 0.22);
-  const pr = Math.max(5, Math.round(W * 0.07));
-  for (let y = -pr; y <= pr; y++)
-    for (let x = -pr; x <= pr; x++) {
-      if (x * x + y * y > pr * pr) continue;
-      rect(px + x, py + y, 1, 1, x + y > pr * 0.4 ? '#3a2e66' : (y + pr) % 4 < 2 ? '#7a64b0' : '#6a56a0');
-    }
-  for (let x = -pr * 2; x <= pr * 2; x++) {
-    const y = Math.round(x * 0.22);
-    if (Math.abs(x) < pr && y < 1) continue;
-    rect(px + x, py + y, 1, 1, '#d8c4f0');
-  }
-  // Distant hills along the horizon, fading into the ground below.
-  let hill = 0;
-  for (let x = 0; x < W; x++) {
-    hill = Math.max(0, Math.min(8, hill + Math.round((r() - 0.5) * 2.2)));
-    rect(x, horizon - hill, 1, hill + 2, '#1a1030');
-    rect(x, horizon - hill, 1, 1, '#3a2a58');
-  }
-  // Clear below the horizon: the field's ground shows through.
-  A.g.clearRect(0, horizon + 2, W, A.H - horizon - 2);
   g.imageSmoothingEnabled = false;
-  g.drawImage(A.c, 0, 0, v.w, v.h);
+  const s = Math.max(v.w / sky.naturalWidth, v.h / sky.naturalHeight) * 1.05;
+  g.drawImage(sky, (v.w - sky.naturalWidth * s) / 2, (v.h - sky.naturalHeight * s) / 2, sky.naturalWidth * s, sky.naturalHeight * s);
+  const size = 104 * (v.api.W / 400) * v.scale;
+  g.drawImage(moon, v.ox + 8 * v.scale - size / 2, v.h * 0.28 - size / 2, size, size);
   return c;
 };

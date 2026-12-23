@@ -6858,9 +6858,10 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
   },
   meteors: {
     id: 'meteorBounce',
-    name: "Norm's Meteor Bounce",
+    name: "Norm's Stampede",
     icon: '☄️',
-    blurb: 'Slide Norm under the falling meteorites to bounce them back into space. Big ones split in two; three that land end it.',
+    blurb: 'Steer Norm through the gates and he splits into a stampede of Norms. Dodge rocks and falling meteorites, run down monsters, and go as far as you can.',
+    // 3 stars (60) come about 45 seconds into a decent run; good runs go on for minutes, for the leaderboard.
     minigame: 'meteorBounce',
     hunter: 'spaceslime',
     rewards: { gold: MINIGAME_GOLD, par: 40 },

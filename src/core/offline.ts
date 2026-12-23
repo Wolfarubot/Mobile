@@ -46,6 +46,6 @@ export interface OfflineResult {
   doubled?: boolean;
   /** It's in the earnings log (a later doubling is added to it there). */
   logged?: boolean;
-  /** A Stardust charge (Norm's Meteor Bounce) doubled the gold and materials. */
+  /** A Stardust charge (Norm's Stampede) doubled the gold and materials. */
   stardust?: boolean;
 }

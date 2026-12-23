@@ -323,7 +323,7 @@ export function runMinigame(spec: MinigameSpec): void {
     game.tap((e.clientX - r.left - ox) / scale, (e.clientY - r.top) / scale);
     held = e.pointerId;
   });
-  // A finger held down and moving: games that follow it (Meteor Bounce's Norm) get each move.
+  // A finger held down and moving: games that follow it (Norm's Stampede) get each move.
   let held: number | null = null;
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerId !== held || !running || !game?.drag) return;

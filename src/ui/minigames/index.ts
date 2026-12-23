@@ -4,7 +4,7 @@ import { forgeStrike, FS_INTRO } from './forgeStrike';
 import { graveRobbing, GR_DECOR, GR_INTRO } from './graveRobbing';
 import { huntingPractice, HP_DECOR, HP_INTRO, HP_LIVES } from './huntingPractice';
 import { icebreaker, IB_INTRO } from './icebreaker';
-import { meteorBounce, MB_INTRO } from './meteorBounce';
+import { normStampede, NS_INTRO } from './normStampede';
 import { pixieSerenade, PS_DECOR, PS_INTRO } from './pixieSerenade';
 import { puppetShow, PU_INTRO } from './puppetShow';
 import { runeMatch, RM_INTRO } from './runeMatch';
@@ -16,7 +16,7 @@ import { workbenchSort, WS_INTRO } from './workbenchSort';
 import { editableData, fromHtml, registerText, txp } from '../../core/textRegistry';
 
 export { runMinigame } from './shell';
-import { cardTable, icePeak, meteorSky, nestPit, readingTable, theatre, type Backdrop } from './backdrops';
+import { cardTable, icePeak, nestPit, readingTable, starfield, theatre, type Backdrop } from './backdrops';
 
 /** Every minigame: its title on the intro card, the intro text, lives, how it lays out in landscape, and the game itself. */
 export const MINIGAMES: Record<MinigameId, { title: string; intro: string; lives: number; decor?: DecorOpts; room?: string; backdrop?: Backdrop; landscape: LandscapeLayout; create: (api: MinigameApi) => MinigameGame }> = {
@@ -30,7 +30,8 @@ export const MINIGAMES: Record<MinigameId, { title: string; intro: string; lives
   icebreaker: { title: '🔨 Icebreaker', intro: IB_INTRO, lives: 3, backdrop: icePeak, landscape: 'center', create: icebreaker },
   clockworkTower: { title: '⚙️ Workbench Sort', intro: WS_INTRO, lives: 3, room: 'workroom', landscape: 'center', create: workbenchSort },
   highOrLow: { title: '🃏 Card Hop', intro: CH_INTRO, lives: 3, backdrop: cardTable, landscape: 'center', create: cardHop },
-  meteorBounce: { title: '☄️ Meteor Bounce', intro: MB_INTRO, lives: 3, backdrop: meteorSky, landscape: 'center', create: meteorBounce },
+  // (Norm's Stampede took Meteor Bounce's place, and keeps its id: its Prestige feats, buffs and saves go by it.)
+  meteorBounce: { title: "☄️ Norm's Stampede", intro: NS_INTRO, lives: 0, backdrop: starfield, landscape: 'center', create: normStampede },
 };
 
 // The Text editor can change each game's title and intro (its intro in the editor's markup, shown as paragraphs).

@@ -9,8 +9,10 @@ describe('Leaderboards', () => {
   it('every minigame has a normal and an Expert board, every Boss Rush event one; timed ones are lower-is-better', () => {
     const games = EVENTS.filter((e) => e.kind === 'minigame' && !e.echo);
     for (const ev of games) {
-      expect(boardFor(ev.id)?.id).toBe(ev.minigame);
-      expect(boardFor(ev.id, true)?.id).toBe(`${ev.minigame}-x`);
+      // (Norm's Stampede took Meteor Bounce's place, on boards of its own.)
+      const id = ev.minigame === 'meteorBounce' ? 'normStampede' : ev.minigame;
+      expect(boardFor(ev.id)?.id).toBe(id);
+      expect(boardFor(ev.id, true)?.id).toBe(`${id}-x`);
     }
     expect(BOARDS).toHaveLength(games.length * 2 + 3);
     expect(boardFor('rushTimeAttack')).toMatchObject({ low: true, min: 12 });

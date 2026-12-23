@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { eventDef, minigameStars } from '../src/core/balance';
+import { boardFor } from '../src/core/leaderboards';
+import { deserialize, newGame, serialize } from '../src/core/state';
+import { applyOp, StampedeRun, SHOWN } from '../src/ui/minigames/stampedeRun';
+
+const rng = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
+
+/** Plays a run with the test player: when each score is reached, and how it ended. */
+function play(seed: number, expert: boolean, goal: number): { at: number; end: number; score: number; run: StampedeRun } {
+  const run = new StampedeRun(expert, rng(seed * 7919 + 13));
+  let score = 0;
+  let at = Infinity;
+  while (!run.over && run.t < 200) {
+    run.steer();
+    run.step(1 / 60);
+    for (const e of run.events) if (e.type === 'points') score += e.n;
+    run.events.length = 0;
+    if (score >= goal && at === Infinity) at = run.t;
+  }
+  return { at, end: run.t, score, run };
+}
+
+describe("Norm's Stampede", () => {
+  it('3 stars come within about 45 seconds, and good runs go on for minutes', () => {
+    const stars = minigameStars(eventDef('meteorBounce'));
+    const runs = Array.from({ length: 24 }, (_, i) => play(i, false, stars[2]));
+    expect(median(runs.map((r) => r.at))).toBeLessThanOrEqual(45);
+    expect(median(runs.map((r) => r.end))).toBeGreaterThan(90);
+  });
+
+  it("Expert's five stars take longer, but not much over a minute", () => {
+    const stars = minigameStars(eventDef('meteorBounce'), true);
+    const at = median(Array.from({ length: 24 }, (_, i) => play(i, true, stars[4]).at));
+    expect(at).toBeGreaterThan(40);
+    expect(at).toBeLessThan(80);
+  });
+
+  it('gates never take the last Norm; the crowd counts past the ones drawn', () => {
+    expect(applyOp(1, { k: 'd', v: 3 })).toBe(1);
+    expect(applyOp(5, { k: '-', v: 40 })).toBe(1);
+    expect(applyOp(20_000, { k: 'x', v: 2 })).toBe(40_000);
+    const { run } = play(3, false, 60);
+    expect(run.best).toBeGreaterThan(SHOWN);
+    expect(run.norms.length).toBeLessThanOrEqual(SHOWN);
+  });
+
+  it("left alone, a run ends (nobody steers round the Golem's rocks for you)", () => {
+    const run = new StampedeRun(false, rng(5));
+    for (let i = 0; i < 60 * 600 && !run.over; i++) run.step(1 / 60);
+    expect(run.over).toBe(true);
+    expect(run.n).toBe(0);
+  });
+
+  it("starts its own best scores and leaderboard: Meteor Bounce's don't carry over", () => {
+    const s = newGame(0);
+    s.events.meteorBounce = { ...s.events.meteorBounce, best: 90, bestExpert: 70, played: true };
+    const old = JSON.parse(serialize(s));
+    old.version = 31;
+    const back = deserialize(JSON.stringify(old))!.events.meteorBounce;
+    expect([back.best ?? 0, back.bestExpert ?? 0, back.played]).toEqual([0, 0, true]);
+    expect(deserialize(serialize(s))!.events.meteorBounce.best).toBe(90);
+    expect([boardFor('meteorBounce')!.id, boardFor('meteorBounce', true)!.id]).toEqual(['normStampede', 'normStampede-x']);
+  });
+});

@@ -480,7 +480,7 @@ export interface GameState {
   };
 }
 
-export const SAVE_VERSION = 31;
+export const SAVE_VERSION = 32;
 
 /** Things already looked at: Journal entries read, recipes, monsters and events seen, and gear up to a uid. */
 export interface SeenState {
@@ -1143,8 +1143,10 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     energy: typeof data.energy === 'number' && Number.isFinite(data.energy) ? Math.max(0, Math.min(ENERGY_MAX * 20, data.energy)) : ENERGY_MAX,
     events: Object.fromEntries(
       EVENTS.map((e) => {
-        const saved = (data.events as Record<string, Partial<Record<keyof EventState, unknown>>> | undefined)?.[e.id];
+        let saved = (data.events as Record<string, Partial<Record<keyof EventState, unknown>>> | undefined)?.[e.id];
         const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+        // v31 -> v32: Norm's Stampede took Meteor Bounce's place: its best scores start over (it stays played).
+        if (e.id === 'meteorBounce' && saved && ((data.version as number) ?? 1) < 32) saved = { ...saved, played: saved.played === true || num(saved.best) > 0 || num(saved.bestExpert) > 0, best: 0, bestExpert: 0 };
         // Older saves didn't count completions: a Guardian with any later area open was beaten at least once.
         const at = AREAS.findIndex((a) => a.id === e.area);
         const beaten = e.kind === 'guardian' && AREAS.some((a, i) => i > at && (data.areas as Record<string, { unlocked?: boolean }> | undefined)?.[a.id]?.unlocked);

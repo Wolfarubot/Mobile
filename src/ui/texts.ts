@@ -2580,6 +2580,9 @@ section("Screens", 'puppetShow.draw', "Draw (draw)", {
     tangledAgain: "Tangled! Again…",
     getReady: "Get ready…",
 }, { label: 'Text' });
+section("Screens", 'normStampede', "Norm's Stampede (normStampede)", {
+    stretch: "Stretch {n}",
+}, { vars: { n: "which stretch of the road, from 1 (a Golem ends each)" }, label: 'Text' });
 section("Screens", 'runeMatch.tap', "Tap (tap)", {
     boardCleared: "Board cleared! +{pairs}",
 }, { vars: { pairs: "pairs" }, label: 'Text' });

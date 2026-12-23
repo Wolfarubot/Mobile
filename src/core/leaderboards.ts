@@ -28,6 +28,9 @@ export interface Board {
   max: number;
 }
 
+/** Norm's Stampede took over Meteor Bounce's id, but its scores aren't Meteor Bounce's: it has boards of its own. */
+const boardId = (mg: MinigameId): string => (mg === 'meteorBounce' ? 'normStampede' : mg);
+
 /** A score past every star by this much is out of reach (the boards' cap). */
 const CAP_OVER_STARS = 20;
 
@@ -42,8 +45,9 @@ function minigameBoards(): Board[] {
       const step = 10 ** Math.floor(Math.log10(cap));
       return Math.ceil(cap / step) * step;
     };
-    out.push({ id: ev.minigame, event: ev.id, expert: false, low: false, min: 1, max: top(false) });
-    out.push({ id: `${ev.minigame}-x`, event: ev.id, expert: true, low: false, min: 1, max: top(true) });
+    const id = boardId(ev.minigame);
+    out.push({ id, event: ev.id, expert: false, low: false, min: 1, max: top(false) });
+    out.push({ id: `${id}-x`, event: ev.id, expert: true, low: false, min: 1, max: top(true) });
   }
   return out;
 }
@@ -66,11 +70,11 @@ export function boardFor(eventId: string, expert = false): Board | undefined {
   const ev = eventDef(eventId);
   if (ev?.kind === 'rush') return BY_ID.get(ev.id);
   if (ev?.kind !== 'minigame' || !ev.minigame) return undefined;
-  return BY_ID.get(expert ? `${ev.minigame}-x` : ev.minigame);
+  return BY_ID.get(expert ? `${boardId(ev.minigame)}-x` : boardId(ev.minigame));
 }
 
 /** A minigame's two boards. */
-export const minigameBoardIds = (mg: MinigameId): [string, string] => [mg, `${mg}-x`];
+export const minigameBoardIds = (mg: MinigameId): [string, string] => [boardId(mg), `${boardId(mg)}-x`];
 
 /** Is `a` a better score than `b` on this board? */
 export const better = (board: Board, a: number, b: number | undefined): boolean => b === undefined || (board.low ? a < b : a > b);

@@ -5195,7 +5195,7 @@ export class Game {
       else delete s.echo[id];
     }
     s.lastSeen = now;
-    // Stardust (Norm's Meteor Bounce): after a long enough time away, each charge doubles an hour of it (a part hour
+    // Stardust (Norm's Stampede): after a long enough time away, each charge doubles an hour of it (a part hour
     // uses a whole one). Starfall charges (its Expert buff) go first, each tripling an hour.
     if (seconds >= STARDUST_MIN_AWAY && (result.gold > 0 || Object.keys(result.materials).length)) {
       let rest = seconds;

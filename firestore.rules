@@ -51,8 +51,8 @@ service cloud.firestore {
         'clockworkTower-x': [1, 2000, false],
         'highOrLow': [1, 3000, false],
         'highOrLow-x': [1, 4000, false],
-        'meteorBounce': [1, 2000, false],
-        'meteorBounce-x': [1, 3000, false],
+        'normStampede': [1, 2000, false],
+        'normStampede-x': [1, 3000, false],
         'rushTimeAttack': [12, 600, true],
         'rushAssault': [1, 20, false],
         'rushTagTeam': [2, 90, true]
