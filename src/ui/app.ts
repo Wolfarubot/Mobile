@@ -1774,6 +1774,7 @@ export class AppUI {
           e.classList.add('upg-reveal');
           revealWithPixels(e, REVEAL_PIXELS.upgrade, 1, () => e.classList.remove('upg-reveal'), UPGRADE_REVEAL);
         }
+        this.shakePopup();
         this.refresh();
         t.after?.(n.id);
       });
@@ -2377,6 +2378,7 @@ export class AppUI {
                 star.classList.add('on');
               }, UPGRADE_REVEAL);
             }
+            this.shakePopup();
             this.refresh();
           });
           actions.appendChild(up);
@@ -2614,6 +2616,19 @@ export class AppUI {
     this.modal.classList.toggle('over-menu', st.popupPos === 'menu');
     this.modal.classList.toggle('over-field', st.popupPos === 'battlefield');
   }
+
+  /** A small, quick shake of the open pop-up: a skill point just spent, or a piece of gear just upgraded. */
+  private shakePopup(): void {
+    const box = this.modal.querySelector<HTMLElement>('.modal-box');
+    if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Tapped again mid-shake: it starts over.
+    this.popupShake?.cancel();
+    this.popupShake = box.animate(
+      [0, -4, 4, -3, 3, -1.5, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 1 : 0}px)` })),
+      { duration: 280, easing: 'ease-out' },
+    );
+  }
+  private popupShake: Animation | null = null;
 
   /** A modal with arbitrary content and a Close button. */
   /** `ownClose`: the sheet draws its own Close (Modify's goes back a screen first), so none is added here. */
