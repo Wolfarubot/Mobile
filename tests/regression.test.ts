@@ -235,6 +235,25 @@ describe('Regression', () => {
 });
 
 describe('Regression Tree', () => {
+  it('the offline nodes come in over the first half hour away: hopping out of the app is no shortcut', () => {
+    const earn = (sec: number, nodes: boolean, trips = 1) => {
+      const s = midRun();
+      s.premium = [];
+      if (nodes) for (const id of ['dreamHunt', 'lucidDreams', 'eternalSleep']) s.regression.tree[id] = 1;
+      const g = new Game(s, noCrit);
+      const before = g.state.stats.totalGold;
+      for (let i = 1; i <= trips; i++) g.applyOffline(i * sec * 1000);
+      return g.state.stats.totalGold - before;
+    };
+    const mult = 8 * 30 * 60;
+    // A minute away pays little more than it would without them; half an hour or more, all of it.
+    expect(earn(60, true) / earn(60, false)).toBeLessThan(1.5);
+    expect(earn(1800, true) / earn(1800, false)).toBeCloseTo(mult, -1);
+    expect(earn(7200, true) / earn(7200, false)).toBeCloseTo(mult, -1);
+    // Many short trips never beat one long one.
+    expect(earn(60, true, 60)).toBeLessThan(earn(3600, true) / 1000);
+  });
+
   it('Refine and Enchant cost the same in every run for the original pieces; an Unbound piece’s are ×unboundCostMult, in Unbound metals and gems', () => {
     const g = new Game(newGame(0));
     const def = gearDef('mithrilCrossbow');

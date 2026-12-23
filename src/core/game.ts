@@ -248,6 +248,7 @@ import {
   nextAreaOf,
   OFFLINE_BASE_SEC,
   OFFLINE_EFFICIENCY,
+  offlineRamp,
   SAMPLE_MIN_SECONDS,
   OFFLINE_POTIONS,
   OFFLINE_POTION_SEC,
@@ -5110,8 +5111,9 @@ export class Game {
       row.loot.push(...r.loot);
     };
     const withYou: Shooter[] = ['main', ...this.helpersHere];
-    // The Dreamcatcher upgrades: more of everything earned while away.
-    const dream = this.premiumMult('offline') * this.regMult('offline');
+    // The Dreamcatcher upgrades: more of everything earned while away. The Regression Tree's come in over the first half
+    // hour (offlineRamp), so leaving the app for a moment isn't worth hours of play.
+    const dream = this.premiumMult('offline') * offlineRamp(this.regMult('offline'), away);
     // The timed buffs' time left (and a Rift Echo's doubled time) at the start; the stretches end where one runs out.
     const timed = (Object.keys(MINIGAME_BUFFS) as MinigameId[]).filter((id) => MINIGAME_BUFFS[id].kind === 'timed');
     const left0 = Object.fromEntries(timed.map((id) => [id, s.buffs[id] ?? 0])) as Record<MinigameId, number>;

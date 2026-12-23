@@ -113,6 +113,14 @@ export const EXTRA_POTIONS = ['forestElixir', 'gladeElixir', 'graveyardElixir', 
 export const OFFLINE_POTIONS = ['pixiePotion', 'bonePotion', 'lichPotion', 'watcherPotion', 'demonPotion', 'venomPotion', 'glacialPotion', 'skyPotion', 'stormPotion', 'starPotion'] as const;
 /** Fraction of the online kill rate earned while away. */
 export const OFFLINE_EFFICIENCY = 0.5;
+/**
+ * The Regression Tree's offline nodes (×14,400 and up together) come in over the first OFFLINE_RAMP_SEC of a time away,
+ * by powers: a third of the way there it's the cube root of the whole bonus. So hopping out of the app for seconds or a
+ * few minutes pays about what playing does, instead of hours of it, and any longer time away gets all of it. (The shop's
+ * offline items, which are paid for, always count in full.)
+ */
+export const OFFLINE_RAMP_SEC = 30 * 60;
+export const offlineRamp = (mult: number, awaySec: number): number => mult ** Math.min(1, Math.max(0, awaySec) / OFFLINE_RAMP_SEC);
 /** A background battlefield sample (sampler.ts) is used once it has measured this many seconds. */
 export const SAMPLE_MIN_SECONDS = 20;
 /** Shorter absences are granted silently (no Welcome Back popup), e.g. when switching apps. */
