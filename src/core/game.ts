@@ -293,6 +293,7 @@ import {
   UNSTEADY_MASTERY,
   UNLOCK_SPAWN_BONUS,
 } from './balance';
+import { EarningsLog, markEarnings } from './earnings';
 import { capAway, type OfflineResult } from './offline';
 import { invest, runWorth, unboundKit, shardsNow, type RunWorth } from './regression';
 import { type BuyAmount, type GameState, type GearItem, type GearMod, type PendingMod, type Training, type Wearer } from './state';
@@ -3453,7 +3454,10 @@ export class Game {
     st.played += dt;
     st.bestDps = Math.max(st.bestDps, this.dps);
     st.bestGps = Math.max(st.bestGps, this.goldPerSecond());
+    this.earningsLog.play(this.state, dt, this.clock());
   }
+  /** What play and times away bring in, kept in the save (Account → Earnings). */
+  private earningsLog = new EarningsLog();
 
   /** Stars (0 to 3) a minigame score earns. */
   starsFor(id: string, score: number, expert = false): number {
@@ -5067,6 +5071,7 @@ export class Game {
   doubleOffline(r: OfflineResult): boolean {
     if (r.doubled || (r.gold <= 0 && !Object.keys(r.materials).length)) return false;
     r.doubled = true;
+    const before = r.logged ? markEarnings(this.state) : null;
     this.state.gold += r.gold;
     this.state.stats.totalGold += r.gold;
     r.gold *= 2;
@@ -5078,6 +5083,7 @@ export class Game {
       a.gold *= 2;
       for (const m of Object.keys(a.materials) as MaterialId[]) a.materials[m]! *= 2;
     }
+    if (before) this.earningsLog.doubled(this.state, before);
     return true;
   }
 
@@ -5091,6 +5097,8 @@ export class Game {
     const { away, seconds } = capAway((now - s.lastSeen) / 1000, this.offlineCapSec(), this.offlineLimitless ? LIMITLESS_FLOOR : undefined);
     this.coolEvents(away);
     s.stats.away += seconds;
+    const before = markEarnings(s);
+    const measured = !!this.measuredRates(s.area, ['main', ...this.helpersHere]);
     const result: OfflineResult = { away, seconds, kills: 0, gold: 0, materials: {}, areas: [], knockouts: 0, loot: [] };
     const add = (area: AreaId, hunters: Shooter[], r: ReturnType<Game['accrue']>) => {
       result.kills += r.kills;
@@ -5206,6 +5214,8 @@ export class Game {
     }
     // With ads removed, the gold and materials come doubled (what watching the ad would do).
     if (s.noAds) this.doubleOffline(result);
+    this.earningsLog.away(s, before, now, away, seconds, measured);
+    result.logged = true;
     return result;
   }
 }

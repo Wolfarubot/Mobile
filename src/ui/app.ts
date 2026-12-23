@@ -207,6 +207,7 @@ import { JOURNAL, type JournalEntry } from '../core/journal';
 import { App as CapApp } from '@capacitor/app';
 import { MINIGAMES, runMinigame } from './minigames';
 import { decodeSaveCode, encodeSaveCode } from '../core/saveCode';
+import { earningsOver } from '../core/earnings';
 import { applyAreaTheme, applyUiStyle } from './theme';
 import './texts';
 import { localNumber, plural, tx, txp, txt } from '../core/textRegistry';
@@ -5996,7 +5997,8 @@ export class AppUI {
       <div class="segmented two-rows fb-kinds">${FEEDBACK_KINDS.map((k) => `<button type="button" data-v="${k}">${kinds[k]}</button>`).join('')}</div>
       <textarea class="fb-text" rows="5" maxlength="${FEEDBACK_MAX}" placeholder="${esc(txt('settings.feedback.placeholder'))}"></textarea>
       <div class="fb-foot"><small class="fb-count"></small><button type="button" class="buy fb-send">${tx('settings.feedback.send')}</button></div>
-      <small class="fb-note">${tx('settings.feedback.note')}</small>`;
+      <small class="fb-note">${tx('settings.feedback.note')}</small>
+      <label class="fb-save"><input type="checkbox" checked><span><b>${tx('settings.feedback.withSave')}</b><small>${tx('settings.feedback.withSaveNote')}</small></span></label>`;
     let kind: FeedbackKind = 'bug';
     const area = $('.fb-text', card) as HTMLTextAreaElement;
     const send = $('.fb-send', card) as HTMLButtonElement;
@@ -6032,7 +6034,8 @@ export class AppUI {
         navigator.userAgent,
       ].join(' | ');
       send.disabled = true;
-      void sendFeedback(kind, area.value.trim(), details).then(
+      const withSave = $<HTMLInputElement>('.fb-save input', card).checked;
+      void sendFeedback(kind, area.value.trim(), details, withSave ? s : undefined).then(
         () => {
           area.value = '';
           sync();
@@ -6219,6 +6222,45 @@ export class AppUI {
     void drawList();
   }
 
+  /** Account → Earnings: what the last hour, 8 hours or day brought in, playing and away, and the latest times away. */
+  private earningsCard(refreshers: Array<() => void>): HTMLElement {
+    const g = this.game;
+    const card = el('div', 'card earnings-card');
+    const periods: Array<[number, string]> = [[3600, tx('menu.earnings.hour')], [8 * 3600, tx('menu.earnings.hours8')], [24 * 3600, tx('menu.earnings.hours24')]];
+    card.innerHTML = `<h3>${tx('menu.earnings.title')}</h3><p>${tx('menu.earnings.blurb')}</p>
+      <div class="segmented">${periods.map(([s, name]) => `<button type="button" data-v="${s}">${name}</button>`).join('')}</div><div class="earn-body"></div>`;
+    let period = 3600;
+    const out = $('.earn-body', card);
+    const draw = () => {
+      card.querySelectorAll<HTMLElement>('.segmented button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === period));
+      const now = g.clock();
+      const log = g.state.earnings;
+      const { play, away } = earningsOver(log, period, now);
+      const shards = g.state.regression.unlocked;
+      const length = (sec: number) => (sec > 0 && sec < 60 ? `${Math.floor(sec)}s` : fmtSpan(sec));
+      const row = (name: string, a: string, b: string) => `<div class="st-row"><span>${name}</span><b>${a}</b><b>${b}</b></div>`;
+      const trips = log.filter((e) => e.k === 'a').slice(-8).reverse();
+      const html = `<div class="stat-table" style="--cols:2"><div class="st-row st-head"><span></span><b>${tx('menu.earnings.playing')}</b><b>${tx('menu.earnings.away')}</b></div>
+        ${row(tx('menu.earnings.time'), length(play.sec), length(away.sec))}
+        ${row(tx('menu.earnings.gold'), fmt(play.gold), fmt(away.gold))}
+        ${row(tx('menu.earnings.materials'), fmt(Math.round(play.mats)), fmt(Math.round(away.mats)))}
+        ${shards ? row(tx('menu.earnings.shards'), `+${fmt(Math.round(play.shards))}`, `+${fmt(Math.round(away.shards))}`) : ''}</div>
+        ${shards ? `<small>${tx('menu.earnings.shardsNote')}</small>` : ''}
+        <h4>${tx('menu.earnings.recent')}</h4>${trips.length
+          ? trips.map((e) => `<div class="earn-trip"><span><b>${tx('menu.earnings.awayFor', { away: length(e.sec) })}</b><small>${new Date(e.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${tx('menu.earnings.counted', { paid: length(e.paid ?? e.sec) })}</small></span><span><b>🪙 ${fmt(e.gold)}</b>${shards ? `<small>+${fmt(Math.max(0, e.s1 - e.s0))} ${tx('menu.earnings.shards')}</small>` : ''}</span></div>`).join('')
+          : `<p>${tx('menu.earnings.none')}</p>`}`;
+      setHtml(out, html);
+    };
+    card.querySelectorAll<HTMLElement>('.segmented button').forEach((b) =>
+      b.addEventListener('click', () => {
+        period = Number(b.dataset.v);
+        draw();
+      }),
+    );
+    refreshers.push(draw);
+    return card;
+  }
+
   // ---- Account: signing in, lifetime stats, deleting the account ----
 
   /**
@@ -6273,6 +6315,8 @@ export class AppUI {
               : txt('menu.account.cloudOff');
       if (line.textContent !== text) line.textContent = text;
     });
+
+    body.appendChild(this.earningsCard(refreshers));
 
     // The stats, a card per kind of thing done (all of them kept through Regression).
     const stats = el('div', 'account-stats');

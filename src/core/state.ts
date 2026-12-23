@@ -1,3 +1,4 @@
+import { cleanEarnings, type EarnEntry } from './earnings';
 import { PRESTIGE } from './prestige';
 import { EXPERT_BUFFS, EXPERT_BUFF_CAP, EXPERT_STAR_PAR } from './balance';
 import { DEFAULT_LOOK, readLook, type MainLook } from './mainLook';
@@ -422,6 +423,8 @@ export interface GameState {
   empowerAmount: BuyAmount;
   /** One-time tips that came due while you were away, waiting behind the battlefield's envelope (oldest first). */
   mailbox: string[];
+  /** What the last two days brought in, playing and away (see earnings.ts). */
+  earnings: EarnEntry[];
   stats: {
     totalKills: number;
     totalGold: number;
@@ -548,6 +551,7 @@ export function newGame(now = Date.now()): GameState {
     regression: { unlocked: false, runs: 0, shards: 0, totalShards: 0, tree: {}, prestige: { prog: {}, done: [] }, runStart: now, autoShare: AUTO_EMPOWER_SHARES[0], goldAtStart: 0, matsAtStart: {}, ubFound: [] },
     noAds: false,
     iapTx: [],
+    earnings: [],
     lbRoll: 0,
     quests: newQuests(),
     freePlayDay: '',
@@ -1287,6 +1291,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     state.inventory.push({ uid: state.nextGearUid++, base: unbound ? 'u_trainingWand' : 'trainingWand', stars: 1 } as (typeof state.inventory)[number]);
   }
   state.samples = cleanSamples(data.samples);
+  state.earnings = cleanEarnings(data.earnings);
   return state;
 }
 

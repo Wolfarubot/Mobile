@@ -32,7 +32,7 @@ collecting something new (for example once real in-app purchases go in).
 | Contact Info › Email Address | Firebase sign-in (optional account) | Yes | No | App Functionality |
 | Contact Info › Name | Google or Apple sign-in, when they share it | Yes | No | App Functionality |
 | Identifiers › User ID | Firebase account ID | Yes | No | App Functionality |
-| User Content › Gameplay Content | Cloud save; best minigame scores on the leaderboards (shown under a generated name) | Yes | No | App Functionality |
+| User Content › Gameplay Content | Cloud save; best minigame scores on the leaderboards (shown under a generated name); a copy of the save sent with Submit Feedback (optional, not linked to the account) | Yes | No | App Functionality |
 | Purchases › Purchase History | Gem packs and Remove Ads, recorded in the save so nothing is granted twice | Yes | No | App Functionality |
 | User Content › Other User Content | Submit Feedback message | No | No | App Functionality |
 | Identifiers › Device ID | AdMob (the advertising ID, only if the player allows tracking) | Yes | **Yes** | Third-Party Advertising |

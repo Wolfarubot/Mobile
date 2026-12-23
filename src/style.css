@@ -8524,6 +8524,46 @@ body.ui-parchment .account-delete .buy.danger-btn:not(:disabled) {
   min-width: 96px;
   padding: 8px 16px;
 }
+.feedback-card .fb-save {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 10px;
+}
+.feedback-card .fb-save input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+.feedback-card .fb-save b,
+.feedback-card .fb-save small {
+  display: block;
+}
+/* Account → Earnings: the table, then a line per recent time away. */
+.earnings-card .segmented {
+  margin: 8px 0;
+}
+.earnings-card h4 {
+  margin: 12px 0 4px;
+}
+.earn-trip {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px dashed var(--line);
+}
+.earn-trip span {
+  min-width: 0;
+}
+.earn-trip span:last-child {
+  text-align: right;
+}
+.earn-trip b,
+.earn-trip small {
+  display: block;
+}
 .feedback-card .fb-count,
 .feedback-card .fb-note {
   opacity: 0.8;

@@ -1,5 +1,6 @@
 import { PRESTIGE } from './prestige';
 import { isUnboundId, unboundBase, unboundId, type BaseGearId, KEEP_EMPOWER_MORE, KEEP_EMPOWER_SHARE, OLD_HAUNTS, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, itemCost, itemDef, ITEMS, MATERIAL_WORTH, modCost, modGold, REGRESSION_TREE, regTreeMult, shardsFor, type MaterialId } from './balance';
+import { regressEarnings } from './earnings';
 import { newGame, type GameState, type GearItem, type Invested } from './state';
 
 /**
@@ -154,6 +155,7 @@ export function regress(old: GameState, now: number): { state: GameState; shards
   // Recipes are found again (see matsAtStart below).
   s.seen = { ...copy(old.seen), gearUid: s.nextGearUid - 1, gearOpened: [], recipes: [], beasts: [], events: [] };
   s.lastSeen = now;
+  s.earnings = regressEarnings(old, shards, now);
   s.regression = { ...copy(old.regression), runs: old.regression.runs + 1, shards: old.regression.shards + shards, totalShards: old.regression.totalShards + shards, runStart: now, goldAtStart: s.stats.totalGold, matsAtStart: copy(s.stats.matGained) };
   // Item Prestige: once its node is owned, each Regression counts toward the feats that ask for Regressions.
   // Through the Ages: so do the feats of the Unbound pieces worn as it happens (they come through it).
