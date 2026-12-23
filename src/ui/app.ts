@@ -8364,7 +8364,7 @@ export class AppUI {
     choices(txt('app.openSettings.clarityBorder'), txt('app.openSettings.aWhiteOutlineRound'), [['off', txt('app.openSettings.off')], ['low', txt('app.openSettings.low')], ['moderate', txt('app.openSettings.moderate')], ['strong', txt('app.openSettings.strong')]], () => st.clarity, (v) => (st.clarity = v));
 
     section('performance', txt('app.openSettings.section.performance'));
-    choices(txt('app.openSettings.frameRate'), txt('app.openSettings.theMostTimesA'), [['30', '30'], ['60', '60'], ['max', txt('app.openSettings.max')]], () => st.fps, (v) => (st.fps = v));
+    choices(txt('app.openSettings.frameRate'), txt('app.openSettings.theMostTimesA'), [['auto', txt('app.openSettings.autoRate')], ['30', '30'], ['60', '60'], ['max', txt('app.openSettings.max')]], () => st.fps, (v) => (st.fps = v));
     section('save', txt('app.openSettings.section.save'));
     const wipe = el('div', 'card setting');
     wipe.innerHTML = `<div class="setting-name">${txt('app.openSettings.resetAllProgress')}</div><p>${txt('app.openSettings.deletesYourSaveAreas')}</p><button class="buy danger-btn">${txt('app.openSettings.reset')}</button>`;

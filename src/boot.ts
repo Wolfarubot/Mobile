@@ -11,6 +11,7 @@ import { Field } from './core/field';
 import { Game } from './core/game';
 import { hasDevBackup, loadDevPhase, loadGame, restoreDevBackup, saveGame, wipeSave } from './core/save';
 import { cloudAutosave, cloudPutAway, cloudResume, cloudStatus, initCloudSave } from './ui/cloudSave';
+import { AutoFrameRate } from './ui/autoFrameRate';
 import { deserialize, newGame, serialize, type FrameRate, type GameState } from './core/state';
 import type { AreaId, HunterId } from './core/balance';
 import { BattleView } from './render/battle';
@@ -89,7 +90,7 @@ async function hideSplash(preload: Promise<void>): Promise<void> {
 }
 const UI_REFRESH_SEC = 0.15;
 /** Settings → Frame rate: the most frames drawn per second (0: as many as the screen shows). */
-const FRAME_CAP: Record<FrameRate, number> = { '30': 30, '60': 60, max: 0 };
+const FRAME_CAP: Record<Exclude<FrameRate, 'auto'>, number> = { '30': 30, '60': 60, max: 0 };
 
 async function boot(): Promise<void> {
   const saved = await loadGame();
@@ -265,6 +266,7 @@ async function boot(): Promise<void> {
   // Main loop: simulation runs every frame; the DOM refreshes on a slower cadence.
   let last = performance.now();
   let playAcc = 0;
+  const auto = new AutoFrameRate();
   let uiAcc = 0;
   let saveAcc = 0;
   const frame = (now: number) => {
@@ -277,9 +279,12 @@ async function boot(): Promise<void> {
       return;
     }
     // Settings → Frame rate: skip screen refreshes past the cap (the next frame simulates the time skipped).
-    const cap = FRAME_CAP[game.state.settings.fps];
+    const rate = game.state.settings.fps;
+    const cap = rate === 'auto' ? auto.cap : FRAME_CAP[rate];
     if (cap && now - last < 1000 / cap - 2) return;
     const gap = now - last;
+    // (Not while loading behind the splash: those frames are always slow.)
+    if (rate === 'auto' && !document.getElementById('splash')) auto.frame(gap);
     // Clamp so a throttled/backgrounded tab doesn't simulate a huge jump (offline logic covers that).
     const dt = Math.min(0.25, gap / 1000);
     last = now;
@@ -337,7 +342,7 @@ async function boot(): Promise<void> {
       uiAcc = 0;
       ui.refresh();
     }
-    if (timed) perfFrame(now, gap, { tick, field: fieldMs, render, ui: lap() });
+    if (timed) perfFrame(now, gap, cap, { tick, field: fieldMs, render, ui: lap() });
     saveAcc += dt;
     if (saveAcc >= AUTOSAVE_SEC) {
       saveAcc = 0;

@@ -345,7 +345,7 @@ export interface GameState {
     haptics: HapticLevel;
     /** Rotate (default) follows the phone; the others lock the screen that way round (on the phone app). */
     orientation: Orientation;
-    /** Highest battlefield frame rate: 30 or 60 save battery; 'max' follows the screen (up to 120 on some phones). */
+    /** Highest battlefield frame rate: Auto is 60, or 30 while the phone struggles; 30 or 60 save battery; 'max' follows the screen (up to 120 on some phones). */
     fps: FrameRate;
     /** How big all text is drawn: Medium is the size the UI was laid out for; Small and Large go a step either way. */
     textSize: TextSize;
@@ -480,7 +480,7 @@ export interface GameState {
   };
 }
 
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 
 /** Things already looked at: Journal entries read, recipes, monsters and events seen, and gear up to a uid. */
 export interface SeenState {
@@ -540,7 +540,7 @@ export function newGame(now = Date.now()): GameState {
     nextGearUid: 5,
     lastSeen: now,
     samples: {},
-    settings: { leftHanded: false, name: '', look: { ...DEFAULT_LOOK }, tabOrder: [...TAB_IDS], font: 'terminal', dps: true, dpsCorner: 'tr', pickups: true, pickupCorner: 'bl', lootPopups: true, notifyOffline: true, notifyEnergy: true, notifyAsked: false, lbUpload: null, hudPos: 'bottom', cooldowns: true, cooldownPos: 'top', reloads: true, reloadPos: 'above', reloadStyle: 'fancy', summonText: false, cooldownStyle: 'fancy', advancedTips: false, maxTrainPopup: true, salvageConfirm: true, autoSkillPopup: true, leaveUnboundPopup: true, autoEvoPopup: true, autoSalvage: [], fx: allFx(), aoeStyle: 'fancy', uiStyle: 'parchment', clarity: 'low', haptics: 'medium', orientation: 'rotate', fps: '60', textSize: 'medium', popupPos: 'menu', craftCardBig: false, audio: defaultAudio() },
+    settings: { leftHanded: false, name: '', look: { ...DEFAULT_LOOK }, tabOrder: [...TAB_IDS], font: 'terminal', dps: true, dpsCorner: 'tr', pickups: true, pickupCorner: 'bl', lootPopups: true, notifyOffline: true, notifyEnergy: true, notifyAsked: false, lbUpload: null, hudPos: 'bottom', cooldowns: true, cooldownPos: 'top', reloads: true, reloadPos: 'above', reloadStyle: 'fancy', summonText: false, cooldownStyle: 'fancy', advancedTips: false, maxTrainPopup: true, salvageConfirm: true, autoSkillPopup: true, leaveUnboundPopup: true, autoEvoPopup: true, autoSalvage: [], fx: allFx(), aoeStyle: 'fancy', uiStyle: 'parchment', clarity: 'low', haptics: 'medium', orientation: 'rotate', fps: 'auto', textSize: 'medium', popupPos: 'menu', craftCardBig: false, audio: defaultAudio() },
     flags: { eventsIntro: false, welcome: false, trainIntro: false, empowerIntro: false, craftIntro: false, wolfIntro: false, minigameIntro: false, questsIntro: false, feedbackIntro: false, quickTrainIntro: false, salvageIntro: false, unboundIntro: false, salvageExplained: false },
     blessings: { refine: 0, enchant: 0 },
     energy: ENERGY_MAX,
@@ -594,7 +594,7 @@ export const HAPTIC_LEVELS = ['off', 'light', 'medium', 'strong'] as const;
 export const ORIENTATIONS = ['rotate', 'portrait', 'landscapeLeft', 'landscapeRight'] as const;
 export type Orientation = (typeof ORIENTATIONS)[number];
 export type HapticLevel = (typeof HAPTIC_LEVELS)[number];
-export const FRAME_RATES = ['30', '60', 'max'] as const;
+export const FRAME_RATES = ['auto', '30', '60', 'max'] as const;
 export type FrameRate = (typeof FRAME_RATES)[number];
 export const TEXT_SIZES = ['small', 'medium', 'large'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
@@ -924,7 +924,8 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       clarity: pick(CLARITY_LEVELS, (data.settings as { clarity?: unknown } | undefined)?.clarity, 'low'),
       haptics: pick(HAPTIC_LEVELS, (data.settings as { haptics?: unknown } | undefined)?.haptics, 'medium'),
       orientation: pick(ORIENTATIONS, (data.settings as { orientation?: unknown } | undefined)?.orientation, 'rotate'),
-      fps: pick(FRAME_RATES, (data.settings as { fps?: unknown } | undefined)?.fps, '60'),
+      // v32 -> v33: 60, until then the default, became Auto (60 unless the phone can't keep up).
+      fps: ((v) => (v === '60' && ((data.version as number) ?? 1) < 33 ? 'auto' : v))(pick(FRAME_RATES, (data.settings as { fps?: unknown } | undefined)?.fps, 'auto')),
       textSize: pick(TEXT_SIZES, (data.settings as { textSize?: unknown } | undefined)?.textSize, 'medium'),
       // (It was only the crafting card's, craftCardPos, until pop-ups followed it; over the menu is the default now.)
       popupPos: pick(POPUP_POSITIONS, (data.settings as { popupPos?: unknown } | undefined)?.popupPos, 'menu'),
