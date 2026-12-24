@@ -541,10 +541,12 @@ export class Game {
 
   /** Base damage per hit of the weapon a Hunter holds (UNARMED_HIT without one). */
   weaponHitOf(who: Shooter, mode: GearMode = 'long'): number {
-    const i = this.weaponSlot(who, mode);
-    const item = i >= 0 ? this.equipped(who)[i] : null;
-    const def = item ? gearDef(item.base) : null;
-    return def?.weaponClass ? weaponHit(def, this.effStars(item!, who)) : UNARMED_HIT;
+    return this.memo(`weaponHit ${who} ${mode}`, () => {
+      const i = this.weaponSlot(who, mode);
+      const item = i >= 0 ? this.equipped(who)[i] : null;
+      const def = item ? gearDef(item.base) : null;
+      return def?.weaponClass ? weaponHit(def, this.effStars(item!, who)) : UNARMED_HIT;
+    });
   }
 
   get fireRate(): number {
@@ -768,11 +770,15 @@ export class Game {
     return 1 + this.tree(who).rate;
   }
 
-  /** Everything a Hunter's learned skill-tree nodes add up to. */
-  /** tree()'s last answer per Hunter, kept while their skill ranks are unchanged (it's asked for on every hit). */
+  /** tree()'s last answer per Hunter, kept while their skill ranks are unchanged. */
   private treeCache = new Map<Wearer, { key: string; out: Record<TreeStat, number> }>();
 
+  /** Everything a Hunter's learned skill-tree nodes add up to (it's asked for on every hit: checked once a frame). */
   tree(who: Wearer): Record<TreeStat, number> {
+    return this.memo(`tree ${who}`, () => this.treeNow(who));
+  }
+
+  private treeNow(who: Wearer): Record<TreeStat, number> {
     const t = this.training(who);
     let key = this.ascended(who) ? 'A' : 'B';
     for (const id in t.skills) key += `${id}${t.skills[id]},`;
@@ -894,14 +900,16 @@ export class Game {
    */
   gearBane(who: Shooter, archetype?: Archetype): number {
     if (!archetype) return 0;
-    let b = 0;
-    for (const item of this.equipped(who)) {
-      if (!item) continue;
-      const d = gearDef(item.base);
-      if (d.bane?.archetype === archetype) b += d.bane.bonus * gearStarPower(d, this.effStars(item, who));
-      for (const e of this.enchantsOf(item)) if (e.en.bane === archetype) b += e.v;
-    }
-    return b;
+    return this.memo(`gearBane ${who} ${archetype}`, () => {
+      let b = 0;
+      for (const item of this.equipped(who)) {
+        if (!item) continue;
+        const d = gearDef(item.base);
+        if (d.bane?.archetype === archetype) b += d.bane.bonus * gearStarPower(d, this.effStars(item, who));
+        for (const e of this.enchantsOf(item)) if (e.en.bane === archetype) b += e.v;
+      }
+      return b;
+    });
   }
 
   /** Attacks per second. */
@@ -1506,9 +1514,11 @@ export class Game {
 
   /** The total of Virulence, Binding, Haste, Amplify or Lingering across a Hunter's gear (Enchantments). */
   private enchantBoost(who: Shooter, boost: 'status' | 'summonDur' | 'cooldown' | 'radius' | 'duration'): number {
-    let v = 0;
-    for (const it of this.equipped(who)) if (it) for (const e of this.enchantsOf(it)) if (e.en.boost === boost) v += e.v;
-    return v;
+    return this.memo(`boost ${who} ${boost}`, () => {
+      let v = 0;
+      for (const it of this.equipped(who)) if (it) for (const e of this.enchantsOf(it)) if (e.en.boost === boost) v += e.v;
+      return v;
+    });
   }
 
   /**

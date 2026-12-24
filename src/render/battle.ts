@@ -5,8 +5,8 @@ import { buzz } from '../ui/haptics';
 import { pixelShadow } from './pixelShadow';
 import { battleSfx as sfx } from '../ui/sound';
 import { MAGIC_SFX, SFX } from '../ui/sfxConfig';
-import { areaDef, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
-import { SHIELD_RUSH, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
+import { areaDef, LASTING_BUSY, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
+import { SHIELD_RUSH, newestOfKind, puddleKind, zoneKind, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
 import type { Game, Shooter } from '../core/game';
@@ -134,6 +134,9 @@ export class BattleView {
   private quakes: Array<{ x: number; y: number; r: number; t: number; max: number; color: string; cracks: number[] }> = [];
   /** Ba'al's sound waves: a ring of music notes swelling out to its reach, then fading. */
   private noteRings: Array<{ x: number; y: number; max: number; time: number; t: number; color: string }> = [];
+  /** Lasting ground on its way out of (or back into) what's drawn: how see-through it is, 0 to 1 (see groundShown). */
+  private groundFade = new WeakMap<object, number>();
+  private groundAt = 0;
   /** When each puddle first appeared (for its bubbles' animation). */
   private puddleBorn = new WeakMap<object, { at: number; look: number }>();
   /** Explosions (fireballs, staff spells): a burst of fiery squares that spreads and fades. */
@@ -812,7 +815,10 @@ export class BattleView {
 
     // Potion and acid puddles: bubbling pools (acid's are simply smaller and yellower).
     const basic = this.game.state.settings.aoeStyle === 'basic';
-    for (const p of this.field.puddles) {
+    const groundStep = Math.max(0, this.time - this.groundAt) / 0.5;
+    this.groundAt = this.time;
+    for (const [p, shown] of this.groundShown(this.field.puddles, puddleKind, LASTING_BUSY.puddles, groundStep)) {
+      g.globalAlpha = shown;
       if (p.sticks) {
         this.drawSticks(g, p);
         continue;
@@ -839,6 +845,7 @@ export class BattleView {
       if (!born) this.puddleBorn.set(p, (born = { at: this.time, look: Math.floor(Math.random() * POOL_LOOKS) }));
       if (!drawSharedPool(g, p, this.time - born.at, born.look, p.dtype === 'acid')) drawPixelPool(g, p, this.time - born.at, p.dtype === 'acid');
     }
+    g.globalAlpha = 1;
 
     this.drawHazards(g);
 
@@ -932,7 +939,7 @@ export class BattleView {
     for (const e of this.field.enemies) if (FLYING.has(e.type)) this.scaledAt(g, e.x, e.y, () => this.drawEnemy(g, e));
     this.drawBoneWall(g);
 
-    for (const z of this.field.zones) this.drawZone(g, z);
+    for (const [z, shown] of this.groundShown(this.field.zones, zoneKind, LASTING_BUSY.zones, groundStep)) this.drawZone(g, z, shown);
     this.drawRifts(g);
     this.drawGhosts(g);
     for (const f of this.field.fissures) {
@@ -1995,8 +2002,24 @@ export class BattleView {
   }
 
   /** A spell lingering on the field: an acid cloud, a poison mist, cursed ground, a gravity anchor. */
-  private drawZone(g: CanvasRenderingContext2D, z: SpellZone): void {
-    const fade = Math.min(1, z.life / 0.5, (z.max - z.life) / 0.25 + 0.2);
+  /**
+   * The puddles or zones to draw, each with how see-through it is: late in the game they pile up by the dozen, many as
+   * big as the field, so only the newest layers show (newestOfKind), and one that's covered fades out in a moment.
+   */
+  private groundShown<T extends { r: number }>(list: T[], kind: (x: T) => string, max: number, step: number): Array<[T, number]> {
+    const show = new Set(newestOfKind(list, kind, max, (this.w * this.h) / (Z * Z)));
+    const out: Array<[T, number]> = [];
+    for (const x of list) {
+      const was = this.groundFade.get(x);
+      const now = show.has(x) ? Math.min(1, (was ?? 1) + step) : Math.max(0, (was ?? 0) - step);
+      if (now !== was && (was !== undefined || now > 0)) this.groundFade.set(x, now);
+      if (now > 0) out.push([x, now]);
+    }
+    return out;
+  }
+
+  private drawZone(g: CanvasRenderingContext2D, z: SpellZone, shown = 1): void {
+    const fade = Math.min(1, z.life / 0.5, (z.max - z.life) / 0.25 + 0.2) * shown;
     const t = this.time;
     g.save();
     switch (z.kind) {

@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
+import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, LASTING_BUSY, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -193,7 +193,7 @@ import {
   MERCHANT_MATERIALS,
 } from '../src/core/balance';
 import { regress } from '../src/core/regression';
-import { CHARM_MAX, CHARM_TIME, DICE_FLIGHT, Field, PERSIST_TIME, SLAM_OFFSET, SUMMON_RUN, type Enemy } from '../src/core/field';
+import { CHARM_MAX, CHARM_TIME, DICE_FLIGHT, Field, newestOfKind, puddleKind, PERSIST_TIME, SLAM_OFFSET, SUMMON_RUN, type Enemy } from '../src/core/field';
 import { mergeSample, runSample, SAMPLE_KEEP } from '../src/core/sampler';
 import { GATED } from '../src/core/gates';
 import { boardCells, RM_BOARDS } from '../src/ui/minigames/runeMatch';
@@ -6137,9 +6137,53 @@ describe('Field', () => {
     for (let t = 0; t < 1.5; t += 1 / 30) f.update(1 / 30);
     f.enemies = [tough({ id: 1, x: 60, y: 42, speed: 0 })];
     f.update(1 / 30);
-    const arrows = f.spellHits.filter((h) => h.fx === 'arrows');
+    expect(f.rains).toMatchObject([{ x: 60, y: 42, left: Math.round(base.time * ARROW_RAIN.rate), k: 1 }]);
+    f.drainEvents();
+    // Every arrow lands, one by one, somewhere within it.
+    const rain = f.rains[0];
+    const arrows: Array<{ x: number; y: number }> = [];
+    for (let t = 0; t < 3 && rain.left > 0; t += 1 / 30) {
+      f.rains = [rain];
+      f.update(1 / 30);
+      for (const e of f.drainEvents()) if (e.type === 'spell' && e.fx === 'arrows') arrows.push(e);
+    }
     expect(arrows.length).toBe(Math.round(base.time * ARROW_RAIN.rate));
     for (const h of arrows) expect(Math.hypot(h.x - 60, h.y - 42)).toBeLessThanOrEqual(base.radius + 1);
+  });
+
+  it('crowds of lasting ground and Arrow Rains merge, worth as much as before, and hit as hard on average', () => {
+    const { f } = thomasField(['ranger']);
+    f.enemies = [];
+    const c = { who: 'ranger' as const, dtype: 'acid' as const, mult: 0.01 };
+    const n = 1000;
+    f.puddles = Array.from({ length: n }, (_, i) => ({ shooter: 'ranger' as const, x: 0, y: 0, r: 40, life: 50 + (i % 60), tick: 0, dmg: 0, dtype: 'acid' as const, cast: c, k: 0.3 }));
+    f.zones = Array.from({ length: n }, (_, i) => ({ kind: 'raiseDead' as const, c, x: 0, y: 0, r: 50, vx: 0, vy: 0, life: 50 + (i % 60), max: 200, tick: 0, k: 0.1, touched: new Map() }));
+    f.rains = Array.from({ length: n }, (_, i) => ({ c, x: 0, y: 0, r: 60, next: 1, left: 100 + (i % 60), k: 1 }));
+    const worth = () => [f.puddles.reduce((s, p) => s + p.k! * p.life, 0), f.zones.reduce((s, z) => s + z.k * z.life, 0), f.rains.reduce((s, r) => s + r.k * r.left, 0)];
+    const before = worth();
+    f.update(1e-6);
+    for (const l of [f.puddles, f.zones, f.rains]) expect(l.length).toBeLessThanOrEqual(LASTING_BUSY.most * 2);
+    worth().forEach((w, i) => expect(w / before[i]).toBeCloseTo(1, 3));
+    // Fewer of them act each tick, each as much harder: over time a monster takes what all of them would deal.
+    const hits = { n: 0, k: 0 };
+    (f as unknown as { spellHit: (c: unknown, e: unknown, k: number) => void }).spellHit = (_c, _e, k) => { hits.n++; hits.k += k; };
+    f.zones = [];
+    f.rains = [];
+    const sum = f.puddles.reduce((s, p) => s + p.k!, 0);
+    let ticks = 0;
+    for (; ticks < 40; ticks++) {
+      f.enemies = [tough({ id: 1, x: 0, y: 0, speed: 0 })];
+      for (const p of f.puddles) p.tick = 0;
+      f.update(1e-6);
+    }
+    expect(hits.n / ticks).toBeLessThan(LASTING_BUSY.puddles * 1.2);
+    expect(hits.k / ticks / sum).toBeGreaterThan(0.9);
+    expect(hits.k / ticks / sum).toBeLessThan(1.1);
+    // What's drawn: the newest of each kind only.
+    expect(newestOfKind(f.puddles, puddleKind, LASTING_BUSY.puddles)).toEqual(f.puddles.slice(-LASTING_BUSY.puddles));
+    // Ones that cover most of the field: only until they lie a couple deep.
+    const big = Array.from({ length: 10 }, () => ({ ...f.puddles[0], r: 337 }));
+    expect(newestOfKind(big, puddleKind, LASTING_BUSY.puddles, 755 * 581)).toEqual(big.slice(-3));
   });
 
   it("Ted the Gambler throws dice at the monsters every few seconds", () => {
