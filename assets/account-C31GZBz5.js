@@ -1,0 +1,1 @@
+import{s as e}from"./boot-BmLvyEEl.js";export{e as initAccounts};
