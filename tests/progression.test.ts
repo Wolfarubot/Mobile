@@ -424,7 +424,7 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
   log('No ads watched, no gems bought or spent: events run on energy alone.');
   // SIM_FROM=checkpoint.json resumes from a checkpoint written by SIM_SNAP=dir (one per area as it opens, one just
   // before each area's first Guardian challenge, and the latest session).
-  const from = process.env.SIM_FROM ? (JSON.parse(readFileSync(process.env.SIM_FROM, 'utf8')) as { clock: number; save: string; unlockedAt: Partial<Record<AreaId, number>>; masteries?: Partial<Record<AreaId, number>> }) : null;
+  const from = process.env.SIM_FROM ? (JSON.parse(readFileSync(process.env.SIM_FROM, 'utf8')) as { clock: number; save: string; unlockedAt: Partial<Record<AreaId, number>>; masteries?: Partial<Record<AreaId, number>>; farm?: { days: number[]; last: number; at: number } }) : null;
   if (from) {
     bot.game = new Game(deserialize(from.save, from.clock * 1000)!, mulberry(42));
     bot.field = new Field(bot.game);
@@ -578,12 +578,13 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
     log(`  prestige: ${p.done.length} Prestiged in all; ${waiting.length} ready but short of materials${waiting.length ? ` (${waiting.map((k) => gearDef(k as never).name).join(', ')})` : ''}; ${Object.keys(p.prog).length - waiting.length} under way`);
   };
   // This run's shards at the start of each day farmed (for when to bank them).
-  const farmDays: number[] = [];
-  let lastFarmDay = -1;
+  // A resumed run carries on from the days its checkpoint recorded (and from the last session's time, until it plays one).
+  const farmDays: number[] = [...(from?.farm?.days ?? [])];
+  let lastFarmDay = from?.farm?.last ?? -1;
   const farmReady = (): boolean => {
     if (!nextUnbound) return false;
     const budget = g.state.regression.shards + g.shardsNow;
-    const day = Math.floor(now / 86400);
+    const day = Math.floor(Math.max(now, from?.farm?.at ?? 0) / 86400);
     if (day !== lastFarmLog) {
       lastFarmLog = day;
       log(`  [farm day ${day}] in ${g.areaStats(g.state.area).name}: ${g.shardsNow} shards this run (${budget} to spend); ${nextUnbound.name} costs ${g.regCostOf(nextUnbound.id)}`);
@@ -596,10 +597,12 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
       farmDays.push(g.shardsNow);
       lastFarmDay = day;
     }
-    // Slowed: the last day earned less than the run's daily average so far.
+    // Slowed: the last day earned less than the run's daily average so far. A run still working its way back to the
+    // best area it owns hasn't slowed, however little it has earned: most of its shards come once it's there.
     const n = farmDays.length;
+    const back = day >= 6 || AREAS.every((a) => !g.isUnbound(a.id) || g.isAreaUnlocked(a.id));
     const lastDay = n >= 3 ? farmDays[n - 1] - farmDays[n - 2] : Infinity;
-    const slowed = n >= 3 && lastDay < farmDays[n - 1] / (n - 1);
+    const slowed = back && n >= 3 && lastDay < farmDays[n - 1] / (n - 1);
     if (slowed) {
       const buys = plannedBuys(g, budget);
       log(`  ${buys ? 'run slowed' : 'saving up'}: the last day earned ${lastDay} shards, under the run's ${Math.round(farmDays[n - 1] / (n - 1))} a day: regressing (day ${(now / 86400).toFixed(2)})`);
@@ -638,7 +641,7 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
     g.state.lastSeen = (start + length) * 1000;
     writePresets();
     // A checkpoint after every session (resume with SIM_FROM=<dir>/latest.json if the run is cut off).
-    if (process.env.SIM_SNAP) writeFileSync(`${process.env.SIM_SNAP}/latest.json`, JSON.stringify({ clock: start + length, save: serialize(g.state), unlockedAt: bot.unlockedAt, masteries: found }));
+    if (process.env.SIM_SNAP) writeFileSync(`${process.env.SIM_SNAP}/latest.json`, JSON.stringify({ clock: start + length, save: serialize(g.state), unlockedAt: bot.unlockedAt, masteries: found, farm: { days: farmDays, last: lastFarmDay, at: start } }));
     for (const a of AREAS) if (a.id in bot.unlockedAt && !seen.has(a.id)) {
       seen.add(a.id);
       log(`${a.name}: day ${(bot.unlockedAt[a.id]! / 86400).toFixed(1)}`);
