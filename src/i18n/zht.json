@@ -801,7 +801,7 @@
 "app.openSettings.textOverAHunter":["1a7uqlf","獵人等待武器時頭上顯示的文字：「裝填中！」（手槍、步槍、連弩）或「充能中！」（法杖），如果開啟了召喚則還有「召喚中！」（魔典）。隨著等待結束，文字從右往左淡出。"],
 "app.openSettings.textSize":["c7nuir","文字大小"],
 "app.openSettings.theLetteringUsedIn":["lpiydv","選單和戰場上使用的字型。"],
-"app.openSettings.theMostTimesA":["60qkiv","戰場每秒最多重繪的次數。自動最高60，手機跟不上時降為穩定的30。30最省電；最大則跟隨你的螢幕（部分手機最高120）。無論哪種，戰鬥速度都相同。"],
+"app.openSettings.theMostTimesA":["wnvfr3","戰場每秒最多重繪的次數。自動最高60，手機跟不上時降為穩定的30。如果還不夠，無論選哪種都會減少特效，直到手機跟上。30最省電；最大則跟隨你的螢幕（部分手機最高120）。無論哪種，戰鬥速度都相同。"],
 "app.openSettings.theOrderOfThe":["y3lo3p","螢幕底部標籤從左到右的順序。拖動一行或使用箭頭。"],
 "app.openSettings.thePhaseYouAre":["g7qeu","你正在玩的階段會被替換為載入前的存檔。"],
 "app.openSettings.top":["2nypcs","頂部"],

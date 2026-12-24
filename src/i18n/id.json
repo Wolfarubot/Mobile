@@ -801,7 +801,7 @@
 "app.openSettings.textOverAHunter":["1a7uqlf","Teks di atas Pemburu yang menunggu senjatanya: \"ISI ULANG!\" (pistol, senapan, repeater) atau \"MENGISI!\" (tongkat), dan \"MEMANGGIL!\" (kitab) jika Memanggil menyala. Teksnya memudar dari kanan ke kiri seiring habisnya waktu tunggu."],
 "app.openSettings.textSize":["c7nuir","Ukuran teks"],
 "app.openSettings.theLetteringUsedIn":["lpiydv","Huruf yang dipakai di menu dan di medan perang."],
-"app.openSettings.theMostTimesA":["60qkiv","Paling banyak berapa kali per detik medan perang digambar ulang. Otomatis menggambar hingga 60, lalu turun ke 30 yang stabil selama ponselmu kewalahan. 30 paling hemat baterai; Maks mengikuti layarmu (hingga 120 di beberapa ponsel). Pertarungan berjalan dengan kecepatan yang sama di keduanya."],
+"app.openSettings.theMostTimesA":["wnvfr3","Paling banyak berapa kali per detik medan perang digambar ulang. Otomatis menggambar hingga 60, lalu turun ke 30 yang stabil selama ponselmu kewalahan. Jika itu belum cukup, apa pun pilihanmu, lebih sedikit efek digambar sampai ponselmu lancar lagi. 30 paling hemat baterai; Maks mengikuti layarmu (hingga 120 di beberapa ponsel). Pertarungan berjalan dengan kecepatan yang sama di keduanya."],
 "app.openSettings.theOrderOfThe":["y3lo3p","Urutan tab di bagian bawah layar, dari kiri ke kanan. Seret satu baris atau pakai tanda panah."],
 "app.openSettings.thePhaseYouAre":["g7qeu","Fase yang sedang kamu mainkan diganti dengan simpanan yang kamu punya sebelum memuatnya."],
 "app.openSettings.top":["2nypcs","Atas"],

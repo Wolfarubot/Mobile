@@ -111,9 +111,14 @@ import type { Game, GearMode, KillReward, Shooter } from './game';
 import { holdEffects, type EffectRules } from './effectCap';
 import { COUNTER_ART, DASH_ART, gearCooldownArt, specialTint, TAP_ART, WALL_ART, type CooldownTint } from './cooldownArt';
 
+/** How long a line across (x, y) is. (Math.hypot, several times slower, was a good part of a crowded fight.) */
+export const hyp = (x: number, y: number): number => Math.sqrt(x * x + y * y);
+
 export const PLAYER_RADIUS = 13;
 /** How often (s) the battlefield works out again the numbers it keeps (see Field.slowly). */
 const SLOW_REFRESH = 0.5;
+/** Hits a step the renderer hears of (for their numbers). */
+const MAX_HITS_SHOWN = 120;
 const BULLET_RADIUS = 4;
 /** Size of a tome's summoned creature. */
 export const SUMMON_RADIUS = 9;
@@ -705,15 +710,15 @@ export const zoneKind = (z: SpellZone): string => `${z.kind} ${castKind(z.c)}`;
 export const puddleKind = (p: Puddle): string =>
   p.haunt ? '' : `${p.sticks ? `sticks ${p.look ?? ''}` : 'pool'} ${p.dtype ?? 'poison'} ${p.shooter} ${p.cast ? castKind(p.cast) : p.abs !== undefined ? 'set' : 'shot'}`;
 
-/** What's drawn of lasting ground: the newest of each kind in a list (oldest first), until they lie GROUND_LAYERS deep over a field of this `area`. */
-export function newestOfKind<T extends { r: number }>(list: T[], kind: (x: T) => string, area: number): T[] {
+/** What's drawn of lasting ground: the newest of each kind in a list (oldest first), until they lie `layers` deep over a field of this `area`. */
+export function newestOfKind<T extends { r: number }>(list: T[], kind: (x: T) => string, area: number, layers = GROUND_LAYERS): T[] {
   const deep = new Map<string, number>();
   const out: T[] = [];
   for (let i = list.length - 1; i >= 0; i--) {
     const x = list[i];
     const k = kind(x);
     const d = deep.get(k) ?? 0;
-    if (k && d >= GROUND_LAYERS) continue;
+    if (k && d >= layers) continue;
     deep.set(k, d + Math.min(1, (Math.PI * x.r * x.r) / area));
     out.push(x);
   }
@@ -732,7 +737,7 @@ const PUDDLES: EffectRules<Puddle> = {
   join: (into, gone, power, left) => {
     const share = 1 - (PUDDLES.power(gone) * PUDDLES.left(gone)) / Math.max(1e-300, power * left);
     // (In steps of 10: each size of pool is drawn once and kept.)
-    into.r = Math.max(into.r, gone.r, Math.min(EFFECT_CAP.puddles.grow, Math.floor(Math.hypot(into.r, gone.r) / 10) * 10));
+    into.r = Math.max(into.r, gone.r, Math.min(EFFECT_CAP.puddles.grow, Math.floor(hyp(into.r, gone.r) / 10) * 10));
     into.x = into.x * share + gone.x * (1 - share);
     into.y = into.y * share + gone.y * (1 - share);
     const hit = power / (into.r * into.r);
@@ -1185,7 +1190,7 @@ export class Field {
       const e = this.enemies[Math.floor(g.rng() * this.enemies.length)];
       const at = e && e.hp > 0 ? { x: e.x, y: e.y } : pick();
       let n = 0;
-      for (const o of this.enemies) if (o.hp > 0 && Math.hypot(o.x - at.x, o.y - at.y) <= POSSESSION_REACH) n++;
+      for (const o of this.enemies) if (o.hp > 0 && hyp(o.x - at.x, o.y - at.y) <= POSSESSION_REACH) n++;
       if (n > most) {
         most = n;
         best = at;
@@ -1285,6 +1290,9 @@ export class Field {
   spellHits: SpellHit[] = [];
   /** What shots there was no room for would have hit for, by kind, until the next of that kind takes it (see shoot). */
   private heldShots = new Map<string, number>();
+  /** Hits told to the renderer this step, and the monsters from left to right (see separate). */
+  private hitsShown = 0;
+  private across: Enemy[] = [];
   /** Arrow Rains still falling. */
   rains: ArrowRain[] = [];
   /** Id's open rifts. */
@@ -1410,7 +1418,7 @@ export class Field {
 
   /** Enemies beyond this distance are off-screen. */
   private get spawnRadius(): number {
-    return Math.hypot(this.halfW, this.halfH) + 24;
+    return hyp(this.halfW, this.halfH) + 24;
   }
 
   /** A random point just outside the visible rectangle (in a gated area, outside one of the four gates). */
@@ -1436,7 +1444,7 @@ export class Field {
 
   private spawn(type: EnemyId, boss: boolean, at = this.edgePoint()): void {
     const g = this.game;
-    const stats = g.enemyStats(type);
+    const stats = g.statsOf(type);
     const def = enemyDef(type);
     const hp = boss ? g.guardianHp : stats.hp;
     this.enemies.push({
@@ -1479,7 +1487,7 @@ export class Field {
         hp,
         maxHp: hp,
         r: kind.radius * (sm.size ?? 1) * (0.9 + g.rng() * 0.2),
-        speed: g.enemyStats(sm.minion).speed * (sm.speed ?? 1) * (0.9 + g.rng() * 0.2),
+        speed: g.statsOf(sm.minion).speed * (sm.speed ?? 1) * (0.9 + g.rng() * 0.2),
         boss: false,
         fleeing: false,
         flash: 0,
@@ -1546,8 +1554,8 @@ export class Field {
   private burstAt(shooter: Shooter, e: Enemy): void {
     this.events.push({ type: 'deathBurst', x: e.x, y: e.y, r: BURST_RADIUS, color: enemyDef(e.type).color });
     for (const o of this.enemies)
-      if (o !== e && o.hp > 0 && !o.boss && Math.hypot(o.x - e.x, o.y - e.y) <= BURST_RADIUS + o.r) {
-        const d = Math.hypot(o.x - e.x, o.y - e.y) || 1;
+      if (o !== e && o.hp > 0 && !o.boss && hyp(o.x - e.x, o.y - e.y) <= BURST_RADIUS + o.r) {
+        const d = hyp(o.x - e.x, o.y - e.y) || 1;
         this.damage(o, e.maxHp * BURST_DAMAGE, false, (o.x - e.x) / d, (o.y - e.y) / d, shooter, 'physical');
       }
   }
@@ -1620,7 +1628,7 @@ export class Field {
         const dmg = g.specialDamageMult(by) * 0.5;
         for (const e of [...this.enemies]) {
           if (e.hp <= 0) continue;
-          if (!here.some((h) => Math.abs(Math.hypot(e.x - h.x, e.y - h.y) - this.boneWallR) <= e.r + 10)) continue;
+          if (!here.some((h) => Math.abs(hyp(e.x - h.x, e.y - h.y) - this.boneWallR) <= e.r + 10)) continue;
           this.hitWith(by, e, dmg, e.x, e.y + 10, undefined, undefined, true, true);
           if (!e.boss) e.held = Math.max(e.held ?? 0, 1);
         }
@@ -1662,6 +1670,7 @@ export class Field {
   private updateNow(dt: number): void {
     const g = this.game;
     this.clock += dt;
+    this.hitsShown = 0;
     this.artCache.clear();
     this.gearCache.clear();
     this.featCache.clear();
@@ -1880,7 +1889,7 @@ export class Field {
    */
   private targetOf(e: Enemy): { who: Shooter; x: number; y: number } {
     const near = this.nearestHunter(e.x, e.y);
-    if (e.boss || !this.helpers.length || Math.hypot(e.x - near.x, e.y - near.y) <= e.r + PLAYER_RADIUS + ENGAGE_RANGE) return near;
+    if (e.boss || !this.helpers.length || hyp(e.x - near.x, e.y - near.y) <= e.r + PLAYER_RADIUS + ENGAGE_RANGE) return near;
     // A pick of its own from its id (not the game's random numbers, so nothing else changes for it).
     const pick = (Math.abs(Math.sin(e.id * 12.9898) * 43758.5453) % 1) * (this.helpers.length + 1);
     if (pick < 1) return { who: this.lead, x: 0, y: 0 };
@@ -1913,7 +1922,7 @@ export class Field {
       // Slowed to half speed; a stronger chill (Status power) slows further, never below a fifth.
       const speed = e.held ? 0 : e.speed * (e.slow ? Math.max(0.2, 0.5 / (e.chill ?? 1)) : 1);
       if (e.fleeing) {
-        const d = Math.hypot(e.x, e.y) || 1;
+        const d = hyp(e.x, e.y) || 1;
         // Straight out, or (walking, in a gated area) out through the nearest gate.
         const [ox, oy] = this.walls.length && !FLYING.has(e.type) ? this.gateOut(e, escapeR) : [e.x / d, e.y / d];
         e.x += ox * speed * FLEE_SPEED_MULT * dt + e.kx * dt;
@@ -1929,7 +1938,7 @@ export class Field {
         const t = this.targetOf(e);
         const dx = e.x - t.x;
         const dy = e.y - t.y;
-        const d = Math.hypot(dx, dy) || 1;
+        const d = hyp(dx, dy) || 1;
         // A Bone Wall keeps every monster at its edge: nothing reaches a Hunter while it stands.
         const walled = this.boneWall > 0;
         const ranged = e.boss || e.minion ? undefined : enemyDef(e.type).ranged;
@@ -1992,7 +2001,7 @@ export class Field {
     for (const o of this.obstacles) {
       const ox = e.x - o.x;
       const oy = e.y - o.y;
-      const dist = Math.hypot(ox, oy) || 1;
+      const dist = hyp(ox, oy) || 1;
       const R = o.r + e.r * 0.6;
       if (dist > R + Field.STEER_RANGE) continue;
       const nx = ox / dist;
@@ -2009,7 +2018,7 @@ export class Field {
       sx += tx * w * 1.6;
       sy += ty * w * 1.6;
     }
-    const m = Math.hypot(sx, sy) || 1;
+    const m = hyp(sx, sy) || 1;
     return [sx / m, sy / m];
   }
 
@@ -2018,7 +2027,7 @@ export class Field {
     const top = Math.abs(e.y) / this.halfH >= Math.abs(e.x) / this.halfW;
     const tx = top ? 0 : Math.sign(e.x || 1) * (far + 20);
     const ty = top ? Math.sign(e.y || 1) * (far + 20) : 0;
-    const d = Math.hypot(tx - e.x, ty - e.y) || 1;
+    const d = hyp(tx - e.x, ty - e.y) || 1;
     return [(tx - e.x) / d, (ty - e.y) / d];
   }
 
@@ -2041,7 +2050,7 @@ export class Field {
       const ox = e.x - o.x;
       const oy = e.y - o.y;
       const R = o.r + e.r * 0.6;
-      const dist = Math.hypot(ox, oy);
+      const dist = hyp(ox, oy);
       if (dist >= R) continue;
       const k = dist > 0.001 ? R / dist : 0;
       e.x = dist > 0.001 ? o.x + ox * k : o.x + R;
@@ -2113,7 +2122,7 @@ export class Field {
       if (o.hp <= 0 || o.boss) continue;
       const dx = o.x - x;
       const dy = o.y - y;
-      const d = Math.hypot(dx, dy) || 1;
+      const d = hyp(dx, dy) || 1;
       if (d > PLAYER_RADIUS + o.r + range) continue;
       o.kx += (dx / d) * force;
       o.ky += (dy / d) * force;
@@ -2190,12 +2199,12 @@ export class Field {
       this.events.push({ type: 'gstrike', hz: { ...h } });
       for (const p of this.hunterSpots()) {
         let hit = h.kind === 'all';
-        if (h.kind === 'circle') hit = Math.hypot(p.x - h.x, p.y - h.y) <= h.r + PLAYER_RADIUS;
+        if (h.kind === 'circle') hit = hyp(p.x - h.x, p.y - h.y) <= h.r + PLAYER_RADIUS;
         else if (h.kind === 'line') {
           const t = (p.x - h.x) * Math.cos(h.a) + (p.y - h.y) * Math.sin(h.a);
           hit = t >= -PLAYER_RADIUS && t <= h.len + PLAYER_RADIUS && Math.abs(-(p.x - h.x) * Math.sin(h.a) + (p.y - h.y) * Math.cos(h.a)) <= h.w / 2 + PLAYER_RADIUS;
         } else if (h.kind === 'cone') {
-          const d = Math.hypot(p.x - h.x, p.y - h.y);
+          const d = hyp(p.x - h.x, p.y - h.y);
           const off = Math.abs(Math.atan2(Math.sin(Math.atan2(p.y - h.y, p.x - h.x) - h.a), Math.cos(Math.atan2(p.y - h.y, p.x - h.x) - h.a)));
           hit = d <= h.r + PLAYER_RADIUS && (d < PLAYER_RADIUS * 2 || off <= h.arc / 2);
         }
@@ -2208,7 +2217,7 @@ export class Field {
   /** A Guardian's minion (the Awoken Lich's ghosts, the Demon Lord's imps): a monster of `type` at (x, y), worth nothing. */
   private guardianMinion(boss: Enemy, type: EnemyId, x: number, y: number, speed = 1): void {
     const g = this.game;
-    const st = g.enemyStats(type);
+    const st = g.statsOf(type);
     this.enemies.push({ id: this.nextId++, type, x, y, hp: st.hp, maxHp: st.hp, r: enemyDef(type).radius, speed: st.speed * speed, boss: false, fleeing: false, flash: 0, kx: 0, ky: 0, phase: g.rng() * 10, minion: boss.id, ...(LICH_GLOW[boss.type] ? { glow: LICH_GLOW[boss.type] } : {}) });
   }
 
@@ -2230,7 +2239,7 @@ export class Field {
       const d = away + g.rng() * Math.max(0, within - away);
       const p = { x: Math.max(-this.halfW * 0.9, Math.min(this.halfW * 0.9, Math.cos(a) * d)), y: Math.max(-this.halfH * 0.9, Math.min(this.halfH * 0.9, Math.sin(a) * d)) };
       best = p;
-      if (this.hunterSpots().every((h) => Math.hypot(h.x - p.x, h.y - p.y) >= away)) break;
+      if (this.hunterSpots().every((h) => hyp(h.x - p.x, h.y - p.y) >= away)) break;
     }
     return best;
   }
@@ -2247,7 +2256,7 @@ export class Field {
       return;
     }
     for (const m of kit) gm.cd[m] = (gm.cd[m] ?? 0) - dt;
-    const near = this.hunterSpots().reduce((best, h) => Math.min(best, Math.hypot(h.x - e.x, h.y - e.y)), Infinity);
+    const near = this.hunterSpots().reduce((best, h) => Math.min(best, hyp(h.x - e.x, h.y - e.y)), Infinity);
     const next = kit.find((m) => (gm.cd[m] ?? 0) <= 0 && near <= (GUARDIAN_MOVE[m].reach ?? Infinity));
     if (!next) return;
     gm.cd[next] = GUARDIAN_MOVE[next].cd;
@@ -2299,7 +2308,7 @@ export class Field {
     if (p.broken) {
       e.persist = 0.7 * Math.min(1, p.t / BREAK_FREE.at);
       if (p.t < BREAK_FREE.at) return;
-      const d = Math.hypot(e.x, e.y) || 1;
+      const d = hyp(e.x, e.y) || 1;
       this.events.push({ type: 'breakFree', x: 0, y: 0 });
       e.kx += (e.x / d) * BREAK_FREE.knock;
       e.ky += (e.y / d) * BREAK_FREE.knock;
@@ -2351,7 +2360,7 @@ export class Field {
     const gm = e.gm!;
     const g = this.game;
     const spots = this.hunterSpots();
-    const nearest = spots.reduce((b, h) => (Math.hypot(h.x - e.x, h.y - e.y) < Math.hypot(b.x - e.x, b.y - e.y) ? h : b), spots[0]);
+    const nearest = spots.reduce((b, h) => (hyp(h.x - e.x, h.y - e.y) < hyp(b.x - e.x, b.y - e.y) ? h : b), spots[0]);
     // A beat: true once, the first frame at or past `at` seconds (each move's beats in order).
     const beat = (at: number) => {
       if (gm.t < at || gm.step > at) return false;
@@ -2489,7 +2498,7 @@ export class Field {
         }
         e.x -= gm.x * ((2 * W) / CHARGE.lap) * dt; // each lap across the field in the same time, however wide
         for (const h of spots)
-          if (!gm.hit.includes(h.who) && Math.hypot(h.x - e.x, h.y - e.y) <= e.r + PLAYER_RADIUS) {
+          if (!gm.hit.includes(h.who) && hyp(h.x - e.x, h.y - e.y) <= e.r + PLAYER_RADIUS) {
             gm.hit.push(h.who);
             this.guardianStrike(h.who, h.x, h.y);
           }
@@ -2663,13 +2672,13 @@ export class Field {
       s.y += s.vy * dt;
       s.life -= dt;
       if (s.life <= 0) continue;
-      if (wells.some((w) => Math.hypot(s.x - w.x, s.y - w.y) <= w.r + SHOT_RADIUS)) {
+      if (wells.some((w) => hyp(s.x - w.x, s.y - w.y) <= w.r + SHOT_RADIUS)) {
         s.life = 0;
         this.events.push({ type: 'swallow', x: s.x, y: s.y });
         continue;
       }
       for (const h of hunters) {
-        const d = Math.hypot(s.x - h.x, s.y - h.y);
+        const d = hyp(s.x - h.x, s.y - h.y);
         if (this.boneWall > 0 && d <= this.boneWallR) {
           s.life = 0;
           this.events.push({ type: 'parry', who: h.who, x: s.x, y: s.y, a: Math.atan2(s.y - h.y, s.x - h.x) });
@@ -2746,11 +2755,20 @@ export class Field {
 
   /** Cheap pairwise push-apart so the horde spreads into a crowd instead of a single dot. */
   private separate(): void {
-    const es = this.enemies;
+    // From left to right, so each only looks at the ones right after it, close enough to touch (rather than at all of them).
+    const es = this.across;
+    es.length = 0;
+    let widest = 0;
+    for (const e of this.enemies) {
+      es.push(e);
+      if (e.r > widest) widest = e.r;
+    }
+    es.sort((a, b) => a.x - b.x);
     for (let i = 0; i < es.length; i++) {
       const a = es[i];
       for (let j = i + 1; j < es.length; j++) {
         const b = es[j];
+        if (b.x - a.x > a.r + widest) break;
         if (a.fleeing !== b.fleeing) continue; // runners slip through the crowd
         const dx = b.x - a.x;
         const dy = b.y - a.y;
@@ -3040,7 +3058,7 @@ export class Field {
       // A burst of power around the Hunter: every monster in the radius (× area size).
       const r = this.focusReach(cls.reach! * g.radiusMult(who));
       this.events.push({ type: 'nova', x, y, r, color: DAMAGE_TYPES[g.damageTypeOf(who, mode)].color, burst: true });
-      for (const e of this.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= r + e.r) this.hitWith(who, e, 1, x, y, undefined, m);
+      for (const e of this.enemies) if (e.hp > 0 && hyp(e.x - x, e.y - y) <= r + e.r) this.hitWith(who, e, 1, x, y, undefined, m);
     } else if (cls?.summon) {
       this.summon(who, x, y, aim, cls, m);
     } else if (cls?.spell && gun.ammo === 1) {
@@ -3056,13 +3074,13 @@ export class Field {
       const cx = x + Math.cos(aim) * r * SLAM_OFFSET;
       const cy = y + Math.sin(aim) * r * SLAM_OFFSET;
       this.events.push({ type: 'slam', x: cx, y: cy, r, color: this.typeColor(who, mode) });
-      for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - cx, e.y - cy) <= r + e.r) this.meleeHit(who, e, 1, x, y, cls.knock ?? 0, m);
+      for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - cx, e.y - cy) <= r + e.r) this.meleeHit(who, e, 1, x, y, cls.knock ?? 0, m);
     } else if (cls?.attack === 'sweep') this.strikeArc(who, x, y, aim, cls.reach!, cls.arc!, 1, cls.knock ?? 0, true, this.typeColor(who, mode), m);
     else if (cls?.attack === 'stab') this.strikeLine(who, x, y, aim, range, cls.width ?? 10, Infinity, this.momentumOn(who, target, mode), this.typeColor(who, mode), (cls.width ?? 10) / 2, cls.knock ?? 0, m);
     else if (cls?.volley) {
       // A fan: each bolt at a random angle within it. Bolts of one volley stack on the same monster.
       const volley = this.nextVolley++;
-      const arts = this.shotArts(who, cls, gun, mode, Math.hypot(target.x - x, target.y - y), range);
+      const arts = this.shotArts(who, cls, gun, mode, hyp(target.x - x, target.y - y), range);
       for (let i = 0; i < cls.volley + extra + gearShots; i++) {
         const a = aim + (g.rng() - 0.5) * (cls.fan ?? 0);
         const k = i >= cls.volley + extra ? gearDmg : 1;
@@ -3071,12 +3089,12 @@ export class Field {
     } else if (cls?.creep) {
       // Chekhov's Gun: one massive round crawling across the whole field (out past its far edge), crushing every
       // monster it touches, once each (CHEKHOV).
-      const across = Math.hypot(this.halfW, this.halfH) * 2.2;
+      const across = hyp(this.halfW, this.halfH) * 2.2;
       this.shoot(who, 'mass', x, y, aim, CHEKHOV.speed, across, { pierce: Infinity, size: CHEKHOV.size, mode: m });
     } else {
       // A longbow's follow-through grows with the Hunter's range.
       const follow = cls?.followThrough ? cls.followThrough * (range / (MAIN_RANGE * cls.range)) : undefined;
-      const arts = this.shotArts(who, cls, gun, mode, Math.hypot(target.x - x, target.y - y), range);
+      const arts = this.shotArts(who, cls, gun, mode, hyp(target.x - x, target.y - y), range);
       fan((a, k) => this.shoot(who, cls?.projectile ?? 'bolt', x, y, a, BULLET_SPEED, range, { pierce: g.pierceOf(who, mode), followThrough: follow, bounces: cls?.bounces, mode: m, ...withShare(arts(), k) }));
       if (cls && !encore) this.extraShots(who, x, y, aim, target, cls, gun, range, mode, arts);
     }
@@ -3252,7 +3270,7 @@ export class Field {
       const hold = ((sp.hold ?? 1) + (t?.holdLong ?? 0)) * g.lastingMult(by);
       const harvest: Enemy[] = [];
       for (const o of [...this.enemies])
-        if (o.hp > 0 && Math.hypot(o.x - tx, o.y - ty) <= radius + o.r) {
+        if (o.hp > 0 && hyp(o.x - tx, o.y - ty) <= radius + o.r) {
           this.hitWith(by, o, dmg, tx, ty, undefined, undefined, true, true, only);
           const held = hold * (o.boss ? 0.25 : 1);
           o.held = Math.max(o.held ?? 0, held);
@@ -3262,7 +3280,7 @@ export class Field {
       for (const d of harvest) {
         this.events.push({ type: 'spell', fx: 'bones', x: d.x, y: d.y, r: radius * 0.5, color: '#efe4c8' });
         for (const o of [...this.enemies])
-          if (o.hp > 0 && Math.hypot(o.x - d.x, o.y - d.y) <= radius * 0.5 + o.r) {
+          if (o.hp > 0 && hyp(o.x - d.x, o.y - d.y) <= radius * 0.5 + o.r) {
             this.hitWith(by, o, dmg * 0.5, d.x, d.y, undefined, undefined, true, true, only);
             o.held = Math.max(o.held ?? 0, hold * 0.5 * (o.boss ? 0.25 : 1));
           }
@@ -3274,19 +3292,19 @@ export class Field {
       // hits everything around it, knocks it back and cracks its armour (Exposed); sparks shower down around it.
       const tx = target.x;
       const ty = target.y;
-      const dist = Math.hypot(tx - x, ty - y);
+      const dist = hyp(tx - x, ty - y);
       const dtype = only ?? sp.damageType;
       this.events.push({ type: 'phantom', weapon: 'hammer', x, y, a, r: dist, arc: 0, color: DAMAGE_TYPES[dtype].color });
       this.events.push({ type: 'slam', x: tx, y: ty, r: radius, color: DAMAGE_TYPES[dtype].color });
       // Masterwork: cracked for longer; Exposed Seams: crits on it hit harder while it is.
       const expose = sp.hammer.expose * g.lastingMult(by) * (1 + (t?.exposeLong ?? 0));
       for (const o of [...this.enemies]) {
-        if (o.hp <= 0 || Math.hypot(o.x - tx, o.y - ty) > radius + o.r) continue;
+        if (o.hp <= 0 || hyp(o.x - tx, o.y - ty) > radius + o.r) continue;
         this.hitWith(by, o, dmg, tx, ty, undefined, undefined, true, true, dtype);
         o.exposed = Math.max(o.exposed ?? 0, o.boss ? expose / 2 : expose);
         if (t?.seams) o.seams = Math.max(o.seams ?? 0, t.seams);
         if (o.hp > 0 && !o.boss && sp.knock) {
-          const d = Math.hypot(o.x - tx, o.y - ty) || 1;
+          const d = hyp(o.x - tx, o.y - ty) || 1;
           o.kx += ((o.x - tx) / d) * sp.knock;
           o.ky += ((o.y - ty) / d) * sp.knock;
         }
@@ -3320,11 +3338,11 @@ export class Field {
     if (sp.kind === 'punch') {
       // Sciirj's Mountain Fist: waits until a monster is within reach, then one huge blow at everything in front
       // of him, knocking the survivors far back.
-      if (Math.hypot(target.x - x, target.y - y) > radius + target.r) return false;
+      if (hyp(target.x - x, target.y - y) > radius + target.r) return false;
       // Mountain Breaker: all round him.
       const arc = t?.fistCircle ? Math.PI * 2 : (sp.arc ?? 1.6);
       const struck = this.enemies.filter((o) => {
-        if (o.hp <= 0 || Math.hypot(o.x - x, o.y - y) > radius + o.r) return false;
+        if (o.hp <= 0 || hyp(o.x - x, o.y - y) > radius + o.r) return false;
         let da = Math.atan2(o.y - y, o.x - x) - a;
         da = Math.atan2(Math.sin(da), Math.cos(da));
         return Math.abs(da) <= arc / 2;
@@ -3336,7 +3354,7 @@ export class Field {
         if (o.hp <= 0 || o.boss) continue;
         if (t?.palm) o.held = Math.max(o.held ?? 0, t.palm);
         if (!t?.crash) continue;
-        const d = Math.hypot(o.x - x, o.y - y) || 1;
+        const d = hyp(o.x - x, o.y - y) || 1;
         const ux = (o.x - x) / d;
         const uy = (o.y - y) / d;
         const fly = (sp.knock ?? 0) * 0.25;
@@ -3357,13 +3375,13 @@ export class Field {
     if (sp.kind === 'charm') {
       // Norm's Smooth Talk: the monsters nearest him (within reach) turn on their own for a while.
       const near = this.enemies
-        .filter((o) => o.hp > 0 && !o.boss && !o.charm && !o.fleeing && Math.hypot(o.x - x, o.y - y) <= radius + o.r)
-        .sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))
+        .filter((o) => o.hp > 0 && !o.boss && !o.charm && !o.fleeing && hyp(o.x - x, o.y - y) <= radius + o.r)
+        .sort((p, q) => hyp(p.x - x, p.y - y) - hyp(q.x - x, q.y - y))
         .slice(0, CHARM_MAX + Math.round(t?.extra ?? 0));
       if (!near.length) return false;
       this.events.push({ type: 'nova', x, y, r: radius, color: '#ff8ad0' });
       // Silver Tongue: a Guardian in reach is dazed for a moment.
-      if (t?.charmBoss) for (const o of this.enemies) if (o.boss && o.hp > 0 && Math.hypot(o.x - x, o.y - y) <= radius + o.r) o.held = Math.max(o.held ?? 0, t.charmBoss);
+      if (t?.charmBoss) for (const o of this.enemies) if (o.boss && o.hp > 0 && hyp(o.x - x, o.y - y) <= radius + o.r) o.held = Math.max(o.held ?? 0, t.charmBoss);
       for (const o of near) {
         // Double Date: more at a time; Love Bites: they attack harder; Heartbreak: they burst when it wears off.
         o.charm = { left: CHARM_TIME * g.lastingMult(by) * (t?.extra ? 0.75 : 1), by, frac: dmg * (1 + (t?.loveBites ?? 0)), bite: CHARM_BITE * 0.5, ...(t?.heartbreak ? { hb: t.heartbreak } : {}) };
@@ -3383,7 +3401,7 @@ export class Field {
         const lo = faces[0] <= faces[1] ? 0 : 1;
         faces[lo] = Math.max(faces[lo], roll());
       }
-      const land = Math.min(Math.hypot(target.x - x, target.y - y), range);
+      const land = Math.min(hyp(target.x - x, target.y - y), range);
       const ang = a + (rng() - 0.5) * 0.4;
       this.dice.push({
         by,
@@ -3422,7 +3440,7 @@ export class Field {
       }
       this.events.push({ type: 'nova', x, y, r: count > 2 ? 44 : 30, color: sp.summon.look === 'wolf' ? '#8fdc7a' : sp.summon.look === 'skeleton' ? '#7fd8e0' : '#d8a878' });
     } else if (sp.kind === 'potion') {
-      const d = Math.hypot(target.x - x, target.y - y);
+      const d = hyp(target.x - x, target.y - y);
       this.shoot(by, 'potion', x, y, a, 300, d, { radius, dmg, tx: target.x, ty: target.y, special: true, dtype: only, ticks: sp.ticks });
     } else this.shoot(by, 'fireball', x, y, a, 380, range, { radius, dmg, special: true, dtype: only });
     return true;
@@ -3494,7 +3512,7 @@ export class Field {
       e.charm = undefined;
       if (c.hb && e.hp > 0) {
         this.events.push({ type: 'nova', x: e.x, y: e.y, r: e.r + 40, color: '#ff8ad0' });
-        for (const o of [...this.enemies]) if (o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= e.r + o.r + 40) this.damage(o, e.maxHp * c.hb, false, 0, 0, c.by, 'physical');
+        for (const o of [...this.enemies]) if (o !== e && o.hp > 0 && hyp(o.x - e.x, o.y - e.y) <= e.r + o.r + 40) this.damage(o, e.maxHp * c.hb, false, 0, 0, c.by, 'physical');
       }
       return;
     }
@@ -3512,7 +3530,7 @@ export class Field {
     if (!t) return;
     const dx = t.x - e.x;
     const dy = t.y - e.y;
-    const d = Math.hypot(dx, dy) || 1;
+    const d = hyp(dx, dy) || 1;
     const reach = e.r + t.r + 2;
     if (d > reach) {
       const step = Math.min(speed * 1.2 * dt, d - reach);
@@ -3578,7 +3596,7 @@ export class Field {
       }
       const r = total >= 10 ? d.radius * 1.6 : d.radius;
       this.events.push({ type: total >= 10 ? 'explode' : 'nova', x, y, r, color: total >= 10 ? '#ffb040' : '#f0e6c8' });
-      for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - x, o.y - y) <= r + o.r) hit(o, mult);
+      for (const o of [...this.enemies]) if (o.hp > 0 && hyp(o.x - x, o.y - y) <= r + o.r) hit(o, mult);
     }
     this.dice = this.dice.filter((d) => d.age < DICE_FLIGHT + DICE_REST);
   }
@@ -3615,7 +3633,7 @@ export class Field {
       if (cast && pk !== t.by) this.castTwins(t.by, t.special, t.x, t.y, target, range, radius, dmg, only, pk);
       // Margin Notes: what it struck takes more from everyone for a while.
       const notes = this.perk(t.by, 'marginNotes');
-      if (cast && notes) for (const o of this.enemies) if (o.hp > 0 && Math.hypot(o.x - target.x, o.y - target.y) <= radius + o.r) this.markFor(o, notes, VULN_TIME);
+      if (cast && notes) for (const o of this.enemies) if (o.hp > 0 && hyp(o.x - target.x, o.y - target.y) <= radius + o.r) this.markFor(o, notes, VULN_TIME);
       t.cast = cast || t.age > TOME_LIFE - 0.2;
     }
     this.tomes = this.tomes.filter((t) => t.age < TOME_LIFE);
@@ -3885,7 +3903,7 @@ export class Field {
         this.events.push({ type: 'phantom', weapon: 'hammer', x, y, a: aim, r: r * SLAM_OFFSET, arc: 0, color });
         this.events.push({ type: 'slam', x: cx, y: cy, r, color });
         const knock = (cls.knock ?? 300) * MELEE_ARTS.phantomHammerKnock;
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - cx, e.y - cy) <= r + e.r) this.meleeHit(who, e, power, x, y, knock);
+        for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - cx, e.y - cy) <= r + e.r) this.meleeHit(who, e, power, x, y, knock);
         break;
       }
       case 'aftershock': {
@@ -3903,7 +3921,7 @@ export class Field {
         // A full spin: everything all the way around is hit, and monsters further out are drawn in.
         const r = reach * MELEE_ARTS.whirlReach * g.radiusMult(who);
         for (const e of this.enemies) {
-          const d = Math.hypot(e.x - x, e.y - y);
+          const d = hyp(e.x - x, e.y - y);
           if (e.boss || e.hp <= 0 || d <= r || d > reach * MELEE_ARTS.pullReach * g.radiusMult(who)) continue;
           e.x += (x - e.x) * MELEE_ARTS.pull;
           e.y += (y - e.y) * MELEE_ARTS.pull;
@@ -4015,7 +4033,7 @@ export class Field {
     if (a.harpoon) {
       // Dragged part of the way back toward whoever shot it.
       const h = b.shooter === this.lead ? { x: 0, y: 0 } : (this.helpers.find((x) => x.id === b.shooter) ?? { x: 0, y: 0 });
-      const d = Math.hypot(e.x - h.x, e.y - h.y);
+      const d = hyp(e.x - h.x, e.y - h.y);
       const k = Math.min(MELEE_ARTS.harpoonPull, Math.max(0, (d - e.r - 50) / Math.max(1, d)));
       this.events.push({ type: 'beam', x1: h.x, y1: h.y, x2: e.x, y2: e.y, color: '#c8b48a', width: 1.5 });
       e.x += (h.x - e.x) * k;
@@ -4044,7 +4062,7 @@ export class Field {
     const color = DAMAGE_TYPES[dtype].color;
     const aim = Math.atan2(b.vy, b.vx);
     const around = (r: number, k: number) => {
-      for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= r + o.r) this.spellHit(c, o, k, e.x, e.y);
+      for (const o of [...this.enemies]) if (o.hp > 0 && hyp(o.x - e.x, o.y - e.y) <= r + o.r) this.spellHit(c, o, k, e.x, e.y);
     };
     switch (dtype) {
       case 'fire':
@@ -4126,10 +4144,10 @@ export class Field {
         for (let i = 0; i < 6; i++) {
           ex = (g.rng() * 2 - 1) * this.halfW * 0.85;
           ey = (g.rng() * 2 - 1) * this.halfH * 0.85;
-          if (Math.hypot(ex - e.x, ey - e.y) > 120) break;
+          if (hyp(ex - e.x, ey - e.y) > 120) break;
         }
         const a = Math.atan2(e.y - ey, e.x - ex);
-        const len = Math.hypot(this.halfW, this.halfH) * 2;
+        const len = hyp(this.halfW, this.halfH) * 2;
         this.events.push({ type: 'spell', fx: 'eye', x: ex, y: ey, r: 26, a, color: DAMAGE_TYPES.fire.color });
         this.spellHits.push({ c: { who, dtype: 'fire', base }, t: EYE_OF_FLAME.delay, x: ex, y: ey, r: 0, k: EYE_OF_FLAME.k, beam: { a, len, w: EYE_OF_FLAME.width * g.radiusMult(who) } });
         break;
@@ -4164,7 +4182,7 @@ export class Field {
       }
       case 'eternalLegion':
         // Cursed ground under the whole field: everything that dies rises (it deals no damage of its own).
-        this.zones.push({ kind: 'raiseDead', c: { who, dtype: 'decay', base }, x: 0, y: 0, r: Math.hypot(this.halfW, this.halfH) * 2, vx: 0, vy: 0, life: 8 * this.game.lastingMult(who), max: 8 * this.game.lastingMult(who), tick: 0, k: 0, touched: new Map() });
+        this.zones.push({ kind: 'raiseDead', c: { who, dtype: 'decay', base }, x: 0, y: 0, r: hyp(this.halfW, this.halfH) * 2, vx: 0, vy: 0, life: 8 * this.game.lastingMult(who), max: 8 * this.game.lastingMult(who), tick: 0, k: 0, touched: new Map() });
         this.events.push({ type: 'nova', x, y, r: 200, color: DAMAGE_TYPES.decay.color });
         break;
     }
@@ -4216,7 +4234,7 @@ export class Field {
       for (const e of [...this.enemies]) {
         if (e.hp <= 0 || FLYING.has(e.type)) continue;
         const t = Math.max(0, Math.min(1, ((e.x - f.x1) * dx + (e.y - f.y1) * dy) / len2));
-        if (Math.hypot(f.x1 + dx * t - e.x, f.y1 + dy * t - e.y) <= f.width / 2 + e.r) this.hitWith(f.who, e, f.power, e.x, e.y + 20, undefined, f.mode);
+        if (hyp(f.x1 + dx * t - e.x, f.y1 + dy * t - e.y) <= f.width / 2 + e.r) this.hitWith(f.who, e, f.power, e.x, e.y + 20, undefined, f.mode);
       }
     }
     this.fissures = this.fissures.filter((f) => f.life > 0);
@@ -4311,7 +4329,7 @@ export class Field {
       const a = Math.atan2(e.y - oy, e.x - ox);
       if (h) h.aim = a;
       else this.aim = a;
-      const d = Math.hypot(e.x - ox, e.y - oy);
+      const d = hyp(e.x - ox, e.y - oy);
       if (d <= cls.reach! + e.r) {
         this.events.push({ type: 'beam', x1: ox, y1: oy, x2: ox + Math.cos(a) * (d - e.r * 0.3), y2: oy + Math.sin(a) * (d - e.r * 0.3), color: this.typeColor(s.who, s.mode), width: 3 });
         this.meleeHit(s.who, e, 1, ox, oy, s.last ? (cls.knock ?? 0) : 0, s.mode);
@@ -4351,7 +4369,7 @@ export class Field {
     // `maxGrow` times its own size, for bursts that set each other off).
     r *= Math.min(maxGrow, this.game.radiusMult(who));
     this.events.push({ type: 'nova', x, y, r, color: DAMAGE_TYPES[dtype].color, pulse: dtype });
-    for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= r + e.r) this.abilityHit(who, e, base, dtype, true);
+    for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - x, e.y - y) <= r + e.r) this.abilityHit(who, e, base, dtype, true);
   }
 
   /** A melee attack with a wave-sending accessory (the Flame Crown): sometimes a wave bursts out. */
@@ -4372,7 +4390,7 @@ export class Field {
     for (const w of wearers) {
       for (const { uid, effect: ef, stars, def } of this.game.gearEffects(w.who)) {
         if (ef.kind === 'chill') {
-          for (const e of this.enemies) if (!e.boss && !this.immuneTo(e, 'frost') && Math.hypot(e.x - w.x, e.y - w.y) <= ef.radius * this.game.radiusMult(w.who) + e.r) e.slow = Math.max(e.slow ?? 0, 0.2);
+          for (const e of this.enemies) if (!e.boss && !this.immuneTo(e, 'frost') && hyp(e.x - w.x, e.y - w.y) <= ef.radius * this.game.radiusMult(w.who) + e.r) e.slow = Math.max(e.slow ?? 0, 0.2);
           continue;
         }
         const cd = effectCooldown(ef);
@@ -4411,7 +4429,7 @@ export class Field {
       }
       case 'strike': {
         // Lightning from above: random monsters in range, each bolt arcing on (Lightning's effect).
-        const near = this.enemies.filter((e) => e.hp > 0 && !e.fleeing && Math.hypot(e.x - x, e.y - y) <= ef.range + e.r);
+        const near = this.enemies.filter((e) => e.hp > 0 && !e.fleeing && hyp(e.x - x, e.y - y) <= ef.range + e.r);
         if (!near.length) return false;
         for (let i = 0; i < ef.targets && near.length; i++) {
           const e = near.splice(Math.floor(this.game.rng() * near.length), 1)[0];
@@ -4471,12 +4489,12 @@ export class Field {
         break;
       case 'arcaneBolts':
         // Out to the edge of the field, through everything.
-        for (let i = 0; i < sp.count!; i++) shot('spell', aim + (i - (sp.count! - 1) / 2) * sp.spread!, { pierce: Infinity, reach: Math.hypot(this.halfW, this.halfH) * 2 });
+        for (let i = 0; i < sp.count!; i++) shot('spell', aim + (i - (sp.count! - 1) / 2) * sp.spread!, { pierce: Infinity, reach: hyp(this.halfW, this.halfH) * 2 });
         break;
       case 'iceSpikes': {
         // A line of spikes from the Hunter toward the monster, each erupting a moment after the last.
         const step = sp.r! * 1.5;
-        const d0 = Math.max(step, Math.hypot(target.x - x, target.y - y) - (sp.count! / 2) * step);
+        const d0 = Math.max(step, hyp(target.x - x, target.y - y) - (sp.count! / 2) * step);
         for (let i = 0; i < sp.count!; i++) {
           const d = d0 + i * step;
           this.spellHits.push({ c, t: i * 0.06, x: x + Math.cos(aim) * d, y: y + Math.sin(aim) * d, r: sp.r! * area, k: sp.k, fx: 'spike' });
@@ -4487,7 +4505,7 @@ export class Field {
         const reach = sp.r! * area;
         this.events.push({ type: 'spell', fx: 'cone', x, y, r: reach, a: aim, arc: sp.spread! * 2, color });
         for (const e of [...this.enemies]) {
-          const d = Math.hypot(e.x - x, e.y - y);
+          const d = hyp(e.x - x, e.y - y);
           if (e.hp <= 0 || d > reach + e.r) continue;
           const off = Math.abs(Math.atan2(Math.sin(Math.atan2(e.y - y, e.x - x) - aim), Math.cos(Math.atan2(e.y - y, e.x - x) - aim)));
           if (off <= sp.spread! + Math.atan2(e.r, Math.max(1, d))) this.spellHit(c, e, sp.k, x, y);
@@ -4529,7 +4547,7 @@ export class Field {
       case 'raiseDead':
       case 'gravityAnchor': {
         // Where the monsters are thickest around the target.
-        const near = this.enemies.filter((o) => o.hp > 0 && Math.hypot(o.x - target.x, o.y - target.y) <= sp.r! * area);
+        const near = this.enemies.filter((o) => o.hp > 0 && hyp(o.x - target.x, o.y - target.y) <= sp.r! * area);
         const cx = near.reduce((a, o) => a + o.x, 0) / near.length;
         const cy = near.reduce((a, o) => a + o.y, 0) / near.length;
         this.zones.push({ kind: spell, c, x: cx, y: cy, r: sp.r! * area, vx: 0, vy: 0, life: sp.life! * this.game.lastingMult(c.who), max: sp.life! * this.game.lastingMult(c.who), tick: 0, k: sp.k, touched: new Map() });
@@ -4554,7 +4572,7 @@ export class Field {
         const reach = sp.r! * area;
         this.events.push({ type: 'spell', fx: 'spray', x, y, r: reach, a: aim, arc: sp.spread! * 2, color });
         for (const e of [...this.enemies]) {
-          const d = Math.hypot(e.x - x, e.y - y);
+          const d = hyp(e.x - x, e.y - y);
           if (e.hp <= 0 || d > reach + e.r) continue;
           const off = Math.abs(Math.atan2(Math.sin(Math.atan2(e.y - y, e.x - x) - aim), Math.cos(Math.atan2(e.y - y, e.x - x) - aim)));
           if (off <= sp.spread! + Math.atan2(e.r, Math.max(1, d))) this.spellHit(c, e, sp.k, x, y);
@@ -4575,7 +4593,7 @@ export class Field {
       }
       case 'plague': {
         this.events.push({ type: 'nova', x: target.x, y: target.y, r: sp.r! * area, color });
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - target.x, e.y - target.y) <= sp.r! * area + e.r) this.infect(e, c, this.spellAmount(c, e) * sp.k);
+        for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - target.x, e.y - target.y) <= sp.r! * area + e.r) this.infect(e, c, this.spellAmount(c, e) * sp.k);
         break;
       }
     }
@@ -4632,7 +4650,7 @@ export class Field {
         const x = rain.x + Math.cos(ang) * d;
         const y = rain.y + Math.sin(ang) * d;
         this.events.push({ type: 'spell', fx: 'arrows', x, y, r: ARROW_RAIN.arrow, color: DAMAGE_TYPES[rain.c.dtype].color });
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= ARROW_RAIN.arrow + e.r) this.spellHit(rain.c, e, rain.k, x, y);
+        for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - x, e.y - y) <= ARROW_RAIN.arrow + e.r) this.spellHit(rain.c, e, rain.k, x, y);
       }
     }
     this.rains = this.rains.filter((rain) => rain.left > 0);
@@ -4665,7 +4683,7 @@ export class Field {
       const color = DAMAGE_TYPES[h.c.dtype].color;
       if (h.fx === 'storm') {
         // Lightning from the sky on a monster near the spot.
-        const near = this.enemies.filter((e) => e.hp > 0 && Math.hypot(e.x - h.x, e.y - h.y) <= h.r + e.r);
+        const near = this.enemies.filter((e) => e.hp > 0 && hyp(e.x - h.x, e.y - h.y) <= h.r + e.r);
         if (near.length) {
           const e = near[Math.floor(this.game.rng() * near.length)];
           this.events.push({ type: 'beam', x1: e.x + (this.game.rng() - 0.5) * 60, y1: e.y - 220, x2: e.x, y2: e.y, color, width: 3, zigzag: true });
@@ -4688,7 +4706,7 @@ export class Field {
         continue;
       }
       if (h.fx) this.events.push({ type: 'spell', fx: h.fx, x: h.x, y: h.y, r: h.r, color });
-      for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - h.x, e.y - h.y) <= h.r + e.r) this.spellHit(h.c, e, h.k, h.x, h.y);
+      for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - h.x, e.y - h.y) <= h.r + e.r) this.spellHit(h.c, e, h.k, h.x, h.y);
     }
     this.spellHits = this.spellHits.filter((h) => h.t > 0);
     if (this.fissures.length) this.runFissures(dt);
@@ -4702,29 +4720,29 @@ export class Field {
       if (z.kind === 'boulder') {
         // Crushes each monster it rolls into once, knocking it aside and losing speed, until it stops and breaks.
         for (const e of [...this.enemies]) {
-          if (e.hp <= 0 || z.touched.has(e.id) || Math.hypot(e.x - z.x, e.y - z.y) > z.r + e.r) continue;
+          if (e.hp <= 0 || z.touched.has(e.id) || hyp(e.x - z.x, e.y - z.y) > z.r + e.r) continue;
           z.touched.set(e.id, z.life);
           this.spellHit(z.c, e, z.k, z.x, z.y);
           if (!e.boss) {
             const sx = Math.sign((e.x - z.x) * -z.vy + (e.y - z.y) * z.vx) || 1;
-            const v = Math.hypot(z.vx, z.vy) || 1;
+            const v = hyp(z.vx, z.vy) || 1;
             e.kx += (-z.vy / v) * sx * 160;
             e.ky += (z.vx / v) * sx * 160;
           }
           z.vx *= BOULDER.slow;
           z.vy *= BOULDER.slow;
         }
-        const v = Math.hypot(z.vx, z.vy);
+        const v = hyp(z.vx, z.vy);
         if (v > 0) {
           const k = Math.max(0, v - BOULDER.friction * dt) / v;
           z.vx *= k;
           z.vy *= k;
         }
-        if (Math.hypot(z.vx, z.vy) < BOULDER.stop && z.life > 0) {
+        if (hyp(z.vx, z.vy) < BOULDER.stop && z.life > 0) {
           z.life = 0;
           const r = z.r * BOULDER.breakR;
           this.events.push({ type: 'spell', fx: 'break', x: z.x, y: z.y, r, color: DAMAGE_TYPES.physical.color });
-          for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= r + e.r) this.spellHit(z.c, e, BOULDER.breakK * (z.n ?? 1), z.x, z.y);
+          for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - z.x, e.y - z.y) <= r + e.r) this.spellHit(z.c, e, BOULDER.breakK * (z.n ?? 1), z.x, z.y);
         }
         continue;
       }
@@ -4734,7 +4752,7 @@ export class Field {
           if (o.hp <= 0 || o.boss || this.immuneTo(o, 'void')) continue;
           const dx = z.x - o.x;
           const dy = z.y - o.y;
-          const d = Math.hypot(dx, dy);
+          const d = hyp(dx, dy);
           if (d > z.r + o.r || d < 4) continue;
           const step = Math.min(d - 4, STATUS.well.pull * dt);
           o.x += (dx / d) * step;
@@ -4742,7 +4760,7 @@ export class Field {
         }
         if (z.life <= 0) {
           this.events.push({ type: 'explode', x: z.x, y: z.y, r: z.r * ANCHOR_COLLAPSE.r, color: DAMAGE_TYPES.void.color });
-          for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= z.r * ANCHOR_COLLAPSE.r + e.r) this.spellHit(z.c, e, ANCHOR_COLLAPSE.k * (z.n ?? 1), z.x, z.y);
+          for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - z.x, e.y - z.y) <= z.r * ANCHOR_COLLAPSE.r + e.r) this.spellHit(z.c, e, ANCHOR_COLLAPSE.k * (z.n ?? 1), z.x, z.y);
         }
       }
       if (z.kind === 'lightningBall') {
@@ -4750,15 +4768,15 @@ export class Field {
           // Its end: a burst of lightning where it is.
           const r = z.r * LIGHTNING_BALL.burstR;
           this.events.push({ type: 'spell', fx: 'lburst', x: z.x, y: z.y, r, color: DAMAGE_TYPES.lightning.color });
-          for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= r + e.r) this.spellHit(z.c, e, z.k * LIGHTNING_BALL.burstK, z.x, z.y);
+          for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - z.x, e.y - z.y) <= r + e.r) this.spellHit(z.c, e, z.k * LIGHTNING_BALL.burstK, z.x, z.y);
           continue;
         }
         if (z.tick > 0) continue;
         // Zaps the nearest few monsters in reach.
         z.tick = sp.tick!;
         const near = this.enemies
-          .filter((e) => e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.r)
-          .sort((p, q) => Math.hypot(p.x - z.x, p.y - z.y) - Math.hypot(q.x - z.x, q.y - z.y))
+          .filter((e) => e.hp > 0 && hyp(e.x - z.x, e.y - z.y) <= z.r + e.r)
+          .sort((p, q) => hyp(p.x - z.x, p.y - z.y) - hyp(q.x - z.x, q.y - z.y))
           .slice(0, sp.count!);
         for (const e of near) {
           this.events.push({ type: 'beam', x1: z.x, y1: z.y, x2: e.x, y2: e.y, color: DAMAGE_TYPES.lightning.color, width: 2, zigzag: true });
@@ -4775,12 +4793,12 @@ export class Field {
         const px = z.x + Math.cos(a) * d;
         const py = z.y + Math.sin(a) * d;
         this.events.push({ type: 'spell', fx: 'drop', x: px, y: py, r: 22, color: DAMAGE_TYPES.acid.color });
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - px, e.y - py) <= 22 + e.r) this.spellHit(z.c, e, z.k, px, py - 30);
+        for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - px, e.y - py) <= 22 + e.r) this.spellHit(z.c, e, z.k, px, py - 30);
         continue;
       }
       z.tick = sp.tick ?? 0.5;
       for (const e of [...this.enemies]) {
-        if (e.hp <= 0 || Math.hypot(e.x - z.x, e.y - z.y) > z.r + e.r) continue;
+        if (e.hp <= 0 || hyp(e.x - z.x, e.y - z.y) > z.r + e.r) continue;
         if (z.kind === 'poisonMist') {
           // Each monster the cloud touches is poisoned (again, if it's still in it a second later).
           if ((z.touched.get(e.id) ?? -Infinity) > z.life + 1) continue;
@@ -4789,7 +4807,7 @@ export class Field {
         this.spellHit(z.c, e, z.k, z.x, z.y);
       }
     }
-    this.zones = this.zones.filter((z) => z.life > 0 && Math.hypot(z.x, z.y) < Math.hypot(this.halfW, this.halfH) + z.r * 2);
+    this.zones = this.zones.filter((z) => z.life > 0 && hyp(z.x, z.y) < hyp(this.halfW, this.halfH) + z.r * 2);
 
     // The plague spreads by touch.
     for (const e of this.enemies) {
@@ -4801,7 +4819,7 @@ export class Field {
         continue;
       }
       for (const o of this.enemies)
-        if (o !== e && !o.plague && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= e.r + o.r + 4) {
+        if (o !== e && !o.plague && o.hp > 0 && hyp(o.x - e.x, o.y - e.y) <= e.r + o.r + 4) {
           this.infect(o, { who: p.by, dtype: 'poison' }, p.amount * PLAGUE_SPREAD);
           if (o.plague) this.events.push({ type: 'nova', x: o.x, y: o.y, r: o.r + 6, color: DAMAGE_TYPES.poison.color });
         }
@@ -4810,7 +4828,7 @@ export class Field {
 
   /** Raise Dead: a monster dying on cursed ground rises to fight for whoever cursed it. */
   private raiseFallen(e: Enemy): void {
-    const z = this.zones.find((z) => z.kind === 'raiseDead' && Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.r);
+    const z = this.zones.find((z) => z.kind === 'raiseDead' && hyp(e.x - z.x, e.y - z.y) <= z.r + e.r);
     if (!z || e.boss) return;
     // A cap per Hunter: with monsters pouring in, the risen would otherwise pile up into the hundreds.
     let risen = 0;
@@ -4884,7 +4902,7 @@ export class Field {
       if (!e) continue;
       const dx = e.x - s.x;
       const dy = e.y - s.y;
-      const d = Math.hypot(dx, dy) || 1;
+      const d = hyp(dx, dy) || 1;
       const reach = SUMMON_RADIUS + e.r;
       if (d > reach) {
         const step = Math.min(sm.speed * dt, d - reach + 1);
@@ -4913,7 +4931,7 @@ export class Field {
       const k = this.perk(s.who, s.look === 'puppet' ? 'finalBow' : s.look === 'skeleton' ? 'boneBurst' : 'finalBow') * (s.look === 'wolf' ? 0 : 1);
       if (!k) continue;
       this.events.push({ type: 'nova', x: s.x, y: s.y, r: 40, color: s.look === 'skeleton' ? '#7fd8e0' : '#d8a878' });
-      for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - s.x, o.y - s.y) <= 40 + o.r) this.hitWith(s.who, o, s.own.mult * k * (s.big ? BIG_SUMMON : 1), s.x, s.y, undefined, undefined, true, true);
+      for (const o of [...this.enemies]) if (o.hp > 0 && hyp(o.x - s.x, o.y - s.y) <= 40 + o.r) this.hitWith(s.who, o, s.own.mult * k * (s.big ? BIG_SUMMON : 1), s.x, s.y, undefined, undefined, true, true);
     }
     this.boost = 1;
     this.summons = this.summons.filter((s) => s.life > 0);
@@ -4961,10 +4979,10 @@ export class Field {
   /** Every monster within `r` of (x, y) takes a summon's strike × `k`, knocked `knock` away from there. */
   private summonArea(s: Summon, x: number, y: number, r: number, k: number, knock = 0): void {
     for (const e of [...this.enemies]) {
-      if (e.hp <= 0 || Math.hypot(e.x - x, e.y - y) > r + e.r) continue;
+      if (e.hp <= 0 || hyp(e.x - x, e.y - y) > r + e.r) continue;
       this.summonHit(s, e, k);
       if (knock && e.hp > 0 && !e.boss) {
-        const d = Math.hypot(e.x - x, e.y - y) || 1;
+        const d = hyp(e.x - x, e.y - y) || 1;
         e.kx += ((e.x - x) / d) * knock;
         e.ky += ((e.y - y) / d) * knock;
       }
@@ -4977,8 +4995,8 @@ export class Field {
     if (!key || s.raised) return;
     if (key === 'thunderbird') {
       const near = this.enemies
-        .filter((o) => o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= 90 + o.r)
-        .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y));
+        .filter((o) => o !== e && o.hp > 0 && hyp(o.x - e.x, o.y - e.y) <= 90 + o.r)
+        .sort((a, b) => hyp(a.x - e.x, a.y - e.y) - hyp(b.x - e.x, b.y - e.y));
       let from = { x: e.x, y: e.y };
       for (const o of near.slice(0, 3)) {
         this.events.push({ type: 'beam', x1: from.x, y1: from.y, x2: o.x, y2: o.y, color: DAMAGE_TYPES.lightning.color, width: 2, zigzag: true });
@@ -5073,7 +5091,7 @@ export class Field {
           for (const o of [...this.enemies]) {
             if (o.hp <= 0) continue;
             const t = Math.max(0, Math.min(1, ((o.x - s.x) * (x2 - s.x) + (o.y - s.y) * (y2 - s.y)) / (320 * 320)));
-            if (Math.hypot(s.x + (x2 - s.x) * t - o.x, s.y + (y2 - s.y) * t - o.y) <= o.r + 8) this.summonHit(s, o, 1.2);
+            if (hyp(s.x + (x2 - s.x) * t - o.x, s.y + (y2 - s.y) * t - o.y) <= o.r + 8) this.summonHit(s, o, 1.2);
           }
         }
         break;
@@ -5107,7 +5125,7 @@ export class Field {
         const r = 110 * rm;
         this.events.push({ type: 'spell', fx: 'cone', x: s.x, y: s.y, r, color: DAMAGE_TYPES.fire.color, a, arc: 1 });
         for (const o of [...this.enemies]) {
-          if (o.hp <= 0 || Math.hypot(o.x - s.x, o.y - s.y) > r + o.r) continue;
+          if (o.hp <= 0 || hyp(o.x - s.x, o.y - s.y) > r + o.r) continue;
           let da = Math.atan2(o.y - s.y, o.x - s.x) - a;
           da = Math.atan2(Math.sin(da), Math.cos(da));
           if (Math.abs(da) <= 0.5) this.summonHit(s, o, 0.8);
@@ -5123,7 +5141,7 @@ export class Field {
         this.events.push({ type: 'beam', x1: s.x, y1: s.y, x2: e.x, y2: e.y, color: '#e8e8e0', width: 2 });
         this.events.push({ type: 'nova', x: e.x, y: e.y, r, color: '#e8e8e0' });
         for (const o of [...this.enemies]) {
-          if (o.hp <= 0 || Math.hypot(o.x - e.x, o.y - e.y) > r + o.r) continue;
+          if (o.hp <= 0 || hyp(o.x - e.x, o.y - e.y) > r + o.r) continue;
           o.held = Math.max(o.held ?? 0, 1.5 * (o.boss ? 0.25 : 1));
           this.summonHit(s, o, 0.5);
         }
@@ -5141,7 +5159,7 @@ export class Field {
           ab.used = true;
           const r = 80 * rm;
           this.events.push({ type: 'wave', x: s.x, y: s.y, r, time: 0.35, color: DAMAGE_TYPES.frost.color });
-          for (const e of this.enemies) if (e.hp > 0 && Math.hypot(e.x - s.x, e.y - s.y) <= r + e.r) e.held = Math.max(e.held ?? 0, 1.5 * (e.boss ? 0.25 : 1));
+          for (const e of this.enemies) if (e.hp > 0 && hyp(e.x - s.x, e.y - s.y) <= r + e.r) e.held = Math.max(e.held ?? 0, 1.5 * (e.boss ? 0.25 : 1));
         }
         break;
       case 'frostSprite': {
@@ -5149,7 +5167,7 @@ export class Field {
         if (!e) break;
         ab.t = 1.5;
         this.events.push({ type: 'beam', x1: s.x, y1: s.y, x2: e.x, y2: e.y, color: DAMAGE_TYPES.frost.color, width: 3 });
-        const near = this.enemies.filter((o) => o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= 70 + o.r).slice(0, 3);
+        const near = this.enemies.filter((o) => o !== e && o.hp > 0 && hyp(o.x - e.x, o.y - e.y) <= 70 + o.r).slice(0, 3);
         const ex = e.x;
         const ey = e.y;
         this.events.push({ type: 'spell', fx: 'iceburst', x: ex, y: ey, r: e.r + 10, color: DAMAGE_TYPES.frost.color });
@@ -5172,21 +5190,21 @@ export class Field {
         this.summonHit(s, e, 2);
         this.events.push({ type: 'slam', x: ex, y: ey, r: 50 * rm, color: '#d8c8a0' });
         for (const o of this.enemies) {
-          if (o === e || o.hp <= 0 || o.boss || Math.hypot(o.x - ex, o.y - ey) > 50 * rm + o.r) continue;
-          const d = Math.hypot(o.x - ex, o.y - ey) || 1;
+          if (o === e || o.hp <= 0 || o.boss || hyp(o.x - ex, o.y - ey) > 50 * rm + o.r) continue;
+          const d = hyp(o.x - ex, o.y - ey) || 1;
           o.kx += ((o.x - ex) / d) * 200;
           o.ky += ((o.y - ey) / d) * 200;
         }
         break;
       }
       case 'griffin': {
-        const e = ready ? this.enemies.find((o) => o.hp > 0 && !o.boss && Math.hypot(o.x - s.x, o.y - s.y) <= 160 + o.r) : undefined;
+        const e = ready ? this.enemies.find((o) => o.hp > 0 && !o.boss && hyp(o.x - s.x, o.y - s.y) <= 160 + o.r) : undefined;
         if (!e) break;
         ab.t = 3;
         this.summonHit(s, e, 1);
         if (e.hp > 0) {
           const [hx, hy] = this.hunterPos(s.who);
-          const d = Math.hypot(e.x - hx, e.y - hy) || 1;
+          const d = hyp(e.x - hx, e.y - hy) || 1;
           e.kx += ((e.x - hx) / d) * 700;
           e.ky += ((e.y - hy) / d) * 700;
           e.held = Math.max(e.held ?? 0, 0.6);
@@ -5196,7 +5214,7 @@ export class Field {
       }
       case 'stormTitan':
         if (ready) {
-          const near = this.enemies.filter((o) => o.hp > 0 && Math.hypot(o.x - s.x, o.y - s.y) <= 220 + o.r);
+          const near = this.enemies.filter((o) => o.hp > 0 && hyp(o.x - s.x, o.y - s.y) <= 220 + o.r);
           if (!near.length) break;
           ab.t = 1;
           const e = near[Math.floor(g.rng() * near.length)];
@@ -5207,7 +5225,7 @@ export class Field {
       case 'voidWyrm':
         for (const e of this.enemies) {
           if (e.hp <= 0 || e.boss) continue;
-          const d = Math.hypot(s.x - e.x, s.y - e.y);
+          const d = hyp(s.x - e.x, s.y - e.y);
           if (d > 120 * rm || d < 4) continue;
           e.kx += ((s.x - e.x) / d) * 500 * dt;
           e.ky += ((s.y - e.y) / d) * 500 * dt;
@@ -5219,7 +5237,7 @@ export class Field {
         break;
       case 'shade': {
         if (!ready) break;
-        const near = this.enemies.filter((o) => o.hp > 0 && Math.hypot(o.x - s.x, o.y - s.y) <= 250 + o.r);
+        const near = this.enemies.filter((o) => o.hp > 0 && hyp(o.x - s.x, o.y - s.y) <= 250 + o.r);
         if (!near.length) break;
         ab.t = 2.5;
         const e = near[Math.floor(g.rng() * near.length)];
@@ -5304,19 +5322,19 @@ export class Field {
     const run = (s.run ??= { tx: s.x, ty: s.y, t: 0, struck: new Map() });
     run.t -= dt;
     // Reached its mark (or ran too long at it): pick the nearest monster and run on through it.
-    if (run.t <= 0 || Math.hypot(run.tx - s.x, run.ty - s.y) < 6) {
+    if (run.t <= 0 || hyp(run.tx - s.x, run.ty - s.y) < 6) {
       const e = this.nearest(s.x, s.y, 2000);
       if (!e) return;
       const dx = e.x - s.x;
       const dy = e.y - s.y;
-      const d = Math.hypot(dx, dy) || 1;
+      const d = hyp(dx, dy) || 1;
       run.tx = e.x + (dx / d) * SUMMON_RUN.overshoot;
       run.ty = e.y + (dy / d) * SUMMON_RUN.overshoot;
       run.t = SUMMON_RUN.retarget;
     }
     const dx = run.tx - s.x;
     const dy = run.ty - s.y;
-    const d = Math.hypot(dx, dy) || 1;
+    const d = hyp(dx, dy) || 1;
     const step = Math.min((lunging ? dash!.speed : speed) * dt, d);
     s.x += (dx / d) * step;
     s.y += (dy / d) * step;
@@ -5326,7 +5344,7 @@ export class Field {
     const now = this.clock;
     const m = g.summonMult(s.who, s.type);
     for (const e of [...this.enemies]) {
-      if (e.hp <= 0 || Math.hypot(e.x - s.x, e.y - s.y) > SUMMON_RADIUS + e.r + SUMMON_RUN.reach) continue;
+      if (e.hp <= 0 || hyp(e.x - s.x, e.y - s.y) > SUMMON_RADIUS + e.r + SUMMON_RUN.reach) continue;
       const last = run.struck.get(e.id);
       // A Hunter's own creatures are counted as catching their special's crowd, as a blast is: against one monster they
       // strike it no more often than that crowd allows (so they don't land a crowd's worth of hits on one target).
@@ -5339,7 +5357,7 @@ export class Field {
       // The strike knocks the monster away from the Hunter who summoned it (Guardians hold their ground).
       if (e.hp > 0 && !e.boss) {
         const [hx, hy] = this.hunterPos(s.who);
-        const kd = Math.hypot(e.x - hx, e.y - hy) || 1;
+        const kd = hyp(e.x - hx, e.y - hy) || 1;
         e.kx += ((e.x - hx) / kd) * SUMMON_RUN.knock;
         e.ky += ((e.y - hy) / kd) * SUMMON_RUN.knock;
       }
@@ -5361,7 +5379,7 @@ export class Field {
     this.hitWith(shooter, e, dmg, ox, oy, undefined, mode);
     this.flurryArmed = false;
     if (knock <= 0 || e.hp <= 0 || e.boss) return;
-    const d = Math.hypot(e.x - ox, e.y - oy) || 1;
+    const d = hyp(e.x - ox, e.y - oy) || 1;
     knock *= this.knockMult(shooter);
     e.kx += ((e.x - ox) / d) * knock;
     e.ky += ((e.y - oy) / d) * knock;
@@ -5375,7 +5393,7 @@ export class Field {
       if (e.hp <= 0) continue;
       const dx = e.x - ox;
       const dy = e.y - oy;
-      if (Math.hypot(dx, dy) > reach + e.r) continue;
+      if (hyp(dx, dy) > reach + e.r) continue;
       let da = Math.atan2(dy, dx) - a;
       da = Math.atan2(Math.sin(da), Math.cos(da));
       if (Math.abs(da) <= arc / 2) this.meleeHit(shooter, e, dmg, ox, oy, knock, mode);
@@ -5401,8 +5419,8 @@ export class Field {
     const pierce = Math.round(this.perk(shooter, 'knifePierce'));
     const depth = this.flurryDepth + 1;
     const near = this.enemies
-      .filter((o) => o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= fl.reach + o.r)
-      .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y));
+      .filter((o) => o !== e && o.hp > 0 && hyp(o.x - e.x, o.y - e.y) <= fl.reach + o.r)
+      .sort((a, b) => hyp(a.x - e.x, a.y - e.y) - hyp(b.x - e.x, b.y - e.y));
     for (let i = 0; i < daggers; i++) {
       const t = near[i];
       const a = t ? Math.atan2(t.y - e.y, t.x - e.x) : this.game.rng() * Math.PI * 2;
@@ -5446,7 +5464,7 @@ export class Field {
     if (crit && e.exposed && e.seams) mult *= 1 + e.seams;
     mult *= this.boost;
     const base = (g.shotDamage(shooter, enemyDef(e.type).archetype, mode) * mult * (crit ? g.critMultOf(shooter) : 1)) / types.length;
-    const d = Math.hypot(e.x - fromX, e.y - fromY) || 1;
+    const d = hyp(e.x - fromX, e.y - fromY) || 1;
     for (const t of types) {
       const dmg = base * this.typeMultOn(t, e) * g.typeBonus(shooter, t);
       this.damage(e, dmg, crit, (e.x - fromX) / d, (e.y - fromY) / d, shooter, t);
@@ -5489,7 +5507,7 @@ export class Field {
 
   /** Fixed damage of a type to every monster within `r` of a point (bursts, auras, acid). */
   private hitArea(x: number, y: number, r: number, amount: number, dtype: DamageType, by: Shooter, except?: Enemy): void {
-    for (const o of this.enemies) if (o !== except && o.hp > 0 && Math.hypot(o.x - x, o.y - y) <= r + o.r) this.damage(o, amount * this.typeMultOn(dtype, o), false, 0, 0, by, dtype);
+    for (const o of this.enemies) if (o !== except && o.hp > 0 && hyp(o.x - x, o.y - y) <= r + o.r) this.damage(o, amount * this.typeMultOn(dtype, o), false, 0, 0, by, dtype);
   }
 
   /**
@@ -5610,7 +5628,7 @@ export class Field {
   private arc(from: Enemy, amount: number, by: Shooter, within?: { x: number; y: number; r: number }): void {
     // To a monster near it, or (Thunderclap) any other monster within the given circle.
     const c = within ?? { x: from.x, y: from.y, r: STATUS.arc.radius };
-    const near = this.enemies.filter((o) => o !== from && o.hp > 0 && Math.hypot(o.x - c.x, o.y - c.y) <= c.r + o.r);
+    const near = this.enemies.filter((o) => o !== from && o.hp > 0 && hyp(o.x - c.x, o.y - c.y) <= c.r + o.r);
     if (!near.length) return;
     const to = near[Math.floor(this.game.rng() * near.length)];
     const dx = to.x - from.x;
@@ -5620,7 +5638,7 @@ export class Field {
     for (const o of near) {
       // Closest point on the bolt to this creature: struck if the bolt crosses its body.
       const t = Math.max(0, Math.min(1, ((o.x - from.x) * dx + (o.y - from.y) * dy) / len2));
-      if (o !== to && Math.hypot(from.x + dx * t - o.x, from.y + dy * t - o.y) > o.r) continue;
+      if (o !== to && hyp(from.x + dx * t - o.x, from.y + dy * t - o.y) > o.r) continue;
       this.damage(o, amount * this.typeMultOn('lightning', o), false, 0, 0, by, 'lightning');
     }
   }
@@ -5635,7 +5653,7 @@ export class Field {
       if (o === e || o.hp <= 0 || o.well || o.boss || this.immuneTo(o, 'void')) continue;
       const dx = e.x - o.x;
       const dy = e.y - o.y;
-      const d = Math.hypot(dx, dy);
+      const d = hyp(dx, dy);
       const gap = d - e.r - o.r;
       if (d > w.radius + o.r || gap <= 0) continue;
       const step = Math.min(gap, w.pull * (e.wellPull ?? 1) * dt);
@@ -5649,7 +5667,7 @@ export class Field {
     for (const w of this.waves) {
       w.r = Math.min(w.max, w.r + WAVE_SPEED * dt);
       for (const e of this.enemies)
-        if (e.hp > 0 && !w.hit.has(e.id) && Math.hypot(e.x - w.x, e.y - w.y) <= w.r + e.r) {
+        if (e.hp > 0 && !w.hit.has(e.id) && hyp(e.x - w.x, e.y - w.y) <= w.r + e.r) {
           w.hit.add(e.id);
           this.hitWith(w.who, e, w.k ?? 1, w.x, w.y, undefined, w.mode);
           if (w.lull && !e.boss) e.slow = Math.max(e.slow ?? 0, w.lull);
@@ -5668,7 +5686,7 @@ export class Field {
     const b = STATUS.burn;
     for (const o of this.enemies) {
       if (o === e || o.hp <= 0 || o.burn || this.immuneTo(o, 'fire')) continue;
-      if (Math.hypot(o.x - e.x, o.y - e.y) > e.r + o.r + b.spreadRadius || this.game.rng() >= b.spreadChance) continue;
+      if (hyp(o.x - e.x, o.y - e.y) > e.r + o.r + b.spreadRadius || this.game.rng() >= b.spreadChance) continue;
       o.burn = { dps: d.dps * b.spreadFalloff, left: b.duration, by: d.by, acc: 0, ticks: Math.round(b.duration / STATUS.tick) };
     }
   }
@@ -5722,7 +5740,7 @@ export class Field {
       if (p.t >= p.max && p.turret) continue;
       if (p.t >= p.max) {
         this.events.push({ type: 'nova', x: p.x, y: p.y, r: p.blast, color: '#c9a8ff', burst: true });
-        for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - p.x, o.y - p.y) <= p.blast + o.r) this.hitWith(p.by, o, p.dmg, p.x, p.y, undefined, undefined, true, true, p.only);
+        for (const o of [...this.enemies]) if (o.hp > 0 && hyp(o.x - p.x, o.y - p.y) <= p.blast + o.r) this.hitWith(p.by, o, p.dmg, p.x, p.y, undefined, undefined, true, true, p.only);
         continue;
       }
       const cls = g.weaponClassOf(p.by, 'long');
@@ -5784,7 +5802,7 @@ export class Field {
       if (r.pull && r.t < r.max)
         for (const o of this.enemies) {
           if (o.hp <= 0 || o.boss) continue;
-          const d = Math.hypot(r.x - o.x, r.y - o.y);
+          const d = hyp(r.x - o.x, r.y - o.y);
           if (d > 100 || d < 8) continue;
           const step = Math.min(d - 8, 50 * dt);
           o.x += ((r.x - o.x) / d) * step;
@@ -5808,7 +5826,7 @@ export class Field {
         // A void bolt turns toward the nearest monster, a little at a time.
         const prey = this.nearest(b.x, b.y, RIFT_BOLT.range);
         if (prey) {
-          const speed = Math.hypot(b.vx, b.vy);
+          const speed = hyp(b.vx, b.vy);
           const cur = Math.atan2(b.vy, b.vx);
           let want = Math.atan2(prey.y - b.y, prey.x - b.x) - cur;
           while (want > Math.PI) want -= Math.PI * 2;
@@ -5829,7 +5847,7 @@ export class Field {
         b.arts.ricochet = false;
         const next = this.nearest(b.x, b.y, MELEE_ARTS.ricochetRange);
         if (next) {
-          const speed = Math.hypot(b.vx, b.vy);
+          const speed = hyp(b.vx, b.vy);
           const a = Math.atan2(next.y - b.y, next.x - b.x);
           b.vx = Math.cos(a) * speed;
           b.vy = Math.sin(a) * speed;
@@ -5852,17 +5870,17 @@ export class Field {
           const burst = b.special ? this.perk(b.shooter, 'burst') : 0;
           if (burst) {
             this.events.push({ type: 'nova', x: px, y: py, r, color: DAMAGE_TYPES[b.dtype ?? 'poison'].color });
-            for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - px, o.y - py) <= r + o.r) this.hitWith(b.shooter, o, b.dmg * (b.strong ?? 1) * burst, px, py, b.crit, b.mode, true, true, b.dtype);
+            for (const o of [...this.enemies]) if (o.hp > 0 && hyp(o.x - px, o.y - py) <= r + o.r) this.hitWith(b.shooter, o, b.dmg * (b.strong ?? 1) * burst, px, py, b.crit, b.mode, true, true, b.dtype);
           }
         }
         continue;
       }
       for (const e of this.enemies) {
-        if (e.hp <= 0 || b.life <= 0 || b.hits.includes(e.id)) continue;
+        if (b.life <= 0) break;
         const rr = e.r + (b.size ?? BULLET_RADIUS);
         const dx = e.x - b.x;
         const dy = e.y - b.y;
-        if (dx * dx + dy * dy > rr * rr) continue;
+        if (dx * dx + dy * dy > rr * rr || e.hp <= 0 || b.hits.includes(e.id)) continue;
         b.hits.push(e.id);
         if (b.art && b.hits.length === 1 && (b.kind === 'spark' || b.kind === 'rock' || b.kind === 'spell')) this.events.push({ type: 'impact', x: b.x, y: b.y, a: Math.atan2(b.vy, b.vx), art: b.art, kind: b.kind });
         this.bulletHit(b, e);
@@ -5870,7 +5888,7 @@ export class Field {
         if (b.arts?.overpen && e.hp <= 0) b.pierce++;
         if (b.followThrough) {
           // A longbow arrow drives on through its target a short way, hitting anything just behind.
-          b.life = b.followThrough / Math.hypot(b.vx, b.vy);
+          b.life = b.followThrough / hyp(b.vx, b.vy);
           b.pierce = Infinity;
           b.followThrough = undefined;
         } else if (b.life > 0 && b.pierce-- <= 0) b.life = 0;
@@ -5903,7 +5921,7 @@ export class Field {
    * its damage onto the monsters packed around it (SHOT_SPLASH), which can set off its status effects too.
    */
   private shotSplash(b: Bullet, e: Enemy, mult: number): void {
-    const speed = Math.hypot(b.vx, b.vy) || 1;
+    const speed = hyp(b.vx, b.vy) || 1;
     if (!e.boss && e.hp > 0) {
       const k = SHOT_SPLASH.knock * this.knockMult(b.shooter);
       e.kx += (b.vx / speed) * k;
@@ -5911,7 +5929,7 @@ export class Field {
     }
     for (const o of [...this.enemies]) {
       if (o === e || o.hp <= 0) continue;
-      if (Math.hypot(o.x - e.x, o.y - e.y) > e.r + o.r + b.splash!) continue;
+      if (hyp(o.x - e.x, o.y - e.y) > e.r + o.r + b.splash!) continue;
       this.hitWith(b.shooter, o, mult * SHOT_SPLASH.share, e.x, e.y, b.crit, b.mode, false, true, b.dtype);
     }
   }
@@ -5932,7 +5950,7 @@ export class Field {
     for (const o of this.orbs) {
       o.life -= dt;
       for (const e of [...this.enemies]) {
-        if (e.hp <= 0 || o.hit.has(e.id) || Math.hypot(e.x - o.x, e.y - o.y) > o.r + e.r) continue;
+        if (e.hp <= 0 || o.hit.has(e.id) || hyp(e.x - o.x, e.y - o.y) > o.r + e.r) continue;
         o.hit.add(e.id);
         this.hitWith(o.who, e, o.dmg, o.x, o.y, o.crit, o.mode, false, true, o.dtype);
       }
@@ -5965,7 +5983,7 @@ export class Field {
       if (b.kind === 'fireball') {
         const r = b.radius ?? 50;
         this.events.push({ type: 'explode', x: b.x, y: b.y, r, color: DAMAGE_TYPES[b.cast.dtype].color, magic: b.cast.dtype });
-        for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - b.x, o.y - b.y) <= r + o.r) this.spellHit(b.cast, o, b.k ?? 1, b.x, b.y);
+        for (const o of [...this.enemies]) if (o.hp > 0 && hyp(o.x - b.x, o.y - b.y) <= r + o.r) this.spellHit(b.cast, o, b.k ?? 1, b.x, b.y);
         b.life = 0;
       } else this.spellHit(b.cast, e, b.k ?? 1, b.x - b.vx, b.y - b.vy);
       return;
@@ -5982,14 +6000,14 @@ export class Field {
       const r = b.radius ?? 30;
       const t = b.dtype ?? (b.shooter === 'main' ? undefined : hunterDef(b.shooter).special?.damageType) ?? 'void';
       this.events.push({ type: 'explode', x: b.x, y: b.y, r, color: DAMAGE_TYPES[t].color, magic: t, tint: DAMAGE_TYPES[t].color });
-      for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - b.x, o.y - b.y) <= r + o.r) this.hitWith(b.shooter, o, b.dmg, b.x, b.y, b.crit, b.mode, true, true, b.dtype);
+      for (const o of [...this.enemies]) if (o.hp > 0 && hyp(o.x - b.x, o.y - b.y) <= r + o.r) this.hitWith(b.shooter, o, b.dmg, b.x, b.y, b.crit, b.mode, true, true, b.dtype);
       b.life = 0;
       return;
     }
     if (b.kind === 'fireball') {
       const r = b.radius ?? 50;
       this.events.push({ type: 'explode', x: b.x, y: b.y, r, color: '#ff8a3d' });
-      for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - b.x, o.y - b.y) <= r + o.r) this.hitWith(b.shooter, o, b.dmg, b.x, b.y, b.crit, b.mode, b.special, true, b.dtype);
+      for (const o of [...this.enemies]) if (o.hp > 0 && hyp(o.x - b.x, o.y - b.y) <= r + o.r) this.hitWith(b.shooter, o, b.dmg, b.x, b.y, b.crit, b.mode, b.special, true, b.dtype);
       // Scorched Earth: the ground burns on for a while.
       const scorch = b.special ? this.perk(b.shooter, 'scorch') : 0;
       if (scorch) this.puddles.push({ shooter: b.shooter, x: b.x, y: b.y, r: r * 0.8, life: 2, tick: 0, dmg: b.dmg * (b.strong ?? 1) * scorch * PUDDLE_TICK, dtype: b.dtype ?? 'fire' });
@@ -6020,7 +6038,7 @@ export class Field {
     if (b.blast) {
       // A Blast Dagger (or exploding round or arrow) goes off: everything around (the monster it struck included) takes the blast.
       this.events.push({ type: 'explode', x: e.x, y: e.y, r: b.blast.r, color: this.typeColor(b.shooter, b.mode) });
-      for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= b.blast.r + o.r) this.hitWith(b.shooter, o, b.blast.k, e.x, e.y, undefined, b.mode);
+      for (const o of [...this.enemies]) if (o.hp > 0 && hyp(o.x - e.x, o.y - e.y) <= b.blast.r + o.r) this.hitWith(b.shooter, o, b.blast.k, e.x, e.y, undefined, b.mode);
       b.blast = undefined;
       b.life = 0;
     }
@@ -6028,7 +6046,7 @@ export class Field {
     if ((b.bounces ?? 0) > 0) {
       const next = this.nearest(e.x, e.y, RICOCHET_RANGE, b.hits);
       if (next) {
-        const speed = Math.hypot(b.vx, b.vy);
+        const speed = hyp(b.vx, b.vy);
         const a = Math.atan2(next.y - e.y, next.x - e.x);
         b.vx = Math.cos(a) * speed;
         b.vy = Math.sin(a) * speed;
@@ -6052,9 +6070,9 @@ export class Field {
       if (p.tick > 0) continue;
       p.tick = PUDDLE_TICK;
       // Corrosion: monsters in it take more from everyone.
-      if (p.corrode) for (const e of this.enemies) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= p.r + e.r) this.markFor(e, p.corrode, PUDDLE_TICK + 0.1);
+      if (p.corrode) for (const e of this.enemies) if (e.hp > 0 && hyp(e.x - p.x, e.y - p.y) <= p.r + e.r) this.markFor(e, p.corrode, PUDDLE_TICK + 0.1);
       if (p.cast) {
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= p.r + e.r) this.spellHit(p.cast, e, p.k ?? 1, p.x, p.y);
+        for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - p.x, e.y - p.y) <= p.r + e.r) this.spellHit(p.cast, e, p.k ?? 1, p.x, p.y);
       } else if (p.abs !== undefined) {
         // Burning sticks carry the chain they were left in.
         const was = this.chain;
@@ -6066,7 +6084,7 @@ export class Field {
         // A haunt carries the chain its ghost was released in.
         const was = this.chain;
         if (p.haunt) this.chain = p.chain ?? was;
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= p.r + e.r) this.hitWith(p.shooter, e, p.dmg, p.x, p.y, undefined, undefined, true, false, p.dtype);
+        for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - p.x, e.y - p.y) <= p.r + e.r) this.hitWith(p.shooter, e, p.dmg, p.x, p.y, undefined, undefined, true, false, p.dtype);
         this.chain = was;
       }
     }
@@ -6079,7 +6097,7 @@ export class Field {
     for (const gh of this.ghosts) {
       const dx = gh.tx - gh.x;
       const dy = gh.ty - gh.y;
-      const d = Math.hypot(dx, dy);
+      const d = hyp(dx, dy);
       const step = GHOSTS.speed * dt;
       if (d > step) {
         gh.x += (dx / d) * step;
@@ -6105,7 +6123,7 @@ export class Field {
     let owner: Shooter | null = null;
     if (shooter !== 'main' && hunterDef(shooter).haunt && g.rng() < this.chained(GHOSTS.chance + g.tree(shooter).ghosts)) owner = shooter;
     else {
-      const h = this.puddles.find((p) => p.haunt && Math.hypot(e.x - p.x, e.y - p.y) <= p.r + e.r);
+      const h = this.puddles.find((p) => p.haunt && hyp(e.x - p.x, e.y - p.y) <= p.r + e.r);
       if (h && g.rng() < this.chained(GHOSTS.spread)) owner = h.shooter;
     }
     if (!owner) return;
@@ -6150,7 +6168,8 @@ export class Field {
       e.kx += dirX * k;
       e.ky += dirY * k;
     }
-    this.events.push({ type: 'hit', x: e.x, y: e.y - e.r, dmg, crit, dtype, affinity: affinity(dtype, e.type) });
+    // (Past this many in a step there are far more numbers than can be shown.)
+    if (++this.hitsShown <= MAX_HITS_SHOWN) this.events.push({ type: 'hit', x: e.x, y: e.y - e.r, dmg, crit, dtype, affinity: affinity(dtype, e.type) });
     // Some Guardians are beaten before their HP runs out (the Time Eater: at half).
     // (The Time Eater fights to the death once the Unbound Void Rift is yours, raging once at half: BREAK_FREE.)
     const winAt = enemyDef(e.type).winAt ?? 0;
@@ -6180,7 +6199,7 @@ export class Field {
       if (t.combust && e.burn && this.combusting < 2) {
         this.combusting++;
         this.events.push({ type: 'explode', x: e.x, y: e.y, r: 45, color: '#ff8a3d' });
-        for (const o of [...this.enemies]) if (o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= 45 + o.r) this.hitWith(shooter, o, t.combust, e.x, e.y, undefined, undefined, true, true, 'fire');
+        for (const o of [...this.enemies]) if (o !== e && o.hp > 0 && hyp(o.x - e.x, o.y - e.y) <= 45 + o.r) this.hitWith(shooter, o, t.combust, e.x, e.y, undefined, undefined, true, true, 'fire');
         this.combusting--;
       }
     }
@@ -6197,7 +6216,7 @@ export class Field {
     if (e.golden) this.say(e.x, e.y - 18, `${txt('field.slain.gold', { gOLDEN_GOLD: GOLDEN_GOLD })}`, '#ffd84a', 12);
     if (this.zones.length) this.raiseFallen(e);
     if (!e.boss && !e.minion) {
-      const st = this.game.enemyStats(e.type);
+      const st = this.game.statsOf(e.type);
       // Splitting Slime and Fire Starter (evolutions).
       if (st.split && !e.half && this.game.rng() < st.split) this.split(e);
       // Kill effects that hurt other monsters (sticks, bursts) roll their chance once more for each step down a
@@ -6244,7 +6263,7 @@ export class Field {
       if (e.hp <= 0) continue;
       const dx = e.x - x;
       const dy = e.y - y;
-      const d = Math.hypot(dx, dy);
+      const d = hyp(dx, dy);
       if (d > g.tapRadius + e.r) continue;
       // Guardians shrug off much of a tap blast (AreaDef.guardianTap), so the Hunters' own damage counts.
       const amount = dmg * this.typeMultOn(dtype, e) * g.typeBonus('main', dtype) * (e.boss ? this.guardianTap() : 1);
@@ -6372,7 +6391,7 @@ export class Field {
     const foes = this.enemies.filter((e) => e.hp > 0).sort((a, b) => Math.atan2(a.y - Y, a.x - X) - Math.atan2(b.y - Y, b.x - X));
     const n = foes.length;
     const along = (i: number, from = 0.15, to = 0.8) => from + ((to - from) * i) / Math.max(1, n - 1);
-    const reach = Math.hypot(this.halfW, this.halfH);
+    const reach = hyp(this.halfW, this.halfH);
     const rnd = (i: number) => {
       const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
       return v - Math.floor(v);
@@ -6423,7 +6442,7 @@ export class Field {
         // (battle.ts draws those, at the path's stops).
         add(0.3, { type: 'slam', x: X, y: Y, r: reach / 4, color: col });
         foes.forEach((e, i) => {
-          const at = 0.34 + (Math.hypot(e.x - X, e.y - Y) / reach) * 0.4;
+          const at = 0.34 + (hyp(e.x - X, e.y - Y) / reach) * 0.4;
           path.push({ x: e.x, y: e.y, at });
           add(at + 0.03, { type: 'impact', x: e.x, y: e.y, a: rnd(i) * 6.28, art: 'physical', kind: 'rock' });
         });
@@ -6593,7 +6612,7 @@ export class Field {
         for (const e of live()) {
           e.held = Math.max(e.held ?? 0, e.boss ? ef.sec * 0.25 : ef.sec);
           if (e.boss) continue;
-          const d = Math.hypot(e.x, e.y) || 1;
+          const d = hyp(e.x, e.y) || 1;
           const to = Math.max(d, this.spawnRadius * 0.85);
           e.x = (e.x / d) * to;
           e.y = (e.y / d) * to;
@@ -6630,7 +6649,7 @@ export class Field {
     const k = g.divineMult('thorns');
     const hit = g.shotDamage(who) * k;
     this.events.push({ type: 'thorns', x, y, r: 120 });
-    for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= 120 + e.r) this.damage(e, hit * (e.boss ? this.guardianTap() : 1), false, 0, 0, who, 'physical');
+    for (const e of [...this.enemies]) if (e.hp > 0 && hyp(e.x - x, e.y - y) <= 120 + e.r) this.damage(e, hit * (e.boss ? this.guardianTap() : 1), false, 0, 0, who, 'physical');
   }
 
   /**
@@ -6661,7 +6680,7 @@ export class Field {
     let most = -1;
     for (const e of pool) {
       let n = 0;
-      for (const o of live) if (Math.hypot(o.x - e.x, o.y - e.y) <= r) n++;
+      for (const o of live) if (hyp(o.x - e.x, o.y - e.y) <= r) n++;
       if (n > most) [best, most] = [e, n];
     }
     if (timed) this.reflexWait = REFLEX_IDLE_SEC;
@@ -6746,7 +6765,7 @@ export class Field {
         const fx = TAP_EFFECTS.sun;
         const reach = R * fx.reach;
         let target: Enemy | null = null;
-        for (const e of this.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= reach + e.r && (!target || e.hp > target.hp)) target = e;
+        for (const e of this.enemies) if (e.hp > 0 && hyp(e.x - x, e.y - y) <= reach + e.r && (!target || e.hp > target.hp)) target = e;
         if (!target) break;
         const c = cast('radiant', g.tapDamage);
         for (let i = 0; i < fx.hits; i++) this.spellHits.push({ c, t: i * 0.25, x: target.x, y: target.y, r: R * fx.r, k: fx.k, fx: i === 0 ? 'sun' : undefined });
@@ -6773,8 +6792,8 @@ export class Field {
     from.wither = undefined;
     const fx = TAP_EFFECTS.wither;
     const near = this.enemies
-      .filter((o) => o !== from && o.hp > 0 && !o.wither && Math.hypot(o.x - from.x, o.y - from.y) <= fx.reach + o.r)
-      .sort((p, q) => Math.hypot(p.x - from.x, p.y - from.y) - Math.hypot(q.x - from.x, q.y - from.y))
+      .filter((o) => o !== from && o.hp > 0 && !o.wither && hyp(o.x - from.x, o.y - from.y) <= fx.reach + o.r)
+      .sort((p, q) => hyp(p.x - from.x, p.y - from.y) - hyp(q.x - from.x, q.y - from.y))
       .slice(0, fx.spread);
     for (const o of near) {
       this.events.push({ type: 'beam', x1: from.x, y1: from.y, x2: o.x, y2: o.y, color: DAMAGE_TYPES.decay.color, width: 2 });

@@ -9001,8 +9001,9 @@ body .title-row .quick-type .cyc-cur {
   mask-composite: exclude;
   pointer-events: none;
   z-index: 2;
-  /* Slow, in quarter-second steps (each step repaints), and each frame at its own point in the cycle (--ubd, a random negative delay set by unboundPhase.ts). */
-  animation: ub-shimmer 16s steps(64) infinite;
+  /* Slow, in quarter-second steps (each repaints it), moved on by ui/shimmer.ts for all of them at once: left running, each one
+     costs the page something on every frame. Each at its own point in the cycle (--ubd, a random negative delay set by unboundPhase.ts). */
+  animation: ub-shimmer 16s steps(64) infinite paused;
   animation-delay: var(--ubd, 0s);
 }
 /* The points to spend and the new mark, on a tile's corner: over the frame. */
@@ -9035,7 +9036,7 @@ body .title-row .quick-type .cyc-cur {
   -webkit-text-fill-color: transparent;
   text-shadow: none !important;
   filter: drop-shadow(1px 0 0 #1a1020) drop-shadow(-1px 0 0 #1a1020) drop-shadow(0 1px 0 #1a1020) drop-shadow(0 -1px 0 #1a1020);
-  animation: ub-text 14s steps(56) infinite;
+  animation: ub-text 14s steps(56) infinite paused;
   animation-delay: var(--ubd, 0s);
 }
 .gear-chip.ubg img,
@@ -9068,7 +9069,7 @@ body .title-row .quick-type .cyc-cur {
 }
 /* The Shard of Time's icon: cycles through every hue, iridescent like the Unbound frame. */
 .iris-ic {
-  animation: iris-hue 6s steps(24) infinite;
+  animation: iris-hue 6s steps(24) infinite paused;
 }
 @keyframes iris-hue {
   from {
@@ -10379,7 +10380,7 @@ body.ui-parchment .hc-action .buy.pc-go.gold {
   mask-composite: exclude;
   pointer-events: none;
   z-index: 2;
-  animation: ub-shimmer 16s steps(64) infinite;
+  animation: ub-shimmer 16s steps(64) infinite paused;
   animation-delay: var(--ubd, 0s);
 }
 /* The portrait clips what's outside it: its frame sits just inside, over its border. */

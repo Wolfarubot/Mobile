@@ -801,7 +801,7 @@
 "app.openSettings.textOverAHunter":["1a7uqlf","Texto sobre un Cazador que espera a su arma: \"¡RECARGANDO!\" (pistolas, rifles, repetidoras) o \"¡RECARGANDO!\" (bastones), y \"¡INVOCANDO!\" (tomos) si Invocación está activado. Se desvanece de derecha a izquierda a medida que termina la espera."],
 "app.openSettings.textSize":["c7nuir","Tamaño del texto"],
 "app.openSettings.theLetteringUsedIn":["lpiydv","Las letras de los menús y del campo de batalla."],
-"app.openSettings.theMostTimesA":["60qkiv","Las veces por segundo que se redibuja el campo de batalla como máximo. Auto dibuja hasta 60, y baja a 30 constantes mientras tu teléfono no da abasto. 30 ahorra más batería; Máx sigue a tu pantalla (hasta 120 en algunos teléfonos). El combate va a la misma velocidad en ambos casos."],
+"app.openSettings.theMostTimesA":["wnvfr3","Las veces por segundo que se redibuja el campo de batalla como máximo. Auto dibuja hasta 60, y baja a 30 constantes mientras tu teléfono no da abasto. Si aun así no basta, elijas lo que elijas se dibujan menos efectos hasta que se recupere. 30 ahorra más batería; Máx sigue a tu pantalla (hasta 120 en algunos teléfonos). El combate va a la misma velocidad en ambos casos."],
 "app.openSettings.theOrderOfThe":["y3lo3p","El orden de las pestañas de la parte inferior, de izquierda a derecha. Arrastra una fila o usa las flechas."],
 "app.openSettings.thePhaseYouAre":["g7qeu","La fase que estás jugando se reemplaza por la partida que tenías antes de cargarla."],
 "app.openSettings.top":["2nypcs","Arriba"],

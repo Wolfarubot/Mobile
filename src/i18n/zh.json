@@ -801,7 +801,7 @@
 "app.openSettings.textOverAHunter":["1a7uqlf","猎人等待武器时头上显示的文字：“装填中！”（手枪、步枪、连弩）或“充能中！”（法杖），如果开启了召唤则还有“召唤中！”（魔典）。随着等待结束，文字从右往左淡出。"],
 "app.openSettings.textSize":["c7nuir","文字大小"],
 "app.openSettings.theLetteringUsedIn":["lpiydv","菜单和战场上使用的字体。"],
-"app.openSettings.theMostTimesA":["60qkiv","战场每秒最多重绘的次数。自动最高60，手机跟不上时降为稳定的30。30最省电；最大则跟随你的屏幕（部分手机最高120）。无论哪种，战斗速度都相同。"],
+"app.openSettings.theMostTimesA":["wnvfr3","战场每秒最多重绘的次数。自动最高60，手机跟不上时降为稳定的30。如果还不够，无论选哪种都会减少特效，直到手机跟上。30最省电；最大则跟随你的屏幕（部分手机最高120）。无论哪种，战斗速度都相同。"],
 "app.openSettings.theOrderOfThe":["y3lo3p","屏幕底部标签从左到右的顺序。拖动一行或使用箭头。"],
 "app.openSettings.thePhaseYouAre":["g7qeu","你正在玩的阶段会被替换为载入前的存档。"],
 "app.openSettings.top":["2nypcs","顶部"],

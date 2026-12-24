@@ -2109,7 +2109,7 @@ section(Screens, 'app.openSettings', "Settings (openSettings)", {
     moderate: "Moderate",
     frameRate: "Frame rate",
     autoRate: "Auto",
-    theMostTimesA: "The most times a second the battlefield is redrawn. Auto draws up to 60, dropping to a steady 30 while your phone can't keep up. 30 saves the most battery; Max follows your screen (up to 120 on some phones). The fight runs at the same speed either way.",
+    theMostTimesA: "The most times a second the battlefield is redrawn. Auto draws up to 60, dropping to a steady 30 while your phone can't keep up. If that isn't enough, fewer effects are drawn until it catches up, whichever you pick. 30 saves the most battery; Max follows your screen (up to 120 on some phones). The fight runs at the same speed either way.",
     max: "Max",
     resetAllProgress: "Reset all progress",
     deletesYourSaveAreas: "Deletes your save: areas, Hunters, gear and materials. It cannot be undone.",

@@ -1,4 +1,5 @@
 // Lightweight particles and floating text for the battle view.
+import { detail } from './detail';
 
 interface Particle {
   x: number;
@@ -51,8 +52,12 @@ export class Fx {
 
   /** Particle burst. Pass gravity 0 for top-down scenes. */
   burst(x: number, y: number, color: string, count = 14, speed = 220, size = 5, gravity = 600, square = false): void {
-    if (this.particles.length > (this.busy ? 150 : 400)) return;
-    for (let i = 0; i < count; i++) {
+    const room = (this.busy ? detail.busyParticles : detail.particles) - this.particles.length;
+    if (room <= 0) return;
+    // (A burst of one or two is still seen now and then when only a share of the bits fly.)
+    const share = count * detail.burst;
+    const n = Math.min(room, Math.floor(share) + (Math.random() < share % 1 ? 1 : 0));
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = speed * (0.4 + Math.random() * 0.8);
       this.particles.push({
@@ -72,12 +77,13 @@ export class Fx {
 
   /** One trail particle left behind a projectile (dropped when the pool is full). */
   trail(x: number, y: number, vx: number, vy: number, color: string, size: number, max: number, gravity = 0, square = false): void {
-    if (this.trails.length > (this.busy ? 120 : 300)) return;
+    if (this.trails.length >= (this.busy ? detail.busyTrails : detail.trails)) return;
     this.trails.push({ x, y, vx, vy, life: 0, max, size, color, gravity, square });
   }
 
   text(x: number, y: number, text: string, color = '#fff', size = 22, max = 0.9): void {
-    if (this.floaters.length > (this.busy ? 20 : 45)) this.floaters.shift();
+    const most = this.busy ? detail.busyNumbers : detail.numbers;
+    if (this.floaters.length >= most) this.floaters.splice(0, this.floaters.length - most + 1);
     this.floaters.push({ x: x + (Math.random() - 0.5) * 60, y: y + (Math.random() - 0.5) * 24, text, color, size, life: 0, max });
   }
 
@@ -148,23 +154,61 @@ export class Fx {
       g.stroke();
     }
 
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
+    // Each number is written once, outline and all, and stamped from then on (writing it every frame was among the
+    // dearest things on the field).
+    const m = g.getTransform();
     for (const f of this.floaters) {
       const k = f.life / f.max;
       const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.4 : 1;
       g.globalAlpha = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
       // Its size on screen follows the Hunters' scale, but never below minTextPx.
-      const px = Math.max(this.minTextPx, f.size * this.textScale * this.zoom) * pop;
-      g.font = canvasFont(px / this.zoom, 700);
-      g.lineWidth = Math.max(2.5, px / 3.2) / this.zoom;
-      g.strokeStyle = '#000';
-      g.strokeText(f.text, f.x, f.y);
-      g.fillStyle = f.color;
-      g.fillText(f.text, f.x, f.y);
+      const px = Math.max(this.minTextPx, f.size * this.textScale * this.zoom);
+      const c = written(f.text, f.color, Math.round(px * 2) / 2);
+      const w = (c.width * pop) / this.zoom;
+      const h = (c.height * pop) / this.zoom;
+      // On whole pixels once it has popped up, so it stays crisp.
+      const x = pop < 1 ? f.x - w / 2 : (Math.round((f.x - w / 2) * m.a + m.e) - m.e) / m.a;
+      const y = pop < 1 ? f.y - h / 2 : (Math.round((f.y - h / 2) * m.d + m.f) - m.f) / m.d;
+      g.drawImage(c, x, y, w, h);
     }
     g.globalAlpha = 1;
   }
+}
+
+/** Numbers and words already written, by text, colour and size: the longest unused canvas is written over for a new one. */
+const WRITTEN_MAX = 120;
+const writtenAt = new Map<string, HTMLCanvasElement>();
+function written(text: string, color: string, px: number): HTMLCanvasElement {
+  const key = `${text}|${color}|${px}`;
+  let c = writtenAt.get(key);
+  if (c) {
+    writtenAt.delete(key);
+    writtenAt.set(key, c);
+    return c;
+  }
+  if (writtenAt.size >= WRITTEN_MAX) {
+    const oldest = writtenAt.keys().next().value!;
+    c = writtenAt.get(oldest)!;
+    writtenAt.delete(oldest);
+  } else c = document.createElement('canvas');
+  const g = c.getContext('2d')!;
+  const font = canvasFont(px, 700);
+  const line = Math.max(2.5, px / 3.2);
+  g.font = font;
+  c.width = Math.ceil(g.measureText(text).width + line) + 2;
+  c.height = Math.ceil(px * 1.3 + line) + 2;
+  // (Sizing it cleared its settings.)
+  g.font = font;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineCap = 'round';
+  g.lineWidth = line;
+  g.strokeStyle = '#000';
+  g.strokeText(text, c.width / 2, c.height / 2);
+  g.fillStyle = color;
+  g.fillText(text, c.width / 2, c.height / 2);
+  writtenAt.set(key, c);
+  return c;
 }
 
 /** Sizes a canvas to its CSS box at device pixel ratio; returns CSS width/height. */
@@ -177,6 +221,7 @@ let canvasScale = 1;
 export function setCanvasFont(family: string, scale = 1): void {
   canvasFamily = family;
   canvasScale = scale;
+  writtenAt.clear();
 }
 
 /** A canvas font string in the chosen font, sized to match the default font. */

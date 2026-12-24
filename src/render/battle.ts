@@ -5,8 +5,10 @@ import { buzz } from '../ui/haptics';
 import { pixelShadow } from './pixelShadow';
 import { battleSfx as sfx } from '../ui/sound';
 import { MAGIC_SFX, SFX } from '../ui/sfxConfig';
+import { detail, detailStep } from './detail';
+import { drawFrame, mirrored } from './frameBounds';
 import { areaDef, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
-import { SHIELD_RUSH, newestOfKind, puddleKind, zoneKind, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
+import { hyp, SHIELD_RUSH, newestOfKind, puddleKind, zoneKind, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
 import type { Game, Shooter } from '../core/game';
@@ -221,7 +223,7 @@ export class BattleView {
     };
     for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) canvas.addEventListener(t, unpress);
     canvas.addEventListener('pointermove', (e) => {
-      if (this.pressAt && e.pointerId === this.pressAt.id && Math.hypot(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 12) unpress();
+      if (this.pressAt && e.pointerId === this.pressAt.id && hyp(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 12) unpress();
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -310,11 +312,11 @@ export class BattleView {
           // The Time Eater persisting fades away into red motes instead.
           if (e.foe?.persist) this.falls.push({ e: { ...e.foe, flash: 0, gm: undefined, phased: false }, at: this.time, dissolve: true });
           else if (deathSheet) this.falls.push({ e: { ...e.foe!, flash: 0, anim: undefined, gm: undefined, phased: false }, at: this.time });
-          else if (this.fancy && !busy) this.playEffect('puff', e.x, e.y, e.boss ? 90 : 26, 'center', 22);
+          else if (this.fancy && !busy && (detail.puffs || e.boss)) this.playEffect('puff', e.x, e.y, e.boss ? 90 : 26, 'center', 22);
           this.fx.burst(e.x, e.y, color, e.boss ? 40 : busy ? 2 : 8, e.boss ? 260 : 140, e.boss ? 5 : 3, 0);
           if (e.reward.gold > 0 && (e.boss || this.coinBudget(busy))) this.dropPickup(e.x, e.y, '#ffd34d', false, e.boss ? 12 : 1);
           // Its material flies over too (a few gems for a big drop; one, or none past the cap, on a busy field).
-          if (e.reward.material && this.pickups.length < MAX_PICKUPS) this.dropPickup(e.x, e.y, materialDef(e.reward.material).color, true, busy ? 1 : Math.min(8, e.reward.amount));
+          if (e.reward.material && this.pickups.length < Math.min(MAX_PICKUPS, detail.pickups)) this.dropPickup(e.x, e.y, materialDef(e.reward.material).color, true, busy ? 1 : Math.min(8, e.reward.amount));
           if (e.boss) this.shake = 0.4;
           break;
         }
@@ -361,7 +363,7 @@ export class BattleView {
             break;
           }
           if (this.game.state.settings.aoeStyle === 'basic') this.rings.push({ x: e.x, y: e.y, t: 0, r: e.r, color: hexRgb(e.color ?? '#fff0be'), max: 0.35 });
-          else this.rings.push({ x: e.x, y: e.y, t: 0, r: e.r, color: hexRgb(e.color ?? '#fff0be'), max: 0.4, pixel: true, scatter: sparseCells(e.r, Math.random() * 1e6) });
+          else this.rings.push({ x: e.x, y: e.y, t: 0, r: e.r, color: hexRgb(e.color ?? '#fff0be'), max: 0.4, pixel: true });
           break;
         case 'gstrike':
           this.guardianStrikeFx(e.hz);
@@ -377,7 +379,7 @@ export class BattleView {
         case 'beam':
           // A spear's thrust: a white streak shooting out along the stab.
           if (this.fancy && e.thrust) {
-            const len = Math.hypot(e.x2 - e.x1, e.y2 - e.y1);
+            const len = hyp(e.x2 - e.x1, e.y2 - e.y1);
             this.strikes.push({ key: 'thrust', x: e.x1, y: e.y1, a: Math.atan2(e.y2 - e.y1, e.x2 - e.x1), len, thick: Math.max(10, e.width * 1.5), t: 0, color: e.color });
             break;
           }
@@ -539,7 +541,7 @@ export class BattleView {
         p.vy *= drag;
       } else {
         // Vacuum toward the Hunter, accelerating.
-        const d = Math.hypot(p.x, p.y) || 1;
+        const d = hyp(p.x, p.y) || 1;
         const speed = 200 + (p.t - 0.35) * 900;
         p.vx = (-p.x / d) * speed;
         p.vy = (-p.y / d) * speed;
@@ -547,7 +549,16 @@ export class BattleView {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
     }
-    this.pickups = this.pickups.filter((p) => p.t < 0.35 || Math.hypot(p.x, p.y) > PLAYER_RADIUS);
+    this.pickups = this.pickups.filter((p) => p.t < 0.35 || hyp(p.x, p.y) > PLAYER_RADIUS);
+    // At most so many at once: the oldest, nearly faded, go first.
+    const trim = (list: unknown[], most: number): void => {
+      if (list.length > most) list.splice(0, list.length - most);
+    };
+    trim(this.rings, detail.rings);
+    trim(this.beams, detail.beams);
+    trim(this.sweeps, detail.beams);
+    trim(this.strikes, detail.beams);
+    trim(this.phantoms, detail.beams);
     for (const r of this.rings) r.t += dt;
     for (const q of this.quakes) q.t += dt;
     this.quakes = this.quakes.filter((q) => q.t < q.max);
@@ -610,7 +621,7 @@ export class BattleView {
         // Every Hunter: the field's edges glow red, stronger as it comes.
         const W = this.w / Z;
         const H = this.h / Z;
-        const grad = g.createRadialGradient(0, 0, Math.min(W, H) * 0.25, 0, 0, Math.hypot(W, H) * 0.6);
+        const grad = g.createRadialGradient(0, 0, Math.min(W, H) * 0.25, 0, 0, hyp(W, H) * 0.6);
         grad.addColorStop(0, 'rgba(230,40,40,0)');
         grad.addColorStop(1, `rgba(230,40,40,${0.25 + 0.35 * k * (0.6 + 0.4 * pulse)})`);
         g.fillStyle = grad;
@@ -763,7 +774,7 @@ export class BattleView {
   private coinBudget(busy: boolean): boolean {
     let flying = 0;
     for (const p of this.pickups) if (!p.gem) flying++;
-    if (flying >= MAX_COINS) return false;
+    if (flying >= Math.min(MAX_COINS, detail.pickups)) return false;
     const now = this.time;
     while (this.coinTimes.length && now - this.coinTimes[0] > 1) this.coinTimes.shift();
     if (busy && this.coinTimes.length >= BUSY_COINS_PER_SEC) return false;
@@ -801,7 +812,11 @@ export class BattleView {
     }
     // The Bound Void Rift (and Boss Rush there): the area's own art with its colours turned inside out.
     const neg = this.game.boundHere;
-    if (scene) g.drawImage(neg ? negative(scene.ground) : scene.ground, 0, 0);
+    // Taking it down a step or two (render/detail.ts), the big objects and the dark edges are painted onto the ground
+    // once, rather than among and over the monsters every frame.
+    const flat = scene && detail.flatScene ? this.flatScene(scene, neg, w, h) : null;
+    if (flat) g.drawImage(flat, 0, 0);
+    else if (scene) g.drawImage(neg ? negative(scene.ground) : scene.ground, 0, 0);
     else {
       const [ground, speck] = areaDef(this.game.area).ground;
       g.fillStyle = ground;
@@ -830,6 +845,8 @@ export class BattleView {
         continue;
       }
       if (p.dtype === 'acid' && !this.fxOn('acid')) continue;
+      // Several joined into one (EFFECT_CAP) lie bigger and longer: see-through, so the ground and the fight show.
+      if (p.joined) g.globalAlpha = shown * 0.55;
       if (basic) {
         const rgb = p.dtype === 'acid' ? '198,240,58' : '123,224,123';
         g.fillStyle = `rgba(${rgb},${0.25 * Math.min(1, p.life)})`;
@@ -845,7 +862,7 @@ export class BattleView {
       // across it, then shrinks and fades as it dries up.
       let born = this.puddleBorn.get(p);
       if (!born) this.puddleBorn.set(p, (born = { at: this.time, look: Math.floor(Math.random() * POOL_LOOKS) }));
-      if (!drawSharedPool(g, p, this.time - born.at, born.look, p.dtype === 'acid')) drawPixelPool(g, p, this.time - born.at, p.dtype === 'acid');
+      if (!drawSharedPool(g, p, this.time - born.at, born.look, p.dtype === 'acid')) drawPixelPool(g, p, this.time - born.at, p.dtype === 'acid', detail.pools);
     }
     g.globalAlpha = 1;
 
@@ -903,7 +920,9 @@ export class BattleView {
     // Crowded past CROWD_ON monsters, clear again under CROWD_OFF (a gap, so the borders don't flicker at the line).
     const crowd = this.field.enemies.length;
     this.crowded = this.crowded ? crowd >= CROWD_OFF : crowd > CROWD_ON;
-    const props = this.sceneProps ?? [];
+    const props = (this.sceneProps ?? []).filter((p) => !flat || p.file === RIFT_WINGS);
+    this.markShare = this.marked > detail.marks ? detail.marks / this.marked : 1;
+    this.marked = 0;
     type Layer = { y: number; e?: Enemy; p?: SceneProp; s?: Summon; h?: Helper; lead?: true; behind?: true };
     const layered: Layer[] = [];
     for (const e of this.field.enemies) if (!FLYING.has(e.type)) layered.push({ y: e.y + e.r * CHAR_SCALE, e });
@@ -917,7 +936,9 @@ export class BattleView {
     layered.sort((a, b) => a.y - b.y);
     g.imageSmoothingEnabled = false;
     for (const it of layered) {
-      if (it.e) this.scaledAt(g, it.e.x, it.e.y, () => this.drawEnemy(g, it.e!));
+      if (it.e) {
+        if (!this.drawPlain(g, it.e)) this.scaledAt(g, it.e.x, it.e.y, () => this.drawEnemy(g, it.e!));
+      }
       else if (it.s) this.drawSummonAt(g, it.s);
       else if (it.h) this.scaledAt(g, it.h.x, it.h.y, () => this.drawHelper(g, it.h!));
       else if (it.lead) {
@@ -938,7 +959,7 @@ export class BattleView {
         g.drawImage(neg ? negative(p.img) : p.img, (p.x - w / 2) / Z, (p.y + dy - h / 2) / Z, p.img.naturalWidth / Z, p.img.naturalHeight / Z);
       }
     }
-    for (const e of this.field.enemies) if (FLYING.has(e.type)) this.scaledAt(g, e.x, e.y, () => this.drawEnemy(g, e));
+    for (const e of this.field.enemies) if (FLYING.has(e.type) && !this.drawPlain(g, e)) this.scaledAt(g, e.x, e.y, () => this.drawEnemy(g, e));
     this.drawBoneWall(g);
 
     for (const [z, shown] of this.groundShown(this.field.zones, zoneKind, groundStep, 'zones')) this.drawZone(g, z, shown);
@@ -950,7 +971,7 @@ export class BattleView {
       const n = 8;
       const dx = (f.x2 - f.x1) / n;
       const dy = (f.y2 - f.y1) / n;
-      const len = Math.hypot(dx, dy) || 1;
+      const len = hyp(dx, dy) || 1;
       const px = -dy / len;
       const py = dx / len;
       const path = () => {
@@ -990,7 +1011,7 @@ export class BattleView {
       const fade = 1 - b.t / 0.25;
       const dx = b.x2 - b.x1;
       const dy = b.y2 - b.y1;
-      const len = Math.hypot(dx, dy) || 1;
+      const len = hyp(dx, dy) || 1;
       // Lightning arcs (Fancy): the pack's arc, stretched from end to end in its element's colour, fading out at
       // the far end (baked into the sheet).
       const arc = b.kinks && this.fancy ? effectImage('arc') : null;
@@ -1082,15 +1103,18 @@ export class BattleView {
       g.restore();
     }
 
+    // (Only the newest few as squares, which take hundreds of them: the rest as plain circles.)
+    let square = this.rings.reduce((n, r) => n + (r.pixel ? 1 : 0), 0) - detail.pixelRings;
     for (const r of this.rings) {
       const k = r.t / r.max;
       const rad = r.r * (r.grow ? k : 0.4 + k * 0.6);
-      if (r.pixel) {
+      if (r.pixel && square-- <= 0) {
+        r.scatter ??= sparseCells(r.r, Math.random() * 1e6);
         // A burst: a solid ring of square pixels in its colour, a fainter ring trailing inside it, and a
         // scatter of pixels across the area it hit.
         const a = k < 0.5 ? 1 : 1 - (k - 0.5) * 2; // full strength for the first half, then fades
         g.fillStyle = `rgba(${r.color},${0.3 * a})`;
-        for (const c of r.scatter ?? []) if (Math.hypot(c.x, c.y) <= rad) g.fillRect(r.x + c.x - c.s / 2, r.y + c.y - c.s / 2, c.s, c.s);
+        for (const c of r.scatter) if (hyp(c.x, c.y) <= rad) g.fillRect(r.x + c.x - c.s / 2, r.y + c.y - c.s / 2, c.s, c.s);
         g.fillStyle = `rgba(${r.color},${0.45 * a})`;
         pixelCircle(g, r.x, r.y, Math.max(0, rad - PIXEL * 2), PIXEL);
         g.fillStyle = `rgba(0,0,0,${0.35 * a})`;
@@ -1132,7 +1156,7 @@ export class BattleView {
       g.restore();
     }
     if (this.field.divineAct) this.drawDivine(g, w, h);
-    if (scene?.vignette) drawVignette(g, w, h, scene.vignette);
+    if (scene?.vignette && !flat) drawVignette(g, w, h, scene.vignette);
     this.drawHud(g);
     const boss = this.field.enemies.find((e) => e.boss && e.hp > 0);
     this.cooldownBar.update(boss ? this.bossOnScreen(boss) : null);
@@ -1271,7 +1295,7 @@ export class BattleView {
       piece(X, Y - 40, ICON * 1.2, 0, fade, 18 + 10 * Math.sin(p * 30));
       if (p > 0.38 && p < 0.6) {
         const k = (p - 0.38) / 0.22;
-        const r = Math.hypot(hw, hh) * 0.6 * (1 - k);
+        const r = hyp(hw, hh) * 0.6 * (1 - k);
         g.save();
         g.globalAlpha = 0.8 * Math.sin(k * Math.PI) + 0.2;
         g.strokeStyle = col;
@@ -1290,7 +1314,7 @@ export class BattleView {
       const type2 = tomeSummonType(def);
       const k = Math.max(0, Math.min(1, (p - 0.15) / 0.7));
       if (k > 0) {
-        const reach = Math.hypot(hw, hh);
+        const reach = hyp(hw, hh);
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * Math.PI * 2 + 0.2;
           const d = 20 + reach * k * (0.8 + 0.2 * ((i * 7) % 5) / 5);
@@ -1352,7 +1376,7 @@ export class BattleView {
       const v = Math.sin(i * 78.233 + 1.7) * 43758.5453;
       return v - Math.floor(v);
     };
-    const reach = Math.hypot(hw, hh);
+    const reach = hyp(hw, hh);
     const OPEN = 0.3; // how long (a share of the act) a fissure takes to open and fade
     const SPIKE = 0.24;
     // The burst's first frames are a dot gathering: start at the crack.
@@ -1803,6 +1827,7 @@ export class BattleView {
 
   /** Ranged weapons' projectiles shed particles of the damage they deal (see TRAILS). */
   private emitTrails(dt: number): void {
+    if (!detail.trails) return;
     const types = new Map<string, DamageType>();
     for (const b of this.field.bullets) {
       if (!TRAIL_KINDS.has(b.kind)) continue;
@@ -1842,7 +1867,7 @@ export class BattleView {
 
   /** A monster's Clarity Border: none while the field is crowded (a Guardian keeps its own). */
   private monsterClarity(e: Enemy): number {
-    return this.crowded && !e.boss ? 0 : this.clarity;
+    return (this.crowded || !detail.borders) && !e.boss ? 0 : this.clarity;
   }
 
   private get fancy(): boolean {
@@ -1988,7 +2013,7 @@ export class BattleView {
       case 'bones': {
         // Gideon's Bone Spikes: the traps pack's spike field bursting up across the spot (Fancy), or a pale ring.
         if (!this.fancy) {
-          this.rings.push({ x: e.x, y: e.y, t: 0, r: e.r, color: rgb, max: 0.4, pixel: true, scatter: sparseCells(e.r, Math.random() * 1e6) });
+          this.rings.push({ x: e.x, y: e.y, t: 0, r: e.r, color: rgb, max: 0.4, pixel: true });
           break;
         }
         this.playEffect('bonespikes', e.x, e.y, e.r * 2, 'center', 12);
@@ -2009,7 +2034,7 @@ export class BattleView {
    * big as the field, so only the newest layers show (newestOfKind), and one that's covered fades out in a moment.
    */
   private groundShown<T extends { r: number; life: number }>(list: T[], kind: (x: T) => string, step: number, sort: 'puddles' | 'zones'): Array<[T, number]> {
-    const show = new Set(newestOfKind(list, kind, (this.w * this.h) / (Z * Z)));
+    const show = new Set(newestOfKind(list, kind, (this.w * this.h) / (Z * Z), detail.layers));
     const out: Array<[T, number]> = [];
     // What has just joined another (EFFECT_CAP) fades from where it lay.
     const all = new Set(list);
@@ -2153,7 +2178,7 @@ export class BattleView {
       }
       case 'boulder': {
         // A big rolling boulder: its shadow, then the rock turning the way it rolls.
-        const v = Math.hypot(z.vx, z.vy);
+        const v = hyp(z.vx, z.vy);
         pixelShadow(g, z.x, z.y + z.r * 0.8, z.r * 0.95, z.r * 0.3, 0.25);
         g.translate(z.x, z.y);
         g.rotate(((z.max - z.life) * v) / z.r * (z.vx < 0 ? -1 : 1) * 0.6);
@@ -2285,6 +2310,8 @@ export class BattleView {
     // A fading one rises to its opacity and falls back over its frames (a half sine).
     const life = (a.t * a.fps) / Math.max(1, EFFECTS[a.key].frames - a.start);
     g.globalAlpha = a.fade ? a.alpha * Math.sin(Math.PI * Math.min(1, Math.max(0, life))) : a.alpha;
+    // Toned down, one that covers most of the field is faint: it hides the fight (and little else shows by then).
+    if (detailStep && a.size * Z > Math.min(this.w, this.h) * 0.6) g.globalAlpha *= 0.35;
     if (a.angle) {
       g.save();
       g.translate(a.x, a.y);
@@ -2296,7 +2323,10 @@ export class BattleView {
   }
 
   private playEffect(key: EffectKey, x: number, y: number, size: number, anchor: 'center' | 'bottom' = 'center', fps = 18, start = 0, alpha = 1, color?: string, angle?: number, fade = false): void {
-    if (this.anims.length > (key === 'arrows' ? 170 : 120)) return; // keep the busiest moments cheap (arrows get a little more room)
+    // The busiest moments stay cheap: only so much at once (Arrow Rain's many arrows apart, so they leave room for the rest).
+    const most = key === 'arrows' ? detail.arrows : detail.art;
+    let n = 0;
+    for (const a of this.anims) if ((a.key === 'arrows') === (key === 'arrows') && ++n >= most) return;
     this.anims.push({ key, x, y, size, anchor, fps, t: 0, start, alpha, color, ...(angle ? { angle } : {}), ...(fade ? { fade } : {}) });
   }
 
@@ -2308,7 +2338,7 @@ export class BattleView {
     let trail = this.goldTrails.get(e.id);
     if (!trail) this.goldTrails.set(e.id, (trail = []));
     const last = trail[trail.length - 1];
-    if (!last || now - last.t > GOLD_TRAIL_EVERY || Math.hypot(e.x - last.x, e.y - last.y) > 12) trail.push({ x: e.x, y: e.y, t: now });
+    if (!last || now - last.t > GOLD_TRAIL_EVERY || hyp(e.x - last.x, e.y - last.y) > 12) trail.push({ x: e.x, y: e.y, t: now });
     while (trail.length && now - trail[0].t > GOLD_TRAIL_LIFE) trail.shift();
     // Trails of gold monsters that are gone fade out with them (swept now and then).
     if (now - this.goldTrailsSwept > 2) {
@@ -2331,6 +2361,70 @@ export class BattleView {
       g.fillRect(x - 0.9, y - sz, 1.8, sz * 2);
     }
     g.restore();
+  }
+
+  /** The scene with its big objects and dark edges painted onto the ground (kept until the scene or the view changes). */
+  private flatKept: { ground: HTMLCanvasElement; neg: boolean; c: HTMLCanvasElement } | null = null;
+  private flatScene(scene: { ground: HTMLCanvasElement; props: SceneProp[]; vignette?: string }, neg: boolean, w: number, h: number): HTMLCanvasElement {
+    const kept = this.flatKept;
+    if (kept && kept.ground === scene.ground && kept.neg === neg) return kept.c;
+    const c = document.createElement('canvas');
+    c.width = scene.ground.width;
+    c.height = scene.ground.height;
+    const g = c.getContext('2d')!;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(neg ? negative(scene.ground) : scene.ground, 0, 0);
+    for (const p of [...scene.props].sort((a, b) => a.foot - b.foot)) if (p.file !== RIFT_WINGS) g.drawImage(neg ? negative(p.img) : p.img, p.x, p.y);
+    if (scene.vignette) drawVignette(g, w, h, scene.vignette);
+    this.flatKept = { ground: scene.ground, neg, c };
+    return c;
+  }
+
+  /** Monsters with marks (burning, poisoned...) drawn this frame, and the share of them that show theirs (see detail.marks). */
+  private marked = 0;
+  private markShare = 1;
+  private showsMarks(e: Enemy): boolean {
+    this.marked++;
+    // The same ones from frame to frame, by their ids.
+    return this.markShare === 1 || (e.id * 0.618034) % 1 < this.markShare;
+  }
+
+  /**
+   * Most of a crowd: a monster walking, with nothing special about it. Its shadow and its sprite straight onto the
+   * field, without setting the canvas up around each of hundreds of them. False if it needs drawEnemy.
+   */
+  private drawPlain(g: CanvasRenderingContext2D, e: Enemy): boolean {
+    if (e.boss || e.golden || e.glow || e.persist || e.phased || e.fleeing || e.charm || e.anim || e.gm) return false;
+    if (e.flash > 0.5 && detail.flashes) return false;
+    if (isMarked(e) && this.showsMarks(e)) {
+      this.marked--; // (drawEnemy counts it)
+      return false;
+    }
+    const sheetKey = e.art ?? MONSTER_SHEETS[e.type];
+    const sheet = sheetKey ? monsterSheetImage(sheetKey) : null;
+    if (!sheetKey || !sheet || !sheet.complete || !sheet.naturalWidth) return false;
+    const sh = SHEETS[sheetKey];
+    const ra = e.r * SIZE_SCALE[e.art ? 'medium' : (enemyDef(e.type).size ?? 'medium')] * (e.scale ?? 1) * CHAR_SCALE;
+    const dir = Math.abs(e.x) > Math.abs(e.y) ? (e.x > 0 ? 'L' : 'R') : e.y < 0 ? 'D' : 'U';
+    const row = sheetRow(sh, dir);
+    const col = Math.floor(e.phase * 8) % sh.cols;
+    const [bx, by, bw, bh] = sh.box;
+    const F = sh.frame;
+    const k = (ra * SHEET_SCALE) / Math.max(bw, bh);
+    const flip = sideFlip(sh, -e.x);
+    const x = e.x + (flip ? bx + bw / 2 - F : -(bx + bw / 2)) * k;
+    const y = e.y - (by + bh / 2) * k;
+    if (detail.shadows) pixelShadow(g, e.x, e.y + ra * 1.1, ra * 0.9, ra * 0.32, 0.25);
+    const border = this.monsterClarity(e);
+    if (border > 0) {
+      g.globalAlpha = border;
+      const line = outlineOf(sheet);
+      drawFrame(g, flip ? mirrored(line, F) : line, F, col, row, x, y, k);
+      g.globalAlpha = 1;
+    }
+    const src = e.slow && this.fxOn('chill') ? frostTint(sheet) : sheet;
+    drawFrame(g, flip ? mirrored(src, F) : src, F, col, row, x, y, k);
+    return true;
   }
 
   private drawEnemy(g: CanvasRenderingContext2D, e: Enemy, dying?: number): void {
@@ -2363,7 +2457,7 @@ export class BattleView {
       // Charmed by Norm: pink; chilled by Frost: blue; a gold monster: gold.
       const src = e.charm ? charmTint(sheet) : e.slow && this.fxOn('chill') ? frostTint(sheet) : e.golden ? goldTint(sheet) : sheet;
       // Its shadow: one image stamped (cheaper than filling an ellipse for each of hundreds of monsters).
-      pixelShadow(g, 0, ra * 1.1, ra * 0.9, ra * 0.32, 0.25);
+      if (detail.shadows || e.boss) pixelShadow(g, 0, ra * 1.1, ra * 0.9, ra * 0.32, 0.25);
       // Side-view art faces one way: mirror it when heading the other.
       const flip = sideFlip(sh, dirX);
       if (flip) g.scale(-1, 1);
@@ -2417,7 +2511,7 @@ export class BattleView {
       }
       if (e.persist) redGlow(g, sheet, sh, sheetRow(sh, dir), col, ra * SHEET_SCALE, e.persist, this.time);
       if (e.phased) g.globalAlpha = 1;
-      if (e.flash > 0.5) {
+      if (e.flash > 0.5 && (detail.flashes || e.boss)) {
         g.globalAlpha = 0.5;
         g.globalCompositeOperation = 'lighter';
         drawSheetFrame(g, sheet, sh, sheetRow(sh, dir), col, ra * SHEET_SCALE);
@@ -2451,7 +2545,7 @@ export class BattleView {
       g.fill();
       g.stroke();
       // Eyes look at the Hunter (or away, while fleeing).
-      const d = Math.hypot(e.x, e.y) || 1;
+      const d = hyp(e.x, e.y) || 1;
       const k = e.fleeing ? 1 : -1;
       const lx = ((k * e.x) / d) * r * 0.12;
       const ly = ((k * e.y) / d) * r * 0.12;
@@ -2474,7 +2568,7 @@ export class BattleView {
     if (e.boss) drawCrown(g, ra, crownAt);
     if (e.golden) drawGoldSparkle(g, ra, this.time + e.phase);
     if (e.fleeing) drawDizzy(g, ra, this.time + e.phase, 0.6);
-    drawStatus(g, e, this.time, (k) => this.fxOn(k), this.game.state.settings.aoeStyle === 'basic');
+    if (e.boss || (isMarked(e) && this.showsMarks(e))) drawStatus(g, e, this.time, (k) => this.fxOn(k), this.game.state.settings.aoeStyle === 'basic');
     g.restore();
   }
 
@@ -3049,7 +3143,7 @@ export class BattleView {
       const fade = Math.min(1, (DICE_FLIGHT + DICE_REST - d.age) / 0.3);
       const dx = d.x1 - d.x0;
       const dy = d.y1 - d.y0;
-      const len = Math.hypot(dx, dy) || 1;
+      const len = hyp(dx, dy) || 1;
       for (let i = 0; i < 2; i++) {
         // The two dice fly side by side, a little apart.
         const off = (i ? 1 : -1) * 14;
@@ -3526,6 +3620,11 @@ function drawPortraitSprite(canvas: HTMLCanvasElement, id: EnemyId, size?: [numb
 }
 
 /** Status effects on a monster: embers (burn), bubbles (poison), dripping blood (bleed), a dark aura (decay), violet sparks (arcane), a gravity well (void). Frost tints the body. */
+/** Whether a monster suffers something drawStatus shows. */
+function isMarked(e: Enemy): boolean {
+  return !!(e.burn || e.poison || e.bleeds?.length || e.aura || e.well || e.mark || e.plague || e.exposed);
+}
+
 function drawStatus(g: CanvasRenderingContext2D, e: Enemy, t: number, on: (k: FxKey) => boolean, basic: boolean): void {
   const r = e.r;
   // (Frost's chill tints the monster itself blue; see drawEnemy.)
@@ -3686,7 +3785,7 @@ function drawEnemyShot(g: CanvasRenderingContext2D, s: EnemyShot, t: number, k: 
     }
   }
   const color = enemyDef(s.from).color;
-  const sp = Math.hypot(s.vx, s.vy) || 1;
+  const sp = hyp(s.vx, s.vy) || 1;
   const ux = s.vx / sp;
   const uy = s.vy / sp;
   const r = SHOT_RADIUS * k;
@@ -4295,11 +4394,17 @@ class CooldownBar {
   /** The meter's and the field's sizes, measured now and then (see update). */
   private measured: { key: string; at: number; size: number; meterLen: number; room: number } | null = null;
 
+  /** When they were last brought up to date (see update). */
+  private updated = 0;
   /** How opaque the icons are: like the Guardian's bar, they fade while a Guardian is under them. */
   private fade = 1;
 
   /** `boss`: a Guardian on the field, where it is on screen (see bossOnScreen). */
   update(boss: { x: number; y: number; r: number } | null = null): void {
+    // Several times a second is as smooth to the eye, and each change has the browser lay out and paint the page again.
+    const t = performance.now();
+    if (t - this.updated < (detailStep ? 125 : 66) - 4) return;
+    this.updated = t;
     const st = this.game.state.settings;
     const list = st.cooldowns ? this.field.cooldowns() : [];
     const pos = st.cooldownPos;
@@ -4396,7 +4501,7 @@ class CooldownBar {
     // tapped (taps always pass through them to the battlefield).
     const box = boss && this.rect();
     const under = !!box && boss!.x + boss!.r > box.left && boss!.x - boss!.r < box.right && boss!.y + boss!.r > box.top && boss!.y - boss!.r < box.bottom;
-    this.fade += ((under ? 0.3 : 1) - this.fade) * 0.2;
+    this.fade += ((under ? 0.3 : 1) - this.fade) * (detailStep ? 0.7 : 0.5);
     if (Math.abs(this.fade - 1) < 0.01) this.fade = 1;
     const op = this.fade === 1 ? '' : this.fade.toFixed(2);
     if (this.el.style.opacity !== op) this.el.style.opacity = op;
@@ -4656,12 +4761,12 @@ const poolArt = new WeakMap<object, { c: HTMLCanvasElement; n: number; at: numbe
 const POOL_REDRAW = 10;
 const POOL_SPLASH_REDRAW = 20;
 
-function drawPixelPool(g: CanvasRenderingContext2D, p: { x: number; y: number; r: number; life: number }, age: number, acid: boolean): void {
+function drawPixelPool(g: CanvasRenderingContext2D, p: { x: number; y: number; r: number; life: number }, age: number, acid: boolean, redraw: number): void {
   const half = p.r * 1.3;
   const n = Math.ceil((half * 2) / POOL_PX);
   if (n < 2) return;
   let art = poolArt.get(p);
-  if (!art || art.n !== n || age - art.at >= 1 / (age < 0.4 ? POOL_SPLASH_REDRAW : POOL_REDRAW) || age < art.at) {
+  if (!art || art.n !== n || age - art.at >= 1 / (age < 0.4 && redraw >= POOL_REDRAW ? POOL_SPLASH_REDRAW : Math.min(POOL_REDRAW, redraw)) || age < art.at) {
     renderPixelPool(p, age, acid, half, n);
     if (!art || art.n !== n) {
       const c = document.createElement('canvas');
@@ -4679,7 +4784,7 @@ function drawPixelPool(g: CanvasRenderingContext2D, p: { x: number; y: number; r
   g.imageSmoothingEnabled = false;
   g.drawImage(art.c, 0, 0, n, n, p.x - half, p.y - half, n * POOL_PX, n * POOL_PX);
   // The effect pack's poison bubbles rising off a potion pool (acid keeps its own bubbles).
-  const bubbles = acid ? null : effectImage('poison');
+  const bubbles = acid || !detail.bubbles ? null : effectImage('poison');
   if (bubbles) {
     const dry = Math.min(1, p.life / 0.8);
     g.globalAlpha *= 0.8 * Math.min(1, age / 0.3) * dry;
@@ -4710,7 +4815,7 @@ function pixelCircle(g: CanvasRenderingContext2D, cx: number, cy: number, r: num
     const n = Math.ceil(rad / px) + 1;
     for (let j = -n; j <= n; j++)
       for (let i = -n; i <= n; i++) {
-        const d = Math.hypot(i * px, j * px);
+        const d = hyp(i * px, j * px);
         if (d <= rad + px / 2 && d > rad - px * (thick - 0.5)) cells.push(i * px - px / 2, j * px - px / 2);
       }
     if (circleCells.size > 500) circleCells.clear();
@@ -4741,10 +4846,10 @@ function drawSheetFrame(g: CanvasRenderingContext2D, img: CanvasImageSource, sh:
   if (outline && outline.alpha > 0) {
     const a = g.globalAlpha;
     g.globalAlpha = a * outline.alpha;
-    g.drawImage(outlineOf(outline.of), col * F, row * F, F, F, -(bx + bw / 2) * k, -(by + bh / 2) * k, F * k, F * k);
+    drawFrame(g, outlineOf(outline.of), F, col, row, -(bx + bw / 2) * k, -(by + bh / 2) * k, k);
     g.globalAlpha = a;
   }
-  g.drawImage(img, col * F, row * F, F, F, -(bx + bw / 2) * k, -(by + bh / 2) * k, F * k, F * k);
+  drawFrame(g, img, F, col, row, -(bx + bw / 2) * k, -(by + bh / 2) * k, k);
 }
 
 /** The rolling boulder: a grey rock from the resources pack. */
@@ -4929,7 +5034,7 @@ function tinted<T extends HTMLImageElement | HTMLCanvasElement>(src: T, color: s
 let sweepScratch: HTMLCanvasElement | null = null;
 function sweepCanvas(g: CanvasRenderingContext2D, size: number): HTMLCanvasElement {
   const m = g.getTransform();
-  const n = Math.max(8, Math.min(1024, Math.ceil(size * Math.hypot(m.a, m.b))));
+  const n = Math.max(8, Math.min(1024, Math.ceil(size * hyp(m.a, m.b))));
   if (!sweepScratch) sweepScratch = document.createElement('canvas');
   if (sweepScratch.width !== n) {
     sweepScratch.width = n;
@@ -5004,7 +5109,7 @@ function drawEffectFrame(g: CanvasRenderingContext2D, img: HTMLImageElement | HT
   const dy = anchor === 'bottom' ? y - (by + bh) * k : y - (by + bh / 2) * k;
   const smooth = g.imageSmoothingEnabled;
   g.imageSmoothingEnabled = false;
-  g.drawImage(img, f * sh.frame, 0, sh.frame, sh.frame, dx, dy, sh.frame * k, sh.frame * k);
+  drawFrame(g, img, sh.frame, f, 0, dx, dy, k);
   g.imageSmoothingEnabled = smooth;
 }
 

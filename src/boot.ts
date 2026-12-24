@@ -12,6 +12,7 @@ import { Game } from './core/game';
 import { hasDevBackup, loadDevPhase, loadGame, restoreDevBackup, saveGame, wipeSave } from './core/save';
 import { cloudAutosave, cloudPutAway, cloudResume, cloudStatus, initCloudSave } from './ui/cloudSave';
 import { AutoFrameRate } from './ui/autoFrameRate';
+import { detailStep, setDetail } from './render/detail';
 import { deserialize, newGame, serialize, type FrameRate, type GameState } from './core/state';
 import type { AreaId, HunterId } from './core/balance';
 import { BattleView } from './render/battle';
@@ -29,6 +30,7 @@ import { initAds, onAdUnavailable } from './ui/ads';
 import { GEM_PACKS, startStore } from './ui/store';
 import { initLeaderboards, submitScore } from './ui/leaderboard';
 import { startUnboundPhases } from './ui/unboundPhase';
+import { startShimmer } from './ui/shimmer';
 import { TEXT_REGISTRY, txt } from './core/textRegistry';
 
 // Dev builds: the text table, for tools/text/dump.mjs (the Text editor's list of every line).
@@ -158,6 +160,9 @@ async function boot(): Promise<void> {
   const canvas = document.getElementById('battle') as HTMLCanvasElement;
   const battle = new BattleView(canvas, game, field);
   if (import.meta.env.DEV) (window as unknown as { __battle: BattleView }).__battle = battle;
+  // Dev builds: the effect steps (render/detail.ts), for test scripts to hold at one.
+  let heldStep: number | null = null;
+  if (import.meta.env.DEV) Object.assign(window, { __hold: (n: number | null) => (heldStep = n), __step: () => detailStep });
   // Areas → Details → Observe: another area's battlefield with just the Hunters stationed there, run on a copy of
   // the save (what happens in it isn't kept; their real gains go on as usual) and drawn instead of yours.
   let obs: { area: AreaId; game: Game; field: Field; battle: BattleView; group: string; gear: string; at: number } | null = null;
@@ -221,6 +226,7 @@ async function boot(): Promise<void> {
   if (import.meta.env.DEV) (window as unknown as { __ui: AppUI }).__ui = ui;
   // The Unbound shimmer: each frame and name at its own point in the cycle.
   startUnboundPhases();
+  startShimmer();
   // Leaderboards (signed in): each finished minigame play and Boss Rush goes up on the boards it beats.
   initLeaderboards({ state: () => game.state, save });
   game.on((e) => {
@@ -268,6 +274,8 @@ async function boot(): Promise<void> {
   let last = performance.now();
   let playAcc = 0;
   const auto = new AutoFrameRate();
+  /** How soon after the last drawn frame the browser was ready for another (ms; 0: not yet). */
+  let ready = 0;
   let unseen = 0;
   let uiAcc = 0;
   let saveAcc = 0;
@@ -289,10 +297,16 @@ async function boot(): Promise<void> {
     // Settings → Frame rate: skip screen refreshes past the cap (the next frame simulates the time skipped).
     const rate = game.state.settings.fps;
     const cap = rate === 'auto' ? auto.cap : FRAME_CAP[rate];
+    if (!ready) ready = now - last;
     if (cap && now - last < 1000 / cap - 2) return;
     const gap = now - last;
-    // (Not while loading behind the splash: those frames are always slow.)
-    if (rate === 'auto' && !document.getElementById('splash')) auto.frame(gap);
+    // A phone that can't keep up draws fewer frames, then fewer effects (see AutoFrameRate). Judged by the battlefield's
+    // own frames: not while loading behind the splash, nor under a full-screen view.
+    if (!ui.battleHidden() && !document.getElementById('splash')) {
+      auto.frame(gap, ready, rate === 'auto');
+      if ((heldStep ?? auto.cut) !== detailStep) setDetail(heldStep ?? auto.cut);
+    }
+    ready = 0;
     // Clamp so a throttled/backgrounded tab doesn't simulate a huge jump (offline logic covers that).
     const dt = Math.min(0.25, gap / 1000);
     last = now;
@@ -307,9 +321,9 @@ async function boot(): Promise<void> {
     };
     let tick = 0;
     let fieldMs = 0;
-    // Substep so fast bullets can't skip past enemies on a slow frame, but at most 4 steps: on a struggling phone,
-    // catching up a long frame in many small steps would only make the next frame longer still.
-    const steps = Math.min(4, Math.ceil(dt / (1 / 30)));
+    // Substep so fast bullets can't skip past enemies on a slow frame, but one step down to 20 frames a second and at
+    // most 3: on a struggling phone, catching up a long frame in small steps would only make the next frame longer still.
+    const steps = Math.max(1, Math.min(3, Math.ceil(dt * 20 - 0.1)));
     for (let i = 0; i < steps; i++) {
       game.tick(dt / steps);
       if (timed) tick += lap();
@@ -332,10 +346,9 @@ async function boot(): Promise<void> {
       }
     }
     if (obs) {
-      const steps2 = Math.ceil(dt / (1 / 30));
-      for (let i = 0; i < steps2; i++) {
-        obs.game.tick(dt / steps2);
-        obs.field.update(dt / steps2);
+      for (let i = 0; i < steps; i++) {
+        obs.game.tick(dt / steps);
+        obs.field.update(dt / steps);
       }
       obs.battle.update(dt);
       if (!ui.battleHidden()) obs.battle.render();
@@ -346,11 +359,11 @@ async function boot(): Promise<void> {
     }
     const render = timed ? lap() : 0;
     uiAcc += dt;
-    if (uiAcc >= UI_REFRESH_SEC) {
+    if (uiAcc >= UI_REFRESH_SEC * (detailStep ? 2 : 1)) {
       uiAcc = 0;
       ui.refresh();
     }
-    if (timed) perfFrame(now, gap, cap, { tick, field: fieldMs, render, ui: lap() });
+    if (timed) perfFrame(now, gap, cap, detailStep, { tick, field: fieldMs, render, ui: lap() });
     saveAcc += dt;
     if (saveAcc >= AUTOSAVE_SEC) {
       saveAcc = 0;

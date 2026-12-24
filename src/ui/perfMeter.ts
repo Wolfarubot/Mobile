@@ -59,8 +59,8 @@ export function setPerfOn(v: boolean): void {
   }
 }
 
-/** One drawn frame: the gap since the last one, the cap on frames a second (0: none) and the time each part took (ms). */
-export function perfFrame(now: number, gap: number, cap: number, parts: Partial<Record<PerfPart, number>>): void {
+/** One drawn frame: the gap since the last one, the cap on frames a second (0: none), how many steps of effects are left out and the time each part took (ms). */
+export function perfFrame(now: number, gap: number, cap: number, cut: number, parts: Partial<Record<PerfPart, number>>): void {
   if (!on) return;
   win.frames++;
   win.gap += gap;
@@ -83,12 +83,12 @@ export function perfFrame(now: number, gap: number, cap: number, parts: Partial<
     peak: { ...win.peak },
   };
   (window as unknown as { __perf?: PerfReport }).__perf = report;
-  show(report, cap);
+  show(report, cap, cut);
   win = blank();
   since = now;
 }
 
-function show(r: PerfReport, cap: number): void {
+function show(r: PerfReport, cap: number, cut: number): void {
   if (!box) {
     box = document.createElement('div');
     box.className = 'perf-meter';
@@ -96,6 +96,6 @@ function show(r: PerfReport, cap: number): void {
   }
   const ms = (v: number) => v.toFixed(1);
   box.textContent =
-    `${r.fps}${cap ? `/${cap}` : ''} fps · frame ${ms(r.avgFrameMs)}, worst ${ms(r.worstFrameMs)} ms · hitches ${r.slowFrames}\n` +
+    `${r.fps}${cap ? `/${cap}` : ''} fps · frame ${ms(r.avgFrameMs)}, worst ${ms(r.worstFrameMs)} ms · hitches ${r.slowFrames}${cut ? ` · effects -${cut}` : ''}\n` +
     PARTS.map((p) => `${p} ${ms(r.avg[p])} (${ms(r.peak[p])})`).reduce((a, x, i) => a + (i === 2 ? '\n' : i ? ' · ' : '') + x, '');
 }

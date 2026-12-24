@@ -622,13 +622,26 @@ export function areaScene(area: AreaId, w: number, h: number): { ground: HTMLCan
   return ground ? { ground, props: sceneProps.get(`${area}:${w}x${h}:split`) ?? [], vignette: SCENES[area]?.vignette } : null;
 }
 
+const vignette: { key: string; c: HTMLCanvasElement | null } = { key: '', c: null };
 /** Darkens the view toward its edges (drawn over the props and monsters, as it was over the painted ground). */
-export function drawVignette(g: CanvasRenderingContext2D, w: number, h: number, color: string): void {
+export function drawVignette(to: CanvasRenderingContext2D, w: number, h: number, color: string): void {
+  // Worked out once per size and colour: a gradient over the whole view is dear to fill every frame.
+  const key = `${w}x${h}:${color}`;
+  if (vignette.key === key) {
+    to.drawImage(vignette.c!, 0, 0, w, h);
+    return;
+  }
+  const c = (vignette.c ??= document.createElement('canvas'));
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  vignette.key = key;
+  const g = c.getContext('2d')!;
   const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) / 2);
   v.addColorStop(0, 'rgba(0,0,0,0)');
   v.addColorStop(1, color);
   g.fillStyle = v;
   g.fillRect(0, 0, w, h);
+  to.drawImage(c, 0, 0, w, h);
 }
 
 /** The area's painted background, everything baked in; `split` leaves the outer ring's big objects out (see areaScene). */

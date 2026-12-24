@@ -801,7 +801,7 @@
 "app.openSettings.textOverAHunter":["1a7uqlf","Tekst nad Łowcą czekającym na broń: „PRZEŁADOWANIE!” (pistolety, karabiny, repetiery) lub „ŁADOWANIE!” (kostury), oraz „PRZYZYWANIE!” (księgi), jeśli Przyzywanie jest włączone. Znika od prawej do lewej w miarę oczekiwania."],
 "app.openSettings.textSize":["c7nuir","Rozmiar tekstu"],
 "app.openSettings.theLetteringUsedIn":["lpiydv","Czcionka menu i pola bitwy."],
-"app.openSettings.theMostTimesA":["60qkiv","Ile razy na sekundę najwyżej przerysowywane jest pole bitwy. „Auto” rysuje do 60, a gdy telefon nie nadąża, schodzi do równych 30. 30 oszczędza najwięcej baterii; „Maks.” podąża za ekranem (do 120 na niektórych telefonach). Walka i tak toczy się w tym samym tempie."],
+"app.openSettings.theMostTimesA":["wnvfr3","Ile razy na sekundę najwyżej przerysowywane jest pole bitwy. „Auto” rysuje do 60, a gdy telefon nie nadąża, schodzi do równych 30. Jeśli to nie wystarczy, przy każdym ustawieniu rysowanych jest mniej efektów, dopóki telefon nie nadrobi. 30 oszczędza najwięcej baterii; „Maks.” podąża za ekranem (do 120 na niektórych telefonach). Walka i tak toczy się w tym samym tempie."],
 "app.openSettings.theOrderOfThe":["y3lo3p","Kolejność kart na dole ekranu, od lewej do prawej. Przeciągnij wiersz lub użyj strzałek."],
 "app.openSettings.thePhaseYouAre":["g7qeu","Etap, w który grasz, zostanie zastąpiony zapisem sprzed wczytania."],
 "app.openSettings.top":["2nypcs","Góra"],

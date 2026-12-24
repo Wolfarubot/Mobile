@@ -801,7 +801,7 @@
 "app.openSettings.textOverAHunter":["1a7uqlf","武器を待っているハンターの上の文字:「リロード中!」(ピストル、ライフル、連弩)、「充填中!」(杖)、召喚がオンなら「召喚中!」(魔導書)。待ち時間が減るにつれ右から左へ消えていく。"],
 "app.openSettings.textSize":["c7nuir","文字サイズ"],
 "app.openSettings.theLetteringUsedIn":["lpiydv","メニューと戦場で使う文字。"],
-"app.openSettings.theMostTimesA":["60qkiv","戦場を1秒間に描き直す最大回数。「自動」は最大60で、スマホが追いつかない間は安定した30に下げる。30が一番バッテリーを節約し、「最大」は画面に合わせる(一部のスマホでは120まで)。戦闘の速さはどちらでも同じ。"],
+"app.openSettings.theMostTimesA":["wnvfr3","戦場を1秒間に描き直す最大回数。「自動」は最大60で、スマホが追いつかない間は安定した30に下げる。それでも足りなければ、どの設定でも追いつくまで表示するエフェクトを減らす。30が一番バッテリーを節約し、「最大」は画面に合わせる(一部のスマホでは120まで)。戦闘の速さはどちらでも同じ。"],
 "app.openSettings.theOrderOfThe":["y3lo3p","画面下部のタブの並び順(左から右)。行をドラッグするか矢印を使う。"],
 "app.openSettings.thePhaseYouAre":["g7qeu","プレイ中の段階が、段階を読み込む前のセーブで置き換えられます。"],
 "app.openSettings.top":["2nypcs","上"],

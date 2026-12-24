@@ -466,7 +466,8 @@ export class Game {
    * Derived stats remembered for one battlefield frame (see withFrameCache): monster stats, the spawn roster, gear and
    * evolution totals, area perks and which loot can drop. Off (null) outside a frame, so menus always see fresh numbers.
    */
-  private frameCache: Map<string, unknown> | null = null;
+  private frameCache = new Map<string, Map<unknown, unknown>>();
+  private caching = false;
   /** Each area's loot pools (see lootPools), with what they were worked out from. */
   private lootCache = new Map<AreaId, { sig: string; pools: LootPools | null }>();
 
@@ -541,7 +542,7 @@ export class Game {
 
   /** Base damage per hit of the weapon a Hunter holds (UNARMED_HIT without one). */
   weaponHitOf(who: Shooter, mode: GearMode = 'long'): number {
-    return this.memo(`weaponHit ${who} ${mode}`, () => {
+    return this.memo2('weaponHit', who, mode, () => {
       const i = this.weaponSlot(who, mode);
       const item = i >= 0 ? this.equipped(who)[i] : null;
       const def = item ? gearDef(item.base) : null;
@@ -572,6 +573,9 @@ export class Game {
    * weapon's own damage would get except the weapon itself.
    */
   abilityMult(who: Shooter, archetype?: Archetype): number {
+    return this.memo2('abilityMult', who, archetype, () => this.abilityMultNow(who, archetype));
+  }
+  private abilityMultNow(who: Shooter, archetype?: Archetype): number {
     return (this.shotDamage(who, archetype) / Math.max(1e-9, this.weaponHitOf(who))) * (1 + this.abilityPower(who));
   }
 
@@ -637,7 +641,7 @@ export class Game {
   /** The enchantments on a piece, with their rolled chance (`v`) and power (`p`), and the piece they're on. */
   private enchantsOf(item: GearItem | null): Array<{ en: EnchantDef; v: number; p: number; def: GearDef }> {
     if (!item) return [];
-    return this.memo(`en:${item.uid}`, () => this.enchantsNow(item));
+    return this.memo('enchants', item.uid, () => this.enchantsNow(item));
   }
 
   private enchantsNow(item: GearItem): Array<{ en: EnchantDef; v: number; p: number; def: GearDef }> {
@@ -655,11 +659,14 @@ export class Game {
    * their accessories (which can carry weapon enchantments for whatever weapon the wearer holds).
    */
   private weaponEnchants(who: Shooter, mode: GearMode = 'long'): Array<{ en: EnchantDef; v: number; p: number; def: GearDef }> {
-    return this.memo(`we:${who}:${mode}`, () => [this.weaponItem(who, mode), ...this.wornNonWeapons(who)].flatMap((it) => this.enchantsOf(it)));
+    return this.memo2('weaponEnchants', who, mode, () => [this.weaponItem(who, mode), ...this.wornNonWeapons(who)].flatMap((it) => this.enchantsOf(it)));
   }
 
   /** Fireburst (on the weapon or an accessory): each kill has `chance` to burst for this much base damage around it. */
   killBurst(who: Shooter): { base: number; radius: number; damageType: DamageType; chance: number } | null {
+    return this.memo('killBurst', who, () => this.killBurstNow(who));
+  }
+  private killBurstNow(who: Shooter): { base: number; radius: number; damageType: DamageType; chance: number } | null {
     const e = this.weaponEnchants(who).find(({ en }) => en.onKill);
     return e?.en.onKill ? { ...e.en.onKill, chance: e.v, base: e.p * enchantTierHit(e.def) } : null;
   }
@@ -775,7 +782,7 @@ export class Game {
 
   /** Everything a Hunter's learned skill-tree nodes add up to (it's asked for on every hit: checked once a frame). */
   tree(who: Wearer): Record<TreeStat, number> {
-    return this.memo(`tree ${who}`, () => this.treeNow(who));
+    return this.memo('tree', who, () => this.treeNow(who));
   }
 
   private treeNow(who: Wearer): Record<TreeStat, number> {
@@ -802,6 +809,9 @@ export class Game {
 
   /** Crit chance: a base chance, plus what a Hunter's gear and skills add. */
   critChanceOf(shooter: Shooter): number {
+    return this.memo('critChance', shooter, () => this.critChanceOfNow(shooter));
+  }
+  private critChanceOfNow(shooter: Shooter): number {
     const w = this.weaponItem(shooter);
     const arch = w ? (weaponArchetype(gearDef(w.base))?.crit ?? 0) : 0;
     const flurry = shooter === 'main' ? 0 : (hunterDef(shooter).flurry?.crit ?? 0);
@@ -900,7 +910,7 @@ export class Game {
    */
   gearBane(who: Shooter, archetype?: Archetype): number {
     if (!archetype) return 0;
-    return this.memo(`gearBane ${who} ${archetype}`, () => {
+    return this.memo2('gearBane', who, archetype, () => {
       let b = 0;
       for (const item of this.equipped(who)) {
         if (!item) continue;
@@ -1112,6 +1122,9 @@ export class Game {
 
   /** Multiplier on a Hunter's damage of one type, from their gear's type bonuses (on top of everything else). */
   typeBonus(who: Shooter, t: DamageType): number {
+    return this.memo2('typeBonus', who, t, () => this.typeBonusNow(who, t));
+  }
+  private typeBonusNow(who: Shooter, t: DamageType): number {
     let b = 0;
     for (const item of this.equipped(who)) {
       const d = item ? gearDef(item.base) : null;
@@ -1374,7 +1387,7 @@ export class Game {
 
   /** The gear in each of a Hunter's slots (null = empty). */
   equipped(who: Wearer): Array<GearItem | null> {
-    return this.memo(`eq:${who}`, () => this.equippedNow(who));
+    return this.memo('equipped', who, () => this.equippedNow(who));
   }
 
   private equippedNow(who: Wearer): Array<GearItem | null> {
@@ -1397,7 +1410,7 @@ export class Game {
    * their mode; with no mode given, the 'long' (default) weapon counts.
    */
   gear(who: Shooter, mode: GearMode = 'long'): Record<GearStat, number> {
-    return this.memo(`gear:${who}:${mode}`, () => this.gearNow(who, mode));
+    return this.memo2('gear', who, mode, () => this.gearNow(who, mode));
   }
 
   private gearNow(who: Shooter, mode: GearMode): Record<GearStat, number> {
@@ -1457,6 +1470,9 @@ export class Game {
 
   /** A Hunter's crit damage multiplier (the Brutal refine and Brutal Criticals raise it). */
   critMultOf(who: Shooter): number {
+    return this.memo('critMult', who, () => this.critMultOfNow(who));
+  }
+  private critMultOfNow(who: Shooter): number {
     return CRIT_MULT * (1 + this.modStat(who, 'critDmg') + this.tree(who).critDamage + this.gear(who).critDamage + BUFF_CRIT_DMG * this.buffPower('shootingGallery'));
   }
 
@@ -1514,7 +1530,7 @@ export class Game {
 
   /** The total of Virulence, Binding, Haste, Amplify or Lingering across a Hunter's gear (Enchantments). */
   private enchantBoost(who: Shooter, boost: 'status' | 'summonDur' | 'cooldown' | 'radius' | 'duration'): number {
-    return this.memo(`boost ${who} ${boost}`, () => {
+    return this.memo2('boost', who, boost, () => {
       let v = 0;
       for (const it of this.equipped(who)) if (it) for (const e of this.enchantsOf(it)) if (e.en.boost === boost) v += e.v;
       return v;
@@ -2578,6 +2594,9 @@ export class Game {
   private wornCache = new Map<Shooter, { sig: string; list: Array<{ key: string; part: number; feat: PrestigeFeat }>; keys: Set<string> }>();
   /** The feat parts of the pieces `who` wears (each piece once), and the pieces themselves. */
   private wornFeats(who: Shooter): { list: Array<{ key: string; part: number; feat: PrestigeFeat }>; keys: Set<string> } {
+    return this.memo('wornFeats', who, () => this.wornFeatsNow(who));
+  }
+  private wornFeatsNow(who: Shooter): { list: Array<{ key: string; part: number; feat: PrestigeFeat }>; keys: Set<string> } {
     const eq = this.state.equipment[who] ?? [];
     const sig = `${eq.join(',')}|${this.state.regression.prestige.done.length}`;
     const c = this.wornCache.get(who);
@@ -3713,9 +3732,13 @@ export class Game {
   }
 
   /** A monster's stats; `calm` leaves out the event running in its area (its usual spawn rate, for swarms). */
+  /** A monster's stats, for reading only: within a battlefield frame, everyone who asks gets the same ones. */
+  statsOf(id: EnemyId, calm = false): Readonly<EnemyStats> {
+    return this.memo2('enemyStats', id, calm, () => this.enemyStatsNow(id, calm));
+  }
+
   enemyStats(id: EnemyId, calm = false): EnemyStats {
-    if (!this.frameCache) return this.enemyStatsNow(id, calm);
-    return { ...this.memo(`es:${id}:${calm ? 1 : 0}`, () => this.enemyStatsNow(id, calm)) };
+    return this.caching ? { ...this.statsOf(id, calm) } : this.enemyStatsNow(id, calm);
   }
 
   private enemyStatsNow(id: EnemyId, calm: boolean): EnemyStats {
@@ -3746,7 +3769,7 @@ export class Game {
 
   /** Unlocked enemies of an area (defaults to where you are). */
   roster(area: AreaId = this.state.area): EnemyStats[] {
-    return this.memo(`roster:${area}`, () => this.rosterNow(area));
+    return this.memo('roster', area, () => this.rosterNow(area));
   }
 
   private rosterNow(area: AreaId): EnemyStats[] {
@@ -3792,22 +3815,36 @@ export class Game {
    * mid-frame (a potion drunk mid-frame counts from the next frame).
    */
   withFrameCache<T>(fn: () => T): T {
-    if (this.frameCache) return fn();
-    this.frameCache = new Map();
+    if (this.caching) return fn();
+    for (const m of this.frameCache.values()) m.clear();
+    this.caching = true;
     try {
       return fn();
     } finally {
-      this.frameCache = null;
+      this.caching = false;
     }
   }
 
-  private memo<T>(key: string, make: () => T): T {
-    const c = this.frameCache;
-    if (!c) return make();
-    let v = c.get(key) as T | undefined;
+  /** `make`'s answer for `key`, worked out once a frame. (`what` is what's asked for: one key made of both would be a new string every time.) */
+  private memo<T>(what: string, key: unknown, make: () => T): T {
+    if (!this.caching) return make();
+    let m = this.frameCache.get(what);
+    if (!m) this.frameCache.set(what, (m = new Map()));
+    let v = m.get(key) as T | undefined;
     if (v === undefined) {
       v = make();
-      c.set(key, v);
+      m.set(key, v);
+    }
+    return v;
+  }
+
+  private memo2<T>(what: string, a: unknown, b: unknown, make: () => T): T {
+    if (!this.caching) return make();
+    const m = this.memo(what, a, () => new Map<unknown, T>());
+    let v = m.get(b);
+    if (v === undefined) {
+      v = make();
+      m.set(b, v);
     }
     return v;
   }
@@ -3924,7 +3961,7 @@ export class Game {
    * ×loot chance. Your current area counts the Hunters stationed with you.
    */
   areaPerk(area: AreaId): { gold: number; loot: number } {
-    return this.memo(`perk:${area}`, () => this.areaPerkNow(area));
+    return this.memo('areaPerk', area, () => this.areaPerkNow(area));
   }
 
   private areaPerkNow(area: AreaId): { gold: number; loot: number } {
@@ -4007,7 +4044,7 @@ export class Game {
 
   /** Whether a piece's every material comes from a monster you've unlocked (a Guardian's: one you've beaten). */
   private lootReachable(g: GearDef): boolean {
-    return this.memo(`lr:${g.id}`, () => this.lootReachableNow(g));
+    return this.memo('reachable', g.id, () => this.lootReachableNow(g));
   }
 
   private lootReachableNow(g: GearDef): boolean {
@@ -4057,6 +4094,9 @@ export class Game {
 
   /** Ted the Gambler's odds in an area (where he's stationed, your area included): double, bust. */
   gambleIn(area: AreaId): { double: number; bust: number } | null {
+    return this.memo('gamble', area, () => this.gambleInNow(area));
+  }
+  private gambleInNow(area: AreaId): { double: number; bust: number } | null {
     for (const h of HUNTERS) if (h.gamble && this.state.hunters[h.id].recruited && this.state.hunters[h.id].station === area) return h.gamble;
     return null;
   }
@@ -4070,7 +4110,7 @@ export class Game {
   /** Field calls this for every enemy killed. */
   registerKill(type: EnemyId, boss: boolean, shooter: Shooter = 'main', golden = false): KillReward {
     const s = this.state;
-    const e = this.enemyStats(type);
+    const e = this.statsOf(type);
     // The kill's drops, gathered up for one 'gains' event (not the auto-salvaged gear's refunds).
     const got: Partial<Record<MaterialId, number>> = {};
     const gain = (m: MaterialId, n: number): void => {
@@ -4847,6 +4887,9 @@ export class Game {
    * GOLDEN_PER_EMPOWER_LEVEL + the gold-finding Lenses worn by Hunters in that area).
    */
   goldenChance(area: AreaId, enemy: EnemyId): number {
+    return this.memo2('golden', area, enemy, () => this.goldenChanceNow(area, enemy));
+  }
+  private goldenChanceNow(area: AreaId, enemy: EnemyId): number {
     const level = Math.floor(Math.min(this.state.bestiary[enemy]?.empower ?? 0, MAX_EMPOWER_SESSIONS) / EMPOWER_SESSIONS_PER_LEVEL);
     let lens = 0;
     const here: Shooter[] = area === this.state.area ? ['main', ...this.helpersHere] : this.stationedIn(area);
@@ -4940,6 +4983,9 @@ export class Game {
 
   /** The drops every monster of an archetype gains from the Legacies of its fully evolved monsters. */
   legacyDrops(archetype: Archetype): Array<{ material: MaterialId; share: number }> {
+    return this.memo('legacyDrops', archetype, () => this.legacyDropsNow(archetype));
+  }
+  private legacyDropsNow(archetype: Archetype): Array<{ material: MaterialId; share: number }> {
     const out: Array<{ material: MaterialId; share: number }> = [];
     for (const e of ENEMIES) {
       if (e.archetype !== archetype || e.guardianOnly) continue;
@@ -5024,7 +5070,7 @@ export class Game {
 
   /** Summed evolution effects of a monster. */
   evo(id: EnemyId): Record<EvoStat, number> {
-    return this.memo(`evo:${id}`, () => this.evoNow(id));
+    return this.memo('evo', id, () => this.evoNow(id));
   }
 
   private evoNow(id: EnemyId): Record<EvoStat, number> {

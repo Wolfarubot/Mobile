@@ -801,7 +801,7 @@
 "app.openSettings.textOverAHunter":["1a7uqlf","Silahını bekleyen bir Avcının üstündeki yazı: \"DOLDURUYOR!\" (tabancalar, tüfekler, seri atarlar) ya da \"DOLUYOR!\" (asalar) ve Çağırma açıksa \"ÇAĞIRIYOR!\" (kitaplar). Bekleme bittikçe sağdan sola solar."],
 "app.openSettings.textSize":["c7nuir","Yazı boyutu"],
 "app.openSettings.theLetteringUsedIn":["lpiydv","Menülerde ve savaş alanında kullanılan harfler."],
-"app.openSettings.theMostTimesA":["60qkiv","Savaş alanının saniyede en fazla kaç kez yeniden çizildiği. Otomatik 60'a kadar çizer, telefonun yetişemediğinde sabit 30'a düşer. 30 en çok pil tasarrufu sağlar; Azami ekranını izler (bazı telefonlarda 120'ye kadar). Dövüş her durumda aynı hızda sürer."],
+"app.openSettings.theMostTimesA":["wnvfr3","Savaş alanının saniyede en fazla kaç kez yeniden çizildiği. Otomatik 60'a kadar çizer, telefonun yetişemediğinde sabit 30'a düşer. Bu da yetmezse, seçimin ne olursa olsun, telefonun toparlanana kadar daha az efekt çizilir. 30 en çok pil tasarrufu sağlar; Azami ekranını izler (bazı telefonlarda 120'ye kadar). Dövüş her durumda aynı hızda sürer."],
 "app.openSettings.theOrderOfThe":["y3lo3p","Ekranın altındaki sekmelerin soldan sağa sırası. Bir satırı sürükle ya da okları kullan."],
 "app.openSettings.thePhaseYouAre":["g7qeu","Oynadığın aşama, bir aşama yüklemeden önceki kaydınla değiştirilir."],
 "app.openSettings.top":["2nypcs","Üst"],

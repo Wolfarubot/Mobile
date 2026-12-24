@@ -801,7 +801,7 @@
 "app.openSettings.textOverAHunter":["1a7uqlf","Text über einem Jäger, der auf seine Waffe wartet: „NACHLADEN!“ (Pistolen, Gewehre, Repetierer) oder „AUFLADEN!“ (Stäbe), und „BESCHWÖRUNG!“ (Bücher), wenn Beschwörung an ist. Er verblasst von rechts nach links, während die Wartezeit abläuft."],
 "app.openSettings.textSize":["c7nuir","Textgröße"],
 "app.openSettings.theLetteringUsedIn":["lpiydv","Die Schrift in Menüs und auf dem Schlachtfeld."],
-"app.openSettings.theMostTimesA":["60qkiv","Wie oft pro Sekunde das Schlachtfeld höchstens neu gezeichnet wird. Auto zeichnet bis zu 60 und geht auf gleichmäßige 30 herunter, solange dein Handy nicht mitkommt. 30 spart am meisten Akku; Max folgt deinem Bildschirm (bis 120 auf manchen Handys). Der Kampf läuft so oder so gleich schnell."],
+"app.openSettings.theMostTimesA":["wnvfr3","Wie oft pro Sekunde das Schlachtfeld höchstens neu gezeichnet wird. Auto zeichnet bis zu 60 und geht auf gleichmäßige 30 herunter, solange dein Handy nicht mitkommt. Reicht das nicht, werden egal bei welcher Wahl weniger Effekte gezeichnet, bis es wieder flüssig läuft. 30 spart am meisten Akku; Max folgt deinem Bildschirm (bis 120 auf manchen Handys). Der Kampf läuft so oder so gleich schnell."],
 "app.openSettings.theOrderOfThe":["y3lo3p","Die Reihenfolge der Tabs unten am Bildschirm, von links nach rechts. Zieh eine Zeile oder nutze die Pfeile."],
 "app.openSettings.thePhaseYouAre":["g7qeu","Die gespielte Phase wird durch den Spielstand ersetzt, den du vor dem Laden hattest."],
 "app.openSettings.top":["2nypcs","Oben"],
