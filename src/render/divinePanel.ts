@@ -20,7 +20,7 @@ const AUTO_ICON = 'custom/014';
 const ON_MARK = 'custom/015';
 const OFF_MARK = 'custom/016';
 
-/** With the Dev settings open (dev builds, or the Dev name): a button for every Divine ability, by its kind of gear. */
+/** With the Dev settings open (dev builds, or a developer's account): a button for every Divine ability, by its kind of gear. */
 const DEV_LIST = `<div class="dv-dev"><b>Dev: every Divine animation</b><small>Tap one to play it from a stand-in piece (no cooldown).</small><div class="dv-dev-grid">${(Object.entries(DIVINES) as Array<[GearTypeKey, DivineDef]>)
   .map(([type, dv]) => `<button type="button" data-dv-type="${type}" style="--dc:${dv.color}"><span>${dv.icon} ${dv.name}</span><small>${type}</small></button>`)
   .join('')}</div></div>`;
@@ -73,7 +73,7 @@ export class DivinePanel {
 
   /** Opens it (only once Divine Modifications are owned; always with the Dev settings open, for the animation list). */
   show(): boolean {
-    const dev = devAccess(this.game.state.settings.name);
+    const dev = devAccess();
     if (!this.game.hasRegFlag('divine1') && !dev) return false;
     this.el.querySelector('.dv-dev')!.classList.toggle('hidden', !dev);
     this.shown = null;

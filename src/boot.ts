@@ -29,6 +29,7 @@ import { AppUI } from './ui/app';
 import { initAds, onAdUnavailable } from './ui/ads';
 import { GEM_PACKS, startStore } from './ui/store';
 import { initLeaderboards, submitScore } from './ui/leaderboard';
+import { initDevAccount } from './ui/devAccount';
 import { startUnboundPhases } from './ui/unboundPhase';
 import { startShimmer } from './ui/shimmer';
 import { TEXT_REGISTRY, txt } from './core/textRegistry';
@@ -229,6 +230,7 @@ async function boot(): Promise<void> {
   startShimmer();
   // Leaderboards (signed in): each finished minigame play and Boss Rush goes up on the boards it beats.
   initLeaderboards({ state: () => game.state, save });
+  initDevAccount();
   game.on((e) => {
     if (e.type === 'score') submitScore(e.event, e.expert, e.score);
   });

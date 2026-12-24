@@ -6,7 +6,7 @@ describe('save codes (Settings → Dev)', () => {
   it('a code holds the exact save, and comes back from it; anything else is not a code', async () => {
     const s = newGame(1000);
     s.gold = 123456789;
-    s.settings.name = '8675309';
+    s.settings.name = 'Tester';
     s.main.trains = 77;
     const code = await encodeSaveCode(s);
     expect(code.startsWith('PH1.')).toBe(true);

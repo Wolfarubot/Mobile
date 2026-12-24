@@ -22,7 +22,7 @@ const ICONS = (() => {
   return [...new Set(named)].filter((k) => existsSync(`public/icons/${k}.png`));
 })();
 
-// The Dev settings' progress phases (public/dev-presets.json) ship in every build: the Dev name opens them anywhere.
+// The Dev settings' progress phases (public/dev-presets.json) ship in every build: a developer's account opens them anywhere.
 export default defineConfig(() => ({
   define: { __BUILD__: JSON.stringify(BUILD), __VERSION__: JSON.stringify(VERSION), __PICTURES__: JSON.stringify(PICTURES), __ICONS__: JSON.stringify(ICONS) },
   // Relative paths so the build works inside the Capacitor WebView.

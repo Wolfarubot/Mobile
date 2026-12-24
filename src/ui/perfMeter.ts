@@ -2,6 +2,8 @@
  * Settings → Dev → Frame times: a small readout over the battlefield of how long each part of a frame takes,
  * to find what to speed up on a real phone. Off by default; remembered per device (not in the save).
  */
+import { devAccess, onDevAccess } from '../core/devFlags';
+
 const KEY = 'ph.perfMeter';
 /** The parts of a frame boot.ts times separately. */
 export type PerfPart = 'tick' | 'field' | 'render' | 'ui';
@@ -43,7 +45,7 @@ let win = blank();
 let since = 0;
 
 export function perfOn(): boolean {
-  return on;
+  return on && devAccess();
 }
 
 export function setPerfOn(v: boolean): void {
@@ -53,15 +55,19 @@ export function setPerfOn(v: boolean): void {
   } catch {
     /* private mode: just this session */
   }
-  if (!v) {
-    box?.remove();
-    box = null;
-  }
+  if (!v) hide();
 }
+
+function hide(): void {
+  box?.remove();
+  box = null;
+}
+// Only with the Dev settings open: gone when a developer's account signs out.
+onDevAccess(() => !devAccess() && hide());
 
 /** One drawn frame: the gap since the last one, the cap on frames a second (0: none), how many steps of effects are left out and the time each part took (ms). */
 export function perfFrame(now: number, gap: number, cap: number, cut: number, parts: Partial<Record<PerfPart, number>>): void {
-  if (!on) return;
+  if (!perfOn()) return;
   win.frames++;
   win.gap += gap;
   win.worst = Math.max(win.worst, gap);

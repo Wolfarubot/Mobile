@@ -179,7 +179,7 @@ import {
   eventEnergyCost,
 } from '../core/balance';
 import { fmt, fmtDps, fmtTime, grouped } from '../core/format';
-import { DEV_FLAGS, DEV_NAME } from '../core/devFlags';
+import { DEV_FLAGS, devAccess, onDevAccess } from '../core/devFlags';
 import { Game, type FarmRates, type Shooter, type TreeKind } from '../core/game';
 import type { OfflineResult } from '../core/offline';
 import { COOLDOWN_POSITIONS, deserialize, newGame, EMPOWER_AMOUNTS, TAB_IDS, TRAIN_AMOUNTS, type GameState, type GearMod, type AudioSettings, type BuyAmount, type CooldownPos, type DpsCorner, type FxKey, type IndicatorStyle, type GearItem, type TabId, type Wearer } from '../core/state';
@@ -201,6 +201,7 @@ import { startMarket } from './market';
 import { startStardust } from './stardust';
 import { buzz, setHaptics } from './haptics';
 import { applyOrientation } from './orientation';
+import { checkDevAccount } from './devAccount';
 import { perfOn, setPerfOn } from './perfMeter';
 import { AREA_MUSIC, GUARDIAN_MUSIC, MINIGAME_MUSIC, playMusic, setMusicVolume, SWARM_MUSIC } from './music';
 import { battleSfx, pressSound, setSfxVolume, sfx } from './sound';
@@ -365,7 +366,6 @@ const MAX_HOLD_MS = 600;
 const DOUBLE_TAP_MS = 350;
 /** One-time tips wait at least this long after the last popup opened or closed. */
 const POPUP_GAP_MS = 30_000;
-const devUnlocked = (name: string): boolean => name.trim() === DEV_NAME;
 /** How long a press is held to count as a long press (a worn piece in Inventory: its wearer's slot picker). */
 const LONG_PRESS_MS = 500;
 /** Holding a tab this long raises (or drops) the full-screen menu. */
@@ -463,15 +463,19 @@ const gemHtml = (m: MaterialId, size = ''): string => {
 };
 
 /** DOM layer: top bar, area controls, tabbed panels and modals. Refreshes numbers on a timer. */
-/** Settings → Dev's Expert and infinite-energy switches, kept on this device. */
+/** Settings → Dev's Expert and infinite-energy switches, kept on this device (and off while the Dev settings are closed). */
 const DEV_FLAG_KEYS = { expert: 'dev-expert-minigames', energy: 'dev-infinite-energy' } as const;
-for (const k of Object.keys(DEV_FLAG_KEYS) as Array<keyof typeof DEV_FLAG_KEYS>) {
-  try {
-    DEV_FLAGS[k] = localStorage.getItem(DEV_FLAG_KEYS[k]) === '1';
-  } catch {
-    /* no storage: off */
+const loadDevFlags = (): void => {
+  for (const k of Object.keys(DEV_FLAG_KEYS) as Array<keyof typeof DEV_FLAG_KEYS>) {
+    try {
+      DEV_FLAGS[k] = devAccess() && localStorage.getItem(DEV_FLAG_KEYS[k]) === '1';
+    } catch {
+      /* no storage: off */
+    }
   }
-}
+};
+loadDevFlags();
+onDevAccess(loadDevFlags);
 const setDevFlag = (k: keyof typeof DEV_FLAG_KEYS, on: boolean): void => {
   DEV_FLAGS[k] = on;
   try {
@@ -7905,18 +7909,8 @@ export class AppUI {
     const input = $<HTMLInputElement>('.name-input', nameCard);
     input.value = g.state.settings.name;
     input.addEventListener('input', () => {
-      const had = devUnlocked(g.state.settings.name);
       g.state.settings.name = input.value.slice(0, MAX_NAME_LENGTH);
       this.applySettings();
-      // The Dev name opens the Dev settings (in every build): shown open, at the bottom of Settings.
-      if (!had && devUnlocked(g.state.settings.name) && import.meta.env.MODE === 'release') {
-        this.hooks.save();
-        openSettingsCats.add('dev');
-        this.openSettings();
-        const sc = $('.hd-scroll', this.detail!.el);
-        sc.scrollTop = sc.scrollHeight;
-        this.toast(txt('app.openSettings.devSettingsUnlocked'));
-      }
     });
     input.addEventListener('change', () => this.hooks.save());
     input.addEventListener('keydown', (e) => e.key === 'Enter' && input.blur());
@@ -8420,9 +8414,23 @@ export class AppUI {
     // The app's version, under Privacy and Terms, folded or not (to tell which version a phone is running).
     scroll.append(el('p', 'app-version', txt('settings.privacy.version', { v: __VERSION__ })));
 
-    // Dev: jump to any point of the game, and save codes. In release builds only for the Dev name.
-    if (import.meta.env.MODE === 'release' && !devUnlocked(g.state.settings.name)) return;
-    section('dev', txt('app.openSettings.section.dev'));
+    // Dev, at the bottom. In release builds only for a developer's account (asked about as Settings opens).
+    const dev = () => {
+      section('dev', txt('app.openSettings.section.dev'));
+      this.devSettings(body);
+    };
+    if (devAccess()) dev();
+    else
+      void checkDevAccount().then((opened) => {
+        if (!opened || !scroll.isConnected) return;
+        dev();
+        this.toast(txt('app.openSettings.devSettingsUnlocked'));
+      });
+  }
+
+  /** Settings → Dev: jump to any point of the game, save codes, and switches for testing. */
+  private devSettings(body: HTMLElement): void {
+    const g = this.game;
     body.appendChild(this.saveCodeCard());
     const perf = el('div', 'card setting');
     perf.innerHTML = `<div class="setting-name">${txt('app.openSettings.frameTimes')}</div><p>${txt('app.openSettings.aReadoutOverThe')}</p><button class="secondary perf-toggle"></button>`;
@@ -8434,7 +8442,7 @@ export class AppUI {
       perfLabel();
     });
     body.appendChild(perf);
-    // Ads: why none loaded, in AdMob's own words (TestFlight and store builds included, with the Dev name).
+    // Ads: why none loaded, in AdMob's own words (TestFlight and store builds included, for a developer's account).
     const ads = el('div', 'card setting');
     ads.innerHTML = `<div class="setting-name">Ads</div><p class="ads-status"></p><button class="secondary ads-try">Try an ad</button>`;
     const adsLine = () => ($('.ads-status', ads).textContent = adStatus());
@@ -8461,7 +8469,7 @@ export class AppUI {
     body.appendChild(dev);
 
     // Start over: a brand-new game with nothing bought (ads back, no Exalted Gems), keeping this device's settings
-    // (your name, so Dev stays open); your current save is kept for Restore, as with a phase.
+    // (your name too); your current save is kept for Restore, as with a phase.
     const fresh = el('div', 'card setting dev-fresh');
     fresh.innerHTML = `<div class="setting-name">${txt('app.openSettings.purchases')}</div><p>${txt('app.openSettings.clearEveryPurchaseRemove')}</p><button class="buy dev-restart">${txt('app.openSettings.clearPurchasesAmpStart')}</button><button class="secondary dev-unbuy">${txt('app.openSettings.clearPurchasesOnly')}</button>`;
     $('.dev-restart', fresh).addEventListener('click', () =>
@@ -8526,7 +8534,7 @@ export class AppUI {
 
   /**
    * Settings → Dev → Save codes: copy this exact game as a code, or load one (your own save is kept, as with a
-   * progress phase, until Restore). A loaded code keeps this device's settings (your name, so Dev stays open) and
+   * progress phase, until Restore). A loaded code keeps this device's settings (your name too) and
    * starts from the moment it was copied (no offline gains for the time between).
    */
   private saveCodeCard(): HTMLElement {

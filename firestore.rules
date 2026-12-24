@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Pocket Hunter's cloud saves and leaderboards. Paste into Firebase console → Firestore Database → Rules, and Publish.
+// Pocket Hunter's cloud saves, leaderboards and developer list. Paste into Firebase console → Firestore Database → Rules, and Publish.
 //
 // Cloud saves: one document per account (saves/{uid}), which only that account can read, write or delete.
 //
@@ -10,6 +10,10 @@ rules_version = '2';
 // never worse than the score it had there (the same score may come again, to change its name), not twice within two
 // seconds, under a name made from the game's own word lists. The boards and words below must match
 // src/core/leaderboards.ts (tests/leaderboards.test.ts checks).
+//
+// Developer list: devs/{uid}, a document (whatever it holds) for each account that gets the Dev settings in the store
+// versions (src/ui/devAccount.ts). Added and removed by hand in the Firebase console; the game can only ask whether
+// the signed-in account is on it.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /saves/{uid} {
@@ -18,6 +22,9 @@ service cloud.firestore {
         && request.resource.data.data is string
         && request.resource.data.data.size() < 900000
         && request.resource.data.savedAt is number;
+    }
+    match /devs/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
     }
     match /lb/{key}/s/{uid} {
       allow read: if true;
