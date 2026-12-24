@@ -5,7 +5,7 @@ import { buzz } from '../ui/haptics';
 import { pixelShadow } from './pixelShadow';
 import { battleSfx as sfx } from '../ui/sound';
 import { MAGIC_SFX, SFX } from '../ui/sfxConfig';
-import { areaDef, LASTING_BUSY, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
+import { areaDef, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
 import { SHIELD_RUSH, newestOfKind, puddleKind, zoneKind, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
@@ -136,6 +136,8 @@ export class BattleView {
   private noteRings: Array<{ x: number; y: number; max: number; time: number; t: number; color: string }> = [];
   /** Lasting ground on its way out of (or back into) what's drawn: how see-through it is, 0 to 1 (see groundShown). */
   private groundFade = new WeakMap<object, number>();
+  /** The lasting ground drawn last frame. */
+  private groundLast: { puddles: object[]; zones: object[] } = { puddles: [], zones: [] };
   private groundAt = 0;
   /** When each puddle first appeared (for its bubbles' animation). */
   private puddleBorn = new WeakMap<object, { at: number; look: number }>();
@@ -817,7 +819,7 @@ export class BattleView {
     const basic = this.game.state.settings.aoeStyle === 'basic';
     const groundStep = Math.max(0, this.time - this.groundAt) / 0.5;
     this.groundAt = this.time;
-    for (const [p, shown] of this.groundShown(this.field.puddles, puddleKind, LASTING_BUSY.puddles, groundStep)) {
+    for (const [p, shown] of this.groundShown(this.field.puddles, puddleKind, groundStep, 'puddles')) {
       g.globalAlpha = shown;
       if (p.sticks) {
         this.drawSticks(g, p);
@@ -939,7 +941,7 @@ export class BattleView {
     for (const e of this.field.enemies) if (FLYING.has(e.type)) this.scaledAt(g, e.x, e.y, () => this.drawEnemy(g, e));
     this.drawBoneWall(g);
 
-    for (const [z, shown] of this.groundShown(this.field.zones, zoneKind, LASTING_BUSY.zones, groundStep)) this.drawZone(g, z, shown);
+    for (const [z, shown] of this.groundShown(this.field.zones, zoneKind, groundStep, 'zones')) this.drawZone(g, z, shown);
     this.drawRifts(g);
     this.drawGhosts(g);
     for (const f of this.field.fissures) {
@@ -2006,15 +2008,19 @@ export class BattleView {
    * The puddles or zones to draw, each with how see-through it is: late in the game they pile up by the dozen, many as
    * big as the field, so only the newest layers show (newestOfKind), and one that's covered fades out in a moment.
    */
-  private groundShown<T extends { r: number }>(list: T[], kind: (x: T) => string, max: number, step: number): Array<[T, number]> {
-    const show = new Set(newestOfKind(list, kind, max, (this.w * this.h) / (Z * Z)));
+  private groundShown<T extends { r: number; life: number }>(list: T[], kind: (x: T) => string, step: number, sort: 'puddles' | 'zones'): Array<[T, number]> {
+    const show = new Set(newestOfKind(list, kind, (this.w * this.h) / (Z * Z)));
     const out: Array<[T, number]> = [];
-    for (const x of list) {
+    // What has just joined another (EFFECT_CAP) fades from where it lay.
+    const all = new Set(list);
+    if (list.length) for (const x of this.groundLast[sort] as T[]) if (x.life > 0 && !all.has(x)) all.add(x);
+    for (const x of all) {
       const was = this.groundFade.get(x);
       const now = show.has(x) ? Math.min(1, (was ?? 1) + step) : Math.max(0, (was ?? 0) - step);
       if (now !== was && (was !== undefined || now > 0)) this.groundFade.set(x, now);
       if (now > 0) out.push([x, now]);
     }
+    this.groundLast[sort] = out.map(([x]) => x);
     return out;
   }
 

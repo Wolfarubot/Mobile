@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, LASTING_BUSY, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
+import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, EFFECT_CAP, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -6151,39 +6151,98 @@ describe('Field', () => {
     for (const h of arrows) expect(Math.hypot(h.x - 60, h.y - 42)).toBeLessThanOrEqual(base.radius + 1);
   });
 
-  it('crowds of lasting ground and Arrow Rains merge, worth as much as before, and hit as hard on average', () => {
+  it('there are only so many effects on the field at once, and what joins to make room still deals its damage', () => {
     const { f } = thomasField(['ranger']);
     f.enemies = [];
     const c = { who: 'ranger' as const, dtype: 'acid' as const, mult: 0.01 };
-    const n = 1000;
-    f.puddles = Array.from({ length: n }, (_, i) => ({ shooter: 'ranger' as const, x: 0, y: 0, r: 40, life: 50 + (i % 60), tick: 0, dmg: 0, dtype: 'acid' as const, cast: c, k: 0.3 }));
-    f.zones = Array.from({ length: n }, (_, i) => ({ kind: 'raiseDead' as const, c, x: 0, y: 0, r: 50, vx: 0, vy: 0, life: 50 + (i % 60), max: 200, tick: 0, k: 0.1, touched: new Map() }));
-    f.rains = Array.from({ length: n }, (_, i) => ({ c, x: 0, y: 0, r: 60, next: 1, left: 100 + (i % 60), k: 1 }));
-    const worth = () => [f.puddles.reduce((s, p) => s + p.k! * p.life, 0), f.zones.reduce((s, z) => s + z.k * z.life, 0), f.rains.reduce((s, r) => s + r.k * r.left, 0)];
+    const of = <T,>(make: (i: number) => T): T[] => Array.from({ length: 500 }, (_, i) => make(i));
+    const spot = (i: number) => ({ x: ((i * 37) % 300) - 150, y: ((i * 53) % 300) - 150 });
+    f.puddles = of((i) => ({ shooter: 'ranger' as const, ...spot(i), r: 38, life: 50 + (i % 60), tick: 0.3, dmg: 0, dtype: 'acid' as const, abs: 1 + (i % 5) }));
+    f.zones = of((i) => ({ kind: 'raiseDead' as const, c, ...spot(i), r: 50, vx: 0, vy: 0, life: 50 + (i % 60), max: 200, tick: 0.3, k: 0.1, touched: new Map() }));
+    f.rains = of((i) => ({ c, ...spot(i), r: 60, next: 1, left: 100 + (i % 60), k: 1 }));
+    f.spellHits = of((i) => ({ c, t: 1, ...spot(i), r: 20, k: 1 }));
+    f.waves = of((i) => ({ who: 'ranger' as const, ...spot(i), r: 0, max: 300, hit: new Set<number>() }));
+    f.orbs = of((i) => ({ who: 'ranger' as const, ...spot(i), r: 20, life: 5, max: 5, dmg: 1 + (i % 3), crit: false, hit: new Set<number>() }));
+    f.fissures = of((i) => ({ who: 'ranger' as const, x1: i, y1: 0, x2: i, y2: 50, width: 20, life: 3 + (i % 4), tick: 0.3, power: 1, color: '#fff' }));
+    f.rifts = of((i) => ({ by: 'ranger' as const, ...spot(i), t: 0, max: 9, left: 3 + (i % 4), every: 1, next: 1, dmg: 1, blast: 20 }));
+    f.projections = of((i) => ({ by: 'ranger' as const, ...spot(i), t: 0, max: 5 + (i % 9), aim: 0, fireAcc: 0, gun: { cls: null, ammo: 0, reload: 0 }, dmg: 1, blast: 20 }));
+    f.summons = of((i) => ({ who: 'ranger' as const, ...spot(i), life: 5 + (i % 9), maxLife: 14, bite: 0, look: 'wolf' as const, type: 'beast' as const, own: { bites: 1, speed: 0, mult: 1 }, dash: 0, dashHit: false }));
+    const lists = () => ({ puddles: f.puddles, zones: f.zones, rains: f.rains, hits: f.spellHits, waves: f.waves, orbs: f.orbs, fissures: f.fissures, rifts: f.rifts, copies: f.projections, summons: f.summons });
+    const sum = <T,>(l: T[], of: (x: T) => number) => l.reduce((s, x) => s + of(x), 0);
+    const worth = (): Record<keyof ReturnType<typeof lists>, number> => ({
+      puddles: sum(f.puddles, (p) => p.r * p.r * p.abs! * (p.life - p.tick)),
+      zones: sum(f.zones, (z) => z.k * (z.life - z.tick)),
+      rains: sum(f.rains, (r) => r.k * r.left),
+      hits: sum(f.spellHits, (h) => h.k),
+      waves: sum(f.waves, (w) => w.k ?? 1),
+      orbs: sum(f.orbs, (o) => o.dmg),
+      fissures: sum(f.fissures, (x) => x.power * (x.life - x.tick)),
+      rifts: sum(f.rifts, (r) => r.dmg * r.left),
+      copies: sum(f.projections, (p) => (p.worth ?? 1) * (p.max - p.t)),
+      summons: sum(f.summons, (s) => (s.worth ?? 1) * s.life),
+    });
     const before = worth();
     f.update(1e-6);
-    for (const l of [f.puddles, f.zones, f.rains]) expect(l.length).toBeLessThanOrEqual(LASTING_BUSY.most * 2);
-    worth().forEach((w, i) => expect(w / before[i]).toBeCloseTo(1, 3));
-    // Fewer of them act each tick, each as much harder: over time a monster takes what all of them would deal.
-    const hits = { n: 0, k: 0 };
-    (f as unknown as { spellHit: (c: unknown, e: unknown, k: number) => void }).spellHit = (_c, _e, k) => { hits.n++; hits.k += k; };
-    f.zones = [];
-    f.rains = [];
-    const sum = f.puddles.reduce((s, p) => s + p.k!, 0);
-    let ticks = 0;
-    for (; ticks < 40; ticks++) {
-      f.enemies = [tough({ id: 1, x: 0, y: 0, speed: 0 })];
-      for (const p of f.puddles) p.tick = 0;
-      f.update(1e-6);
+    const after = worth();
+    for (const [k, l] of Object.entries(lists()) as Array<[keyof typeof before, unknown[]]>) {
+      expect(l.length, k).toBeLessThanOrEqual(EFFECT_CAP[k].each);
+      expect(l.length, k).toBeGreaterThan(0);
+      expect(after[k] / before[k], k).toBeCloseTo(1, 3);
     }
-    expect(hits.n / ticks).toBeLessThan(LASTING_BUSY.puddles * 1.2);
-    expect(hits.k / ticks / sum).toBeGreaterThan(0.9);
-    expect(hits.k / ticks / sum).toBeLessThan(1.1);
-    // What's drawn: the newest of each kind only.
-    expect(newestOfKind(f.puddles, puddleKind, LASTING_BUSY.puddles)).toEqual(f.puddles.slice(-LASTING_BUSY.puddles));
-    // Ones that cover most of the field: only until they lie a couple deep.
+    // Small puddles join into bigger ones first, then into stronger ones.
+    expect(Math.max(...f.puddles.map((p) => p.r))).toBe(EFFECT_CAP.puddles.grow);
+    // Everyone's together have a limit too, whoever's and whatever kind they are.
+    f.clear();
+    const whose = ['main', 'ranger', 'alchemist', 'glimmer', 'bard'] as const;
+    const types = ['acid', 'poison', 'fire', 'frost'] as const;
+    f.puddles = of((i) => ({ shooter: whose[i % 5], ...spot(i), r: 38, life: 50, tick: 0.3, dmg: 0, dtype: types[i % 4], abs: 1 }));
+    const all = sum(f.puddles, (p) => p.r * p.r * p.abs! * (p.life - p.tick));
+    f.update(1e-6);
+    expect(f.puddles.length).toBeLessThanOrEqual(EFFECT_CAP.puddles.all);
+    expect(new Set(f.puddles.map((p) => puddleKind(p))).size).toBe(20);
+    expect(sum(f.puddles, (p) => p.r * p.r * p.abs! * (p.life - p.tick)) / all).toBeCloseTo(1, 3);
+    // Ones that cover most of the field are drawn only until they lie a couple deep.
     const big = Array.from({ length: 10 }, () => ({ ...f.puddles[0], r: 337 }));
-    expect(newestOfKind(big, puddleKind, LASTING_BUSY.puddles, 755 * 581)).toEqual(big.slice(-3));
+    expect(newestOfKind(big, puddleKind, 755 * 581)).toEqual(big.slice(-3));
+    expect(newestOfKind(f.puddles, puddleKind, 755 * 581)).toBe(f.puddles);
+  });
+
+  it('a shot there is no room for gives its hit to the next of its kind', () => {
+    const { f } = thomasField(['ranger']);
+    f.enemies = [];
+    const shoot = (kind: string, dmg: number) => (f as unknown as { shoot: (...a: unknown[]) => { strong?: number } | undefined }).shoot('ranger', kind, 0, 0, 0, 300, 400, { dmg });
+    const most = EFFECT_CAP.shots.each;
+    for (let i = 0; i < most; i++) expect(shoot('arrow', 1)).toBeTruthy();
+    for (let i = 0; i < 10; i++) expect(shoot('arrow', 1)).toBeUndefined();
+    expect(f.bullets).toHaveLength(most);
+    // Another kind of shot still has room, and takes none of it.
+    expect(shoot('knife', 1)!.strong).toBeUndefined();
+    f.bullets.shift();
+    // Worth 2 of them itself, it hits for the 10 before it as well; the one after is back to normal.
+    expect(shoot('arrow', 2)!.strong).toBeCloseTo(6);
+    f.bullets.shift();
+    expect(shoot('arrow', 1)!.strong).toBeUndefined();
+  });
+
+  it("a monster's acid puddle that joined others isn't counted again when acid hits it once more", () => {
+    const { f } = thomasField(['ranger']);
+    const e = enemy({ id: 1, x: 200, hp: 1e9, maxHp: 1e9, speed: 0 });
+    f.enemies = [e];
+    const acid = (dmg: number) => (f as unknown as { applyStatus: (e: Enemy, t: DamageType, d: number, by: string) => void }).applyStatus(e, 'acid', dmg, 'ranger');
+    const worth = () => f.puddles.reduce((s, p) => s + p.r * p.r * p.abs! * p.life, 0);
+    acid(100);
+    const one = worth();
+    // Refreshed where it is while it's its own.
+    acid(100);
+    expect(f.puddles).toHaveLength(1);
+    expect(worth()).toBeCloseTo(one);
+    // Joined: hitting it again right away adds nothing, and a harder hit only the difference, either way.
+    f.puddles[0].joined = true;
+    for (let i = 0; i < 5; i++) acid(100);
+    expect(worth() / one).toBeCloseTo(1);
+    for (let i = 0; i < 5; i++) acid(200);
+    expect(worth() / one).toBeCloseTo(2);
+    expect(f.puddles.length).toBe(2);
   });
 
   it("Ted the Gambler throws dice at the monsters every few seconds", () => {

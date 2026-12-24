@@ -42,7 +42,8 @@ import {
   PLAGUE_SPREAD,
   BOULDER,
   ARROW_RAIN,
-  LASTING_BUSY,
+  EFFECT_CAP,
+  GROUND_LAYERS,
   MELEE_ARTS,
   PASSIVE_ARTS,
   type SpellId,
@@ -107,6 +108,7 @@ import {
   RALLY_STEP,
 } from './balance';
 import type { Game, GearMode, KillReward, Shooter } from './game';
+import { holdEffects, type EffectRules } from './effectCap';
 import { COUNTER_ART, DASH_ART, gearCooldownArt, specialTint, TAP_ART, WALL_ART, type CooldownTint } from './cooldownArt';
 
 export const PLAYER_RADIUS = 13;
@@ -339,7 +341,7 @@ export interface Enemy {
   /** Bleeds (Physical): the only status that stacks, each its own instance. */
   bleeds?: Dot[];
   /** Its acid puddle, if one is still on the ground (one per monster; a new proc refreshes it). */
-  acidPuddle?: Puddle;
+  acidPuddle?: { p: Puddle; /** What this monster's own part of it hits for, and until when (Field.clock). */ hit: number; until: number };
   /** The last repeater volley that hit it, and how many of its bolts have (each extra hits harder). */
   volley?: number;
   volleyHits?: number;
@@ -411,6 +413,8 @@ export interface Summon {
   own?: { bites: number; speed: number; mult: number; /** Its special's crowd: it strikes the same monster at most every SUMMON_RUN.rehit × crowd seconds. */ crowd?: number };
   /** Twice the size and twice the damage (a dire wolf, a Grand Marionette, a Death Knight). */
   big?: boolean;
+  /** × its hits, others having joined it (EFFECT_CAP). */
+  worth?: number;
   /** Seconds left in a lunge (their tome's ability), and whether this lunge has landed yet. */
   dash: number;
   dashHit: boolean;
@@ -535,6 +539,9 @@ export interface Bullet {
   shooter: Shooter;
   /** Fired by a copy or a turret that hits harder (Astral Bond): × its hits. */
   boost?: number;
+  /** What kind of shot it is (EFFECT_CAP), and × its hits for those of its kind there was no room for. */
+  like?: string;
+  strong?: number;
   /** Empowered by a Robe's Rally: glows gold. */
   rally?: boolean;
   /** The attack that loosed it (for Crowd feats). */
@@ -610,6 +617,8 @@ export interface Projection {
   only?: DamageType;
   /** Reginald's clockwork turret (not a copy of Celeste): no blast at the end, and its own attack speed. */
   turret?: boolean;
+  /** × its hits, others having joined it (EFFECT_CAP). */
+  worth?: number;
 }
 
 /** One of Id's rifts: open at (x, y) for `max` seconds, loosing `left` more homing void bolts, one every `every`. */
@@ -687,64 +696,145 @@ export interface SpellHit {
   beam?: { a: number; len: number; w: number };
 }
 
-/** Which lasting ground is of a kind (LASTING_BUSY): one Hunter's zones of one spell, or puddles of one damage type. */
-export const zoneKind = (z: SpellZone): string => `${z.kind} ${z.c.who}`;
-export const puddleKind = (p: Puddle): string => (p.haunt || p.sticks ? 'other' : `${p.dtype ?? 'poison'} ${p.shooter}`);
+/** What a spell's cast hits for, and which casts can stand in for each other (EFFECT_CAP). */
+const castWorth = (c: SpellCast): number => c.base ?? c.mult ?? 1;
+const castKind = (c: SpellCast): string => `${c.who} ${c.dtype} ${c.base === undefined ? 'hit' : 'base'} ${c.mode ?? ''} ${c.special ? 'special' : ''} ${c.tap ? 'tap' : ''} ${c.only ?? ''}`;
 
-/**
- * What's drawn of lasting ground: the newest of each kind in a list (oldest first), in the list's order, up to `max` of
- * them or until they lie LASTING_BUSY.layers deep over a field of this `area`.
- */
-export function newestOfKind<T extends { r: number }>(list: T[], kind: (x: T) => string, max: number, area = Infinity): T[] {
-  const seen = new Map<string, { n: number; deep: number }>();
+/** Which lasting ground is of a kind (EFFECT_CAP): one Hunter's zones of one spell, or puddles of one damage type and source. */
+export const zoneKind = (z: SpellZone): string => `${z.kind} ${castKind(z.c)}`;
+export const puddleKind = (p: Puddle): string =>
+  p.haunt ? '' : `${p.sticks ? `sticks ${p.look ?? ''}` : 'pool'} ${p.dtype ?? 'poison'} ${p.shooter} ${p.cast ? castKind(p.cast) : p.abs !== undefined ? 'set' : 'shot'}`;
+
+/** What's drawn of lasting ground: the newest of each kind in a list (oldest first), until they lie GROUND_LAYERS deep over a field of this `area`. */
+export function newestOfKind<T extends { r: number }>(list: T[], kind: (x: T) => string, area: number): T[] {
+  const deep = new Map<string, number>();
   const out: T[] = [];
   for (let i = list.length - 1; i >= 0; i--) {
     const x = list[i];
     const k = kind(x);
-    let s = seen.get(k);
-    if (!s) seen.set(k, (s = { n: 0, deep: 0 }));
-    if (k !== 'other' && (s.n >= max || s.deep >= LASTING_BUSY.layers)) continue;
-    s.n++;
-    s.deep += Math.min(1, (Math.PI * x.r * x.r) / area);
+    const d = deep.get(k) ?? 0;
+    if (k && d >= GROUND_LAYERS) continue;
+    deep.set(k, d + Math.min(1, (Math.PI * x.r * x.r) / area));
     out.push(x);
   }
   return out.length === list.length ? list : out.reverse();
 }
 
-/** Of each kind in a list, the share that act each tick so that at most about `max` do; null when none is that crowded. */
-function crowdShares<T>(list: T[], kind: (x: T) => string, max: number): Map<string, number> | null {
-  if (list.length <= max) return null;
-  const n = new Map<string, number>();
-  for (const x of list) n.set(kind(x), (n.get(kind(x)) ?? 0) + 1);
-  for (const [k, v] of n) n.set(k, k === 'other' ? 1 : Math.min(1, max / v));
-  return n;
-}
+const here = (x: { x: number; y: number }): { x: number; y: number } => x;
 
-/** Past twice LASTING_BUSY.most of a kind in a list, neighbours of it join two by two (`join` makes `a` worth both) down to it. */
-function mergeCrowds<T>(list: T[], kind: (x: T) => string, join: (a: T, b: T) => boolean): T[] {
-  const most = LASTING_BUSY.most;
-  if (list.length <= most * 2) return list;
-  const over = new Map<string, number>();
-  for (const x of list) over.set(kind(x), (over.get(kind(x)) ?? 0) + 1);
-  for (const [k, n] of over) over.set(k, k === 'other' || n <= most * 2 ? 0 : n - most);
-  const last = new Map<string, T>();
-  const gone = new Set<T>();
-  for (const x of list) {
-    const k = kind(x);
-    const left = over.get(k)!;
-    if (!left) continue;
-    const a = last.get(k);
-    if (a !== undefined && join(a, x)) {
-      gone.add(x);
-      over.set(k, left - 1);
-      last.delete(k);
-    } else last.set(k, x);
-  }
-  return gone.size ? list.filter((x) => !gone.has(x)) : list;
-}
-
-/** What one lasting thing that stays `max(la, lb)` hits for, to be worth both (`ka` for `la`, `kb` for `lb`). */
-const worthBoth = (ka: number, la: number, kb: number, lb: number): number => (ka * la + kb * lb) / Math.max(la, lb);
+/** How each sort of effect joins another once there's no room for both (holdEffects): what it hits for, and for how much longer. */
+const PUDDLES: EffectRules<Puddle> = {
+  kind: puddleKind,
+  // Over its whole ground: joined, small ones spread out (EFFECT_CAP.puddles.grow) before they hit harder.
+  power: (p) => p.r * p.r * (p.cast ? (p.k ?? 1) * castWorth(p.cast) : (p.abs ?? p.dmg)),
+  left: (p) => Math.max(0, p.life - p.tick),
+  at: here,
+  join: (into, gone, power, left) => {
+    const share = 1 - (PUDDLES.power(gone) * PUDDLES.left(gone)) / Math.max(1e-300, power * left);
+    // (In steps of 10: each size of pool is drawn once and kept.)
+    into.r = Math.max(into.r, gone.r, Math.min(EFFECT_CAP.puddles.grow, Math.floor(Math.hypot(into.r, gone.r) / 10) * 10));
+    into.x = into.x * share + gone.x * (1 - share);
+    into.y = into.y * share + gone.y * (1 - share);
+    const hit = power / (into.r * into.r);
+    if (into.cast) into.k = hit / castWorth(into.cast);
+    else if (into.abs !== undefined) into.abs = hit;
+    else into.dmg = hit;
+    into.life = left + into.tick;
+    if (gone.corrode) into.corrode = Math.max(into.corrode ?? 0, gone.corrode);
+    if (gone.chain) into.chain = Math.max(into.chain ?? 0, gone.chain);
+    into.joined = gone.joined = true;
+  },
+};
+const ZONES: EffectRules<SpellZone> = {
+  kind: zoneKind,
+  power: (z) => z.k * castWorth(z.c),
+  // A boulder crushes each monster once, however long it rolls.
+  left: (z) => (z.kind === 'boulder' ? 1 : Math.max(0, z.life - z.tick)),
+  at: here,
+  join: (into, gone, power, left) => {
+    // Their last hits (an anchor's collapse, a boulder's break) are both cast's too.
+    into.n = (into.n ?? 1) + ((gone.n ?? 1) * castWorth(gone.c)) / castWorth(into.c);
+    into.k = power / castWorth(into.c);
+    if (into.kind !== 'boulder') {
+      into.life = left + into.tick;
+      into.max = Math.max(into.max, into.life);
+    }
+  },
+};
+const RAINS: EffectRules<ArrowRain> = {
+  kind: (r) => castKind(r.c),
+  power: (r) => r.k * castWorth(r.c),
+  left: (r) => r.left,
+  at: here,
+  join: (into, _gone, power, left) => {
+    into.left = Math.ceil(left);
+    into.k = (power * left) / into.left / castWorth(into.c);
+  },
+};
+const HITS: EffectRules<SpellHit> = {
+  kind: (h) => `${h.fx ?? ''} ${h.beam ? 'beam' : ''} ${castKind(h.c)}`,
+  power: (h) => h.k * castWorth(h.c),
+  left: () => 1,
+  at: here,
+  join: (into, _gone, power) => (into.k = power / castWorth(into.c)),
+};
+const WAVES: EffectRules<Field['waves'][number]> = {
+  kind: (w) => `${w.who} ${w.mode ?? ''} ${w.k === undefined ? '' : 'song'}`,
+  power: (w) => w.k ?? 1,
+  left: () => 1,
+  at: here,
+  join: (into, _gone, power) => (into.k = power),
+};
+const ORBS: EffectRules<Field['orbs'][number]> = {
+  kind: (o) => `${o.who} ${o.mode ?? ''} ${o.dtype ?? ''} ${o.crit}`,
+  power: (o) => o.dmg,
+  left: () => 1,
+  at: here,
+  join: (into, _gone, power) => (into.dmg = power),
+};
+const FISSURES: EffectRules<Fissure> = {
+  kind: (f) => `${f.who} ${f.mode ?? ''}`,
+  power: (f) => f.power,
+  left: (f) => Math.max(0, f.life - f.tick),
+  at: (f) => ({ x: (f.x1 + f.x2) / 2, y: (f.y1 + f.y2) / 2 }),
+  join: (into, _gone, power, left) => {
+    into.power = power;
+    into.life = left + into.tick;
+  },
+};
+const RIFTS: EffectRules<Rift> = {
+  kind: (r) => `${r.by} ${r.only ?? ''}`,
+  power: (r) => r.dmg,
+  left: (r) => r.left,
+  at: here,
+  join: (into, _gone, power, left) => {
+    into.left = Math.ceil(left);
+    into.dmg = into.left ? (power * left) / into.left : power;
+  },
+};
+const COPIES: EffectRules<Projection> = {
+  kind: (p) => `${p.by} ${p.turret ? 'turret' : ''} ${p.only ?? ''}`,
+  power: (p) => p.worth ?? 1,
+  left: (p) => Math.max(0, p.max - p.t),
+  at: here,
+  join: (into, gone, power, left) => {
+    into.worth = power;
+    into.max = into.t + left;
+    // Both end in a blast.
+    into.dmg += gone.dmg;
+  },
+};
+const SUMMONS: EffectRules<Summon> = {
+  kind: (s) => `${s.who} ${s.type} ${s.look} ${s.mode ?? ''} ${s.gear?.uid ?? ''} ${s.own ? 'own' : ''} ${s.risen ? castKind(s.risen.c) : ''} ${s.raised ? 'raised' : ''} ${s.big ? 'big' : ''}`,
+  power: (s) => s.worth ?? 1,
+  left: (s) => Math.max(0, s.life),
+  at: here,
+  join: (into, _gone, power, left) => {
+    into.worth = power;
+    into.life = left;
+    into.maxLife = Math.max(into.maxLife, left);
+  },
+};
 
 /** Galladair's Arrow Rain, falling: `left` more arrows, the next in `next` seconds, each somewhere within `r` of (x, y). */
 export interface ArrowRain {
@@ -786,6 +876,8 @@ export interface SpellZone {
   max: number;
   tick: number;
   k: number;
+  /** How many casts it's worth, others having joined it (EFFECT_CAP): its last hit is theirs too. */
+  n?: number;
   /** Poison Mist: when (by its life) it last poisoned each monster. */
   touched: Map<number, number>;
 }
@@ -869,6 +961,8 @@ export interface Puddle {
   hops?: number;
   /** Andrejz's Corrosion: monsters in it take this much more from everyone. */
   corrode?: number;
+  /** Joined with another (EFFECT_CAP), or into one: it's no single monster's any more (see acidUnder). */
+  joined?: boolean;
 }
 
 /** One of Lilith's ghosts, flying from where a monster died to the spot it will haunt. */
@@ -1189,6 +1283,8 @@ export class Field {
   summons: Summon[] = [];
   /** Spells' hits still to land, and the spells lingering on the field. */
   spellHits: SpellHit[] = [];
+  /** What shots there was no room for would have hit for, by kind, until the next of that kind takes it (see shoot). */
+  private heldShots = new Map<string, number>();
   /** Arrow Rains still falling. */
   rains: ArrowRain[] = [];
   /** Id's open rifts. */
@@ -1284,6 +1380,7 @@ export class Field {
   clear(): void {
     this.enemies = [];
     this.bullets = [];
+    this.heldShots.clear();
     this.shots = [];
     this.puddles = [];
     this.ghosts = [];
@@ -1753,6 +1850,7 @@ export class Field {
     }
     for (const e of this.enemies) if (e.wither && (e.wither.left -= dt) <= 0) e.wither = undefined;
     this.runWaves(dt);
+    this.limitEffects();
     this.bullets = this.bullets.filter((b) => b.life > 0);
     this.enemies = this.enemies.filter((e) => e.hp > 0);
   }
@@ -3695,14 +3793,27 @@ export class Field {
     const shot = SHOT_KINDS.has(kind) && !o.special && !o.cast && this.weaponDef(shooter)?.kind !== 'melee';
     const splash = shot ? (SHOT_SPLASH.gap * g.shooterRange(shooter, o.mode)) / MAIN_RANGE : undefined;
     const art = kind === 'spark' || kind === 'rock' || kind === 'spell' ? (dtype ?? g.damageTypeOf(shooter, o.mode)) : undefined;
+    // No room for more of its kind (EFFECT_CAP): its hit goes to the next one there's room for.
+    const like = `${shooter} ${kind} ${o.mode ?? ''} ${o.special ? 'special' : ''} ${o.flurry === undefined ? '' : 'flurry'} ${o.cast ? castKind(o.cast) : (o.dtype ?? '')}`;
+    const worth = this.boost * (o.cast ? (o.k ?? 1) * castWorth(o.cast) : (o.dmg ?? 1));
+    let same = 0;
+    for (const b of this.bullets) if (b.like === like) same++;
+    if (same >= EFFECT_CAP.shots.each || (same && this.bullets.length >= EFFECT_CAP.shots.all)) {
+      this.heldShots.set(like, (this.heldShots.get(like) ?? 0) + worth);
+      return undefined;
+    }
+    const strong = worth > 0 ? 1 + (this.heldShots.get(like) ?? 0) / worth : 1;
+    if (strong > 1) this.heldShots.delete(like);
     // Swap Shot: this one always crits and pierces everything.
     const swap = this.swapFor === shooter;
     if (swap) this.swapFor = null;
     const b: Bullet = {
       ...(art ? { art } : {}),
       ...(this.boost !== 1 ? { boost: this.boost } : {}),
+      ...(strong > 1 ? { strong } : {}),
       ...(this.rallyGlow ? { rally: true } : {}),
       ...(this.curAtk ? { atk: this.curAtk } : {}),
+      like,
       splash,
       orb: shot && !!this.game.weaponClassOf(shooter, o.mode)?.orb,
       shooter,
@@ -4508,30 +4619,41 @@ export class Field {
     this.applyStatus(e, 'poison', amount * this.typeMultOn('poison', e), c.who, this.game.procRarity(c.who, c.mode));
   }
 
-  /** Arrow Rains: each looses its arrows one by one (past ARROW_RAIN.busy rains at once, a share of them, hitting harder). */
+  /** Arrow Rains: each looses its arrows one by one. */
   private runRains(dt: number): void {
     const g = this.game;
-    this.rains = mergeCrowds(this.rains, (rain) => rain.c.who, (a, b) => {
-      a.k = worthBoth(a.k, a.left, b.k, b.left);
-      a.left = Math.max(a.left, b.left);
-      return true;
-    });
-    const share = Math.min(1, ARROW_RAIN.busy / this.rains.length);
     for (const rain of this.rains) {
       rain.next -= dt;
       while (rain.next <= 0 && rain.left > 0) {
         rain.next += 1 / ARROW_RAIN.rate;
         rain.left--;
-        if (share < 1 && g.rng() >= share) continue;
         const ang = g.rng() * Math.PI * 2;
         const d = Math.sqrt(g.rng()) * rain.r;
         const x = rain.x + Math.cos(ang) * d;
         const y = rain.y + Math.sin(ang) * d;
         this.events.push({ type: 'spell', fx: 'arrows', x, y, r: ARROW_RAIN.arrow, color: DAMAGE_TYPES[rain.c.dtype].color });
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= ARROW_RAIN.arrow + e.r) this.spellHit(rain.c, e, rain.k / share, x, y);
+        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= ARROW_RAIN.arrow + e.r) this.spellHit(rain.c, e, rain.k, x, y);
       }
     }
     this.rains = this.rains.filter((rain) => rain.left > 0);
+  }
+
+  /**
+   * The most effects there can be on the field at once (EFFECT_CAP): past it, the weakest left join the nearest of their
+   * kind, which hit as much harder. Shots have their own (see shoot).
+   */
+  private limitEffects(): void {
+    const cap = EFFECT_CAP;
+    this.puddles = holdEffects(this.puddles, cap.puddles, PUDDLES);
+    this.zones = holdEffects(this.zones, cap.zones, ZONES);
+    this.rains = holdEffects(this.rains, cap.rains, RAINS);
+    this.spellHits = holdEffects(this.spellHits, cap.hits, HITS);
+    this.waves = holdEffects(this.waves, cap.waves, WAVES);
+    this.orbs = holdEffects(this.orbs, cap.orbs, ORBS);
+    this.fissures = holdEffects(this.fissures, cap.fissures, FISSURES);
+    this.rifts = holdEffects(this.rifts, cap.rifts, RIFTS);
+    this.projections = holdEffects(this.projections, cap.copies, COPIES);
+    this.summons = holdEffects(this.summons, cap.summons, SUMMONS);
   }
 
   /** Spells' delayed hits (spikes, sunbeams, lightning from the sky), lingering zones and the plague. */
@@ -4571,15 +4693,6 @@ export class Field {
     this.spellHits = this.spellHits.filter((h) => h.t > 0);
     if (this.fissures.length) this.runFissures(dt);
 
-    this.zones = mergeCrowds(this.zones, zoneKind, (a, b) => {
-      // Only ground that lies still and hurts what's on it.
-      if (a.kind !== 'raiseDead' && a.kind !== 'acidRain' && a.kind !== 'poisonMist') return false;
-      a.k = worthBoth(a.k, a.life, b.k, b.life);
-      a.life = Math.max(a.life, b.life);
-      a.max = Math.max(a.max, b.max);
-      return true;
-    });
-    const crowd = crowdShares(this.zones, zoneKind, LASTING_BUSY.zones);
     for (const z of this.zones) {
       z.life -= dt;
       z.x += z.vx * dt;
@@ -4611,7 +4724,7 @@ export class Field {
           z.life = 0;
           const r = z.r * BOULDER.breakR;
           this.events.push({ type: 'spell', fx: 'break', x: z.x, y: z.y, r, color: DAMAGE_TYPES.physical.color });
-          for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= r + e.r) this.spellHit(z.c, e, BOULDER.breakK, z.x, z.y);
+          for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= r + e.r) this.spellHit(z.c, e, BOULDER.breakK * (z.n ?? 1), z.x, z.y);
         }
         continue;
       }
@@ -4629,7 +4742,7 @@ export class Field {
         }
         if (z.life <= 0) {
           this.events.push({ type: 'explode', x: z.x, y: z.y, r: z.r * ANCHOR_COLLAPSE.r, color: DAMAGE_TYPES.void.color });
-          for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= z.r * ANCHOR_COLLAPSE.r + e.r) this.spellHit(z.c, e, ANCHOR_COLLAPSE.k, z.x, z.y);
+          for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= z.r * ANCHOR_COLLAPSE.r + e.r) this.spellHit(z.c, e, ANCHOR_COLLAPSE.k * (z.n ?? 1), z.x, z.y);
         }
       }
       if (z.kind === 'lightningBall') {
@@ -4654,11 +4767,6 @@ export class Field {
         continue;
       }
       if (z.tick > 0 || z.life <= 0) continue;
-      const share = crowd?.get(zoneKind(z)) ?? 1;
-      if (share < 1 && this.game.rng() >= share) {
-        z.tick = sp.tick ?? 0.5;
-        continue;
-      }
       if (z.kind === 'acidRain') {
         // A drop lands somewhere under the cloud.
         z.tick = sp.tick!;
@@ -4667,7 +4775,7 @@ export class Field {
         const px = z.x + Math.cos(a) * d;
         const py = z.y + Math.sin(a) * d;
         this.events.push({ type: 'spell', fx: 'drop', x: px, y: py, r: 22, color: DAMAGE_TYPES.acid.color });
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - px, e.y - py) <= 22 + e.r) this.spellHit(z.c, e, z.k / share, px, py - 30);
+        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - px, e.y - py) <= 22 + e.r) this.spellHit(z.c, e, z.k, px, py - 30);
         continue;
       }
       z.tick = sp.tick ?? 0.5;
@@ -4678,7 +4786,7 @@ export class Field {
           if ((z.touched.get(e.id) ?? -Infinity) > z.life + 1) continue;
           z.touched.set(e.id, z.life);
         }
-        this.spellHit(z.c, e, z.k / share, z.x, z.y);
+        this.spellHit(z.c, e, z.k, z.x, z.y);
       }
     }
     this.zones = this.zones.filter((z) => z.life > 0 && Math.hypot(z.x, z.y) < Math.hypot(this.halfW, this.halfH) + z.r * 2);
@@ -4763,6 +4871,7 @@ export class Field {
       if (lunged) owner.dashCd = dash.cooldown * this.game.cooldownMult(who);
     }
     for (const s of this.summons) {
+      this.boost = s.worth ?? 1;
       if (!s.risen) {
         this.chargeSummon(s, dt);
         if (!s.raised) this.runSummonAbility(s, dt);
@@ -4793,15 +4902,20 @@ export class Field {
       } else s.bite = Math.min(s.bite + dt * sm.bites, 1);
     }
     // Abilities that go off as a creature's time runs out (a Toadstool's spores, a Comet Wisp's last flare).
-    for (const s of this.summons) if (s.life <= 0 && s.ab && !s.ab.used) this.summonExpires(s);
+    for (const s of this.summons) {
+      this.boost = s.worth ?? 1;
+      if (s.life <= 0 && s.ab && !s.ab.used) this.summonExpires(s);
+    }
     // Final Bow (puppets), Bone Burst (skeletons): a Hunter's own creatures burst as they go.
     for (const s of this.summons) {
       if (s.life > 0 || !s.own) continue;
+      this.boost = s.worth ?? 1;
       const k = this.perk(s.who, s.look === 'puppet' ? 'finalBow' : s.look === 'skeleton' ? 'boneBurst' : 'finalBow') * (s.look === 'wolf' ? 0 : 1);
       if (!k) continue;
       this.events.push({ type: 'nova', x: s.x, y: s.y, r: 40, color: s.look === 'skeleton' ? '#7fd8e0' : '#d8a878' });
       for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - s.x, o.y - s.y) <= 40 + o.r) this.hitWith(s.who, o, s.own.mult * k * (s.big ? BIG_SUMMON : 1), s.x, s.y, undefined, undefined, true, true);
     }
+    this.boost = 1;
     this.summons = this.summons.filter((s) => s.life > 0);
   }
 
@@ -5018,7 +5132,7 @@ export class Field {
       case 'magmaSlime':
         if (ready) {
           ab.t = 0.6;
-          const pw = this.summonPower(s, 0.3);
+          const pw = this.summonPower(s, 0.3 * (s.worth ?? 1));
           this.puddles.push({ shooter: s.who, x: s.x, y: s.y, r: 24 * rm, life: 5 * PUDDLE_TICK, tick: 0, dmg: pw.dmg, ...(pw.abs !== undefined ? { abs: pw.abs } : {}), dtype: this.summonDtype(s) });
         }
         break;
@@ -5144,7 +5258,7 @@ export class Field {
     const rm = this.game.radiusMult(s.who);
     if (ab.key === 'toadstool') {
       ab.used = true;
-      const pw = this.summonPower(s, 0.35);
+      const pw = this.summonPower(s, 0.35 * (s.worth ?? 1));
       this.puddles.push({ shooter: s.who, x: s.x, y: s.y, r: 55 * rm, life: 6 * PUDDLE_TICK, tick: 0, dmg: pw.dmg, ...(pw.abs !== undefined ? { abs: pw.abs } : {}), dtype: 'poison' });
       this.events.push({ type: 'nova', x: s.x, y: s.y, r: 55 * rm, color: DAMAGE_TYPES.poison.color });
     } else if (ab.key === 'cometWisp') {
@@ -5395,6 +5509,28 @@ export class Field {
     this.applyStatus(e, 'physical', this.game.shotDamage(by, enemyDef(e.type).archetype) * mult, by);
   }
 
+  /**
+   * An acid puddle under a monster, `hit` a tick for `life` seconds. If the last one it left is still there, that one is
+   * refreshed where the monster is now, at the stronger strength. Once its puddle has joined others (EFFECT_CAP), what
+   * refreshing it would have added goes down as a puddle of its own.
+   */
+  private acidUnder(e: Enemy, hit: number, life: number, by: Shooter): void {
+    const was = e.acidPuddle && e.acidPuddle.until > this.clock ? e.acidPuddle : undefined;
+    const best = Math.max(was?.hit ?? 0, hit);
+    const own = { hit: best, until: this.clock + life };
+    if (was && !was.p.joined && was.p.life > 0) {
+      // (It's less than its monster's own part when it came down after that had joined others.)
+      const elsewhere = Math.max(0, was.hit * (was.until - this.clock) - was.p.abs! * was.p.life);
+      Object.assign(was.p, { x: e.x, y: e.y, life, shooter: by, abs: Math.max(0, best - elsewhere / life) });
+      e.acidPuddle = { p: was.p, ...own };
+      return;
+    }
+    const added = was ? Math.max(0, best - (was.hit * (was.until - this.clock)) / life) : best;
+    const p: Puddle = { shooter: by, x: e.x, y: e.y, r: STATUS.acid.radius, life, tick: 0, dmg: 0, abs: added, dtype: 'acid' };
+    this.puddles.push(p);
+    e.acidPuddle = { p, ...own };
+  }
+
   private applyStatus(e: Enemy, dtype: DamageType, dmg: number, by: Shooter, rarity: Rarity = 'common'): void {
     // Virulence: damaging effects hit harder; the others last longer (or pull harder).
     const k = this.game.statusStrength(by);
@@ -5434,13 +5570,7 @@ export class Field {
         e.chill = Math.max(e.chill ?? 1, k);
         break;
       case 'acid':
-        if (e.acidPuddle && e.acidPuddle.life > 0) {
-          // Its puddle is still there: refresh it where the monster is now, at the stronger strength.
-          Object.assign(e.acidPuddle, { x: e.x, y: e.y, life: STATUS.acid.duration * ext, shooter: by, abs: Math.max(e.acidPuddle.abs ?? 0, dmg * STATUS.acid.share) });
-        } else {
-          e.acidPuddle = { shooter: by, x: e.x, y: e.y, r: STATUS.acid.radius, life: STATUS.acid.duration * ext, tick: 0, dmg: 0, abs: dmg * STATUS.acid.share, dtype: 'acid' };
-          this.puddles.push(e.acidPuddle);
-        }
+        this.acidUnder(e, dmg * STATUS.acid.share, STATUS.acid.duration * ext, by);
         break;
       case 'radiant':
         this.events.push({ type: 'explode', x: e.x, y: e.y, r: STATUS.burst.radius, color: DAMAGE_TYPES.radiant.color });
@@ -5615,14 +5745,14 @@ export class Field {
           // A shot like any ranged weapon's: it splashes onto the monsters packed around what it hits. It never
           // reloads and fires one bolt, so each carries his weapon's reloads and volleys (as his DPS counts it).
           const cls = g.weaponClassOf(p.by, 'long');
-          this.shoot(p.by, 'bolt', p.x, p.y, p.aim, BULLET_SPEED, reach + 20, { dmg: weaponUptime(cls) * weaponHitsPerAttack(cls) });
+          this.shoot(p.by, 'bolt', p.x, p.y, p.aim, BULLET_SPEED, reach + 20, { dmg: weaponUptime(cls) * weaponHitsPerAttack(cls) * (p.worth ?? 1) });
         }
         continue;
       }
       // A copy of Celeste hits harder with Astral Bond.
       const rate = g.shooterRate(p.by, 'long');
       const was = this.boost;
-      this.boost = 1 + this.perk(p.by, 'astral');
+      this.boost = (1 + this.perk(p.by, 'astral')) * (p.worth ?? 1);
       p.fireAcc = Math.min(p.fireAcc + dt * rate * this.frenzyMult(p.by), 3);
       const range = g.shooterRange(p.by, 'long');
       while (p.fireAcc >= 1) {
@@ -5717,12 +5847,12 @@ export class Field {
           const py = b.ty ?? b.y;
           const r = b.radius ?? 40;
           const corrode = b.special ? this.perk(b.shooter, 'corrode') : 0;
-          this.puddles.push({ shooter: b.shooter, x: px, y: py, r, life: ticks * PUDDLE_TICK * this.game.lastingMult(b.shooter), tick: 0, dmg: b.dmg, dtype: b.dtype, cast: b.cast, k: b.k, ...(corrode ? { corrode } : {}) });
+          this.puddles.push({ shooter: b.shooter, x: px, y: py, r, life: ticks * PUDDLE_TICK * this.game.lastingMult(b.shooter), tick: 0, dmg: b.dmg * (b.strong ?? 1), dtype: b.dtype, cast: b.cast, k: (b.k ?? 1) * (b.strong ?? 1), ...(corrode ? { corrode } : {}) });
           // Volatile Brew: it bursts as it lands.
           const burst = b.special ? this.perk(b.shooter, 'burst') : 0;
           if (burst) {
             this.events.push({ type: 'nova', x: px, y: py, r, color: DAMAGE_TYPES[b.dtype ?? 'poison'].color });
-            for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - px, o.y - py) <= r + o.r) this.hitWith(b.shooter, o, b.dmg * burst, px, py, b.crit, b.mode, true, true, b.dtype);
+            for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - px, o.y - py) <= r + o.r) this.hitWith(b.shooter, o, b.dmg * (b.strong ?? 1) * burst, px, py, b.crit, b.mode, true, true, b.dtype);
           }
         }
         continue;
@@ -5793,7 +5923,7 @@ export class Field {
     const life = SCEPTER_ORB.life * g.effectDurationMult(b.shooter);
     const r = (SCEPTER_ORB.radius * g.shooterRange(b.shooter, b.mode)) / MAIN_RANGE;
     // The monster it struck has had its hit; the orb is for the ones that come after.
-    this.orbs.push({ who: b.shooter, x, y, r, life, max: life, dmg: mult * SCEPTER_ORB.share, crit: b.crit, mode: b.mode, dtype: b.dtype, hit: new Set(struck === undefined ? [] : [struck]) });
+    this.orbs.push({ who: b.shooter, x, y, r, life, max: life, dmg: mult * SCEPTER_ORB.share * (b.strong ?? 1), crit: b.crit, mode: b.mode, dtype: b.dtype, hit: new Set(struck === undefined ? [] : [struck]) });
   }
 
   /** Orbs fade; each monster that touches one is hurt by it, once. */
@@ -5813,7 +5943,7 @@ export class Field {
   private bulletHit(b: Bullet, e: Enemy): void {
     const was = this.boost;
     const atk = this.curAtk;
-    this.boost = b.boost ?? 1;
+    this.boost = (b.boost ?? 1) * (b.strong ?? 1);
     this.curAtk = b.atk ?? 0;
     try {
       this.bulletHitAs(b, e);
@@ -5862,7 +5992,7 @@ export class Field {
       for (const o of [...this.enemies]) if (o.hp > 0 && Math.hypot(o.x - b.x, o.y - b.y) <= r + o.r) this.hitWith(b.shooter, o, b.dmg, b.x, b.y, b.crit, b.mode, b.special, true, b.dtype);
       // Scorched Earth: the ground burns on for a while.
       const scorch = b.special ? this.perk(b.shooter, 'scorch') : 0;
-      if (scorch) this.puddles.push({ shooter: b.shooter, x: b.x, y: b.y, r: r * 0.8, life: 2, tick: 0, dmg: b.dmg * scorch * PUDDLE_TICK, dtype: b.dtype ?? 'fire' });
+      if (scorch) this.puddles.push({ shooter: b.shooter, x: b.x, y: b.y, r: r * 0.8, life: 2, tick: 0, dmg: b.dmg * (b.strong ?? 1) * scorch * PUDDLE_TICK, dtype: b.dtype ?? 'fire' });
       b.life = 0;
       return;
     }
@@ -5910,15 +6040,6 @@ export class Field {
   }
 
   private tickPuddles(dt: number): void {
-    this.puddles = mergeCrowds(this.puddles, puddleKind, (a, b) => {
-      if (!a.cast !== !b.cast || (a.abs === undefined) !== (b.abs === undefined) || a.corrode !== b.corrode) return false;
-      if (a.cast) a.k = worthBoth(a.k ?? 1, a.life, b.k ?? 1, b.life);
-      else if (a.abs !== undefined) a.abs = worthBoth(a.abs, a.life, b.abs!, b.life);
-      else a.dmg = worthBoth(a.dmg, a.life, b.dmg, b.life);
-      a.life = Math.max(a.life, b.life);
-      return true;
-    });
-    const crowd = crowdShares(this.puddles, puddleKind, LASTING_BUSY.puddles);
     for (const p of this.puddles) {
       p.life -= dt;
       p.tick -= dt;
@@ -5932,22 +6053,20 @@ export class Field {
       p.tick = PUDDLE_TICK;
       // Corrosion: monsters in it take more from everyone.
       if (p.corrode) for (const e of this.enemies) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= p.r + e.r) this.markFor(e, p.corrode, PUDDLE_TICK + 0.1);
-      const share = crowd?.get(puddleKind(p)) ?? 1;
-      if (share < 1 && this.game.rng() >= share) continue;
       if (p.cast) {
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= p.r + e.r) this.spellHit(p.cast, e, (p.k ?? 1) / share, p.x, p.y);
+        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= p.r + e.r) this.spellHit(p.cast, e, p.k ?? 1, p.x, p.y);
       } else if (p.abs !== undefined) {
         // Burning sticks carry the chain they were left in.
         const was = this.chain;
         this.chain = p.chain ?? was;
-        this.hitArea(p.x, p.y, p.r, p.abs / share, p.dtype ?? 'acid', p.shooter);
+        this.hitArea(p.x, p.y, p.r, p.abs, p.dtype ?? 'acid', p.shooter);
         this.chain = was;
       }
       else {
         // A haunt carries the chain its ghost was released in.
         const was = this.chain;
         if (p.haunt) this.chain = p.chain ?? was;
-        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= p.r + e.r) this.hitWith(p.shooter, e, p.dmg / share, p.x, p.y, undefined, undefined, true, false, p.dtype);
+        for (const e of [...this.enemies]) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= p.r + e.r) this.hitWith(p.shooter, e, p.dmg, p.x, p.y, undefined, undefined, true, false, p.dtype);
         this.chain = was;
       }
     }

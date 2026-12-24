@@ -3121,7 +3121,7 @@ export const DAMAGE_TYPES: Record<DamageType, { name: string; icon: string; colo
  */
 // Ability power lengthens a rain without end, so late in the game hundreds fall at once: past `busy` of them, only
 // that many rains' worth of arrows land, each hitting as much harder (the same damage on average, at a bounded cost).
-export const ARROW_RAIN = { time: 1.5, perShot: 0.75, rate: 8, arrow: 18, perPierce: 0.2, busy: 24 };
+export const ARROW_RAIN = { time: 1.5, perShot: 0.75, rate: 8, arrow: 18, perPierce: 0.2 };
 
 export interface HunterSpecial {
   kind: 'potion' | 'fireball' | 'summon' | 'punch' | 'spikes' | 'wave' | 'recall' | 'dice' | 'charm' | 'laser' | 'rain' | 'rift' | 'projection' | 'hammer' | 'runes';
@@ -4801,15 +4801,32 @@ export const TYPE_SPELLS: Record<DamageType, SpellId[]> = {
   lightning: ['chainLightning', 'thunderstorm', 'lightningBall'],
   void: ['gravityAnchor'],
 };
-/** Raise Dead: how long a risen monster fights, and how often it bites (each bite: the spell's cast × `k`). */
 /**
- * Ability power lengthens lasting ground (zones, puddles) without end, so late in the game hundreds of one Hunter's lie
- * on the field at once. Past this many of a kind, only that many's worth act each tick, each hitting as much harder (the
- * same damage on average), and only the newest are drawn, until they lie `layers` deep over the whole field (a late
- * potion's puddle covers most of it by itself). Past twice `most` of a kind (Arrow Rains too), they're merged
- * two by two down to it, each pair into one worth both, so a long fight never carries thousands.
+ * How many effects of each sort can be on the field at once: `each` for one Hunter's of one kind (their acid puddles,
+ * their Arrow Rains...), `all` for everyone's together. Ability power, attack speed and cooldowns grow without end, and
+ * late in the game they'd have thousands on the field. An effect past the limit isn't lost: the weakest one left joins
+ * the nearest of its kind, which hits as much harder (holdEffects), and a shot with no room gives its hit to the next one
+ * of its kind (Field.shoot). Small puddles (acid's) join into bigger ones, up to a radius of `grow`.
  */
-export const LASTING_BUSY = { zones: 24, puddles: 100, most: 300, layers: 2 };
+export const EFFECT_CAP = {
+  puddles: { each: 16, all: 48, grow: 60 },
+  zones: { each: 8, all: 24 },
+  rains: { each: 8, all: 16 },
+  shots: { each: 80, all: 160 },
+  /** Spells' hits about to land. */
+  hits: { each: 16, all: 64 },
+  waves: { each: 10, all: 30 },
+  orbs: { each: 12, all: 36 },
+  fissures: { each: 6, all: 18 },
+  rifts: { each: 6, all: 12 },
+  /** Celeste's copies and Reginald's turrets. */
+  copies: { each: 6, all: 12 },
+  /** Creatures fighting for a Hunter (Raise Dead's have RISEN_MAX as well). */
+  summons: { each: 20, all: 60 },
+};
+/** Lasting ground of one kind is drawn until it lies this deep over the whole field (a late potion's puddle covers most of it by itself). */
+export const GROUND_LAYERS = 2;
+/** Raise Dead: how long a risen monster fights, and how often it bites (each bite: the spell's cast × `k`). */
 export const RISEN = { life: 6, bites: 1, k: 0.5 };
 /** At most this many risen monsters fight for one Hunter at once (more fall without rising). */
 export const RISEN_MAX = 20;
