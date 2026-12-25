@@ -4548,8 +4548,9 @@ export class Field {
       case 'gravityAnchor': {
         // Where the monsters are thickest around the target.
         const near = this.enemies.filter((o) => o.hp > 0 && hyp(o.x - target.x, o.y - target.y) <= sp.r! * area);
-        const cx = near.reduce((a, o) => a + o.x, 0) / near.length;
-        const cy = near.reduce((a, o) => a + o.y, 0) / near.length;
+        // (Where the target fell, when the blow that cast it has slain it and no other is near.)
+        const cx = near.length ? near.reduce((a, o) => a + o.x, 0) / near.length : target.x;
+        const cy = near.length ? near.reduce((a, o) => a + o.y, 0) / near.length : target.y;
         this.zones.push({ kind: spell, c, x: cx, y: cy, r: sp.r! * area, vx: 0, vy: 0, life: sp.life! * this.game.lastingMult(c.who), max: sp.life! * this.game.lastingMult(c.who), tick: 0, k: sp.k, touched: new Map() });
         if (spell === 'gravityAnchor') this.events.push({ type: 'spell', fx: 'anchor', x: cx, y: cy, r: sp.r! * area, color });
         break;

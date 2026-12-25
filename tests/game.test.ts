@@ -3225,6 +3225,17 @@ describe('Equipment', () => {
       f.update(1 / 30);
       expect(f.enemies[1].plague).toBeTruthy();
     }
+    // Cast by the very blow that slays its target, with no other monster near: it lands where the target fell, and
+    // the monsters elsewhere are left where they are (an average of no monsters is no place at all).
+    for (const id of ['gravityAnchor', 'acidRain', 'raiseDead'] as SpellId[]) {
+      const f = new Field(g);
+      f.setView(390, 420);
+      f.enemies = [enemy({ id: 1, type: 'wolf', x: 120, y: -150, hp: 0, maxHp: 1 }), enemy({ id: 2, type: 'wolf', x: -180, y: 190, hp: 1e9, maxHp: 1e9 })];
+      (f as unknown as { castSpell: (...a: unknown[]) => void }).castSpell('main', 120, -150, id, f.enemies[0], { base: 100 });
+      expect([f.zones[0].x, f.zones[0].y], id).toEqual([120, -150]);
+      for (let i = 0; i < 30; i++) f.update(1 / 30);
+      for (const e of f.enemies) expect(Number.isFinite(e.x + e.y + e.kx + e.ky), id).toBe(true);
+    }
     // Raise Dead: a monster dying on cursed ground gets back up for the Hunter.
     {
       const f = new Field(g);

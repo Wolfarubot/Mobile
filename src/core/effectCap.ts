@@ -47,7 +47,7 @@ export function holdEffects<T>(list: T[], cap: { each: number; all: number }, ru
       const weak = of[w];
       const { x, y } = rules.at(weak);
       const left = rules.left(weak);
-      let near = -1;
+      let near = w ? 0 : 1;
       let best = Infinity;
       for (let i = 0; i < of.length; i++) {
         if (i === w) continue;
