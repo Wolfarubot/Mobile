@@ -1,5 +1,5 @@
 import type { AreaId, MinigameId } from '../core/balance';
-import { whenAudioStarts } from './sound';
+import { nowPlaying, whenAudioStarts } from './sound';
 
 /**
  * Background music: looping tracks in public/music (rendered from the MIDI pack, each cut to exactly one loop
@@ -130,7 +130,7 @@ let ctx: AudioContext | null = null;
 let bus: GainNode | null = null;
 /** The track that should be playing, and the one that is. */
 let wanted: TrackId | null = null;
-let playing: { id: TrackId; src: AudioBufferSourceNode; gain: GainNode; at: number; pos: number; rate: number } | null = null;
+let playing: { id: TrackId; src: AudioBufferSourceNode; gain: GainNode; at: number; pos: number; rate: number; delay: number } | null = null;
 const buffers = new Map<TrackId, AudioBuffer>();
 const loading = new Set<TrackId>();
 /** Tracks fading out (kept until they've stopped). */
@@ -153,7 +153,7 @@ let rate = 1;
  */
 export function setMusicRate(r: number): void {
   rate = r;
-  if (!playing || !ctx || r === playing.rate || (r !== 1 && Math.abs(r - playing.rate) < 0.002)) return;
+  if (!playing || !ctx || r === playing.rate || (r !== 1 && Math.abs(r - playing.rate) < 0.005)) return;
   playing.pos += (ctx.currentTime - playing.at) * playing.rate;
   playing.at = ctx.currentTime;
   playing.rate = r;
@@ -168,9 +168,13 @@ export function setMusicRate(r: number): void {
 export function musicClock(id: TrackId): { pos: number; beat: number } | null {
   const bpm = TRACKS[id].bpm;
   if (!ctx || !bpm || playing?.id !== id) return null;
-  const said = (ctx as AudioContext & { outputLatency?: number }).outputLatency || ctx.baseLatency || 0;
-  const delay = said > 0 ? Math.min(0.5, said) : 0;
-  return { pos: playing.pos + (ctx.currentTime - playing.at - delay) * playing.rate, beat: 60 / bpm };
+  return { pos: playing.pos + (ctx.currentTime - playing.at - playing.delay) * playing.rate, beat: 60 / bpm };
+}
+
+/** How far the speakers run behind the context, in seconds (more over Bluetooth). Asked once a song, not every frame. */
+function speakerDelay(c: AudioContext): number {
+  const said = (c as AudioContext & { outputLatency?: number }).outputLatency || c.baseLatency || 0;
+  return said > 0 ? Math.min(0.5, said) : 0;
 }
 
 /** A track's seconds per beat, if it has a tempo. */
@@ -225,7 +229,8 @@ function update(): void {
   src.connect(gain).connect(bus);
   src.start(0, lead);
   // Where the track is: `pos` seconds of it played by the context's time `at`, going at `rate`.
-  playing = { id, src, gain, at: ctx.currentTime, pos: 0, rate: 1 };
+  playing = { id, src, gain, at: ctx.currentTime, pos: 0, rate: 1, delay: TRACKS[id].bpm ? speakerDelay(ctx) : 0 };
+  nowPlaying(id);
   if (rate !== 1) setMusicRate(rate);
   // Keep only what's playing and what's fading out.
   for (const k of buffers.keys()) if (k !== id && !fading.has(k)) buffers.delete(k);

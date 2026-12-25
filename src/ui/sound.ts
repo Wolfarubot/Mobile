@@ -56,8 +56,9 @@ export function initSound(): void {
   // should be playing but isn't is started again: resumed, then paused and resumed, and then a new context made in its
   // place (at first after a few seconds, then less and less often, in case something else needs the phone's audio).
   let seen = { at: -Infinity, time: -1 };
-  /** Checks in a row the audio's been stopped, and how many before the next new context. */
+  /** Checks the audio's been found stopped at, and how many before the next new context; and checks in a row it's been well (a moment's sound between two stops isn't a cure). */
   let stuck = 0;
+  let well = 0;
   let rebuildAt = REBUILD_AFTER;
   const watch = () => {
     sync();
@@ -73,12 +74,18 @@ export function initSound(): void {
     }
     if (now - last.at > WATCH_MS * 3) return;
     if (ctx.state === 'running' && ctx.currentTime !== last.time) {
-      stuck = 0;
-      rebuildAt = REBUILD_AFTER;
+      noteBack();
+      if (++well >= WELL_AFTER) {
+        stuck = 0;
+        rebuildAt = REBUILD_AFTER;
+      }
       return;
     }
+    well = 0;
+    noteStop(ctx.state === 'running' ? 'clock stood still' : ctx.state);
     stuck++;
     if (stuck >= rebuildAt) {
+      if (stops.length) stops[stops.length - 1].anew++;
       stuck = 0;
       rebuildAt = Math.min(REBUILD_MAX, rebuildAt * 2);
       const old = ctx;
@@ -88,7 +95,8 @@ export function initSound(): void {
     } else if (ctx.state === 'running') {
       const c = ctx;
       const again = () => (c === ctx && audible() ? c.resume() : undefined);
-      void c.suspend().then(again).catch(() => {});
+      nudging = true;
+      void c.suspend().then(again).catch(() => {}).then(() => (nudging = false));
     } else void ctx.resume().catch(() => {});
   };
   const start = () => {
@@ -127,12 +135,40 @@ export function initSound(): void {
   setInterval(watch, WATCH_MS);
 }
 
-/** How often the audio is checked on, and how many checks in a row it's stopped for before a new context is made (doubling each time, to a limit). */
+/** How often the audio is checked on, how many checks it's found stopped at before a new context is made (doubling each time, to a limit), and how many it plays on for before that count starts over. */
 export const WATCH_MS = 1000;
 const REBUILD_AFTER = 3;
 const REBUILD_MAX = 48;
+const WELL_AFTER = 5;
 /** Whether sound has been allowed to play: always in the apps, after the first press in a browser. */
 let started = Capacitor.isNativePlatform();
+/** The watch is pausing and resuming the context itself. */
+let nudging = false;
+
+/** The times the phone stopped the game's audio (the last few): when, how, what was playing and since when, and how it came back. */
+const stops: Array<{ at: number; how: string; song: string; into: number; anew: number; back?: number }> = [];
+let stopCount = 0;
+let song = { id: '', from: 0 };
+/** The music says which track it has just started. */
+export function nowPlaying(id: string): void {
+  song = { id, from: Date.now() };
+}
+function noteStop(how: string): void {
+  if (stops.length && stops[stops.length - 1].back === undefined) return;
+  stopCount++;
+  stops.push({ at: Date.now(), how, song: song.id || 'nothing', into: song.from ? (Date.now() - song.from) / 1000 : 0, anew: 0 });
+  if (stops.length > 5) stops.shift();
+}
+function noteBack(): void {
+  const last = stops[stops.length - 1];
+  if (last && last.back === undefined) last.back = (Date.now() - last.at) / 1000;
+}
+/** The audio's state, for Settings → Dev and feedback: what it's doing, and each time the phone stopped it. */
+export function audioStatus(): string {
+  if (!ctx) return 'Sound: not started.';
+  const each = stops.map((s) => `${new Date(s.at).toLocaleTimeString()} ${s.how}, ${s.into.toFixed(1)}s into ${s.song}, ${s.back === undefined ? 'still off' : `back after ${s.back.toFixed(1)}s`}${s.anew ? ` (${s.anew} new)` : ''}`);
+  return `Sound: ${ctx.state}, ${ctx.sampleRate} Hz. ${stopCount ? `Stopped ${stopCount}x: ${each.join('; ')}.` : 'Never stopped by the phone.'}`;
+}
 
 /** Makes the audio context (again, when the last one died) and the game's outputs on it, and tells the music. The clips carry over: they play on any context. */
 function build(): boolean {
@@ -146,6 +182,10 @@ function build(): boolean {
   master = c.createGain();
   master.gain.value = volume;
   master.connect(out);
+  // Stopped by the phone (not by the game's own pause, whose state change comes with the game away or held).
+  c.onstatechange = () => {
+    if (c === ctx && !nudging && started && c.state !== 'running' && c.state !== 'closed' && audible()) noteStop(c.state);
+  };
   // Sounds cut off with the old context never end, so they're no longer counted.
   voices = 0;
   for (const fn of onStart) fn(c, out);

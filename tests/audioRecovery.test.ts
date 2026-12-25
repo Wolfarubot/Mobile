@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 let made: FakeContext[];
 let native: boolean;
 /** Whether audio can play at all just now, and what a stopped context calls itself. */
-let phone: { works: boolean; hangs: boolean };
+let phone: { works: boolean };
 let press: Array<() => void>;
 let page: { hidden: boolean };
 
@@ -15,17 +15,26 @@ class FakeContext {
   asked: string[] = [];
   /** Its clock stands still, whatever its state (until a new one takes its place). */
   dead = false;
+  /** Or it plays for a moment after each resume, then stands still again. */
+  flaky = false;
   private from = performance.now();
   private past = 0;
   destination = {};
   sampleRate = 48000;
   baseLatency = 0;
+  delayAsked = 0;
+  sources: Array<{ playbackRate: ReturnType<typeof param> }> = [];
+  get outputLatency() {
+    this.delayAsked++;
+    return 0.02;
+  }
   constructor() {
     if (!native || !phone.works) this.state = 'suspended';
     made.push(this);
   }
   get currentTime() {
-    return this.past + (this.state === 'running' && !this.dead && !phone.hangs ? (performance.now() - this.from) / 1000 : 0);
+    const on = (performance.now() - this.from) / 1000;
+    return this.past + (this.state === 'running' && !this.dead ? (this.flaky ? Math.min(on, 0.4) : on) : 0);
   }
   halt(state: string) {
     this.past = this.currentTime;
@@ -45,7 +54,11 @@ class FakeContext {
     this.halt('closed');
   }
   createGain = node;
-  createBufferSource = () => ({ ...node(), start: vi.fn(), stop: vi.fn(), playbackRate: param() });
+  createBufferSource = () => {
+    const src = { ...node(), start: vi.fn(), stop: vi.fn(), playbackRate: param() };
+    this.sources.push(src);
+    return src;
+  };
   decodeAudioData = async () => ({ duration: 60, sampleRate: 48000, numberOfChannels: 1, length: 1, getChannelData: () => new Float32Array([1]) });
   createBuffer = () => ({ getChannelData: () => new Float32Array(1) });
 }
@@ -56,7 +69,7 @@ beforeEach(() => {
   vi.resetModules();
   made = [];
   native = true;
-  phone = { works: true, hangs: false };
+  phone = { works: true };
   press = [];
   page = { hidden: false };
   vi.stubGlobal('window', { AudioContext: FakeContext, addEventListener: () => {} });
@@ -108,7 +121,8 @@ describe("the game's audio, stopped by the phone", () => {
   });
 
   it('starts over on a new context when it says it runs but its clock stands still, and the music with it', async () => {
-    const { music } = await start();
+    const { sound, music } = await start();
+    expect(sound.audioStatus()).toContain('Never stopped');
     expect(music.musicClock('magicTemple')!.pos).toBeGreaterThan(0);
     made[0].dead = true;
     await wait(5);
@@ -120,6 +134,36 @@ describe("the game's audio, stopped by the phone", () => {
     expect(music.musicClock('magicTemple')!.pos).toBeCloseTo(at + 1, 1);
     await wait(30);
     expect(made).toHaveLength(2);
+    // Kept for Settings → Dev and feedback.
+    expect(sound.audioStatus()).toMatch(/Stopped 1x: .*clock stood still, [\d.]+s into magicTemple, back after [\d.]+s \(1 new\)\.$/);
+  });
+
+  it('starts over on a new context when it only plays for a moment each time', async () => {
+    await start();
+    made[0].flaky = true;
+    made[0].halt('interrupted');
+    await wait(10);
+    expect(made).toHaveLength(2);
+    await wait(30);
+    expect(made).toHaveLength(2);
+    expect(made[1].state).toBe('running');
+  });
+
+  it('is asked little of by a song that speeds up as it plays', async () => {
+    const { music } = await start();
+    for (let i = 0; i < 60 * 40; i++) {
+      music.setMusicRate(1 + 0.0025 * (i / 60));
+      music.musicClock('magicTemple');
+      vi.advanceTimersByTime(1000 / 60);
+    }
+    expect(made[0].delayAsked).toBe(1);
+    const changes = made[0].sources[0].playbackRate.setValueAtTime.mock.calls;
+    expect(changes.length).toBeGreaterThan(10);
+    expect(changes.length).toBeLessThan(25);
+    // The clock goes by the speed it's really playing at.
+    const at = music.musicClock('magicTemple')!.pos;
+    await wait(1);
+    expect(music.musicClock('magicTemple')!.pos - at).toBeCloseTo(changes[changes.length - 1][0], 2);
   });
 
   it("isn't tried over and over while the phone won't play anything (a call), and comes back after", async () => {

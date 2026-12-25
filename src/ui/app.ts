@@ -204,7 +204,7 @@ import { applyOrientation } from './orientation';
 import { checkDevAccount } from './devAccount';
 import { perfOn, setPerfOn } from './perfMeter';
 import { AREA_MUSIC, GUARDIAN_MUSIC, MINIGAME_MUSIC, playMusic, setMusicVolume, SWARM_MUSIC } from './music';
-import { battleSfx, pressSound, setSfxVolume, sfx } from './sound';
+import { audioStatus, battleSfx, pressSound, setSfxVolume, sfx } from './sound';
 import { JOURNAL, type JournalEntry } from '../core/journal';
 import { App as CapApp } from '@capacitor/app';
 import { MINIGAMES, runMinigame } from './minigames';
@@ -6147,6 +6147,7 @@ export class AppUI {
         `Regressions ${s.regression.runs}`,
         `Played ${fmtSpan(s.stats.played)}`,
         `Screen ${window.innerWidth}x${window.innerHeight}`,
+        audioStatus(),
         navigator.userAgent,
       ].join(' | ');
       send.disabled = true;
@@ -8449,6 +8450,11 @@ export class AppUI {
     adsLine();
     $('.ads-try', ads).addEventListener('click', () => void showRewardedAd('checkIn').then(adsLine));
     body.appendChild(ads);
+    // Sound: whether the phone has stopped it, when and how.
+    const sound = el('div', 'card setting');
+    sound.innerHTML = `<div class="setting-name">Sound</div><p></p>`;
+    $('p', sound).textContent = audioStatus();
+    body.appendChild(sound);
     const dev = el('div', 'card setting dev-progress');
     dev.innerHTML = `<div class="setting-name">${txt('app.openSettings.progress')}</div><p>${txt('app.openSettings.loadASavedPoint')}</p><button class="buy dev-load">${txt('app.openSettings.loadAPhase')}</button><button class="secondary dev-mats">${txt('app.openSettings.materialsForEveryPiece')}</button><button class="secondary dev-restore hidden">${txt('app.openSettings.restoreMySave')}</button>`;
     $('.dev-load', dev).addEventListener('click', () => void this.openDevPhases());
