@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { eventDef, minigameStars } from '../src/core/balance';
+import { eventDef, EVENTS, GEAR, minigameStars, type GearId } from '../src/core/balance';
+import { Game } from '../src/core/game';
 import { boardFor } from '../src/core/leaderboards';
+import { PRESTIGE } from '../src/core/prestige';
+import { prestigeFeatText } from '../src/core/prestigeText';
 import { deserialize, newGame, serialize } from '../src/core/state';
 import { applyOp, StampedeRun, SHOWN } from '../src/ui/minigames/stampedeRun';
 
@@ -62,5 +65,21 @@ describe("Norm's Stampede", () => {
     expect([back.best ?? 0, back.bestExpert ?? 0, back.played]).toEqual([0, 0, true]);
     expect(deserialize(serialize(s))!.events.meteorBounce.best).toBe(90);
     expect([boardFor('meteorBounce')!.id, boardFor('meteorBounce', true)!.id]).toEqual(['normStampede', 'normStampede-x']);
+  });
+
+  it("every Prestige feat that asked for Meteor Bounce's plays, stars or points goes by Norm's Stampede", () => {
+    const asks = GEAR.flatMap((gd) => PRESTIGE[gd.id].feats.flatMap((f, part) => (f.kind === 'minigame' && f.game === 'meteorBounce' ? [{ id: gd.id, name: gd.name, f, part }] : [])));
+    expect(new Set(asks.map((a) => a.f.measure))).toEqual(new Set(['plays', 'stars', 'score']));
+    for (const a of asks) expect(prestigeFeatText(a.f, a.name)).toMatch(/Norm's Stampede/);
+    expect(JSON.stringify(EVENTS)).not.toMatch(/Meteor Bounce/);
+    const s = newGame(0);
+    s.regression.tree.itemPrestige = 1;
+    // Progress from Meteor Bounce is kept, and a Stampede run adds to it.
+    const kept = asks.find((a) => a.f.measure === 'score')!;
+    s.regression.prestige.prog[kept.id] = PRESTIGE[kept.id].feats.map((_, i) => (i === kept.part ? 100 : 0));
+    const g = new Game(s, () => 0.99);
+    g.finishMinigame('meteorBounce', 65);
+    const got = (a: { id: GearId; part: number }) => g.state.regression.prestige.prog[a.id]?.[a.part] ?? 0;
+    for (const a of asks) expect(got(a), a.id).toBe(a.f.measure === 'plays' ? 1 : a.f.measure === 'stars' ? 3 : a === kept ? 165 : 65);
   });
 });

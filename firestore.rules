@@ -60,6 +60,9 @@ service cloud.firestore {
         'highOrLow-x': [1, 4000, false],
         'normStampede': [1, 2000, false],
         'normStampede-x': [1, 3000, false],
+        // Retired: Meteor Bounce, still played in 1.5 and earlier. (Norm's Stampede took its place in 1.6.)
+        'meteorBounce': [1, 2000, false],
+        'meteorBounce-x': [1, 3000, false],
         'rushTimeAttack': [12, 600, true],
         'rushAssault': [1, 20, false],
         'rushTagTeam': [2, 90, true]

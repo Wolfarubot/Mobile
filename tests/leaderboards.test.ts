@@ -54,7 +54,10 @@ describe('Leaderboards', () => {
   it('the database rules know the same boards and words as the game', () => {
     const rules = readFileSync('firestore.rules', 'utf8');
     const inRules = [...rules.matchAll(/'([\w-]+)': \[(\d+), (\d+), (true|false)\]/g)].map((m) => [m[1], +m[2], +m[3], m[4] === 'true']);
-    expect(inRules).toEqual(BOARDS.map((b) => [b.id, b.min, b.max, b.low]));
+    // Meteor Bounce's boards stay open for players who haven't updated from 1.5 yet.
+    const retired = ['meteorBounce', 'meteorBounce-x'];
+    expect(inRules.filter((b) => !retired.includes(b[0] as string))).toEqual(BOARDS.map((b) => [b.id, b.min, b.max, b.low]));
+    expect(inRules.filter((b) => retired.includes(b[0] as string))).toHaveLength(2);
     const list = (fn: string) => [...rules.match(new RegExp(`function ${fn}\\(\\) \\{\\s*return \\[([^\\]]+)\\]`))![1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
     expect(list('adjectives')).toEqual([...NAME_ADJECTIVES]);
     expect(list('nouns')).toEqual([...NAME_NOUNS]);
