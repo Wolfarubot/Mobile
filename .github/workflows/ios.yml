@@ -79,25 +79,47 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
           sed "s/TEAM_ID/$APPLE_TEAM_ID/" ios/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
 
-      # Signed by Xcode (development signing needs at least one iPhone registered under Devices on
-      # developer.apple.com); the upload step below re-signs it for the App Store with a distribution certificate
-      # Xcode creates and keeps in the Apple account.
-      - name: Archive (signed)
+      # The archive gets a throwaway (ad hoc) signature, only to carry the app's entitlements; the steps below sign it for
+      # the App Store with the distribution certificate Xcode keeps in the Apple account. (Signed by Xcode with a
+      # development certificate, every run made a new one on its throwaway Mac, until the account was at its limit.)
+      - name: Archive
         if: github.event_name == 'workflow_dispatch'
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         shell: bash
         run: >
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release
           -destination 'generic/platform=iOS' -archivePath build/App.xcarchive
-          -allowProvisioningUpdates
-          -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
-          -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Automatic
           DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="${{ github.run_number }}"
           archive | tail -n 60;
           exit ${PIPESTATUS[0]}
+
+      # Signed as it will be uploaded, but kept here first: a build that lost Sign in with Apple must not go out.
+      - name: Check the App Store signature
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        shell: bash
+        run: |
+          set -o pipefail
+          sed "s/<string>upload</<string>export</" "$RUNNER_TEMP/ExportOptions.plist" > "$RUNNER_TEMP/CheckOptions.plist"
+          xcodebuild -exportArchive -archivePath build/App.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/CheckOptions.plist" -exportPath build/check \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -n 40
+          unzip -q build/check/*.ipa -d build/ipa
+          app=$(ls -d build/ipa/Payload/*.app)
+          codesign --verify --strict "$app"
+          codesign -d --entitlements - --xml "$app" 2>/dev/null > "$RUNNER_TEMP/entitlements.plist"
+          for key in com.apple.developer.applesignin application-identifier beta-reports-active; do
+            grep -q "<key>$key</key>" "$RUNNER_TEMP/entitlements.plist" || { echo "::error::The signed app is missing $key."; exit 1; }
+            echo "has $key"
+          done
+          codesign -dvv "$app" 2>&1 | grep -q "Authority=Apple Distribution" || { echo "::error::Not signed for distribution."; exit 1; }
+          echo "signed for distribution"
 
       - name: Upload to TestFlight
         if: github.event_name == 'workflow_dispatch'
