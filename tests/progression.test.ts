@@ -568,7 +568,10 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
   // The Unbound loop: with an Unbound area owned, the run stays there farming (no Time Eater) and regresses the way
   // it would after a Time Eater win: once the shards buy at least one node, playing on for one more if it's close.
   const farming = !process.env.SIM_NO_FARM && AREAS.some((a) => g.isUnbound(a.id));
-  const nextUnbound = REGRESSION_TREE.find((n) => n.id.startsWith('unbound-') && n.area && !g.ownsReg(n.id));
+  // Its next Unbound area; once the whole ring of areas is bought, the cheapest node still left.
+  const nextUnbound =
+    REGRESSION_TREE.find((n) => n.id.startsWith('unbound-') && n.area && !g.ownsReg(n.id)) ??
+    REGRESSION_TREE.filter((n) => !g.ownsReg(n.id)).sort((a, b) => g.regCostOf(a.id) - g.regCostOf(b.id))[0];
   let lastFarmLog = -1;
   // At each Regression: Item Prestige so far.
   const logPrestige = () => {

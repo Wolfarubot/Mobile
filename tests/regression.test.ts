@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaDef, ENEMIES, enemyUnlockKills, EVENTS, SPOKE2_LATE, GEAR, unboundCostMult, weaponHit, UNBOUND_GEAR, UNBOUND_GEAR_TIERS, gearTier, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, MATERIAL_WORTH, MATERIALS, regNode, REGRESSION_LINKS, REGRESSION_TREE, shardsFor, SHARD_POWER, TIME_EATER_GROWTH, timeEaterGrowth, type MaterialId } from '../src/core/balance';
+import { areaDef, GUARDIAN_TIME, ENEMIES, enemyUnlockKills, EVENTS, SPOKE2_LATE, GEAR, unboundCostMult, weaponHit, UNBOUND_GEAR, UNBOUND_GEAR_TIERS, gearTier, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, MATERIAL_WORTH, MATERIALS, regNode, REGRESSION_LINKS, REGRESSION_TREE, shardsFor, SHARD_POWER, TIME_EATER_GROWTH, timeEaterGrowth, type MaterialId } from '../src/core/balance';
 import { Game } from '../src/core/game';
 import { BREAK_FREE, Field, PERSIST, PERSIST_TIME } from '../src/core/field';
 import { estimateInvested, gearInvested, regress, runWorth } from '../src/core/regression';
@@ -771,6 +771,34 @@ describe('The Time Eater', () => {
     f.tap(boss.x, boss.y);
     expect(f.persisting).toBeNull();
     expect(boss.hp).toBeGreaterThan(0);
+  });
+
+  it('the Bound Time Eater can be slain the first time too: its hyper armor lets its health fall past half', () => {
+    const s = newGame(0);
+    s.area = 'rift';
+    s.areas.rift.unlocked = true;
+    s.regression.tree['unbound-rift'] = 1;
+    const g = new Game(s, noCrit);
+    const f = new Field(g);
+    f.setView(390, 420);
+    s.areas.rift.kills = 1e12;
+    s.events.shadowTide.completed = 1;
+    s.energy = 10;
+    const ends: unknown[] = [];
+    g.on((e) => void (e.type === 'finalGuardian' && ends.push(e)));
+    expect(g.challengeGuardian()).toBe(true);
+    const dealt = f as unknown as { damage: (e: unknown, dmg: number, crit: boolean, x: number, y: number) => void };
+    let armored = false;
+    for (let t = 0; t < GUARDIAN_TIME && !ends.length; t += 0.05) {
+      g.tick(0.05);
+      f.update(0.05);
+      const boss = f.enemies.find((e) => e.boss);
+      armored ||= !!boss?.armor;
+      // A team strong enough to bring it down in a few seconds, were it not for the armor.
+      if (boss) dealt.damage(boss, boss.maxHp / 100, false, 0, 0);
+    }
+    expect(armored).toBe(true);
+    expect(ends).toEqual([{ type: 'finalGuardian', slain: true }]);
   });
 });
 

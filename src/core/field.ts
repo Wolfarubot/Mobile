@@ -6151,6 +6151,11 @@ export class Field {
     if (f.crowd.includes(hit.size)) this.game.prestigeHit(who, 'crowd', hit.size);
   }
 
+  /** The share of its health a Guardian is beaten at: 0, but for the Time Eater before it can be slain for good. */
+  private winAtOf(e: Enemy): number {
+    return e.type === 'timeEater' && this.game.timeEaterMortal ? 0 : enemyDef(e.type).winAt ?? 0;
+  }
+
   private damage(e: Enemy, dmg: number, crit: boolean, dirX: number, dirY: number, shooter: Shooter = 'main', dtype: DamageType = 'physical'): void {
     if (e.hp <= 0 || e.phased || this.persisting?.e === e) return;
     if (e.mark) dmg *= 1 + e.mark.bonus;
@@ -6172,14 +6177,15 @@ export class Field {
     if (++this.hitsShown <= MAX_HITS_SHOWN) this.events.push({ type: 'hit', x: e.x, y: e.y - e.r, dmg, crit, dtype, affinity: affinity(dtype, e.type) });
     // Some Guardians are beaten before their HP runs out (the Time Eater: at half).
     // (The Time Eater fights to the death once the Unbound Void Rift is yours, raging once at half: BREAK_FREE.)
-    const winAt = enemyDef(e.type).winAt ?? 0;
-    if (e.type === 'timeEater' && this.game.timeEaterMortal && !e.raged && e.hp > 0 && winAt && e.hp <= e.maxHp * winAt) {
+    const rageAt = enemyDef(e.type).winAt ?? 0;
+    if (e.type === 'timeEater' && this.game.timeEaterMortal && !e.raged && e.hp > 0 && rageAt && e.hp <= e.maxHp * rageAt) {
       e.raged = true;
-      e.hp = e.maxHp * winAt;
+      e.hp = e.maxHp * rageAt;
       this.persist(e, shooter, true);
       return;
     }
-    if (e.boss && e.hp > 0 && winAt && !(e.type === 'timeEater' && this.game.timeEaterMortal) && e.hp <= e.maxHp * winAt) {
+    const winAt = this.winAtOf(e);
+    if (e.boss && e.hp > 0 && winAt && e.hp <= e.maxHp * winAt) {
       // The Time Eater doesn't simply fall: it persists (see PERSIST), and counts as beaten once it has faded away.
       if (e.type === 'timeEater') {
         e.hp = e.maxHp * winAt;
@@ -6712,7 +6718,7 @@ export class Field {
     const a = e.armor!;
     const { measure, beatIn } = GUARDIAN_ARMOR;
     const t = this.game.guardianElapsed;
-    const winHp = e.maxHp * (enemyDef(e.type).winAt ?? 0);
+    const winHp = e.maxHp * this.winAtOf(e);
     if (t < measure) a.dealt += dmg;
     else {
       if (!a.set) {
