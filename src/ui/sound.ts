@@ -23,7 +23,7 @@ let out: GainNode | null = null;
 const buffers = new Map<SfxEvent, AudioBuffer>();
 const lastPlayed = new Map<SfxEvent, number>();
 let voices = 0;
-/** Called once audio has started (the music player waits for it). */
+/** Called once audio has started, and with each new context after (the music player waits for it). */
 const onStart: Array<(ctx: AudioContext, out: AudioNode) => void> = [];
 /** When a sound other than a button click last played (a button that plays its own sound skips the click). */
 let lastSpecial = -Infinity;
@@ -51,18 +51,49 @@ export function initSound(): void {
     }
   };
   resync = sync;
+  // An iPhone can stop the game's audio by itself (a call, Siri, an ad, headphones changing) and not start it again,
+  // sometimes while still calling it "running": its clock just stands still. So the clock is watched, and audio that
+  // should be playing but isn't is started again: resumed, then paused and resumed, and then a new context made in its
+  // place (at first after a few seconds, then less and less often, in case something else needs the phone's audio).
+  let seen = { at: -Infinity, time: -1 };
+  /** Checks in a row the audio's been stopped, and how many before the next new context. */
+  let stuck = 0;
+  let rebuildAt = REBUILD_AFTER;
+  const watch = () => {
+    sync();
+    const now = performance.now();
+    const last = seen;
+    seen = { at: now, time: ctx?.currentTime ?? -1 };
+    // Only between two checks close together, both with the game in front (not across a spell in the background), and
+    // not before the browser has allowed any sound at all.
+    if (!ctx || !audible() || !started) {
+      seen.at = -Infinity;
+      stuck = 0;
+      return;
+    }
+    if (now - last.at > WATCH_MS * 3) return;
+    if (ctx.state === 'running' && ctx.currentTime !== last.time) {
+      stuck = 0;
+      rebuildAt = REBUILD_AFTER;
+      return;
+    }
+    stuck++;
+    if (stuck >= rebuildAt) {
+      stuck = 0;
+      rebuildAt = Math.min(REBUILD_MAX, rebuildAt * 2);
+      const old = ctx;
+      build();
+      void old.close().catch(() => {});
+      void ctx.resume().catch(() => {});
+    } else if (ctx.state === 'running') {
+      const c = ctx;
+      const again = () => (c === ctx && audible() ? c.resume() : undefined);
+      void c.suspend().then(again).catch(() => {});
+    } else void ctx.resume().catch(() => {});
+  };
   const start = () => {
     if (!ctx) {
-      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AC) return;
-      ctx = new AC();
-      out = ctx.createGain();
-      out.gain.value = held ? 0 : 1;
-      out.connect(ctx.destination);
-      master = ctx.createGain();
-      master.gain.value = volume;
-      master.connect(out);
-      for (const fn of onStart) fn(ctx, out);
+      if (!build() || !ctx) return;
       for (const clip of new Set(Object.values(SFX).map((s) => s.clip))) {
         if (!clip) continue;
         fetch(`${import.meta.env.BASE_URL}sfx/${clip}.mp3`)
@@ -76,16 +107,49 @@ export function initSound(): void {
     }
     if (!audible()) return sync();
     paused = false;
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    // Stopped, whoever stopped it (an iPhone calls it 'interrupted' when it was the phone).
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   };
   // The app's web view lets audio play without a gesture, so try at once; a browser leaves it suspended until the first press.
   start();
-  document.addEventListener('pointerdown', start, true);
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      started = true;
+      start();
+    },
+    true,
+  );
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pagehide', sync);
   window.addEventListener('blur', sync);
   window.addEventListener('focus', sync);
-  setInterval(sync, 2000);
+  setInterval(watch, WATCH_MS);
+}
+
+/** How often the audio is checked on, and how many checks in a row it's stopped for before a new context is made (doubling each time, to a limit). */
+export const WATCH_MS = 1000;
+const REBUILD_AFTER = 3;
+const REBUILD_MAX = 48;
+/** Whether sound has been allowed to play: always in the apps, after the first press in a browser. */
+let started = Capacitor.isNativePlatform();
+
+/** Makes the audio context (again, when the last one died) and the game's outputs on it, and tells the music. The clips carry over: they play on any context. */
+function build(): boolean {
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return false;
+  const c = new AC();
+  ctx = c;
+  out = c.createGain();
+  out.gain.value = held ? 0 : 1;
+  out.connect(c.destination);
+  master = c.createGain();
+  master.gain.value = volume;
+  master.connect(out);
+  // Sounds cut off with the old context never end, so they're no longer counted.
+  voices = 0;
+  for (const fn of onStart) fn(c, out);
+  return true;
 }
 
 /** Re-checks whether the game may be heard (set once sound starts). */
@@ -110,10 +174,10 @@ function audible(): boolean {
   return Capacitor.isNativePlatform() || document.hasFocus();
 }
 
-/** Runs `fn` with the audio context once audio has started (right away if it already has). */
+/** Runs `fn` with the audio context once audio has started (right away if it already has), and again if a new one takes its place. */
 export function whenAudioStarts(fn: (ctx: AudioContext, out: AudioNode) => void): void {
+  onStart.push(fn);
   if (ctx && out) fn(ctx, out);
-  else onStart.push(fn);
 }
 
 /**
@@ -145,8 +209,9 @@ export function sfx(id: SfxEvent): void {
   gain.gain.value = spec.gain;
   src.connect(gain).connect(master);
   voices++;
+  const c = ctx;
   src.onended = () => {
-    voices--;
+    if (c === ctx) voices--;
     gain.disconnect();
   };
   src.start();

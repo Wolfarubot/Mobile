@@ -146,10 +146,14 @@ export function setMusicVolume(v: number): void {
 /** How fast music plays (a minigame speeding its song up); 1 is normal. */
 let rate = 1;
 
-/** Speeds the playing track up (or back down): its tempo and pitch both follow, and later tracks start at this rate. */
+/**
+ * Speeds the playing track up (or back down): its tempo and pitch both follow, and later tracks start at this rate.
+ * A change too small to hear waits until it adds up (a minigame asks every frame, and each change is one more for the
+ * audio to keep track of); `musicClock` goes by the rate it's really playing at.
+ */
 export function setMusicRate(r: number): void {
   rate = r;
-  if (!playing || !ctx) return;
+  if (!playing || !ctx || r === playing.rate || (r !== 1 && Math.abs(r - playing.rate) < 0.002)) return;
   playing.pos += (ctx.currentTime - playing.at) * playing.rate;
   playing.at = ctx.currentTime;
   playing.rate = r;
@@ -164,7 +168,8 @@ export function setMusicRate(r: number): void {
 export function musicClock(id: TrackId): { pos: number; beat: number } | null {
   const bpm = TRACKS[id].bpm;
   if (!ctx || !bpm || playing?.id !== id) return null;
-  const delay = (ctx as AudioContext & { outputLatency?: number }).outputLatency || ctx.baseLatency || 0;
+  const said = (ctx as AudioContext & { outputLatency?: number }).outputLatency || ctx.baseLatency || 0;
+  const delay = said > 0 ? Math.min(0.5, said) : 0;
   return { pos: playing.pos + (ctx.currentTime - playing.at - delay) * playing.rate, beat: 60 / bpm };
 }
 
@@ -187,8 +192,12 @@ export function overrideMusic(id: TrackId | null): void {
   playMusic(asked);
 }
 
+// Again with a new context when the phone kills the last one: the music starts over on it.
 whenAudioStarts((c, out) => {
   ctx = c;
+  playing = null;
+  fading.clear();
+  loading.clear();
   bus = c.createGain();
   bus.gain.value = volume * MAX_GAIN;
   bus.connect(out);
@@ -251,8 +260,13 @@ function load(id: TrackId): void {
       buffers.set(id, buf);
       update();
     })
-    .catch(() => loading.delete(id));
+    .catch(() => {
+      loading.delete(id);
+      // Still wanted: another go shortly, rather than silence until the next change of track.
+      setTimeout(() => wanted === id && update(), RETRY_MS);
+    });
 }
+const RETRY_MS = 3000;
 
 /** Seconds of decoder padding before the first sound (at most ~0.06s; the tracks start on a note). */
 function leadIn(buf: AudioBuffer): number {

@@ -79,6 +79,10 @@ function noteIn(color: string): HTMLCanvasElement | null {
 const PRESS = 0.1;
 const POP = 0.35;
 
+/** Seconds the song's clock may stand still (it moves in small steps) before it's taken to have stopped, and how far off it may be before it's taken to have skipped. */
+const STALL = 0.2;
+const SKIP = 0.5;
+
 /** The song speeds up this much per second played, up to MAX_TEMPO times its own tempo. */
 const TEMPO_RAMP = 0.0025;
 const MAX_TEMPO = 1.3;
@@ -113,6 +117,9 @@ export function pixieSerenade(api: MinigameApi): MinigameGame {
   let lastAt = -Infinity;
   /** Whether the clock is the song's (rather than counted here). */
   let onSong = false;
+  /** Where the song last was, and for how long it's stood still there (the phone stopped the game's audio). */
+  let songAt = NaN;
+  let still = 0;
   const flash = [0, 0, 0];
   /** Notes floating up out of Ba'al's guitar after each hit. */
   const floaters: Array<{ x: number; y: number; vx: number; vy: number; t: number; color: string; sway: number }> = [];
@@ -223,11 +230,15 @@ export function pixieSerenade(api: MinigameApi): MinigameGame {
       // The song slowly speeds up.
       tempo = Math.min(MAX_TEMPO, 1 + TEMPO_RAMP * api.t);
       setMusicRate(tempo);
-      const heard = musicClock(track);
+      let heard = musicClock(track);
+      // A song that's stopped moving is no clock to go by: the pixies fly on without it until it's back.
+      still = heard && Math.abs(heard.pos - songAt) < 1e-3 ? still + dt : 0;
+      songAt = heard ? heard.pos : NaN;
+      if (still > STALL) heard = null;
       const half = beat / 2;
-      if (heard && !onSong && nextHalf >= 0) {
-        // The song has just started (it was still loading): move the pixies already flying onto its beats, by whole
-        // half-beats, so they barely jump.
+      if (heard && nextHalf >= 0 && (!onSong || Math.abs(heard.pos - (clock + dt * tempo)) > SKIP)) {
+        // The song has just started (it was still loading, or stopped), or started over: move the pixies already
+        // flying onto its beats, by whole half-beats, so they barely jump.
         const shift = Math.round((heard.pos - clock) / half);
         for (const n of notes) n.at += shift * half;
         nextHalf += shift;
