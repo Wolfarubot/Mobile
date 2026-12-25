@@ -2018,11 +2018,13 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // The Meteor Field: a first run in it brings some 870B shards (day 4, ×1.7 the Cloud Fortress), so its nodes at 4.2T (47T
 // in all) were heading for well over 100 days (target 36), even with Unbound Bounty and Echoes of Eternity lifting a
 // run as they did before (about ×1.75 and ×1.6): 1.4T, for about 36.
+// Simulated from there: 24 days in, with three of its nodes bought, the Meteor Field was heading for 40 to 42 days (target 36), its
+// last nodes the slow part. Each is now ×1.125 the one before, not ×1.2 (13.3T in all, not 15.9T): about 36.
 export const UNBOUND_AREA_BASES = [
   1_900_000, 12_500_000, 41_000_000, 290_000_000, 490_000_000, 2_500_000_000, 8_400_000_000, 37_000_000_000,
   120_000_000_000, 540_000_000_000, 1_400_000_000_000, 26_600_000_000_000,
 ];
-export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.2, 1.1];
+export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.125, 1.1];
 export const UNBOUND_IN_STEP = 1.1;
 export const UNBOUND_LATER_STEP = 1.8;
 const unboundAreaBase = (area: number): number =>
