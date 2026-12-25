@@ -211,10 +211,12 @@ export const PERSIST = { first: 0.8, gap: 0.3, slams: 9, rate: 2.5, glow: 1.6 };
  * The Bound Time Eater (once the Unbound Void Rift is yours it can die, and must lose all its health) flies into the
  * same rage at half health, time stopping as it raises its blade, but before its first slam can land a shockwave
  * bursts from your Hunter (`at` seconds in), throwing it back `knock` (a push, decaying as any knockback: about
- * 400 across the field) and breaking the stopped time; it staggers for `stagger` seconds, standing and starting no
+ * 400 across the field, though never off the screen) and breaking the stopped time; it staggers for `stagger` seconds, standing and starting no
  * move. It rages once a fight.
  */
 export const BREAK_FREE = { at: 0.55, knock: 3200, stagger: 1.5 };
+/** How fast a push on a monster dies away (per second): it moves it 1/KNOCK_DECAY of its strength in all. */
+const KNOCK_DECAY = 8;
 /** When the last slam lands, and when the Time Eater is gone. */
 const PERSIST_LAST = PERSIST.first + (PERSIST.slams - 1) * PERSIST.gap;
 export const PERSIST_TIME = PERSIST_LAST + PERSIST.glow;
@@ -1908,7 +1910,7 @@ export class Field {
 
   private moveEnemies(dt: number): void {
     const g = this.game;
-    const decay = Math.exp(-8 * dt);
+    const decay = Math.exp(-KNOCK_DECAY * dt);
     const escapeR = this.spawnRadius + 30;
     for (const e of this.enemies) {
       e.flash = Math.max(0, e.flash - dt * 6);
@@ -2310,8 +2312,11 @@ export class Field {
       if (p.t < BREAK_FREE.at) return;
       const d = hyp(e.x, e.y) || 1;
       this.events.push({ type: 'breakFree', x: 0, y: 0 });
-      e.kx += (e.x / d) * BREAK_FREE.knock;
-      e.ky += (e.y / d) * BREAK_FREE.knock;
+      // (Never off the screen: a wide one has little room above and below.)
+      const edge = Math.min(this.halfW / Math.max(1e-6, Math.abs(e.x) / d), this.halfH / Math.max(1e-6, Math.abs(e.y) / d)) - e.r;
+      const knock = Math.min(BREAK_FREE.knock, Math.max(0, edge - d) * KNOCK_DECAY);
+      e.kx += (e.x / d) * knock;
+      e.ky += (e.y / d) * knock;
       e.held = BREAK_FREE.stagger;
       if (e.gm) for (const m of Object.keys(GUARDIAN_MOVE) as GuardianMove[]) e.gm.cd[m] = Math.max(e.gm.cd[m] ?? 0, BREAK_FREE.stagger);
       e.persist = 0;

@@ -150,7 +150,13 @@ function play(game: Game, field: Field, seconds: number, clock: number, tapsPerS
   const dt = PLAY_DT;
   const t0 = Date.now();
   let tapAcc = 0;
+  let viewed: AreaId | null = null;
   for (let t = 0; t < seconds; t += dt) {
+    // The screen shows as much of the field as the area's zoom does (the game sets it every frame).
+    if (viewed !== game.area) {
+      viewed = game.area;
+      field.setView(field.view.w, field.view.h);
+    }
     game.tick(dt);
     field.update(dt);
     field.drainEvents();

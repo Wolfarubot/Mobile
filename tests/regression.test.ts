@@ -773,6 +773,44 @@ describe('The Time Eater', () => {
     expect(boss.hp).toBeGreaterThan(0);
   });
 
+  it("the Bound Time Eater's rage throws it back as far as the screen has room for, never off it", () => {
+    const thrown = (w: number, h: number) => {
+      const s = newGame(0);
+      s.area = 'rift';
+      s.areas.rift.unlocked = true;
+      s.regression.tree['unbound-rift'] = 1;
+      s.stats.guardiansWon = ['u-rift'];
+      const g = new Game(s, noCrit);
+      const f = new Field(g);
+      f.setView(w, h);
+      s.areas.rift.kills = 1e12;
+      s.events.shadowTide.completed = 1;
+      s.energy = 10;
+      expect(g.challengeGuardian()).toBe(true);
+      for (let i = 0; i < 5 && !f.enemies.some((e) => e.boss); i++) f.update(0.05);
+      const boss = f.enemies.find((e) => e.boss)!;
+      boss.x = 0;
+      boss.y = -200;
+      boss.rush = false;
+      boss.hp = boss.maxHp * 0.5 + 0.01;
+      f.tap(boss.x, boss.y);
+      expect(f.persisting?.e).toBe(boss);
+      let far = 0;
+      for (let t = 0; t < 1.6; t += 1 / 30) {
+        f.update(1 / 30);
+        far = Math.max(far, Math.abs(boss.y));
+      }
+      return { far, edge: h / 2 / f.zoom };
+    };
+    // Upright, there's room for all of it; on a phone on its side it stops at the top edge.
+    const upright = thrown(390, 420);
+    expect(upright.far).toBeGreaterThan(550);
+    expect(upright.far).toBeLessThan(upright.edge);
+    const wide = thrown(700, 250);
+    expect(wide.far).toBeGreaterThan(300);
+    expect(wide.far).toBeLessThan(wide.edge);
+  });
+
   it('the Bound Time Eater can be slain the first time too: its hyper armor lets its health fall past half', () => {
     const s = newGame(0);
     s.area = 'rift';
