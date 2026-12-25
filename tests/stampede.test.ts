@@ -83,6 +83,27 @@ describe("Norm's Stampede", () => {
     for (const a of asks) expect(got(a), a.id).toBe(a.f.measure === 'plays' ? 1 : a.f.measure === 'stars' ? 3 : a === kept ? 165 : 65);
   });
 
+  it('pays gold as the other minigames do up to 3 stars, then a fifth as much a point', () => {
+    const g = new Game(newGame(0), () => 0.99);
+    const par = eventDef('meteorBounce').rewards!.par;
+    for (const expert of [false, true]) {
+      const pay = (score: number) => g.minigameReward('meteorBounce', score, expert).gold;
+      const one = pay(par);
+      const top = Math.max(...minigameStars(eventDef('meteorBounce'), expert));
+      expect(one).toBeGreaterThan(0);
+      expect(pay(top / 2) / one).toBeCloseTo(top / 2 / par);
+      expect(pay(top) / one).toBeCloseTo(top / par);
+      expect(pay(top + 100) / one).toBeCloseTo((top + 20) / par);
+    }
+    // A middling run (about 125 points) and a great one (350), against a par score's gold.
+    const share = (score: number) => g.minigameReward('meteorBounce', score).gold / g.minigameReward('meteorBounce', par).gold;
+    expect(share(125)).toBeCloseTo(1.825);
+    expect(share(350)).toBeCloseTo(2.95);
+    // The others pay the same for every point.
+    const hp = eventDef('huntingPractice').rewards!.par;
+    expect(g.minigameReward('huntingPractice', hp * 5).gold / g.minigameReward('huntingPractice', hp).gold).toBeCloseTo(5);
+  });
+
   it("Prestige's point feats take about as many Stampede runs as the ones that count plays; points from before keep their share", () => {
     const asks = GEAR.flatMap((gd) => PRESTIGE[gd.id].feats.flatMap((f, part) => (f.kind === 'minigame' && f.game === 'meteorBounce' ? [{ id: gd.id, f, part }] : [])));
     const plays = asks.filter((a) => a.f.measure === 'plays').map((a) => a.f.count);

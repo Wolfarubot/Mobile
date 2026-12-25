@@ -3395,16 +3395,20 @@ export class Game {
    * A minigame's rewards for a score: gold (and its buffs, given in finishMinigame). `par` points earn
    * MINIGAME_INCOME_NEW seconds of your gold income while its area is the furthest you've reached, MINIGAME_INCOME
    * seconds' after that (so it keeps up with your income), and never less than its old pay of Guardian bounties of the
-   * furthest area per point. Minigames pay no materials (they stopped mattering past the early areas).
+   * furthest area per point. Minigames pay no materials (they stopped mattering past the early areas). Points past the
+   * top star's score pay a `past` share, in a game that sets one (Norm's Stampede, whose runs go on for minutes).
    */
   minigameReward(id: string, score: number, expert = false): { gold: number } {
     const def = eventDef(id);
     const r = def.rewards;
     if (!r || score <= 0) return { gold: 0 };
     const ex = expert ? EXPERT_MULT : 1;
+    const stars = minigameStars(def, expert);
+    const over = Math.max(0, score - stars[stars.length - 1]);
+    const points = score - over * (1 - (r.past ?? 1));
     const top = this.unlockedAreas[this.unlockedAreas.length - 1];
-    const floor = Math.max(this.areaStats(def.area).gold, this.areaStats(top).gold) * GUARDIAN_GOLD_MULT * r.gold * score;
-    const income = this.goldPerSecond() * (def.area === top ? MINIGAME_INCOME_NEW : MINIGAME_INCOME) * (score / r.par);
+    const floor = Math.max(this.areaStats(def.area).gold, this.areaStats(top).gold) * GUARDIAN_GOLD_MULT * r.gold * points;
+    const income = this.goldPerSecond() * (def.area === top ? MINIGAME_INCOME_NEW : MINIGAME_INCOME) * (points / r.par);
     return { gold: Math.max(floor, income) * (def.echo ? ECHO_MULT : 1) * ex };
   }
 

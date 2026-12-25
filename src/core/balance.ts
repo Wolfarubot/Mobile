@@ -172,9 +172,10 @@ export interface EventDef {
   hunter?: HunterId;
   /**
    * Minigame rewards for a score: gold (see Game.minigameReward: minutes of your income per `par` points, and at
-   * least `gold` Guardian bounties of the furthest area reached per point). Minigames pay no materials.
+   * least `gold` Guardian bounties of the furthest area reached per point). Minigames pay no materials. `past`: the
+   * share of its gold each point past the top star's score pays, for a game whose scores run far past it (1 without).
    */
-  rewards?: { gold: number; par: number };
+  rewards?: { gold: number; par: number; past?: number };
   /** Minigame: a blessing on your next Refine or Enchant, by score. */
   blessing?: Blessing;
   /** The Rift Echo: this hour's game (its minigame, Hunter, rewards and blessing follow it), at ECHO_MULT. */
@@ -6904,7 +6905,9 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
     // 3 stars (60) come about 45 seconds into a decent run; good runs go on for minutes, for the leaderboard.
     minigame: 'meteorBounce',
     hunter: 'spaceslime',
-    rewards: { gold: MINIGAME_GOLD, par: 40 },
+    // A middling run scores about 125 and a great one 350, so points past the stars pay a fifth of the gold: up to
+    // 3 stars it pays as every minigame does (×1.5 a par score's), then about ×1.8 and ×3, not ×3 and ×9.
+    rewards: { gold: MINIGAME_GOLD, par: 40, past: 0.2 },
   },
 };
 
@@ -7058,7 +7061,7 @@ export const EVENTS: EventDef[] = AREAS.flatMap((a): EventDef[] => {
     rewards: {
       get: () => {
         const r = homeEvent(echoGame()).rewards!;
-        return { gold: r.gold, par: r.par };
+        return { gold: r.gold, par: r.par, past: r.past };
       },
       enumerable: true,
     },
