@@ -480,7 +480,7 @@ export interface GameState {
   };
 }
 
-export const SAVE_VERSION = 33;
+export const SAVE_VERSION = 34;
 
 /** Things already looked at: Journal entries read, recipes, monsters and events seen, and gear up to a uid. */
 export interface SeenState {
@@ -1102,7 +1102,13 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       if (ps.prog && typeof ps.prog === 'object')
         for (const [k, v] of Object.entries(ps.prog)) {
           if (!(k in PRESTIGE)) continue;
-          const parts = PRESTIGE[k].feats.map((_, i) => okNum(Array.isArray(v) ? v[i] : i === 0 ? v : 0));
+          const parts = PRESTIGE[k].feats.map((f, i) => {
+            const have = okNum(Array.isArray(v) ? v[i] : i === 0 ? v : 0);
+            // v33 -> v34: Norm's Stampede pays more points a run than Meteor Bounce did, so the feats counting them ask
+            // for 1,500 and 1,600, not 480 and 520: points already counted go up as much (what was met stays met).
+            const was = f.kind === 'minigame' && f.game === 'meteorBounce' && f.measure === 'score' ? { 1500: 480, 1600: 520 }[f.count] : undefined;
+            return was && ((data.version as number) ?? 1) < 34 ? Math.round((have * f.count) / was) : have;
+          });
           if (parts.some((x) => x > 0)) prog[k] = parts;
         }
       const hands: Record<string, Partial<Record<string, number>>> = {};

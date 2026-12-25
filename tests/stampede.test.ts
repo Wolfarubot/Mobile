@@ -82,4 +82,28 @@ describe("Norm's Stampede", () => {
     const got = (a: { id: GearId; part: number }) => g.state.regression.prestige.prog[a.id]?.[a.part] ?? 0;
     for (const a of asks) expect(got(a), a.id).toBe(a.f.measure === 'plays' ? 1 : a.f.measure === 'stars' ? 3 : a === kept ? 165 : 65);
   });
+
+  it("Prestige's point feats take about as many Stampede runs as the ones that count plays; points from before keep their share", () => {
+    const asks = GEAR.flatMap((gd) => PRESTIGE[gd.id].feats.flatMap((f, part) => (f.kind === 'minigame' && f.game === 'meteorBounce' ? [{ id: gd.id, f, part }] : [])));
+    const plays = asks.filter((a) => a.f.measure === 'plays').map((a) => a.f.count);
+    const points = asks.filter((a) => a.f.measure === 'score');
+    // A run by the middling test player pays about 125 points.
+    for (const a of points) {
+      expect(a.f.count / 125, a.id).toBeGreaterThanOrEqual(Math.min(...plays) - 1);
+      expect(a.f.count / 125, a.id).toBeLessThanOrEqual(Math.max(...plays) + 1);
+    }
+    // Before v34 they asked for 480 and 520: half of that is still half, and what was met is still met.
+    const was = (n: number): number => (n === 1500 ? 480 : 520);
+    const load = (share: number, version: number) => {
+      const s = newGame(0);
+      for (const a of points) s.regression.prestige.prog[a.id] = PRESTIGE[a.id].feats.map((_, i) => (i === a.part ? was(a.f.count) * share : 0));
+      const old = JSON.parse(serialize(s));
+      old.version = version;
+      const back = deserialize(JSON.stringify(old))!;
+      return points.map((a) => back.regression.prestige.prog[a.id][a.part]);
+    };
+    expect(load(0.5, 31)).toEqual(points.map((a) => a.f.count / 2));
+    expect(load(1, 33)).toEqual(points.map((a) => a.f.count));
+    expect(load(1, 34)).toEqual(points.map((a) => was(a.f.count)));
+  });
 });
