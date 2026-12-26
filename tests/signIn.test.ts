@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { accountError } from '../src/ui/account';
+import { accountError, googleSheet } from '../src/ui/account';
 import { reportLines, withColons } from '../src/ui/signInReport';
 
 describe('a sign-in that fails', () => {
@@ -10,6 +10,22 @@ describe('a sign-in that fails', () => {
     expect(e.code).toBe('failed');
     expect(e.detail).toBe('[28444] Developer console is not set up correctly.');
     expect(accountError({ code: 'auth/app-not-authorized', message: 'This app is not authorized.' }).detail).toBe('auth/app-not-authorized · This app is not authorized.');
+  });
+
+  test("Android's older Google sheet is tried when today's turns the sign-in away, not when the player backs out", async () => {
+    const no = { message: '[16] Account reauth failed.' };
+    const tried: Array<boolean | undefined> = [];
+    const sheet = (ok: boolean, why: object = no) => (o: { useCredentialManager?: boolean }) => {
+      tried.push(o.useCredentialManager);
+      return o.useCredentialManager === false ? (ok ? Promise.resolve('in') : Promise.reject({ message: '10: ' })) : Promise.reject(why);
+    };
+    expect(await googleSheet(sheet(true), true)).toBe('in');
+    await expect(googleSheet(sheet(false), true)).rejects.toMatchObject({ code: 'failed', detail: '[16] Account reauth failed. | older sheet: 10: ' });
+    expect(tried).toEqual([undefined, false, undefined, false]);
+    tried.length = 0;
+    await expect(googleSheet(sheet(true, { message: 'activity is cancelled by the user.' }), true)).rejects.toMatchObject({ code: 'cancelled' });
+    await expect(googleSheet(sheet(true), false)).rejects.toMatchObject({ code: 'failed' });
+    expect(tried).toEqual([undefined, undefined]);
   });
 
   test('the small print names the copy and whether Firebase knows its certificate', () => {

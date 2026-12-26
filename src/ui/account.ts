@@ -87,6 +87,24 @@ export function accountError(e: unknown): AccountError {
   return new AccountError('failed', detail);
 }
 
+/**
+ * Google's native sign-in sheet. Android has two: today's (Credential Manager) and the older one. When today's turns the
+ * sign-in away (rather than the player backing out), the older one is tried; if that fails too, the error says both.
+ */
+export async function googleSheet<T>(open: (o: { useCredentialManager?: boolean }) => Promise<T>, android: boolean): Promise<T> {
+  try {
+    return await open({});
+  } catch (e) {
+    const first = accountError(e);
+    if (!android || first.code === 'cancelled') throw first;
+    try {
+      return await open({ useCredentialManager: false });
+    } catch (e2) {
+      throw new AccountError(first.code, `${first.detail || 'no reason given'} | older sheet: ${accountError(e2).detail || 'no reason given'}`);
+    }
+  }
+}
+
 type FirebaseAuth = typeof import('firebase/auth');
 let ready: Promise<{ fb: FirebaseAuth; auth: import('firebase/auth').Auth; app: import('firebase/app').FirebaseApp }> | null = null;
 
@@ -138,7 +156,7 @@ const backend: Backend = FIREBASE_CONFIGURED
           if (!Capacitor.isPluginAvailable('FirebaseAuthentication')) throw new AccountError('unavailable', 'the sign-in plugin is not in this build');
           const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
           if (provider === 'google') {
-            const r = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
+            const r = await googleSheet((o) => FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true, ...o }), Capacitor.getPlatform() === 'android');
             const cred = fb.GoogleAuthProvider.credential(r.credential?.idToken, r.credential?.accessToken);
             return toUser((await fb.signInWithCredential(auth, cred)).user);
           }
