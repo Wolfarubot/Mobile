@@ -1,7 +1,8 @@
 // The app's version, kept the same everywhere: iOS (MARKETING_VERSION), Android (versionName) and package.json.
-// Versions go 1.0, 1.1, 1.2…: run this before every TestFlight (or store) build to step the last number up by one.
-//   node tools/release/bump-version.mjs          → 1.0 becomes 1.1
-//   node tools/release/bump-version.mjs 1.0      → sets it to exactly 1.0
+// Run this before every TestFlight (or store) build. A small update steps the third number, a big one the second:
+//   node tools/release/bump-version.mjs          → 1.6 becomes 1.6.1, then 1.6.2
+//   node tools/release/bump-version.mjs big      → 1.6.2 becomes 1.7
+//   node tools/release/bump-version.mjs 1.6      → sets it to exactly 1.6
 // Build numbers (CFBundleVersion, versionCode) come from the CI run number and aren't touched here.
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -15,13 +16,9 @@ const FILES = {
 const read = (u) => readFileSync(u, 'utf8');
 
 const current = /MARKETING_VERSION = ([\d.]+);/.exec(read(FILES.ios))[1];
-const next =
-  process.argv[2] ??
-  (() => {
-    const parts = current.split('.').map(Number);
-    parts[parts.length - 1] += 1;
-    return parts.join('.');
-  })();
+const [major, minor = 0, small = 0] = current.split('.').map(Number);
+const how = process.argv[2];
+const next = !how ? `${major}.${minor}.${small + 1}` : how === 'big' ? `${major}.${minor + 1}` : how;
 if (!/^\d+(\.\d+)+$/.test(next)) throw new Error(`not a version: ${next}`);
 
 writeFileSync(FILES.ios, read(FILES.ios).replace(/MARKETING_VERSION = [\d.]+;/g, `MARKETING_VERSION = ${next};`));
