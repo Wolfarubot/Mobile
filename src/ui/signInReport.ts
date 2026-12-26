@@ -8,7 +8,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { FIREBASE_CONFIG } from './firebaseConfig';
 
 interface CopyInfo {
-  /** The signing certificates' SHA-1s, as 40 hex digits (nearly always one). */
+  /** The signing certificates' SHA-1s, as 40 hex digits: first the one the sign-in libraries go by. */
   sha1: string[];
   /** The app that installed it ("com.android.vending" is Google Play). */
   from: string;
@@ -54,10 +54,10 @@ async function thisCopy(): Promise<{ copy: CopyInfo | null; states: CertificateS
   return { copy, states: copy ? await Promise.all(copy.sha1.map(certificateState)) : [] };
 }
 
-/** True when Firebase knows none of this copy's certificates, so Google and Apple can't sign it in. */
+/** True when this copy has a certificate Firebase doesn't know, so Google and Apple may not sign it in. */
 export async function copyTurnedAway(): Promise<boolean> {
   const { states } = await thisCopy();
-  return states.length > 0 && states.every((s) => s === 'unknown');
+  return states.includes('unknown');
 }
 
 export async function signInReport(provider: string, detail: string): Promise<string[]> {

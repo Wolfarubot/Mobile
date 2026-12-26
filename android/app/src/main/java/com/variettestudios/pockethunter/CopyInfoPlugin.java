@@ -17,9 +17,9 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * What this installed copy of the app is: the SHA-1 of the certificate it's signed with (Google Play signs its copies
- * with its own key, so it differs from a copy installed any other way), where it was installed from, and its version.
- * Google and Apple sign-in only work in copies whose certificate Firebase knows, so a sign-in that fails shows it
+ * What this installed copy of the app is: the SHA-1 of each certificate it's signed with (Google Play signs its copies
+ * with its own keys, so they differ from a copy installed any other way), where it was installed from, and its version.
+ * Google and Apple sign-in only work in copies whose certificates Firebase knows, so a sign-in that fails shows it
  * (src/ui/signInReport.ts).
  */
 @CapacitorPlugin(name = "CopyInfo")
@@ -32,14 +32,16 @@ public class CopyInfoPlugin extends Plugin {
       PackageManager pm = context.getPackageManager();
       String name = context.getPackageName();
       Set<String> sha1 = new LinkedHashSet<>();
+      // The old way of asking, first: it's the one the sign-in libraries use, and in an app whose key has changed it
+      // answers with the oldest key. Google Play signs with three (Android 17's pair, a regular and a post-quantum one,
+      // and the regular one older Androids check), so the ones asked for below needn't include it.
+      add(sha1, pm.getPackageInfo(name, PackageManager.GET_SIGNATURES).signatures);
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         SigningInfo signing = pm.getPackageInfo(name, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo;
         if (signing != null) {
           add(sha1, signing.getApkContentsSigners());
-          if (!signing.hasMultipleSigners()) add(sha1, signing.getSigningCertificateHistory());
+          add(sha1, signing.getSigningCertificateHistory());
         }
-      } else {
-        add(sha1, pm.getPackageInfo(name, PackageManager.GET_SIGNATURES).signatures);
       }
       String from = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? pm.getInstallSourceInfo(name).getInstallingPackageName() : pm.getInstallerPackageName(name);
       PackageInfo info = pm.getPackageInfo(name, 0);
