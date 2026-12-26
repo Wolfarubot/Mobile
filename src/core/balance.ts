@@ -2025,11 +2025,13 @@ export const UNBOUND_BASE_COST = 1_000_000;
 // The Void Rift: a first run in it brings some 6T shards by day 3.6 (×2 the Meteor Field's last), so its nodes at
 // 26.6T were heading for well over 100 days (target 38). Full Circle, its third, lifts a run some ×5 (gold ×100,
 // damage ×5, shards ×2), so the nodes climb steeply to give the ones after it their share: 7.5T, ×1.5 a node.
+// They went in 29.7 days at that, and in 31.5 at 9T: the first three took some 24 of them, the last three under 8. At
+// ×1.8 a node from 7.4T the first three cost much the same and the last three take about 13: 37 days, simulated.
 export const UNBOUND_AREA_BASES = [
   1_900_000, 12_500_000, 41_000_000, 290_000_000, 490_000_000, 2_500_000_000, 8_400_000_000, 37_000_000_000,
-  120_000_000_000, 540_000_000_000, 1_400_000_000_000, 7_500_000_000_000,
+  120_000_000_000, 540_000_000_000, 1_400_000_000_000, 7_400_000_000_000,
 ];
-export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.125, 1.5];
+export const UNBOUND_AREA_IN_STEPS = [1.2, 1.1, 1.1, 1.05, 1.25, 1.075, 1.15, 1.1, 1.15, 1.1, 1.125, 1.8];
 export const UNBOUND_IN_STEP = 1.1;
 export const UNBOUND_LATER_STEP = 1.8;
 const unboundAreaBase = (area: number): number =>
