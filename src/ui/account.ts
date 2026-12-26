@@ -30,7 +30,11 @@ export interface AccountUser {
 export type AccountErrorCode = 'unavailable' | 'cancelled' | 'wrongPassword' | 'providerFailed' | 'noAccount' | 'emailInUse' | 'weakPassword' | 'badEmail' | 'network' | 'recentLogin' | 'tooMany' | 'failed';
 
 export class AccountError extends Error {
-  constructor(readonly code: AccountErrorCode) {
+  constructor(
+    readonly code: AccountErrorCode,
+    /** What the online service or the phone's sign-in sheet said, for the error pop-up's small print. */
+    readonly detail = '',
+  ) {
     super(code);
   }
 }
@@ -51,10 +55,11 @@ interface Backend {
 const unavailable = (): Promise<never> => Promise.reject(new AccountError('unavailable'));
 
 /** Firebase's error codes (and the native plugin's cancel messages), as ours. */
-function accountError(e: unknown): AccountError {
+export function accountError(e: unknown): AccountError {
   if (e instanceof AccountError) return e;
   const code = String((e as { code?: unknown })?.code ?? '');
   const msg = String((e as { message?: unknown })?.message ?? '').toLowerCase();
+  const detail = [code, String((e as { message?: unknown })?.message ?? '')].filter(Boolean).join(' · ');
   const map: Record<string, AccountErrorCode> = {
     'auth/wrong-password': 'wrongPassword',
     'auth/invalid-credential': 'wrongPassword',
@@ -73,10 +78,13 @@ function accountError(e: unknown): AccountError {
     'auth/cancelled-popup-request': 'cancelled',
     'auth/user-cancelled': 'cancelled',
   };
-  if (map[code]) return new AccountError(map[code]);
+  if (map[code]) return new AccountError(map[code], detail);
+  // Google's sheet on Android turning the app itself away (its certificate isn't in the project, for one) can read like
+  // backing out: "[16] …" and "[28444] …" are it saying no.
+  const turnedAway = /^\[(16|28\d{3})\]/.test(msg);
   // The native sign-in sheets report backing out in their own words.
-  if (/cancel|canceled|dismiss|1001|12501/.test(code + ' ' + msg)) return new AccountError('cancelled');
-  return new AccountError('failed');
+  if (!turnedAway && /cancel|canceled|dismiss|1001|12501/.test(code + ' ' + msg)) return new AccountError('cancelled', detail);
+  return new AccountError('failed', detail);
 }
 
 type FirebaseAuth = typeof import('firebase/auth');
@@ -127,7 +135,7 @@ const backend: Backend = FIREBASE_CONFIGURED
           }
           // Natively: the system's sign-in sheet, then its credential signs in the JavaScript SDK. (Left out of a
           // build without the project's native settings: see capacitor.config.ts.)
-          if (!Capacitor.isPluginAvailable('FirebaseAuthentication')) throw new AccountError('unavailable');
+          if (!Capacitor.isPluginAvailable('FirebaseAuthentication')) throw new AccountError('unavailable', 'the sign-in plugin is not in this build');
           const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
           if (provider === 'google') {
             const r = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
@@ -192,7 +200,7 @@ export function onAccountChange(f: () => void): () => void {
 
 export async function signIn(provider: 'google' | 'apple'): Promise<AccountUser> {
   const u = await backend.signIn(provider).catch((e: unknown) => {
-    throw e instanceof AccountError && e.code === 'wrongPassword' ? new AccountError('providerFailed') : e;
+    throw e instanceof AccountError && e.code === 'wrongPassword' ? new AccountError('providerFailed', e.detail) : e;
   });
   changed(u);
   return u;

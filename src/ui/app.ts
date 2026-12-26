@@ -221,6 +221,7 @@ import { FEEDBACK_KINDS, FEEDBACK_MAX, feedbackReady, feedbackWait, sendFeedback
 import { BOARDS, boardDef, boardFor, boardName, periodEnds, type Board, type Period } from '../core/leaderboards';
 import { loadBoard, myBoardName, rerollName, scoreRanks, setUploads, signedIn, uploadsOn, type BoardView } from './leaderboard';
 import { ACCOUNTS_READY, AccountError, currentUser, deleteAccount, resetPassword, signIn, signInEmail, signOut, type AuthProvider } from './account';
+import { copyTurnedAway, signInReport } from './signInReport';
 import { cloudSaveNow, cloudStatus, type SaveSummary } from './cloudSave';
 import { applyFont, fontDef, FONTS } from './fonts';
 import { GainPops } from './gainPops';
@@ -6532,7 +6533,7 @@ export class AppUI {
         const p = b.dataset.p as AuthProvider;
         if (p === 'email') return this.openEmailSignIn();
         this.modalClose?.();
-        void signIn(p).then(() => this.refresh(), (e) => this.accountError(e));
+        void signIn(p).then(() => this.refresh(), (e) => this.accountError(e, p));
       }),
     );
   }
@@ -6558,7 +6559,7 @@ export class AppUI {
           this.modalClose?.();
           this.refresh();
         },
-        (e) => this.accountError(e),
+        (e) => this.accountError(e, 'email'),
       );
     };
     form.addEventListener('submit', (e) => {
@@ -6596,10 +6597,17 @@ export class AppUI {
     });
   }
 
-  /** Tells you why an account action didn't go through (nothing when you cancelled it). */
-  private accountError(e: unknown): void {
+  /**
+   * Tells you why an account action didn't go through (nothing when you cancelled it). A sign-in turned away for no
+   * reason you could put right yourself gets a pop-up whose small print says what the service answered.
+   */
+  private accountError(e: unknown, signingIn?: AuthProvider): void {
     const code = e instanceof AccountError ? e.code : 'failed';
-    if (code === 'cancelled') return;
+    // On Android, Google turning away a copy whose certificate Firebase doesn't know can come back as backing out.
+    if (code === 'cancelled') {
+      if (signingIn === 'google' && e instanceof AccountError) void copyTurnedAway().then((yes) => yes && this.signInFailed(signingIn, txt('menu.account.errProvider'), e.detail));
+      return;
+    }
     const key: Record<string, string> = {
       unavailable: 'menu.account.comingSoon',
       wrongPassword: 'menu.account.errWrongPassword',
@@ -6612,7 +6620,16 @@ export class AppUI {
       recentLogin: 'menu.account.errRecentLogin',
       tooMany: 'menu.account.errTooMany',
     };
-    this.toast(txt(key[code] ?? 'menu.account.failed'));
+    const text = txt(key[code] ?? (signingIn ? 'menu.account.errProvider' : 'menu.account.failed'));
+    if (signingIn && e instanceof AccountError && ['failed', 'providerFailed', 'unavailable'].includes(code)) this.signInFailed(signingIn, text, e.detail);
+    else this.toast(text);
+  }
+
+  /** The sign-in error pop-up: what to do about it, and in the small print what the service answered. */
+  private signInFailed(provider: AuthProvider, text: string, detail: string): void {
+    void signInReport({ google: 'Google', apple: 'Apple', email: 'Email' }[provider], detail).then((lines) =>
+      this.showModal(`<h2>${tx('menu.account.chooseTitle')}</h2><p>${esc(text)}</p><p class="signin-report">${lines.map(esc).join('<br>')}</p>`, [{ label: txt('menu.main.close') }]),
+    );
   }
 
   // ---- Journal ----

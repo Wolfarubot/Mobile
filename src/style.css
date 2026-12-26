@@ -8443,6 +8443,17 @@ body.ui-parchment .account-delete .buy.danger-btn:not(:disabled) {
   font-size: 12px;
   opacity: 0.8;
 }
+/* What the sign-in service answered: selectable, so it can be copied into a message. */
+.signin-report {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.12);
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
 .signin-form {
   display: grid;
   gap: 10px;
