@@ -8,12 +8,20 @@ import { sampleSteps, type SampleJob } from '../core/sampler';
  * only how soon it's ready changes.
  */
 let pace = 0.25;
+/** Told to wait (a minigame is on): no work until it's let go. */
+let held = false;
+/** How often it looks whether it's been let go (ms). */
+const HELD_MS = 250;
 /** Work done before a rest (ms): short, so the worker never holds a core for long; shorter still while resting more. */
 const sliceMs = () => (pace > 1 ? 3 : 8);
 
-self.onmessage = async (e: MessageEvent<SampleJob | { pace: number }>) => {
+self.onmessage = async (e: MessageEvent<SampleJob | { pace: number } | { hold: boolean }>) => {
   if ('pace' in e.data) {
     pace = e.data.pace;
+    return;
+  }
+  if ('hold' in e.data) {
+    held = e.data.hold;
     return;
   }
   const run = sampleSteps(e.data);
@@ -26,5 +34,6 @@ self.onmessage = async (e: MessageEvent<SampleJob | { pace: number }>) => {
       return;
     }
     await new Promise((ok) => setTimeout(ok, Math.max(1, (performance.now() - t0) * pace)));
+    while (held) await new Promise((ok) => setTimeout(ok, HELD_MS));
   }
 };

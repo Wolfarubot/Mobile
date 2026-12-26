@@ -256,6 +256,17 @@ section(
 );
 section(
   P,
+  'popup.noAd',
+  'No ad to watch',
+  {
+    title: 'No ads right now',
+    body: 'Unable to watch ads right now. Check your connection, or try again in a little while.',
+    ok: 'OK',
+  },
+  { note: "Tapping a Watch Ad button when no ad could be loaded (offline, or none to fill the spot)." },
+);
+section(
+  P,
   'popup.buff',
   'Minigame buff',
   {
@@ -555,8 +566,8 @@ section(
   T,
   'toast.rewards',
   'Rewards & shop',
-  { energy: '🗲 +{n} energy', gems: '+{n} Exalted Gems', bought: '{item} bought', noAds: '🚫 Ads removed. Thank you!', noAd: 'No ad is available right now. Try again in a moment.' },
-  { vars: { n: 'amount', item: 'the upgrade' }, labels: { energy: 'Energy ad', gems: 'Gems', bought: 'Shop upgrade bought', noAds: 'Remove Ads bought', noAd: 'No ad to show (offline, or none ready)' } },
+  { energy: '🗲 +{n} energy', gems: '+{n} Exalted Gems', bought: '{item} bought', noAds: '🚫 Ads removed. Thank you!' },
+  { vars: { n: 'amount', item: 'the upgrade' }, labels: { energy: 'Energy ad', gems: 'Gems', bought: 'Shop upgrade bought', noAds: 'Remove Ads bought' } },
 );
 
 // ---- Tutorials: the Tutorials menu and its guides ----

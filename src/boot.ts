@@ -26,7 +26,7 @@ if (isIosWebKit()) installIosTap();
 // Info.plist; Android hides both of its bars in MainActivity).
 if (Capacitor.getPlatform() === 'ios') void SystemBars.hide().catch(() => {});
 import { AppUI } from './ui/app';
-import { initAds, onAdUnavailable } from './ui/ads';
+import { initAds } from './ui/ads';
 import { GEM_PACKS, startStore } from './ui/store';
 import { initLeaderboards, submitScore } from './ui/leaderboard';
 import { initDevAccount } from './ui/devAccount';
@@ -236,7 +236,6 @@ async function boot(): Promise<void> {
   });
   // Rewarded ads (the app only): the consent message where needed and the first ads load a moment after start-up,
   // unless ads were removed.
-  onAdUnavailable(() => ui.toast(txt('toast.rewards.noAd')));
   if (!game.state.noAds) setTimeout(() => void initAds(), 3000);
   // Store purchases: anything paid for but not yet delivered arrives now, Remove Ads comes back after a reinstall, and
   // purchases finishing later (a pending payment, Ask to Buy) arrive whenever they do. Each is granted once and saved
@@ -263,7 +262,7 @@ async function boot(): Promise<void> {
     void askNotifications();
   };
   // Measures each farming group on a hidden copy of its battlefield, for offline gains and stationed Hunters.
-  new SamplerHost(game, () => field.view);
+  const sampler = new SamplerHost(game, () => field.view);
   if (!game.state.flags.welcome) ui.showWelcome();
   else if (offline && offline.away >= OFFLINE_POPUP_SEC) {
     ui.showOffline(offline);
@@ -281,6 +280,18 @@ async function boot(): Promise<void> {
   let unseen = 0;
   let uiAcc = 0;
   let saveAcc = 0;
+  // Behind a minigame everything stops: the fight, the menus, autosaves and the background samples, so the phone has
+  // only the minigame to run. The time is made up (Game.catchUp) as it ends, before its reward is worked out.
+  let stood = 0;
+  let standing = false;
+  const makeUp = () => {
+    const sec = stood;
+    stood = 0;
+    if (sec <= 0) return;
+    game.catchUp(sec);
+    game.notePlay(sec);
+  };
+  ui.beforeMinigamePays = makeUp;
   const frame = (now: number) => {
     requestAnimationFrame(frame);
     // Asleep since the last frame, and the phone hasn't said we're back yet (or never said we left): the time away is
@@ -294,6 +305,16 @@ async function boot(): Promise<void> {
     // took most of the time the menus being built there needed.
     if (ui.preloading && ++unseen > 2) {
       last = now;
+      return;
+    }
+    if (ui.minigameOpen !== standing) {
+      standing = ui.minigameOpen;
+      sampler.hold(standing);
+    }
+    if (standing) {
+      stood += (now - last) / 1000;
+      last = now;
+      ready = 0;
       return;
     }
     // Settings → Frame rate: skip screen refreshes past the cap (the next frame simulates the time skipped).
@@ -381,6 +402,7 @@ async function boot(): Promise<void> {
   const onHide = () => {
     if (away) return;
     away = true;
+    makeUp();
     save();
     cloudPutAway();
     void scheduleNotifications(game, true);

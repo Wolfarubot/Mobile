@@ -5311,6 +5311,10 @@ body.ui-parchment .hunter-dock .buy {
   display: block;
   touch-action: none;
 }
+/* Nothing behind it is drawn: the game stands still there (boot.ts). */
+body.mg-open > :not(.minigame, .modal, .toast) {
+  visibility: hidden;
+}
 /* The bottom bar's height, for the game to measure. */
 .mg-safe {
   position: absolute;
@@ -8442,6 +8446,36 @@ body.ui-parchment .account-delete .buy.danger-btn:not(:disabled) {
 .signin-soon {
   font-size: 12px;
   opacity: 0.8;
+}
+/* A Watch Ad button while its ad loads: the same button, a turning ring in place of its label. (The ring is cut out
+   with a mask: the pixel theme squares off every rounded corner.) */
+.ad-loading {
+  position: relative;
+  pointer-events: none;
+}
+.ad-loading > .ad-label {
+  visibility: hidden;
+  white-space: nowrap;
+}
+.ad-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  /* A white arc sweeping round between two dark rims, so it reads on a light button and a dark one. */
+  background:
+    radial-gradient(circle closest-side, #14101f 62%, transparent 66%, transparent 88%, #14101f 92%),
+    conic-gradient(rgba(20, 16, 31, 0.7) 20%, #fff);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 52%, #000 56%, #000 97%, transparent);
+  mask: radial-gradient(circle closest-side, transparent 52%, #000 56%, #000 97%, transparent);
+  animation: ad-spin 0.8s linear infinite;
+}
+@keyframes ad-spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 /* What the sign-in service answered: selectable, so it can be copied into a message. */
 .signin-report {

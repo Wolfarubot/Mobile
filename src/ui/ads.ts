@@ -8,7 +8,8 @@
  * - Before the first ad, Google's consent message is shown where the law asks for one (Europe's GDPR; set up in
  *   AdMob -> Privacy & messaging). On iOS, Apple's App Tracking Transparency question follows it.
  *
- * showRewardedAd() resolves true only once the player has watched far enough to earn the reward.
+ * showRewardedAd() says how it went: 'earned' only once the player has watched far enough for the reward, 'closed' when
+ * they shut it early (or left before it was ready), 'none' when no ad could be shown.
  */
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { holdAudio } from './sound';
@@ -39,9 +40,16 @@ type AdMobModule = typeof import('@capacitor-community/admob');
 
 let ready: Promise<AdMobModule | null> | null = null;
 let showing = false;
-let unavailable: () => void = () => {};
-/** Ad units with an ad loaded and waiting. */
-const loaded = new Set<string>();
+/** Ad units with an ad loaded and waiting, and when it loaded. */
+const loaded = new Map<string, number>();
+/** Google's ads can't be shown an hour after loading (ms, with a little to spare): an older one is loaded afresh. */
+const STALE_MS = 50 * 60_000;
+/** Ad units with one on its way: asking again waits for it rather than loading another. */
+const loading = new Map<string, Promise<boolean>>();
+/** How long a tapped Watch Ad button waits for an ad (ms) before saying there's none. One that arrives later is kept. */
+const LOAD_MS = 20_000;
+
+export type AdResult = 'earned' | 'closed' | 'none';
 
 /** What went wrong with the ads last (AdMob's own error), for Settings → Dev: '' while nothing has. */
 let lastError = '';
@@ -56,11 +64,6 @@ export function adStatus(): string {
   const p = platform();
   if (!p) return `No ads on this platform (${Capacitor.getPlatform()}${Capacitor.isPluginAvailable('AdMob') ? '' : ', AdMob plugin missing'}).`;
   return [`${TESTING ? 'Test ads' : 'Real ads'} on ${p}.`, `Loaded: ${loaded.size} of ${new Set(Object.values(AD_UNITS[p])).size}.`, lastError ? `Last error: ${lastError}` : 'No errors so far.'].join(' ');
-}
-
-/** Called when an ad was asked for but none could be shown (no connection, or none to fill the spot). */
-export function onAdUnavailable(f: () => void): void {
-  unavailable = f;
 }
 
 function platform(): 'android' | 'ios' | null {
@@ -85,6 +88,7 @@ export function initAds(): Promise<AdMobModule | null> {
       if (consent?.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) consent = await AdMob.showConsentForm().catch(() => consent);
       if (consent && !consent.canRequestAds) {
         note(`consent says ads can't be requested (status ${String(consent.status)})`);
+        ready = null; // asked again next time
         return null;
       }
       // iOS: Apple's App Tracking Transparency question, once, after any consent message (iOS remembers the answer and
@@ -99,6 +103,7 @@ export function initAds(): Promise<AdMobModule | null> {
       return m;
     } catch (e) {
       note('starting AdMob failed', e);
+      ready = null; // offline, say: tried again next time
       return null;
     }
   })();
@@ -108,30 +113,49 @@ export function initAds(): Promise<AdMobModule | null> {
 async function prepare(m: AdMobModule, spot: AdSpot): Promise<boolean> {
   const adId = unitFor(spot);
   if (!adId) return false;
-  if (loaded.has(adId)) return true;
-  try {
-    await m.AdMob.prepareRewardVideoAd({ adId, isTesting: TESTING, immersiveMode: true });
-    loaded.add(adId);
-    return true;
-  } catch (e) {
-    note(`loading the ${spot} ad failed`, e);
-    return false;
-  }
+  if (Date.now() - (loaded.get(adId) ?? 0) < STALE_MS) return true;
+  loaded.delete(adId);
+  const under = loading.get(adId);
+  if (under) return under;
+  const load = m.AdMob.prepareRewardVideoAd({ adId, isTesting: TESTING, immersiveMode: true }).then(
+    () => (loaded.set(adId, Date.now()), true),
+    (e: unknown) => (note(`loading the ${spot} ad failed`, e), false),
+  );
+  loading.set(adId, load);
+  void load.then(() => loading.delete(adId));
+  return load;
 }
 
-/** Shows a rewarded ad for a spot. True once the reward is earned; false if it was closed early or none could play. */
-export async function showRewardedAd(spot: AdSpot): Promise<boolean> {
-  if (!platform()) return true;
-  if (showing) return false;
+/** The ads SDK with an ad loaded for a spot; null if that fails, or takes longer than LOAD_MS. */
+async function loadFor(spot: AdSpot): Promise<AdMobModule | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      note(`no ${spot} ad after ${LOAD_MS / 1000}s`);
+      resolve(null);
+    }, LOAD_MS);
+  });
+  const m = await Promise.race([initAds().then(async (x) => (x && (await prepare(x, spot)) ? x : null)), late]);
+  clearTimeout(timer);
+  return m;
+}
+
+/**
+ * Shows a rewarded ad for a spot, once one has loaded. `wanted`: asked just before it opens, so an ad that took a while
+ * doesn't cover the screen of a player who has moved on (it's kept for the next time).
+ */
+export async function showRewardedAd(spot: AdSpot, wanted: () => boolean = () => true): Promise<AdResult> {
+  // Dev builds: how a button waits and what follows, without ads (`__ad = { ms: 3000, result: 'none' }`).
+  const pretend = import.meta.env.DEV ? (globalThis as unknown as { __ad?: { ms: number; result: AdResult } }).__ad : undefined;
+  if (pretend) return new Promise((r) => setTimeout(() => r(wanted() ? pretend.result : 'closed'), pretend.ms));
+  if (!platform()) return 'earned';
+  const m = await loadFor(spot);
+  const adId = unitFor(spot);
+  if (!m || !adId) return 'none';
+  if (showing || !wanted()) return 'closed';
   showing = true;
   let held = false;
   try {
-    const m = await initAds();
-    const adId = unitFor(spot);
-    if (!m || !adId || !(await prepare(m, spot))) {
-      unavailable();
-      return false;
-    }
     const { AdMob, RewardAdPluginEvents } = m;
     // The game goes quiet while the ad plays (the ad has its own sound), and carries on once it's closed.
     holdAudio(true);
@@ -140,23 +164,23 @@ export async function showRewardedAd(spot: AdSpot): Promise<boolean> {
     holdOrientation();
     held = true;
     const handles: PluginListenerHandle[] = [];
-    const result = await new Promise<boolean>((resolve) => {
+    const result = await new Promise<AdResult>((resolve) => {
       let earned = false;
       const listen = AdMob.addListener as unknown as (event: string, f: () => void) => Promise<PluginListenerHandle>;
       const on = async (event: string, f: () => void) => handles.push(await listen(event, f));
       void Promise.all([
         on(RewardAdPluginEvents.Rewarded, () => (earned = true)),
-        on(RewardAdPluginEvents.Dismissed, () => resolve(earned)),
+        on(RewardAdPluginEvents.Dismissed, () => resolve(earned ? 'earned' : 'closed')),
         on(RewardAdPluginEvents.FailedToShow, () => {
           note(`showing the ${spot} ad failed`);
-          resolve(false);
+          resolve('none');
         }),
       ]).then(() => {
         loaded.delete(adId);
         // The call itself settles on the reward (or fails to show); closing the ad settles the promise above.
         AdMob.showRewardVideoAd({ adId }).then(
           () => (earned = true),
-          () => resolve(earned),
+          () => resolve(earned ? 'earned' : 'none'),
         );
       });
     });

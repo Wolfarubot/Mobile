@@ -392,6 +392,8 @@ export interface FarmRates {
 /** Seconds of the battlefield the live DPS and gold meters average over, and the fewest before they show. */
 /** Stationed groups' background farming: paid out this often (s); at most this many areas' rates worked out again a frame. */
 const STATION_STEP = 0.5;
+/** Time made up at once (Game.catchUp) moves on this many seconds at a time. */
+const CATCH_UP_STEP = 5;
 /** Goes up when samples are measured differently, so the ones in saves are measured again (2: gold counted from 0; 3: monsters' own new drops; 4: weaker gravity wells; 5: wells hold their monster, no merging). */
 const SAMPLE_VERSION = 5;
 const STATION_RECALCS = 2;
@@ -3857,9 +3859,25 @@ export class Game {
     this.withFrameCache(() => this.tickNow(dt));
   }
 
-  private tickNow(dt: number): void {
+  /**
+   * Makes up `seconds` the game stood still for (behind a minigame: see boot.ts), so playing one costs nothing: every
+   * clock moves on and stationed Hunters are paid, as in `tick`, and your own group farms at the rates measured for
+   * it (its fight wasn't played out). Not time away: nothing here is an offline gain.
+   */
+  catchUp(seconds: number): void {
+    for (let left = seconds; left > 0; left -= CATCH_UP_STEP) {
+      const dt = Math.min(left, CATCH_UP_STEP);
+      this.withFrameCache(() => {
+        this.accrue(this.state.area, this.ratesFor(this.state.area, ['main', ...this.helpersHere]), dt);
+        this.tickNow(dt, true);
+      });
+    }
+  }
+
+  /** `unseen`: no fight went on, so the live damage and gold readings are left as they were. */
+  private tickNow(dt: number, unseen = false): void {
     const s = this.state;
-    this.tickLive(dt);
+    if (!unseen) this.tickLive(dt);
     this.coolEvents(dt);
     this.autoAge += dt;
     if (this.autoAge >= 2) {

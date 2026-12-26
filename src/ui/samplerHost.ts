@@ -29,6 +29,7 @@ export class SamplerHost {
   private worker: Worker | null = null;
   private busy: { area: AreaId; group: Shooter[]; sig: string } | null = null;
   private pace = PACE_LIGHT;
+  private held = false;
   /** Areas whose sample is settled, with the version of their Hunters and monsters it was settled at. */
   private settled = new Map<AreaId, string>();
 
@@ -47,6 +48,12 @@ export class SamplerHost {
     };
     setInterval(() => this.next(), CHECK_MS);
     this.watchFrames();
+  }
+
+  /** Stops measuring (a run under way waits where it is), or carries on: a minigame has the phone to itself. */
+  hold(on: boolean): void {
+    this.held = on;
+    this.worker?.postMessage({ hold: on });
   }
 
   /** Keeps an eye on the game's frame rate (a second at a time) and sets the worker's pace from it. */
@@ -86,7 +93,7 @@ export class SamplerHost {
   }
 
   private next(): void {
-    if (!this.worker || this.busy || document.hidden) return;
+    if (!this.worker || this.busy || this.held || document.hidden) return;
     const g = this.game;
     for (const { area, group } of this.groups()) {
       // Settled and nothing changed there since (no Hunter or monster of that area levelled, learned or was

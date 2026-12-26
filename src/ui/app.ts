@@ -185,7 +185,7 @@ import type { OfflineResult } from '../core/offline';
 import { COOLDOWN_POSITIONS, deserialize, newGame, EMPOWER_AMOUNTS, TAB_IDS, TRAIN_AMOUNTS, type GameState, type GearMod, type AudioSettings, type BuyAmount, type CooldownPos, type DpsCorner, type FxKey, type IndicatorStyle, type GearItem, type TabId, type Wearer } from '../core/state';
 import { drawEventBackdrop, loadMonsterArt, portraitsDrawn, queuePortrait } from '../render/battle';
 import { drawFramedBar, drawFramedSegments, TIMER_COLOR } from '../render/hudBars';
-import { adStatus, showRewardedAd } from './ads';
+import { adStatus, showRewardedAd, type AdSpot } from './ads';
 import { askNotifications, notificationsAvailable } from './notify';
 import { GEM_PACKS, loadPrices, purchase, REMOVE_ADS, restorePurchases, STORE_TEST_MODE, type Product } from './store';
 import { gearIconUrl, spriteUrl } from '../render/sprites';
@@ -583,6 +583,10 @@ export class AppUI {
   // Counts from when the game opens: a tip due then goes behind the envelope (collectAwayTips), not over the
   // welcome-back summary (which would hide it).
   private lastPopup = performance.now();
+  /** A minigame is on: the game behind it stands still (boot.ts), and isn't drawn (style.css, .mg-open). */
+  minigameOpen = false;
+  /** Makes up the time a minigame has taken so far (boot.ts). */
+  beforeMinigamePays: () => void = () => {};
 
   constructor(
     private game: Game,
@@ -5030,9 +5034,10 @@ export class AppUI {
       [
         {
           label: txt('popup.noEnergy.watch'),
-          action: () => {
-            void showRewardedAd('energy').then((ok) => {
+          stay: (btn) => {
+            void this.watchAd(btn, 'energy', () => this.showNoEnergy(ev)).then((ok) => {
               if (!ok || !g.adEnergy()) return;
+              this.modalClose?.();
               this.toast(txt('toast.rewards.energy', { n: ENERGY_AD }));
               this.hooks.save();
               this.refresh();
@@ -5458,6 +5463,8 @@ export class AppUI {
     const bless = ev.blessing;
     let played: Played | null = null;
     let wantsBoard = false;
+    this.minigameOpen = true;
+    document.body.classList.add('mg-open');
     runMinigame({
       title: ev.echo ? `${eventGlyph(ev)} ${txt('event.echo.title', { game: mg.title.replace(/^[^\p{L}]+/u, '') })}` : mg.title,
       intro: (ev.echo ? `<p class="mg-bless">${tx('event.echo.intro')}</p>` : '') + (expert ? `<p class="mg-expert">${tx('event.expert.intro')}</p>` : '') + mg.intro + (bless ? `<p class="mg-bless">${blessingIntro(g, ev)}</p>` : ''),
@@ -5473,6 +5480,7 @@ export class AppUI {
       landscape: mg.landscape,
       music: MINIGAME_MUSIC[ev.minigame!],
       onEnd: (score) => {
+        this.beforeMinigamePays();
         const before = g.buffLeft(ev.minigame!);
         const r = g.finishMinigame(ev.id, score, expert, true);
         const buff = MINIGAME_BUFFS[ev.minigame!];
@@ -5507,6 +5515,10 @@ export class AppUI {
       },
       onClose: () => {
         pinEcho(null);
+        this.beforeMinigamePays();
+        this.minigameOpen = false;
+        document.body.classList.remove('mg-open');
+        this.hooks.save();
         this.refresh();
         this.afterMinigame(played, wantsBoard);
       },
@@ -6721,7 +6733,8 @@ export class AppUI {
         if (check.dataset.k === ck) return;
         check.dataset.k = ck;
         check.innerHTML = `<img class="q-orb" src="${UI_URL}orb-gem.png" alt=""><span><b>${tx('menu.quests.checkIn')}</b><small>${tx(noAds ? 'menu.quests.checkInNoAds' : 'menu.quests.checkInAd')}</small> ${gemIcon()} <b>${GEMS_CHECKIN}</b></span><button class="buy"${done ? ' disabled' : ''}>${done ? txt('app.openQuests.collected') : noAds ? txt('app.openQuests.collect') : txt('app.openQuests.watchAd')}</button>`;
-        $('button', check).addEventListener('click', () => {
+        const btn = $<HTMLButtonElement>('button', check);
+        btn.addEventListener('click', () => {
           const give = () => {
             if (!g.claimCheckIn()) return;
             this.toast(`${gemIcon()} ${esc(txt('toast.rewards.gems', { n: GEMS_CHECKIN }))}`, true);
@@ -6729,7 +6742,7 @@ export class AppUI {
             this.refresh();
           };
           if (noAds) give();
-          else void showRewardedAd('checkIn').then((ok) => ok && give());
+          else void this.watchAd(btn, 'checkIn').then((ok) => ok && give());
         });
       });
     }
@@ -8465,7 +8478,8 @@ export class AppUI {
     ads.innerHTML = `<div class="setting-name">Ads</div><p class="ads-status"></p><button class="secondary ads-try">Try an ad</button>`;
     const adsLine = () => ($('.ads-status', ads).textContent = adStatus());
     adsLine();
-    $('.ads-try', ads).addEventListener('click', () => void showRewardedAd('checkIn').then(adsLine));
+    const adsTry = $<HTMLButtonElement>('.ads-try', ads);
+    adsTry.addEventListener('click', () => void this.watchAd(adsTry, 'checkIn').then(adsLine));
     body.appendChild(ads);
     // Sound: whether the phone has stopped it, when and how.
     const sound = el('div', 'card setting');
@@ -8743,7 +8757,8 @@ export class AppUI {
     requestAnimationFrame(tick);
   }
 
-  showModal(html: string, buttons: Array<{ label: string; secondary?: boolean; action?: () => void }>): void {
+  /** `stay`: the button leaves the pop-up open and does this instead (it's handed the button). */
+  showModal(html: string, buttons: Array<{ label: string; secondary?: boolean; action?: () => void; stay?: (btn: HTMLButtonElement) => void }>): void {
     // A tip opened from the envelope: either button takes it out; the one that goes nowhere ("Later") brings the
     // envelope's window back while other tips wait there.
     const mail = this.fromMail;
@@ -8761,6 +8776,7 @@ export class AppUI {
     for (const b of buttons) {
       const btn = el('button', b.secondary ? 'secondary' : '', b.label);
       btn.addEventListener('click', () => {
+        if (b.stay) return b.stay(btn as HTMLButtonElement);
         close();
         if (mail) this.game.state.mailbox = this.game.state.mailbox.filter((id) => id !== mail);
         b.action?.();
@@ -8771,6 +8787,36 @@ export class AppUI {
     }
     this.modalClose = close;
     this.modal.classList.remove('hidden');
+  }
+
+  /**
+   * A Watch Ad button, tapped: it spins until the ad opens (one can take a while to load) or can't, and then a pop-up
+   * says so (`again`: brings back the pop-up the button was on, which that one took the place of). True once the
+   * reward is earned. Leaving the button behind while it spins calls the ad off.
+   */
+  private async watchAd(btn: HTMLButtonElement, spot: AdSpot, again: () => void = () => {}): Promise<boolean> {
+    if (btn.classList.contains('ad-loading')) return false;
+    // Its label stays in place, unseen, so the button keeps its size.
+    const size = btn.getBoundingClientRect();
+    const label = el('span', 'ad-label');
+    label.append(...btn.childNodes);
+    btn.append(label);
+    Object.assign(btn.style, { minWidth: `${size.width}px`, maxWidth: `${size.width}px`, height: `${size.height}px` });
+    btn.classList.add('ad-loading');
+    btn.setAttribute('aria-busy', 'true');
+    const wanted = () => btn.isConnected && btn.offsetParent !== null && !document.hidden;
+    const r = await showRewardedAd(spot, wanted);
+    label.replaceWith(...label.childNodes);
+    Object.assign(btn.style, { minWidth: '', maxWidth: '', height: '' });
+    btn.classList.remove('ad-loading');
+    btn.removeAttribute('aria-busy');
+    if (r === 'none' && wanted()) {
+      this.showModal(`<h2>${tx('popup.noAd.title')}</h2>${txp('popup.noAd.body')}`, [{ label: txt('popup.noAd.ok'), action: again }]);
+      // Android's back button answers it like OK.
+      const close = this.modalClose;
+      this.modalClose = () => (close?.(), again());
+    }
+    return r === 'earned';
   }
 
   /** Closes the open modal, else the Hunter view (Android back button). Returns false if neither was open. */
@@ -8811,8 +8857,9 @@ export class AppUI {
     );
     this.modal.querySelector('.modal-box')?.classList.add('offline-summary');
     $('.offline-details-btn', this.modal).addEventListener('click', () => this.showOfflineDetails(r));
-    this.modal.querySelector('.offline-double-btn')?.addEventListener('click', () => {
-      void showRewardedAd('offline').then((ok) => {
+    const double = this.modal.querySelector<HTMLButtonElement>('.offline-double-btn');
+    double?.addEventListener('click', () => {
+      void this.watchAd(double, 'offline', () => this.showOffline(r)).then((ok) => {
         if (!ok || !this.game.doubleOffline(r)) return;
         this.hooks.save();
         this.showOffline(r);
