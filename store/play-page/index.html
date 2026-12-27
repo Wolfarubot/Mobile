@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play Pocket Hunter: free idle RPG</title>
+<meta name="description" content="A pixel-art idle RPG. Start with green slimes, build a guild of over 20 Hunters, and fight your way to the god of time. Free to play.">
+<meta property="og:title" content="Pocket Hunter: free pixel-art idle RPG">
+<meta property="og:description" content="Start with green slimes. End with the god of time.">
+<meta property="og:image" content="https://variette-studios.github.io/pocket-hunter/play/horde.jpg">
+<meta name="theme-color" content="#1c1438">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+  :root { color-scheme: dark; --bg: #1c1438; --ray: #2a1f56; --gold: #ffd34d; --go: #3fcf5a; --go-dark: #1f7a33; --fg: #fff; --soft: #cfc6ea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font: 500 18px/1.45 'Pixelify Sans', 'Courier New', monospace; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: -50vmax; z-index: -1; background: repeating-conic-gradient(var(--ray) 0 7deg, transparent 7deg 18deg); opacity: 0.8; }
+  main { max-width: 440px; margin: 0 auto; padding: 20px 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 16px; text-align: center; }
+  header { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  header img { width: 68px; height: 68px; border-radius: 15px; border: 3px solid #000; }
+  h1 { margin: 0; font-size: 34px; line-height: 0.98; text-align: left; letter-spacing: 1px; text-shadow: 0 3px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; }
+  h1 span { display: block; color: var(--gold); }
+  .store { display: grid; gap: 12px; }
+  .store a { display: block; padding: 14px 16px 15px; color: #fff; background: var(--go); border: 4px solid #000; box-shadow: inset 0 4px 0 #a8f5b4, 0 6px 0 var(--go-dark), 0 10px 0 #000; font-size: 26px; font-weight: 700; line-height: 1.1; text-decoration: none; text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; margin-bottom: 8px; }
+  .store a[hidden] { display: none; }
+  .store a:active { transform: translateY(5px); box-shadow: inset 0 4px 0 #a8f5b4, 0 1px 0 var(--go-dark), 0 5px 0 #000; }
+  .store a:focus-visible { outline: 4px solid var(--gold); outline-offset: 4px; }
+  .store small { display: block; font-size: 15px; font-weight: 500; }
+  video { display: block; width: 100%; border: 4px solid #000; background: #453f49; }
+  .hook { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 700; text-wrap: balance; text-transform: uppercase; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: var(--soft); text-align: left; font: 17px/1.45 system-ui, -apple-system, Roboto, sans-serif; }
+  li::before { content: '⚔ '; color: var(--gold); }
+  footer { font: 14px/1.5 system-ui, -apple-system, Roboto, sans-serif; color: var(--soft); }
+  footer a { color: inherit; }
+  @media (prefers-reduced-motion: no-preference) { .store a { animation: pulse 1.6s ease-in-out infinite; } @keyframes pulse { 50% { transform: scale(1.025); } } }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icon.png" alt=""><h1>POCKET <span>HUNTER</span></h1></header>
+  <p class="hook" id="hook">Start with green slimes. End with the god of time.</p>
+  <div class="store" id="store">
+    <a id="android" href="https://play.google.com/store/apps/details?id=com.variettestudios.pockethunter">PLAY FREE<small>on Google Play</small></a>
+    <a id="iphone" href="https://apps.apple.com/app/id6838150257">PLAY FREE<small>on the App Store</small></a>
+  </div>
+  <video id="clip" src="horde.mp4" poster="horde.jpg" autoplay muted loop playsinline aria-label="Pocket Hunter gameplay"></video>
+  <ul>
+    <li>Fight hordes of monsters in 12 pixel-art realms</li>
+    <li>Recruit over 20 Hunters, each with their own ability</li>
+    <li>Your guild keeps fighting while you're away</li>
+  </ul>
+  <footer>Free to play, with optional purchases and ads.<br><a href="../privacy.html">Privacy</a> · <a href="../">Support</a></footer>
+</main>
+<script>
+  // Apple counts installs by campaign only with the account's provider number (`pt`, from an App Store Connect campaign
+  // link) next to the campaign's name.
+  const APPLE_PROVIDER = '';
+  // ?from=ad1 (which ad or profile sent someone) goes along to the store, which counts installs by it.
+  const from = (new URLSearchParams(location.search).get('from') || 'site').replace(/[^\w-]/g, '').slice(0, 30);
+  const android = document.getElementById('android'), iphone = document.getElementById('iphone');
+  // The gate runner ad (ad1) lands on the gate runner.
+  if (from === 'ad1') { document.getElementById('hook').textContent = 'Yes, this one is really in the game.'; const v = document.getElementById('clip'); v.poster = 'stampede.jpg'; v.src = 'stampede.mp4'; }
+  const source = /^ad/.test(from) ? 'meta_ad' : 'social';
+  android.href += '&referrer=' + encodeURIComponent(`utm_source=${source}&utm_medium=${source === 'meta_ad' ? 'paid' : 'organic'}&utm_campaign=${from}`);
+  if (APPLE_PROVIDER) iphone.href += `?pt=${APPLE_PROVIDER}&ct=${from}&mt=8`;
+  const onApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const onAndroid = /Android/.test(navigator.userAgent);
+  // A phone gets its own store; a computer gets both.
+  if (onApple) android.hidden = true;
+  else if (onAndroid) iphone.hidden = true;
+  // A phone goes straight on to its store, once: coming back shows the page, and its button works if the jump didn't.
+  let been = false;
+  try { been = sessionStorage.getItem('sent') === '1'; sessionStorage.setItem('sent', '1'); } catch { /* storage off */ }
+  if ((onApple || onAndroid) && !been) setTimeout(() => { location.href = (onApple ? iphone : android).href; }, 150);
+</script>
+</body>
+</html>

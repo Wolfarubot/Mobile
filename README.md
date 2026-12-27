@@ -213,7 +213,9 @@ npm run ios        # opens Xcode → pick a device → Run
 
 ## Ads
 
-`tools/ads/` makes the vertical video ads from real gameplay: `record.cjs` records a staged scene (`scenes.cjs`: a dev preset, who's on the field, what's started) frame by frame on a held clock, and `compose.cjs` cuts scenes into an ad (`specs.cjs`: the shots, captions, sounds and end card) at 1080×1920. Working files go in `$ADS_DIR` (`ads-out/`, not committed).
+`tools/ads/` makes the vertical video ads from real gameplay: `record.cjs` records a staged scene (`scenes.cjs`: a dev preset, who's on the field, what's started) frame by frame on a held clock, and `compose.cjs` cuts scenes into an ad (`specs.cjs`: the shots, captions, sounds and end card) at 1080×1920. `posts.cjs` makes the picture posts. Working files go in `$ADS_DIR` (`ads-out/`, not committed).
+
+`store/play-page/` is the page the ads and profiles link to (`…/play/?from=ad1`): it sends a phone on to its own store, with where the player came from. It's served from the studio's site, not from here.
 
 ## Accounts (Firebase Authentication)
 
