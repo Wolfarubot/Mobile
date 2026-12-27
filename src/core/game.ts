@@ -4935,12 +4935,15 @@ export class Game {
 
   // ---- Bestiary ----
 
-  /** Kills still needed in a monster's area before it can be unlocked (see enemyUnlockKills; 0 once there). */
-  unlockKillsLeft(id: EnemyId): number {
+  /** Kills a monster asks for in its area before it can be unlocked (see enemyUnlockKills; 0: only its gold). */
+  unlockKillsOf(id: EnemyId): number {
     // Familiar Faces: monsters only want their gold.
-    if (this.hasRegFlag('familiarFaces')) return 0;
-    const def = enemyDef(id);
-    return Math.max(0, enemyUnlockKills(def) - this.state.areas[def.area].kills);
+    return this.hasRegFlag('familiarFaces') ? 0 : enemyUnlockKills(enemyDef(id));
+  }
+
+  /** Kills still needed in a monster's area before it can be unlocked (0 once there). */
+  unlockKillsLeft(id: EnemyId): number {
+    return Math.max(0, this.unlockKillsOf(id) - this.state.areas[enemyDef(id).area].kills);
   }
 
   /** A monster can be unlocked now: its area reached, its kills done there, and its gold in hand. */

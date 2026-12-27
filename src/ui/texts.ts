@@ -1659,11 +1659,9 @@ section(Screens, 'app.buildBeast', "Beast (buildBeast)", {
     power: "Power",
     expand: "Expand ›",
     spendingEvolutionPoints: "Spending Evolution Points",
-    drops: "Drops",
     unlock: "Unlock",
-    kills: "⚔️ {v} kills",
     lv: "Lv {monsterLevelInfo}",
-}, { vars: { v: "fmt(left)", monsterLevelInfo: "g.monsterLevelInfo(def.id).level" }, label: 'Text' });
+}, { vars: { monsterLevelInfo: "g.monsterLevelInfo(def.id).level" }, label: 'Text' });
 section(Screens, 'app.guardianCard', "Guardian card (guardianCard)", {
     expand: "Expand ›",
     guardianOfThe: "Guardian of the {areaDef}",

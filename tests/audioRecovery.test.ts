@@ -213,7 +213,7 @@ describe('Pixie Serenade', () => {
     vi.doMock('../src/ui/music', () => ({ MINIGAME_MUSIC: { pixieSerenade: 'magicTemple' }, trackBeat: () => 60 / 103, setMusicRate: () => {}, musicClock: () => clock(t) }));
     vi.stubGlobal('Image', class {});
     const { pixieSerenade } = await import('../src/ui/minigames/pixieSerenade');
-    const api = { W: 400, H: 800, k: 1, layout: 'portrait', leftHanded: false, expert: false, get t() { return t; }, score: 0, lives: 3, addScore() {}, loseLife: () => slipped++, pop() {}, end() {}, icon: () => true } as const;
+    const api = { W: 400, H: 800, floor: 800, k: 1, layout: 'portrait', leftHanded: false, expert: false, get t() { return t; }, score: 0, lives: 3, addScore() {}, loseLife: () => slipped++, pop() {}, end() {}, icon: () => true } as const;
     const game = pixieSerenade(api);
     for (; t < sec; t += 1 / 60) game.step(1 / 60);
     vi.doUnmock('../src/ui/music');

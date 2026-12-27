@@ -1,3 +1,4 @@
+import { filterCanvas } from '../../render/canvasFilter';
 import { canvasFont } from '../../render/fx';
 import { txt } from '../../core/textRegistry';
 import '../texts';
@@ -221,7 +222,7 @@ export function runeMatch(api: MinigameApi): MinigameGame {
       g.imageSmoothingEnabled = false;
       // A dim, violet hush over the caverns.
       g.fillStyle = 'rgba(14,6,24,0.45)';
-      g.fillRect(0, 0, api.W, api.H);
+      g.fillRect(0, 0, api.W, api.floor);
 
       // The clock under the title: the battlefield's framed event timer.
       const left = Math.max(0, RM_TIME - used) / RM_TIME;
@@ -265,12 +266,11 @@ export function runeMatch(api: MinigameApi): MinigameGame {
   };
 }
 
-/** The four card panels (back, face, matched, wrong), drawn once per card size and reused: a canvas `filter` per card
- *  per frame was what dragged the frame rate down on the big boards. */
+/** The four card panels (back, face, matched, wrong), coloured once per card size and reused (canvasFilter.ts). */
 type Panel = 'back' | 'face' | 'match' | 'wrong';
-const PANEL_FILTER: Record<Panel, string> = {
+const PANEL_LOOK: Record<Panel, string> = {
   back: 'hue-rotate(230deg) saturate(1.5) brightness(0.55)',
-  face: 'none',
+  face: '',
   match: 'hue-rotate(60deg) saturate(1.6)',
   wrong: 'hue-rotate(-30deg) saturate(2.4)',
 };
@@ -286,8 +286,8 @@ function panelImage(kind: Panel, w: number, h: number): HTMLCanvasElement | null
   c.height = Math.max(1, Math.round(h * S));
   const g = c.getContext('2d')!;
   g.scale(S, S);
-  g.filter = PANEL_FILTER[kind];
   if (!drawNine(g, 'ui/panel', 0, 0, w, h, 6, Math.max(1, Math.round(w / 40)))) return null;
+  if (PANEL_LOOK[kind]) filterCanvas(c, PANEL_LOOK[kind]);
   // Only one board size is on screen at a time: keep the cache small.
   if (panels.size > 16) panels.clear();
   panels.set(key, c);

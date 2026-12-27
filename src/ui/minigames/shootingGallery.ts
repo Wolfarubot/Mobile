@@ -1,6 +1,7 @@
 import { txt } from '../../core/textRegistry';
 import '../texts';
 import { drawEffect } from './art';
+import { filtered } from '../../render/canvasFilter';
 import { pixelShadow } from '../../render/pixelShadow';
 import { TITLE_Y, type MinigameApi, type MinigameGame } from './shell';
 import { mgArt } from './dpad';
@@ -195,7 +196,7 @@ export function shootingGallery(api: MinigameApi): MinigameGame {
       g.imageSmoothingEnabled = false;
       // A light shade over the nest, so the eyes open among its growths.
       g.fillStyle = 'rgba(0,0,8,0.28)';
-      g.fillRect(0, 0, api.W, api.H);
+      g.fillRect(0, 0, api.W, api.floor);
 
       // Under the title, how many eyes are left: the battlefield's framed event timer.
       const left = (SG_EYES - spawned + targets.filter((o) => o.kind !== 'lantern' && !o.done).length) / SG_EYES;
@@ -259,9 +260,7 @@ export function shootingGallery(api: MinigameApi): MinigameGame {
         if (cross) {
           g.globalAlpha = Math.max(0, 1 - sh.t / 0.4);
           const cs = 2;
-          if (sh.hit) g.filter = 'sepia(1) saturate(6) hue-rotate(-20deg)';
-          g.drawImage(cross, Math.round(sh.x - (cross.width * cs) / 2), Math.round(sh.y - (cross.height * cs) / 2), cross.width * cs, cross.height * cs);
-          g.filter = 'none';
+          g.drawImage(sh.hit ? filtered(cross, 'sepia(1) saturate(6) hue-rotate(-20deg)') : cross, Math.round(sh.x - (cross.width * cs) / 2), Math.round(sh.y - (cross.height * cs) / 2), cross.width * cs, cross.height * cs);
         }
       }
       g.globalAlpha = 1;

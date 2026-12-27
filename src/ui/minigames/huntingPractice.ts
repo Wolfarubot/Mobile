@@ -1,4 +1,5 @@
 import { SHEETS, sheetRow } from '../../render/monsterSheets';
+import { filtered } from '../../render/canvasFilter';
 import { pixelShadow } from '../../render/pixelShadow';
 import { HUNTER_SHEETS } from '../../render/hunterSheets';
 import { scenePiece } from '../../render/backgrounds';
@@ -25,6 +26,8 @@ const HP_DEPTH_SPEED = { near: 1.1, far: 0.7 };
 /** A golden slime's speed, times a green one's: a little slower on Expert, where everything is quicker. */
 const GOLDEN_SPEED = { normal: 1.35, expert: 1.25 };
 const GOLDEN_CHANCE = 0.12;
+/** What turns the green slime gold. */
+const GOLDEN_LOOK = 'sepia(1) saturate(4) hue-rotate(2deg) brightness(1.15)';
 /**
  * The slime sheet's frames through one hop, as [up to this far through it, frame]: flat on the ground at both ends
  * (the squashed frames only while it's low), round in the air, highest in the middle.
@@ -348,8 +351,7 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
           const k = (s.r * 2.2) / slimeSheet.box[2];
           g.save();
           g.globalAlpha = Math.max(0, Math.min(1, (DEATH_TIME - s.dying) / PUDDLE_FADE));
-          if (s.golden) g.filter = 'hue-rotate(-70deg) saturate(2.2) brightness(1.25)';
-          g.drawImage(dImg, col * F, row * F, F, F, s.x - (slimeSheet.box[0] + slimeSheet.box[2] / 2) * k, s.base + s.r * 0.6 - (slimeSheet.box[1] + slimeSheet.box[3]) * k, F * k, F * k);
+          g.drawImage(s.golden ? filtered(dImg, GOLDEN_LOOK) : dImg, col * F, row * F, F, F, s.x - (slimeSheet.box[0] + slimeSheet.box[2] / 2) * k, s.base + s.r * 0.6 - (slimeSheet.box[1] + slimeSheet.box[3]) * k, F * k, F * k);
           g.restore();
           return;
         }
@@ -366,10 +368,7 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
           const hopT = (s.phase % Math.PI) / Math.PI;
           const col = HOP_FRAMES.find(([until]) => hopT < until)?.[1] ?? 5;
           const k = (s.r * 2.2) / slimeSheet.box[2];
-          g.save();
-          if (s.golden) g.filter = 'hue-rotate(-70deg) saturate(2.2) brightness(1.25)';
-          g.drawImage(sImg, col * F, row * F, F, F, s.x - (slimeSheet.box[0] + slimeSheet.box[2] / 2) * k, y + s.r * 0.6 - (slimeSheet.box[1] + slimeSheet.box[3]) * k, F * k, F * k);
-          g.restore();
+          g.drawImage(s.golden ? filtered(sImg, GOLDEN_LOOK) : sImg, col * F, row * F, F, F, s.x - (slimeSheet.box[0] + slimeSheet.box[2] / 2) * k, y + s.r * 0.6 - (slimeSheet.box[1] + slimeSheet.box[3]) * k, F * k, F * k);
         } else {
           g.fillStyle = s.golden ? '#ffd34d' : '#7be07b';
           g.beginPath();
@@ -426,7 +425,7 @@ export function huntingPractice(api: MinigameApi): MinigameGame {
       v.addColorStop(0, 'rgba(10,30,10,0)');
       v.addColorStop(1, 'rgba(10,30,10,0.45)');
       g.fillStyle = v;
-      g.fillRect(0, 0, api.W, api.H);
+      g.fillRect(0, 0, api.W, api.floor);
     },
   };
 }

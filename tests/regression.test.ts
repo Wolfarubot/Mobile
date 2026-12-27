@@ -287,6 +287,7 @@ describe('Regression Tree', () => {
     expect(g.unlockKillsLeft(def.id)).toBeGreaterThan(0);
     expect(g.canUnlockEnemy(def.id)).toBe(false);
     g.state.regression.tree = { familiarFaces: 1 };
+    expect(g.unlockKillsOf(def.id)).toBe(0);
     expect(g.unlockKillsLeft(def.id)).toBe(0);
     expect(g.unlockEnemy(def.id)).toBe(true);
   });

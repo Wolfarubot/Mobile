@@ -1,3 +1,4 @@
+import { filtered } from '../../render/canvasFilter';
 import type { MinigameApi } from './shell';
 
 /**
@@ -106,9 +107,7 @@ export function drawDpad(g: CanvasRenderingContext2D, p: Dpad, pressed: Record<D
       g.drawImage(btn, Math.round(b.x - s / 2), Math.round(b.y - s / 2), s, s);
       if ((lit?.[d] ?? 0) > 0) {
         // Lighter: the same button brightened.
-        g.filter = 'brightness(1.32) saturate(0.85)';
-        g.drawImage(btn, Math.round(b.x - s / 2), Math.round(b.y - s / 2), s, s);
-        g.filter = 'none';
+        g.drawImage(filtered(btn, 'brightness(1.32) saturate(0.85)'), Math.round(b.x - s / 2), Math.round(b.y - s / 2), s, s);
       }
     }
     const arrow = mgArt(`arrow-${d}`);
@@ -117,9 +116,7 @@ export function drawDpad(g: CanvasRenderingContext2D, p: Dpad, pressed: Record<D
       const as = s * 0.62;
       const ax = Math.round(b.x - as / 2);
       const ay = Math.round(b.y - as / 2 - s * (down ? 0 : 0.06));
-      g.filter = 'brightness(0) opacity(0.55)';
-      g.drawImage(arrow, ax + 2, ay + 2, as, as);
-      g.filter = 'none';
+      g.drawImage(filtered(arrow, 'brightness(0) opacity(0.55)'), ax + 2, ay + 2, as, as);
       g.drawImage(arrow, ax, ay, as, as);
     }
   }

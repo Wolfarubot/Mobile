@@ -547,9 +547,6 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.hunter-dock .beast .ld-spacer {
-  visibility: hidden;
-}
 .hunter-dock .beast .blurb,
 .hunter-dock .beast .drop-line {
   min-width: 0;
@@ -567,33 +564,13 @@ button {
 .hunter-dock .beast .hc-action .buy small {
   font-size: 10px;
 }
-/* A locked monster's card looks like an unlocked one: its drops sit where the progress bar goes. */
-.locked-drops {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  min-height: 24px;
-  max-height: 44px;
-  overflow: hidden;
-  padding: 2px 6px;
-  background: var(--c3);
-  border: 2px solid var(--c0);
-  font-size: 11px;
-  line-height: 18px;
+/* A locked monster's card looks like an unlocked one, with a bar toward unlocking it where its power would be: gold
+   once it's full. */
+.unlock-bar.done i {
+  background: var(--gold) !important;
 }
-.locked-drops .ld-label {
-  font-weight: 800;
-}
-.locked-drops .ld-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  white-space: nowrap;
-}
-.locked-drops .gem-ic {
-  width: 16px;
-  height: 16px;
+.unlock-bar span img {
+  margin-right: 4px;
 }
 .beast .hc-action .unlock-btn {
   width: 88px;

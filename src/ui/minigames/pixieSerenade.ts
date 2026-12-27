@@ -1,5 +1,6 @@
 import type { MinigameApi, MinigameGame } from './shell';
 import { mgArt } from './dpad';
+import { filtered } from '../../render/canvasFilter';
 import { HUNTER_SHEETS } from '../../render/hunterSheets';
 import { SHEETS } from '../../render/monsterSheets';
 import { hunterSheetImage, monsterSheetImage } from '../../render/sprites';
@@ -179,15 +180,18 @@ export function pixieSerenade(api: MinigameApi): MinigameGame {
    * the okay range. Tiled in whole pixels (brighter for a moment when tapped).
    */
   const drawPath = (g: CanvasRenderingContext2D, i: number) => {
-    const lane = pathIn('path-lane', COLORS[i]);
-    const ok = pathIn('path-lane-ok', COLORS[i]);
-    if (!lane || !ok) return;
+    const plainLane = pathIn('path-lane', COLORS[i]);
+    const plainOk = pathIn('path-lane-ok', COLORS[i]);
+    if (!plainLane || !plainOk) return;
+    // Lit for a moment by a hit.
+    const lit = <T extends HTMLCanvasElement>(c: T) => (flash[i] > 0 ? filtered(c, 'brightness(1.25)') : c);
+    const lane = lit(plainLane);
+    const ok = lit(plainOk);
     const s = pathScale();
     const th = 48 * s;
     const y0 = Math.round(lineY() - window());
     const y1 = Math.round(lineY() + window());
     const at = (img: HTMLCanvasElement) => Math.round(laneX(i) - (img.width * s) / 2);
-    if (flash[i] > 0) g.filter = 'brightness(1.25)';
     // Tiles run up from the okay range, so it always meets the pale path on a tile edge, and on off the top.
     for (let y = y0 - th; y > -th; y -= th) g.drawImage(lane, at(lane), y, lane.width * s, th);
     for (let y = y0; y < y1; y += th) {
@@ -196,7 +200,6 @@ export function pixieSerenade(api: MinigameApi): MinigameGame {
     }
     // On past the bottom of the screen (under the phone's bottom bar too).
     for (let y = y1; y < api.H + 160; y += th) g.drawImage(lane, at(lane), y, lane.width * s, th);
-    g.filter = 'none';
   };
 
   return {

@@ -29,6 +29,8 @@ export interface MinigameApi {
   readonly W: number;
   readonly H: number;
   readonly k: number;
+  /** The stage's height to the very bottom of the screen: `H` stops above the phone's bottom bar, shades over the whole scene shouldn't. */
+  readonly floor: number;
   /** How the stage is laid out: 'portrait', or the game's landscape layout. */
   readonly layout: 'portrait' | LandscapeLayout;
   /** Settings → Handedness is left (the D-pad goes on the left in a split layout). */
@@ -204,6 +206,9 @@ export function runMinigame(spec: MinigameSpec): void {
     },
     get H() {
       return H;
+    },
+    get floor() {
+      return full / scale;
     },
     get k() {
       // Its width, or (on a short, wide stage) what a portrait screen of its height would be.

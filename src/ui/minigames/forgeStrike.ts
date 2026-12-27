@@ -332,12 +332,14 @@ export function forgeStrike(api: MinigameApi): MinigameGame {
         const room = mgArt('smithy-wide');
         if (room) {
           g.fillStyle = '#0c0604';
-          g.fillRect(0, 0, api.W, api.H);
+          g.fillRect(0, 0, api.W, api.floor);
           const sc = Math.max(api.W / room.naturalWidth, (api.H * PORTRAIT_ROOM) / room.naturalHeight);
           const rw = room.naturalWidth * sc;
           const rh = room.naturalHeight * sc;
           const ry = api.H - rh;
           g.drawImage(room, Math.round((api.W - rw) / 2), Math.round(ry), Math.round(rw), Math.round(rh));
+          // Under the phone's bottom bar: the planks along the room's front, carried on down.
+          if (api.floor > api.H) g.drawImage(room, 0, room.naturalHeight - 2, room.naturalWidth, 1, Math.round((api.W - rw) / 2), Math.round(ry) + Math.round(rh) - 1, Math.round(rw), Math.ceil(api.floor - api.H) + 2);
           const fade = g.createLinearGradient(0, ry - 1, 0, ry + 90 * k);
           fade.addColorStop(0, 'rgba(12,6,4,1)');
           fade.addColorStop(1, 'rgba(12,6,4,0)');
@@ -353,14 +355,14 @@ export function forgeStrike(api: MinigameApi): MinigameGame {
       dark.addColorStop(0.45, 'rgba(14,4,2,0.35)');
       dark.addColorStop(1, 'rgba(6,2,1,0.7)');
       g.fillStyle = dark;
-      g.fillRect(0, 0, api.W, api.H);
+      g.fillRect(0, 0, api.W, api.floor);
       g.save();
       g.globalCompositeOperation = 'lighter';
       const warm = g.createRadialGradient(vp.x, vp.y, 10 * k, vp.x, vp.y, 230 * k);
       warm.addColorStop(0, `rgba(255,120,30,${0.38 + breathe})`);
       warm.addColorStop(1, 'rgba(255,120,30,0)');
       g.fillStyle = warm;
-      g.fillRect(0, 0, api.W, api.H);
+      g.fillRect(0, 0, api.W, api.floor);
       // The ingot's own light on the anvil and the floor, by its heat (and a flare on each strike).
       const [gc] = glow(hot);
       const lit = Math.max(hot * 0.55, flash * 0.6);

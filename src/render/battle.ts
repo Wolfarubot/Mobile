@@ -13,6 +13,7 @@ import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
 import type { Game, Shooter } from '../core/game';
 import type { ClarityLevel, FxKey } from '../core/state';
+import { filtered } from './canvasFilter';
 import { canvasFont, CJK, fitCanvas, Fx } from './fx';
 import { effectImage, gearImage, hunterSheetImage, monsterSheetImage, sprite, spriteUrl } from './sprites';
 import { HUNTER_SHEETS } from './hunterSheets';
@@ -106,23 +107,10 @@ const BIG_SUMMON_DRAW = 1.8;
 
 
 /** Draws the survivor-style battlefield: the Hunter in the middle, the horde closing in. */
-/** An image's negative (its colours inverted, its transparency kept), made once and kept. */
-const NEGATIVES = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
-function negative(img: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement | HTMLImageElement {
-  let c = NEGATIVES.get(img);
-  if (c) return c;
-  const w = img instanceof HTMLImageElement ? img.naturalWidth : img.width;
-  const h = img instanceof HTMLImageElement ? img.naturalHeight : img.height;
-  if (!w || !h) return img;
-  c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const cg = c.getContext('2d')!;
-  cg.filter = 'invert(1)';
-  cg.drawImage(img, 0, 0);
-  NEGATIVES.set(img, c);
-  return c;
-}
+/** An image's negative (its colours inverted, its transparency kept). */
+const negative = (img: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement | HTMLImageElement => filtered(img, 'invert(1)');
+/** What turns a Hunter's sheet into their dark copy (Divine abilities' clones). */
+const DARK_COPY = 'brightness(0.2) saturate(0)';
 
 /** How long the field is held for the Divine abilities panel. */
 const DIVINE_PRESS_MS = 500;
@@ -1180,8 +1168,7 @@ export class BattleView {
       g.globalAlpha = alpha;
       g.translate(x, y);
       g.scale(CHAR_SCALE, CHAR_SCALE);
-      if (dark) g.filter = 'brightness(0.2) saturate(0)';
-      this.drawHunterSheet(g, who, rnd(x) * 6.28, PLAYER_RADIUS);
+      this.drawHunterSheet(g, who, rnd(x) * 6.28, PLAYER_RADIUS, 0, dark);
       g.restore();
     };
     if (act.dv.fx === 'afterimages' || act.dv.fx === 'clones') {
@@ -1357,8 +1344,7 @@ export class BattleView {
     g.globalAlpha = alpha;
     g.translate(x, y);
     g.scale(CHAR_SCALE, CHAR_SCALE);
-    if (dark) g.filter = 'brightness(0.2) saturate(0)';
-    this.drawHunterSheet(g, who, 0, PLAYER_RADIUS);
+    this.drawHunterSheet(g, who, 0, PLAYER_RADIUS, 0, dark);
     g.restore();
   }
 
@@ -2662,10 +2648,11 @@ export class BattleView {
    * A Hunter's animated idle from their sheet, facing where they aim (rows: down, left, right, up; side-view
    * sheets are mirrored), standing on their shadow. False if they have no sheet or it hasn't loaded.
    */
-  private drawHunterSheet(g: CanvasRenderingContext2D, who: Shooter, aim: number, R: number, phase = 0): boolean {
+  private drawHunterSheet(g: CanvasRenderingContext2D, who: Shooter, aim: number, R: number, phase = 0, dark = false): boolean {
     const sh = HUNTER_SHEETS[who];
-    const img = sh && hunterSheetImage(who);
-    if (!sh || !img) return false;
+    const sheet = sh && hunterSheetImage(who);
+    if (!sh || !sheet) return false;
+    const img = dark ? filtered(sheet, DARK_COPY) : sheet;
     const c = Math.cos(aim);
     const s = Math.sin(aim);
     const row = sh.side ? 0 : Math.abs(c) >= Math.abs(s) ? (c < 0 ? 1 : 2) : s > 0 ? 0 : 3;
@@ -4902,19 +4889,8 @@ const MAX_PICKUPS = 90;
 /** Frames a second for strike effects: a quick thrust, a heavier punch. */
 const STRIKE_FPS = { thrust: 36, fist: 24 };
 
-/** The fist sheet tinted from purple to gold, once. */
-let fistGold: HTMLCanvasElement | null = null;
-function goldFist(src: HTMLImageElement): HTMLCanvasElement {
-  if (fistGold) return fistGold;
-  const c = document.createElement('canvas');
-  c.width = src.naturalWidth;
-  c.height = src.naturalHeight;
-  const x = c.getContext('2d')!;
-  x.filter = 'hue-rotate(125deg) saturate(0.9) brightness(1.4)';
-  x.drawImage(src, 0, 0);
-  fistGold = c;
-  return c;
-}
+/** The fist sheet tinted from purple to gold. */
+const goldFist = (src: HTMLImageElement) => filtered(src, 'hue-rotate(125deg) saturate(0.9) brightness(1.4)');
 
 /**
  * A strike effect turned to its attack, starting at (x, y) and running `len` along angle `a`: a spear's thrust

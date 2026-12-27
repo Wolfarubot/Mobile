@@ -3578,7 +3578,7 @@ export class AppUI {
         <span class="beast-portrait"><canvas class="portrait"></canvas>${MAX_CROWN}<b class="lv-tag hidden"></b></span>
         <div class="info"><div class="card-corner"></div><div class="name"></div><div class="blurb">${def.blurb}</div>${unboundLine(g, def)}</div>
       </div>
-      ${boss || g.state.bestiary[def.id].unlocked ? dropHtml(def, false, g.isUnbound(def.area)) : '<div class="drop-line ld-spacer" aria-hidden="true">&nbsp;</div>'}
+      ${dropHtml(def, false, g.isUnbound(def.area))}
       ${affinityHtml(def, true)}
       <div class="beast-actions"></div>`;
     parent.appendChild(card);
@@ -3626,11 +3626,11 @@ export class AppUI {
         txt('app.buildBeast.spendingEvolutionPoints'),
       );
     } else {
-      // Locked: laid out like an unlocked card's row: a lock where the level goes, what it drops where the progress
-      // bar goes, and a small Unlock button where Empower goes.
+      // Locked: laid out like an unlocked card's row: a lock where "Power" goes, a bar toward unlocking it where the
+      // progress bar goes, and a small Unlock button where Empower goes.
       unlockBtn.classList.add('unlock-btn');
       $('.hc-lv', row).textContent = '🔒';
-      $('.hc-mid', row).innerHTML = `<div class="locked-drops"><span class="ld-label">${txt('app.buildBeast.drops')}</span>${lockedDrops(def)}</div>`;
+      $('.hc-mid', row).innerHTML = '<div class="train-bar unlock-bar"><i></i><span></span></div>';
       $('.hc-action', row).appendChild(unlockBtn);
       actions.appendChild(row);
     }
@@ -3643,9 +3643,15 @@ export class AppUI {
       setHtml($('.name', card), `${def.name}${b.unlocked ? '' : ' <small>locked</small>'}${beastSub(def)}`);
       if (!b.unlocked) {
         const cost = g.unlockCostOf(def.id);
-        // Still waiting on kills in its area: how many more, then the price.
-        const left = g.unlockKillsLeft(def.id);
-        setHtml(unlockBtn, left > 0 ? `${txt('app.buildBeast.unlock')}<small>${txt('app.buildBeast.kills', { v: fmt(left) })}</small>` : `${txt('app.buildBeast.unlock')}<small>🪙 ${fmt(cost)}</small>`);
+        // The bar: kills made in its area toward the ones it asks for, or (one that asks for none) gold toward its price.
+        const need = g.unlockKillsOf(def.id);
+        const have = need > 0 ? g.state.areas[def.area].kills : g.state.gold;
+        const goal = need > 0 ? need : cost;
+        const bar = $('.unlock-bar', row);
+        bar.classList.toggle('done', have >= goal);
+        $('i', bar).style.width = `${Math.min(1, have / goal) * 100}%`;
+        setHtml($('span', bar), `${need > 0 ? '⚔️' : '🪙'} ${fmt(Math.min(have, goal))} / ${fmt(goal)}`);
+        setHtml(unlockBtn, `${txt('app.buildBeast.unlock')}<small>🪙 ${fmt(cost)}</small>`);
         unlockBtn.disabled = !g.canUnlockEnemy(def.id);
         return;
       }
@@ -9731,16 +9737,6 @@ function dropListHtml(e: EnemyDef): string {
   }
   if (lootChance(e.id) > 0) rows.push(`<div class="lore-drop lore-gear">${txt('app.dropListHtml.canAlsoCarryGear')}</div>`);
   return rows.join('');
-}
-
-/** A locked monster's drops for its card's row: each material's icon and name (rarer ones in their rarity's colour). */
-function lockedDrops(e: EnemyDef): string {
-  const one = (m: MaterialId, color?: string) => `<span class="ld-item">${gemHtml(m)}<b${color ? ` style="color:${color}"` : ''}>${materialDef(m).name}</b></span>`;
-  const extra = enemyExtraDrops(e).map((d) => {
-    const r = dropRarity(d.share);
-    return one(d.material, r === 'common' ? undefined : RARITIES[r].color);
-  });
-  return [one(e.material), ...extra].join('');
 }
 
 /** An enemy's drops line (`rarity`: tag the rarer drops with how rare they are; the full lists always do). */

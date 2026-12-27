@@ -2172,6 +2172,7 @@ describe('Equipment', () => {
     const api = {
       W: 400,
       H: 760,
+      floor: 760,
       k: 1,
       layout: 'portrait' as const,
       leftHanded: false,
@@ -4122,6 +4123,7 @@ describe('Equipment', () => {
     expect(enemyUnlockKills(enemyDef('venomGolem'))).toBe(850_000);
     expect(enemyUnlockKills(enemyDef('twiggling'))).toBe(0); // the first two areas need none
     expect(g.unlockEnemy('basilisk')).toBe(false);
+    expect(g.unlockKillsOf('basilisk')).toBe(89_000);
     expect(g.unlockKillsLeft('basilisk')).toBe(89_000);
     g.state.areas.mines.kills = 88_999;
     expect(g.canUnlockEnemy('basilisk')).toBe(false);
