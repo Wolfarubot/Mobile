@@ -1,0 +1,124 @@
+{
+ "version": "1.6.1",
+ "description": {
+  "en-US": {
+   "from": [
+    "bounce meteors back into space and more",
+    "lead a stampede of Norms through a meteorite storm and more"
+   ],
+   "to": "form mobs of slime and stampede with Norm, and more"
+  },
+  "es-ES": {
+   "from": [
+    "devuelve meteoritos al espacio y mucho más",
+    "guía una estampida de Norms bajo una lluvia de meteoritos y mucho más"
+   ],
+   "to": "forma hordas de limos y sal en estampida con Norm, y mucho más"
+  },
+  "es-MX": {
+   "from": [
+    "devuelve meteoritos al espacio y mucho más",
+    "guía una estampida de Norms bajo una lluvia de meteoritos y mucho más"
+   ],
+   "to": "forma hordas de limos y sal en estampida con Norm, y mucho más"
+  },
+  "fr-FR": {
+   "from": [
+    "renvoyez des météores dans l'espace et bien plus",
+    "menez une ruée de Norm sous une pluie de météorites et bien plus"
+   ],
+   "to": "formez des hordes de slimes et ruez-vous avec Norm, et bien plus"
+  },
+  "de-DE": {
+   "from": [
+    "schmettere Meteoriten zurück ins All und vieles mehr",
+    "führe eine Stampede von Norms durch einen Meteoritenregen und vieles mehr"
+   ],
+   "to": "bilde Schleimhorden und stürme mit Norm los, und vieles mehr"
+  },
+  "pt-BR": {
+   "from": [
+    "rebata meteoros de volta para o espaço e muito mais",
+    "lidere um estouro de Norms sob uma chuva de meteoritos e muito mais"
+   ],
+   "to": "forme hordas de gosmas e dispare em estouro com o Norm, e muito mais"
+  },
+  "it": {
+   "from": [
+    "rispedisci le meteore nello spazio e molto altro",
+    "guida una carica di Norm sotto una pioggia di meteoriti e molto altro"
+   ],
+   "to": "forma orde di melme e vai alla carica con Norm, e molto altro"
+  },
+  "tr": {
+   "from": [
+    "meteorları uzaya geri sektir ve dahası",
+    "meteor yağmurunda bir Norm izdihamına önderlik et ve dahası"
+   ],
+   "to": "balçık sürüleri oluşturup Norm'la izdihama katıl ve dahası"
+  },
+  "id": {
+   "from": [
+    "pantulkan meteor kembali ke angkasa",
+    "pimpin serbuan Norm menembus hujan meteorit"
+   ],
+   "to": "bentuk kawanan lendir dan menyerbu bersama Norm"
+  },
+  "ja": {
+   "from": [
+    "隕石を宇宙へ打ち返す",
+    "隕石の雨の中ノームの大群を率いて駆け抜ける"
+   ],
+   "to": "スライムの群れを作ってノームと大行進する"
+  },
+  "ko": {
+   "from": [
+    "유성을 우주로 되받아치는",
+    "쏟아지는 운석 사이로 우주 슬라임 놈의 무리를 이끄는"
+   ],
+   "to": "슬라임 무리를 이루어 우주 슬라임 놈과 함께 질주하는"
+  },
+  "zh-Hans": {
+   "from": [
+    "把流星弹回太空",
+    "带领一大群诺姆穿过陨石雨"
+   ],
+   "to": "组成史莱姆大军，和诺姆一起狂奔"
+  },
+  "zh-Hant": {
+   "from": [
+    "把流星彈回太空",
+    "帶領一大群諾姆穿過隕石雨"
+   ],
+   "to": "組成史萊姆大軍，和諾姆一起狂奔"
+  },
+  "ru": {
+   "from": [
+    "отбивайте метеориты обратно в космос",
+    "ведите лавину Нормов под дождём метеоритов"
+   ],
+   "to": "собирайте толпы слизней и мчитесь лавиной вместе с Нормом"
+  },
+  "pl": {
+   "from": [
+    "odbijaj meteoryty z powrotem w kosmos",
+    "prowadź szarżę Normów w deszczu meteorytów"
+   ],
+   "to": "twórz hordy szlamów i szarżuj z Normem"
+  },
+  "vi": {
+   "from": [
+    "đánh bật thiên thạch trở lại vũ trụ",
+    "dẫn cả đàn Norm băng qua mưa thiên thạch"
+   ],
+   "to": "tập hợp bầy slime và càn quét cùng Norm"
+  },
+  "th": {
+   "from": [
+    "ตีอุกกาบาตกลับสู่อวกาศ",
+    "พาฝูงนอร์มฝ่าฝนอุกกาบาต"
+   ],
+   "to": "รวมฝูงสไลม์แล้วตะลุยไปกับนอร์ม"
+  }
+ }
+}
