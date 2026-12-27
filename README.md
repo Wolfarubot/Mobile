@@ -211,6 +211,10 @@ npm run ios        # opens Xcode → pick a device → Run
 - Replace procedural art with a commissioned sprite set
 - Release signing & Play Store listing (`./gradlew bundleRelease`)
 
+## Ads
+
+`tools/ads/` makes the vertical video ads from real gameplay: `record.cjs` records a staged scene (`scenes.cjs`: a dev preset, who's on the field, what's started) frame by frame on a held clock, and `compose.cjs` cuts scenes into an ad (`specs.cjs`: the shots, captions, sounds and end card) at 1080×1920. Working files go in `$ADS_DIR` (`ads-out/`, not committed).
+
 ## Accounts (Firebase Authentication)
 
 Menu → Account signs in with Google, Apple or an email address (`src/ui/account.ts`). The Firebase JavaScript SDK holds the account everywhere; in a browser Google and Apple use Firebase's pop-up, and in the Android/iOS apps they sign in natively through `@capacitor-firebase/authentication` (`skipNativeAuth: true` in `capacitor.config.ts`) and hand the credential to the JavaScript SDK. Email and password go straight through the JavaScript SDK. Firebase loads only when needed, and the account signed in last time is restored at start-up.
