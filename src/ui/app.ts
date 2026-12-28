@@ -186,7 +186,7 @@ import { COOLDOWN_POSITIONS, deserialize, newGame, EMPOWER_AMOUNTS, TAB_IDS, TRA
 import { drawEventBackdrop, loadMonsterArt, portraitsDrawn, queuePortrait } from '../render/battle';
 import { drawFramedBar, drawFramedSegments, TIMER_COLOR } from '../render/hudBars';
 import { adStatus, showRewardedAd, type AdSpot } from './ads';
-import { askNotifications, notificationsAvailable } from './notify';
+import { askNotifications, notificationsAllowed, notificationsAvailable } from './notify';
 import { GEM_PACKS, loadPrices, purchase, REMOVE_ADS, restorePurchases, STORE_TEST_MODE, type Product } from './store';
 import { gearIconUrl, spriteUrl } from '../render/sprites';
 import { warmPictures } from './warmup';
@@ -7767,6 +7767,26 @@ export class AppUI {
 
   // ---- Settings ----
 
+  /** Settings → Notifications: shown while the phone isn't letting them through, with a button when it can still be asked. */
+  private notifyAllowCard(): HTMLElement {
+    const card = el('div', 'card setting notify-allow');
+    card.hidden = true;
+    const draw = async () => {
+      const allowed = await notificationsAllowed();
+      card.hidden = allowed === 'yes';
+      card.innerHTML = `<div class="setting-name">${txt(allowed === 'ask' ? 'notify.allowTitle' : 'notify.blockedTitle')}</div><p>${txt(allowed === 'ask' ? 'notify.allowBody' : 'notify.blockedBody')}</p>${allowed === 'ask' ? `<button class="buy">${txt('notify.allow')}</button>` : ''}`;
+      card.querySelector('button')?.addEventListener('click', () => void askNotifications().then(draw));
+    };
+    void draw();
+    // Back from the phone's own settings, it may have changed.
+    const back = () => {
+      if (!card.isConnected) document.removeEventListener('visibilitychange', back);
+      else if (!document.hidden) void draw();
+    };
+    document.addEventListener('visibilitychange', back);
+    return card;
+  }
+
   /**
    * Settings' Audio card: a switch and a volume slider for all audio, and under it the same for music and for sound
    * effects (greyed out while all audio is off). Sliders apply as they move and save when let go.
@@ -8048,8 +8068,22 @@ export class AppUI {
         st.autoEvoPopup = v === 'ask';
       },
     );
-    // Phone notifications while away (the phone apps only): turning one on asks the phone's permission if it hasn't yet.
+    choices(
+      tx('tip.settings.title'),
+      tx('tip.settings.body'),
+      [
+        ['simple', tx('tip.settings.simple')],
+        ['advanced', tx('tip.settings.advanced')],
+      ],
+      () => (st.advancedTips ? 'advanced' : 'simple'),
+      (v) => {
+        st.advancedTips = v === 'advanced';
+        this.applySettings();
+      },
+    );
     if (notificationsAvailable()) {
+      section('notify', txt('app.openSettings.section.notify'));
+      body.appendChild(this.notifyAllowCard());
       for (const [k, title, blurb] of [
         ['notifyOffline', txt('notify.offlineSetting'), txt('notify.offlineSettingBody')],
         ['notifyEnergy', txt('notify.energySetting'), txt('notify.energySettingBody')],
@@ -8064,28 +8098,10 @@ export class AppUI {
           () => (st[k] ? 'on' : 'off'),
           (v) => {
             st[k] = v === 'on';
-            if (st[k]) {
-              st.notifyAsked = true;
-              void askNotifications();
-            }
           },
         );
       }
     }
-
-    choices(
-      tx('tip.settings.title'),
-      tx('tip.settings.body'),
-      [
-        ['simple', tx('tip.settings.simple')],
-        ['advanced', tx('tip.settings.advanced')],
-      ],
-      () => (st.advancedTips ? 'advanced' : 'simple'),
-      (v) => {
-        st.advancedTips = v === 'advanced';
-        this.applySettings();
-      },
-    );
     section('audio', txt('app.openSettings.section.audio'));
     body.appendChild(this.audioSettings());
 

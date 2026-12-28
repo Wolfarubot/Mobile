@@ -5,6 +5,9 @@
  * They're scheduled as the game goes to the background, and also every minute while it's open (kept a few minutes
  * ahead, so they never go off while you're playing): the moment the app is put away, a phone may not let it finish
  * anything new. Coming back cancels them.
+ *
+ * The phone has to allow them. It's asked once per phone, the first time the player comes back from being away, and
+ * Settings → Notifications asks too, or says when the phone has them turned off.
  */
 import { Capacitor } from '@capacitor/core';
 import type { Game } from '../core/game';
@@ -17,12 +20,18 @@ const ENERGY_ID = 2;
 /** While the game is open, a notification is never set for sooner than this (seconds). */
 const OPEN_LEAD = 180;
 
-let plugin: Promise<Plugin | null> | null = null;
+/**
+ * The plugin, held in an object: a promise must never settle with a Capacitor plugin itself. It answers to every name,
+ * `then` too, so the promise would take it for another promise and wait for it for ever.
+ */
+let plugin: Promise<{ api: Plugin } | null> | null = null;
+/** This phone has been asked (kept on the phone, not in the save: a save can move to a phone that hasn't been). */
+const ASKED_KEY = 'pocket-hunter-notify-asked';
 const native = (): boolean => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LocalNotifications');
 
-function load(): Promise<Plugin | null> {
+function load(): Promise<{ api: Plugin } | null> {
   plugin ??= native()
-    ? import('@capacitor/local-notifications').then((m) => m.LocalNotifications).catch(() => null)
+    ? import('@capacitor/local-notifications').then((m) => ({ api: m.LocalNotifications })).catch(() => null)
     : Promise.resolve(null);
   return plugin;
 }
@@ -30,9 +39,36 @@ function load(): Promise<Plugin | null> {
 /** Whether notifications exist on this device (the phone apps; not the web version). */
 export const notificationsAvailable = native;
 
-/** Asks the phone's permission for notifications (the phone asks only once; later calls return its answer). */
+/** What the phone says: `ask` when it can still be asked, `blocked` when only its own settings can turn them on. */
+export type NotifyAllowed = 'yes' | 'ask' | 'blocked';
+
+export async function notificationsAllowed(): Promise<NotifyAllowed> {
+  const p = (await load())?.api;
+  if (!p) return 'blocked';
+  try {
+    const { display } = await p.checkPermissions();
+    return display === 'granted' ? 'yes' : display === 'denied' ? 'blocked' : 'ask';
+  } catch {
+    return 'blocked';
+  }
+}
+
+/** Back from being away: asks, if this phone never has (a player who said no isn't asked again). */
+export async function askNotificationsOnce(): Promise<void> {
+  const p = (await load())?.api;
+  if (!p) return;
+  try {
+    if (localStorage.getItem(ASKED_KEY) || (await p.checkPermissions()).display !== 'prompt') return;
+    localStorage.setItem(ASKED_KEY, '1');
+  } catch {
+    return;
+  }
+  await askNotifications();
+}
+
+/** Asks the phone's permission for notifications (a phone that has its answer gives it back without asking). */
 export async function askNotifications(): Promise<boolean> {
-  const p = await load();
+  const p = (await load())?.api;
   if (!p) return false;
   try {
     const now = await p.checkPermissions();
@@ -49,7 +85,7 @@ export async function askNotifications(): Promise<boolean> {
  * times); otherwise it's open, and they're kept at least OPEN_LEAD ahead.
  */
 export async function scheduleNotifications(g: Game, leaving: boolean): Promise<void> {
-  const p = await load();
+  const p = (await load())?.api;
   if (!p) return;
   try {
     if ((await p.checkPermissions()).display !== 'granted') return;
@@ -75,7 +111,7 @@ export async function scheduleNotifications(g: Game, leaving: boolean): Promise<
 
 /** Back in the game: nothing pending, and the ones already shown are cleared. */
 export async function clearNotifications(): Promise<void> {
-  const p = await load();
+  const p = (await load())?.api;
   if (!p) return;
   try {
     await p.cancel({ notifications: [{ id: OFFLINE_ID }, { id: ENERGY_ID }] });

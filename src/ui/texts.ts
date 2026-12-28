@@ -704,8 +704,13 @@ section(
     offlineSettingBody: "A notification when you've been away long enough that your offline gains are full.",
     energySetting: 'Energy notification',
     energySettingBody: 'A notification when your Event energy is full again.',
+    allowTitle: 'Allow notifications',
+    allowBody: "Your phone hasn't allowed Pocket Hunter to send notifications yet.",
+    allow: 'Allow',
+    blockedTitle: 'Notifications are blocked',
+    blockedBody: "Your phone is blocking Pocket Hunter's notifications. You can turn them on in your phone's settings, under Notifications.",
   },
-  { note: 'Phone notifications sent while the game is closed (the titles and bodies are shown by the phone, plain text), and their two Settings switches.' },
+  { note: 'Phone notifications sent while the game is closed (the titles and bodies are shown by the phone, plain text), their two Settings switches, and the card above those while the phone is not letting them through.' },
 );
 section(
   TT,
@@ -2518,6 +2523,7 @@ section(Screens, 'app.evoStatLines', "Evo stat lines (evoStatLines)", {
 section(Screens, 'app.openSettings.section', 'Settings · section headings', {
     feedback: 'Feedback',
     gameplay: 'Gameplay',
+    notify: 'Notifications',
     audio: 'Audio',
     controls: 'Controls',
     text: 'Text',
