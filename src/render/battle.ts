@@ -7,15 +7,15 @@ import { battleSfx as sfx } from '../ui/sound';
 import { MAGIC_SFX, SFX } from '../ui/sfxConfig';
 import { detail, detailStep } from './detail';
 import { drawFrame, mirrored } from './frameBounds';
-import { areaDef, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
-import { hyp, SHIELD_RUSH, newestOfKind, puddleKind, zoneKind, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
+import { areaDef, BOOST_IDS, BOOSTS, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type BoostId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
+import { hyp, SHIELD_RUSH, newestOfKind, puddleKind, zoneKind, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type CooldownView, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
 import type { Game, Shooter } from '../core/game';
 import type { ClarityLevel, FxKey } from '../core/state';
 import { filtered } from './canvasFilter';
 import { canvasFont, CJK, fitCanvas, Fx } from './fx';
-import { effectImage, gearImage, hunterSheetImage, monsterSheetImage, sprite, spriteUrl } from './sprites';
+import { effectImage, gearIconUrl, gearImage, hunterSheetImage, monsterSheetImage, sprite, spriteUrl } from './sprites';
 import { HUNTER_SHEETS } from './hunterSheets';
 import { EFFECTS, type EffectKey } from './effectSheets';
 import { areaBackground, areaScene, drawVignette, RIFT_WINGS, type SceneProp } from './backgrounds';
@@ -4344,6 +4344,9 @@ const EDGE_PIXELS: Record<string, string[]> = {
   'SUMMONING!': ['#ff8ad8', '#e040c0', '#b020a0', '#2a2a7a', '#3a3aa0'],
 };
 
+/** An icon on the cooldown bar: an ability recharging, or a gem boost (`boost`) running out. */
+type BarIcon = Omit<CooldownView, 'tint'> & { tint?: CooldownView['tint']; boost?: BoostId };
+
 /** How many steps a cooldown icon fills in (it's some 26 px tall). */
 const CD_STEPS = 40;
 
@@ -4352,6 +4355,9 @@ const CD_STEPS = 40;
  * is greyed out and refills with colour from the top down; when it's ready it gives a little pulse. Icons are
  * as tall as the DPS meter and share its row (leaving it room); when a row is full the rest go in a second
  * row, further in from the edge (below the icons and the meter, at the top).
+ *
+ * Boosts bought with gems come first, framed in gold: full when bought, their colour drains from the top down as the
+ * time runs out. They show even with the ability icons off, and tapping one opens their pop-up (app.ts, openBoosts).
  */
 class CooldownBar {
   readonly el: HTMLDivElement;
@@ -4393,7 +4399,8 @@ class CooldownBar {
     if (t - this.updated < (detailStep ? 125 : 66) - 4) return;
     this.updated = t;
     const st = this.game.state.settings;
-    const list = st.cooldowns ? this.field.cooldowns() : [];
+    const boosts = BOOST_IDS.filter((id) => this.game.boostLeft(id) > 0).map((id): BarIcon => ({ key: `boost:${id}`, icon: '', name: BOOSTS[id].name, progress: this.game.boostShare(id), boost: id }));
+    const list: BarIcon[] = st.cooldowns ? [...boosts, ...this.field.cooldowns()] : boosts;
     const pos = st.cooldownPos;
     const cls = `cd-bar cd-${pos}${list.length ? '' : ' hidden'}`;
     if (this.el.className !== cls) this.el.className = cls;
@@ -4433,9 +4440,10 @@ class CooldownBar {
         el.title = c.name;
         // An ability-pack icon (a Hunter's special: that Hunter's own) in its damage type's colours, or the Hunter's.
         const art = c.art ?? HUNTER_ICONS[c.key as keyof typeof HUNTER_ICONS];
-        const icon = art ? '<img class="ei" alt="">' : c.icon;
+        const icon = c.boost ? `<img class="ei" alt="" src="${gearIconUrl(BOOSTS[c.boost].icon)}">` : art ? '<img class="ei" alt="">' : c.icon;
         el.innerHTML = `<span class="cd-gray">${icon}</span><span class="cd-color">${icon}</span><i class="cd-line"></i>`;
-        if (art) void tintedIconUrl(art, c.tint).then((url) => el.querySelectorAll('img').forEach((im) => (im.src = url)));
+        if (c.boost) el.classList.add('cd-boost');
+        else if (art && c.tint) void tintedIconUrl(art, c.tint).then((url) => el.querySelectorAll('img').forEach((im) => (im.src = url)));
         ic = { el, color: el.querySelector('.cd-color') as HTMLSpanElement, line: el.querySelector('.cd-line') as HTMLElement, ready: c.progress >= 1, shown: -1 };
         this.icons.set(c.key, ic);
         // A Divine ability: with auto use off, a tap once it's charged uses it (auto use is switched in the panel a
@@ -4455,12 +4463,14 @@ class CooldownBar {
       if (target.children[at] !== ic.el) target.insertBefore(ic.el, target.children[at] ?? null);
       // The coloured copy shows from the top down as it recharges, in steps of about a pixel (moving it every frame
       // repainted every icon every frame, waiting ones and full ones included).
-      const at100 = Math.floor((Math.max(0, Math.min(1, c.progress)) * CD_STEPS)) * (100 / CD_STEPS);
+      // A boost runs the other way: its colour sinks as its time goes, with a sliver left to the very end.
+      const steps = Math.max(0, Math.min(1, c.progress)) * CD_STEPS;
+      const at100 = (c.boost ? Math.ceil(steps) : Math.floor(steps)) * (100 / CD_STEPS);
       if (at100 !== ic.shown) {
         ic.shown = at100;
-        ic.color.style.clipPath = `inset(0 0 ${100 - at100}% 0)`;
+        ic.color.style.clipPath = c.boost ? `inset(${100 - at100}% 0 0 0)` : `inset(0 0 ${100 - at100}% 0)`;
         // Fancy: a glowing line where the colour meets the grey.
-        ic.line.style.top = `${at100}%`;
+        ic.line.style.top = `${c.boost ? 100 - at100 : at100}%`;
       }
       ic.line.classList.toggle('hidden', st.cooldownStyle !== 'fancy' || c.progress >= 1);
       if (c.divine !== undefined) {

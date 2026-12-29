@@ -250,6 +250,13 @@ function readTabOrder(v: unknown): TabId[] {
   return order;
 }
 
+/** A boost running: its bonus, seconds left, and the seconds it had when last bought (its icon drains against that). */
+export interface Boost {
+  value: number;
+  left: number;
+  full: number;
+}
+
 export interface GameState {
   version: number;
   gold: number;
@@ -387,8 +394,8 @@ export interface GameState {
   events: Record<string, EventState>;
   /** Permanent upgrade items owned (PREMIUM_ITEMS ids). */
   premium: string[];
-  /** Boosts running (Exalted Gems, the Shop): each kind's bonus and seconds left. */
-  boosts: Partial<Record<BoostId, { value: number; left: number }>>;
+  /** Boosts running (Exalted Gems, the Shop): each kind's bonus, seconds left, and what it had when last bought (`full`). */
+  boosts: Partial<Record<BoostId, Boost>>;
   /** Today's items on sale in the Shop. */
   shop: { day: string; items: string[] };
   /** The Monster Merchant's materials today, and those already traded today. */
@@ -1047,13 +1054,17 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       return out;
     })(),
     boosts: (() => {
-      const b = (data.boosts ?? {}) as Record<string, { value?: unknown; left?: unknown }>;
-      const out: Partial<Record<BoostId, { value: number; left: number }>> = {};
+      const b = (data.boosts ?? {}) as Record<string, { value?: unknown; left?: unknown; full?: unknown }>;
+      const out: Partial<Record<BoostId, Boost>> = {};
       for (const id of BOOST_IDS) {
         const v = b[id];
         if (!v || typeof v.left !== 'number' || !Number.isFinite(v.left) || v.left <= 0) continue;
         const tier = BOOST_TIERS.find((t) => t.gems / 100 === v.value);
-        if (tier) out[id] = { value: tier.gems / 100, left: Math.min(BOOST_MAX_SEC, v.left) };
+        if (!tier) continue;
+        const left = Math.min(BOOST_MAX_SEC, v.left);
+        // Saves from before `full`: the tier's own time (or what's left, if more was added).
+        const full = typeof v.full === 'number' && Number.isFinite(v.full) ? v.full : tier.minutes * 60;
+        out[id] = { value: tier.gems / 100, left, full: Math.min(BOOST_MAX_SEC, Math.max(left, full)) };
       }
       return out;
     })(),

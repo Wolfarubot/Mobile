@@ -1365,7 +1365,33 @@ describe('Shops', () => {
     const c = rich();
     c.state.gems = 100;
     c.buyBoost('drops', 2);
-    expect(deserialize(serialize(c.state))!.boosts.drops).toEqual({ value: 0.75, left: 3600 });
+    expect(deserialize(serialize(c.state))!.boosts.drops).toEqual({ value: 0.75, left: 3600, full: 3600 });
+  });
+
+  it("a boost's share left (its icon) runs from full to nothing, starting over when time is added", () => {
+    const g = rich();
+    g.state.gems = 1000;
+    expect(g.boostShare('gold')).toBe(0);
+    g.buyBoost('gold', 1); // 30 minutes
+    expect(g.boostShare('gold')).toBe(1);
+    g.tick(15 * 60);
+    expect(g.boostShare('gold')).toBeCloseTo(0.5);
+    g.buyBoost('gold', 1); // 45 minutes in all
+    expect(g.boostShare('gold')).toBe(1);
+    g.tick(15 * 60);
+    expect(g.boostShare('gold')).toBeCloseTo(2 / 3);
+    // Kept through a save and time away.
+    const back = new Game(deserialize(serialize(g.state))!, noCrit);
+    expect(back.boostShare('gold')).toBeCloseTo(2 / 3);
+    back.state.lastSeen = 0;
+    back.applyOffline(15 * 60 * 1000);
+    expect(back.boostShare('gold')).toBeCloseTo(1 / 3);
+    // A save from before the full time was kept: the tier's own time, or what's left if that's more.
+    const old = JSON.parse(serialize(g.state));
+    old.boosts = { gold: { value: 0.5, left: 600 }, damage: { value: 0.5, left: 7200 } };
+    const read = deserialize(JSON.stringify(old))!.boosts;
+    expect(read.gold).toEqual({ value: 0.5, left: 600, full: 1800 });
+    expect(read.damage).toEqual({ value: 0.5, left: 7200, full: 7200 });
   });
 
   it('training is open from the start', () => {

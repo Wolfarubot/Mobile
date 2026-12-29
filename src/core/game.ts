@@ -2315,6 +2315,12 @@ export class Game {
     return this.state.boosts[kind]?.left ?? 0;
   }
 
+  /** How much of a kind's boost is left, 1 (just bought) to 0 (none runs). */
+  boostShare(kind: BoostId): number {
+    const b = this.state.boosts[kind];
+    return b && b.left > 0 ? Math.min(1, b.left / b.full) : 0;
+  }
+
   /** Whether a tier (BOOST_TIERS index) can be bought: none of that kind running, or the same tier (adding time). */
   canBoost(kind: BoostId, tier: number): boolean {
     const t = BOOST_TIERS[tier];
@@ -2329,7 +2335,8 @@ export class Game {
     const t = BOOST_TIERS[tier];
     this.state.gems -= t.gems;
     const left = this.boostLeft(kind);
-    this.state.boosts[kind] = { value: t.gems / 100, left: left + t.minutes * 60 };
+    const full = left + t.minutes * 60;
+    this.state.boosts[kind] = { value: t.gems / 100, left: full, full };
     this.rev++;
     return true;
   }
@@ -5238,7 +5245,7 @@ export class Game {
     const left0 = Object.fromEntries(timed.map((id) => [id, s.buffs[id] ?? 0])) as Record<MinigameId, number>;
     const echo0 = { ...s.echo };
     // Boosts too: each stretch is farmed with the boosts still running then.
-    const boost0 = Object.fromEntries(Object.entries(s.boosts).map(([k, b]) => [k, { ...b! }])) as Partial<Record<BoostId, { value: number; left: number }>>;
+    const boost0 = Object.fromEntries(Object.entries(s.boosts).map(([k, b]) => [k, { ...b! }])) as GameState['boosts'];
     const boostEnds = Object.values(boost0).map((b) => b!.left);
     const cuts = [...new Set([0, seconds, ...[...timed.flatMap((id) => [left0[id], echo0[id] ?? 0]), ...boostEnds].filter((t) => t > 0 && t < seconds)])].sort((x, y) => x - y);
     for (let i = 0; i + 1 < cuts.length; i++) {
@@ -5247,7 +5254,7 @@ export class Game {
       if (span <= 0) continue;
       for (const id of timed) s.buffs[id] = Math.max(0, left0[id] - from);
       for (const id of Object.keys(echo0) as MinigameId[]) s.echo[id] = Math.max(0, echo0[id]! - from);
-      for (const id of Object.keys(boost0) as BoostId[]) s.boosts[id] = { value: boost0[id]!.value, left: boost0[id]!.left - from };
+      for (const id of Object.keys(boost0) as BoostId[]) s.boosts[id] = { ...boost0[id]!, left: boost0[id]!.left - from };
       add(s.area, withYou, this.accrue(s.area, this.ratesFor(s.area, withYou, OFFLINE_EFFICIENCY * dream), span, true));
       for (const area of AREAS) {
         const group = this.stationedIn(area.id);
@@ -5283,7 +5290,7 @@ export class Game {
     }
     // The buffs and boosts ran down over the time away.
     s.boosts = {};
-    for (const id of Object.keys(boost0) as BoostId[]) if (boost0[id]!.left - away > 0) s.boosts[id] = { value: boost0[id]!.value, left: boost0[id]!.left - away };
+    for (const id of Object.keys(boost0) as BoostId[]) if (boost0[id]!.left - away > 0) s.boosts[id] = { ...boost0[id]!, left: boost0[id]!.left - away };
     for (const id of timed) if (left0[id] > 0) s.buffs[id] = Math.max(0, left0[id] - away);
     for (const id of Object.keys(s.expertBuffs) as MinigameId[]) {
       if (EXPERT_BUFFS[id]?.kind !== 'timed') continue;

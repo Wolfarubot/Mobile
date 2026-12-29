@@ -181,6 +181,8 @@ async function boot(): Promise<void> {
       observe(obs.area);
       return;
     }
+    // Boosts bought or running out show on the battlefield being watched too.
+    obs.game.state.boosts = structuredClone(game.state.boosts);
     const key = gearKey(group);
     if (key === obs.gear) return;
     obs.gear = key;

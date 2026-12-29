@@ -530,6 +530,8 @@ export class AppUI {
   private panel = $('#panel');
   private modal = $('#modal');
   private modalClose: (() => void) | null = null;
+  /** Keeps an open pop-up's numbers current (the boosts' time left), until it closes. */
+  private modalRefresh: (() => void) | null = null;
   /** The open full-screen Hunter view, with its own refreshers. */
   private detail: { el: HTMLElement; refreshers: Array<() => void> } | null = null;
   /** A card shown over the Battle Field (e.g. a crafting recipe), with its own refresh. */
@@ -648,8 +650,8 @@ export class AppUI {
     });
     setHtml($('#shardLine .sl-icon'), sprite(SHARD_ICON));
     $('#mailBtn').addEventListener('click', () => this.openMailbox());
-    // The boosts running (Shop → Boosts), each with its time left; tapping one opens the Shop.
-    $('#boostDock').addEventListener('click', (e) => (e.target as HTMLElement).closest('.bd-chip') && this.openShop());
+    // The boosts running (Shop → Boosts) sit among the cooldown icons (battle.ts); tapping one tells its bonus and time.
+    $('.battle-wrap').addEventListener('click', (e) => (e.target as HTMLElement).closest('.cd-boost') && this.openBoosts());
     $('#mailBtn').title = txt('popup.mailbox.button');
     // Any tap may change what the cached rates and DPS show (training, stationing, equipping): recompute them.
     document.addEventListener('pointerdown', () => this.shownCache.clear(), true);
@@ -892,17 +894,6 @@ export class AppUI {
     const mailBtn = $('#mailBtn');
     mailBtn.classList.toggle('hidden', !s.mailbox.length);
     mailBtn.classList.toggle('mail-low', s.settings.dps && s.settings.dpsCorner === 'tl');
-    // Boosts running: under the DPS meter (or in its corner when it's off), each with its time left.
-    const running = BOOST_IDS.filter((k) => g.boostLeft(k) > 0);
-    const dock = $('#boostDock');
-    const mailHere = !!s.mailbox.length && s.settings.dpsCorner === 'tl';
-    dock.className = `boost-dock bd-${s.settings.dpsCorner}${s.settings.dps ? ' bd-after' : ''}${mailHere ? ' bd-mail' : ''}${running.length ? '' : ' hidden'}`;
-    setHtml(
-      dock,
-      running
-        .map((k) => `<button type="button" class="bd-chip" data-k="${k}" title="${esc(BOOSTS[k].text(g.boostBonus(k)))}">${sprite(BOOSTS[k].icon)}<b>+${Math.round(g.boostBonus(k) * 100)}%</b><span>${clockText(g.boostLeft(k))}</span></button>`)
-        .join(''),
-    );
     setText($('.mail-count', mailBtn), s.mailbox.length > 1 ? String(s.mailbox.length) : '');
     // The quest log's button only appears once you've reached the Restless Graveyard.
     $('#questBtn').classList.toggle('hidden', !g.questsOpen);
@@ -924,6 +915,7 @@ export class AppUI {
 
     for (const r of this.refreshers) r();
     if (this.detail) for (const r of this.detail.refreshers) r();
+    this.modalRefresh?.();
   }
 
   // ---- Hunters tab: your Hunter's training + the Hunter Guild ----
@@ -6403,6 +6395,35 @@ export class AppUI {
     return card;
   }
 
+  /** Everything bought with gems, added up by kind, a row each ('' for nothing yet): the Shop's Total bonuses, and Account. */
+  private gemBonusRows(): string {
+    const g = this.game;
+    // A boost running counts too, multiplied on top of the items (and named with its time left).
+    const boostOf = (k: (typeof PREMIUM_IDS)[number]) => ((BOOST_IDS as string[]).includes(k) ? g.boostBonus(k as BoostId) : 0);
+    return PREMIUM_IDS.filter((k) => g.premiumBonus(k) > 0 || boostOf(k) > 0)
+      .map((k) => {
+        const d = PREMIUM_UPGRADES[k];
+        const owned = PREMIUM_ITEMS.filter((it) => it.kind === k && g.ownsPremium(it.id)).map((it) => `<span style="color:${RARITIES[it.rarity].color}">${premiumName(it)}</span>`);
+        const boost = boostOf(k);
+        if (boost > 0) owned.push(`<span class="so-boost">${BOOSTS[k as BoostId].name} +${Math.round(boost * 100)}% (${fmtTime(g.boostLeft(k as BoostId))})</span>`);
+        const total = (1 + g.premiumBonus(k)) * (1 + boost) - 1;
+        return `<div class="so-row${boost > 0 ? ' boosted' : ''}">${sprite(d.icon)}<span><b>${d.text(total)}</b><small>${owned.join(' · ')}</small></span></div>`;
+      })
+      .join('');
+  }
+
+  /** Account → Gem Bonuses: the permanent upgrades owned and the boosts running. */
+  private gemBonusCard(refreshers: Array<() => void>): HTMLElement {
+    const card = el('div', 'card gem-bonus-card');
+    card.innerHTML = `<h3>${tx('menu.account.gemBonuses')}</h3><p></p><div class="shop-owned"></div>`;
+    refreshers.push(() => {
+      const rows = this.gemBonusRows();
+      setHtml($('p', card), tx(rows ? 'menu.account.gemBonusesNote' : 'menu.account.gemBonusesNone'));
+      setHtml($('.shop-owned', card), rows);
+    });
+    return card;
+  }
+
   // ---- Account: signing in, lifetime stats, deleting the account ----
 
   /**
@@ -6459,6 +6480,7 @@ export class AppUI {
     });
 
     body.appendChild(this.earningsCard(refreshers));
+    body.appendChild(this.gemBonusCard(refreshers));
 
     // The stats, a card per kind of thing done (all of them kept through Regression).
     const stats = el('div', 'account-stats');
@@ -6796,6 +6818,40 @@ export class AppUI {
     );
   }
 
+  /** A boost's icon on the battlefield, tapped: each boost running, how much it gives and how long is left. */
+  private openBoosts(): void {
+    const g = this.game;
+    const kinds = BOOST_IDS.filter((k) => g.boostLeft(k) > 0);
+    if (!kinds.length || this.modalClose) return;
+    this.showModal(`<h2>${gemIcon()} ${tx('popup.boosts.title')}</h2><div class="boost-list"></div>`, [
+      { label: txt('popup.boosts.close') },
+      { label: txt('popup.boosts.shop'), secondary: true, action: () => this.openShop('shop', true) },
+    ]);
+    const list = $('.boost-list', this.modal);
+    const rows = kinds.map((k) => {
+      const row = el('div', 'bl-row');
+      row.innerHTML = `<span class="bl-icon">${sprite(BOOSTS[k].icon)}</span><div class="bl-what"><b></b><div class="bl-bar"><i></i></div><small></small></div>`;
+      list.appendChild(row);
+      return { k, row, what: $('b', row), fill: $('i', row), time: $('small', row), value: g.boostBonus(k) };
+    });
+    // The clocks run while it's open; one that ends stays, saying so.
+    const draw = () => {
+      if (!list.isConnected || !this.modalClose) {
+        this.modalRefresh = null;
+        return;
+      }
+      for (const r of rows) {
+        const left = g.boostLeft(r.k);
+        r.row.classList.toggle('ended', left <= 0);
+        setText(r.what, BOOSTS[r.k].text(r.value));
+        r.fill.style.width = `${g.boostShare(r.k) * 100}%`;
+        setText(r.time, left > 0 ? txt('popup.boosts.left', { time: clockText(left) }) : txt('menu.shop.boostIdle'));
+      }
+    };
+    draw();
+    this.modalRefresh = draw;
+  }
+
   /** Buying a boost tier: what it gives and costs, or that gems are short. */
   private confirmBoost(kind: BoostId, tier: number): void {
     const g = this.game;
@@ -6827,7 +6883,7 @@ export class AppUI {
   }
 
   /** The Shop: a market stall, then Remove Ads and permanent upgrades, or packs of Exalted Gems. */
-  private openShop(page: 'shop' | 'gems' = 'shop'): void {
+  private openShop(page: 'shop' | 'gems' = 'shop', atBoosts = false): void {
     if (this.detail) this.dropDetail();
     const g = this.game;
     const view = el('div', 'hunter-detail settings shop');
@@ -6942,7 +6998,9 @@ export class AppUI {
       }
       if (!g.shopItems.length) grid.appendChild(el('p', 'hd-note', txt('app.openShop.youOwnEveryUpgrade')));
       // Boosts: a card a kind, its four tiers on buttons, the one running (and its time) on top.
-      body.appendChild(sectionTitle(txt('menu.shop.boosts')));
+      const boostsTitle = sectionTitle(txt('menu.shop.boosts'));
+      body.appendChild(boostsTitle);
+      if (atBoosts) requestAnimationFrame(() => boostsTitle.scrollIntoView());
       body.appendChild(el('p', 'hd-note', txt('menu.shop.boostsNote')));
       for (const kind of BOOST_IDS) {
         const d = BOOSTS[kind];
@@ -6971,17 +7029,7 @@ export class AppUI {
       const mine = el('div', 'card shop-owned');
       body.appendChild(mine);
       refreshers.push(() => {
-        // A boost running counts too, multiplied on top of the items (and named with its time left).
-        const boostOf = (k: (typeof PREMIUM_IDS)[number]) => ((BOOST_IDS as string[]).includes(k) ? g.boostBonus(k as BoostId) : 0);
-        const rows = PREMIUM_IDS.filter((k) => g.premiumBonus(k) > 0 || boostOf(k) > 0).map((k) => {
-          const d = PREMIUM_UPGRADES[k];
-          const owned = PREMIUM_ITEMS.filter((it) => it.kind === k && g.ownsPremium(it.id)).map((it) => `<span style="color:${RARITIES[it.rarity].color}">${premiumName(it)}</span>`);
-          const boost = boostOf(k);
-          if (boost > 0) owned.push(`<span class="so-boost">${BOOSTS[k as BoostId].name} +${Math.round(boost * 100)}% (${fmtTime(g.boostLeft(k as BoostId))})</span>`);
-          const total = (1 + g.premiumBonus(k)) * (1 + boost) - 1;
-          return `<div class="so-row${boost > 0 ? ' boosted' : ''}">${sprite(d.icon)}<span><b>${d.text(total)}</b><small>${owned.join(' · ')}</small></span></div>`;
-        });
-        const html = rows.length ? rows.join('') : `<p class="hd-note">${txt('app.openShop.noneYetBuyAn')}</p>`;
+        const html = this.gemBonusRows() || `<p class="hd-note">${txt('app.openShop.noneYetBuyAn')}</p>`;
         if (mine.innerHTML !== html) mine.innerHTML = html;
       });
     }
@@ -8791,6 +8839,7 @@ export class AppUI {
     // envelope's window back while other tips wait there.
     const mail = this.fromMail;
     this.fromMail = null;
+    this.modalRefresh = null;
     this.modal.innerHTML = `<div class="modal-box">${html}<div class="buttons"></div></div>`;
     // In landscape, over the menu's column (the default) or the battlefield: Settings → Pop-ups.
     this.placePopup();

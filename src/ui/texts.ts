@@ -481,6 +481,13 @@ section(
 );
 section(
   P,
+  'popup.boosts',
+  'Boosts running',
+  { title: 'Gem Boosts', left: '{time} left', shop: 'Shop', close: 'Close' },
+  { note: "Tapping a boost's gold-framed icon on the battlefield: each boost running, its bonus and its time left.", vars: { time: 'time left, as a clock (1:54:57)' } },
+);
+section(
+  P,
   'popup.offline',
   'Welcome back',
   {
@@ -1158,6 +1165,9 @@ section(
     cloudError: "Cloud save: couldn't reach the server. It'll try again.",
     cloudOff: 'Cloud save: waiting to sync',
     cloudSaveNow: 'Save to cloud now',
+    gemBonuses: 'Gem Bonuses',
+    gemBonusesNote: 'Everything your Exalted Gems have bought, added up.',
+    gemBonusesNone: 'None yet. The Shop sells permanent upgrades and temporary boosts for Exalted Gems.',
   },
   {
     note: 'Menu → Account: signing in, your lifetime stats, and deleting the account.',
