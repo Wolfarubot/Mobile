@@ -358,9 +358,11 @@ export const ENERGY_AD = 5;
 
 /** Energy a swarm costs. */
 export const SWARM_ENERGY = 1;
+/** Energy a minigame costs. */
+export const MINIGAME_ENERGY = 3;
 
 export function eventEnergyCost(def: EventDef): number {
-  if (def.kind === 'minigame' || def.kind === 'rush') return 3;
+  if (def.kind === 'minigame' || def.kind === 'rush') return MINIGAME_ENERGY;
   if (def.kind === 'swarm') return SWARM_ENERGY;
   const i = AREAS.findIndex((a) => a.id === def.area);
   return i < 4 ? 1 : i < 8 ? 2 : 3;
@@ -2105,7 +2107,7 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
   // Frost Peaks.
   { name: 'Impending Doom', icon: 'rpg-items/319', desc: `Every Guardian but the Time Eater has ×${DOOM_MULT} health, and drops ×${DOOM_MULT} the gold and materials.`, flag: 'impendingDoom' },
   // Ascendant Steps.
-  { name: 'Daydreams', icon: 'wands-books/087', desc: `Energy that would go to waste dreams up a minigame: while your energy is full, it spends a play on a random minigame you have, filling its buff as if played at par. It plays once at most while you're away, then waits ${IDLE_ENERGY_HOLD / 60} minutes after you come back.`, flag: 'daydreams' },
+  { name: 'Daydreams', icon: 'wands-books/087', desc: `Energy that would go to waste dreams up a minigame: while your energy is full, it spends a play on a random minigame you have, filling its buff as if played at par. While you're away, it saves you one free play instead, then waits ${IDLE_ENERGY_HOLD / 60} minutes after you come back.`, flag: 'daydreams' },
   // Cloud Fortress.
   { name: 'Second Station', icon: 'rpg-items/300', desc: `Hunters stationed away from you deal +${SECOND_STATION_DAMAGE * 100}% damage.`, flag: 'fullStation' },
   // Meteor Field.
@@ -6571,6 +6573,8 @@ export function stepsCost(recipe: Partial<Record<MaterialId, number>>, growth: n
 }
 
 // ---- Upgrades: crafted from materials, permanent, for the whole camp (spawns, drops, gold, an area, offline time) ----
+/** The areas with a Totem: all but the Void Rift, always the best of its kind (there's nothing to raise it to). */
+export type TotemArea = Exclude<AreaId, 'rift'>;
 export type ItemId =
   | 'pixiePotion'
   | 'bonePotion'
@@ -6595,7 +6599,8 @@ export type ItemId =
   | 'fortressElixir'
   | 'meteorsElixir'
   | 'riftElixir'
-  | `${AreaId}Totem`;
+  | `${TotemArea}Totem`
+  | `u_${TotemArea}Totem`;
 
 export interface ItemDef {
   id: ItemId;
@@ -6622,8 +6627,10 @@ export interface ItemDef {
   describe: (level: number) => string;
   /** Offered (and craftable) only with the Regression node that has this switch. */
   needsFlag?: 'potionPotion';
-  /** A Totem: the older area it raises to the health and gold of the best area open (Game.areaBoost). */
-  raises?: AreaId;
+  /** A Totem: the older area it raises to the health and gold of the best area of its kind, original or Unbound (Game.areaBoost). */
+  raises?: TotemArea;
+  /** An Unbound area's Totem: the original it copies. */
+  unboundOf?: ItemId;
 }
 
 /**
@@ -6634,7 +6641,8 @@ export interface ItemDef {
 export const TOTEM_WIN_SEC = 4 * 3600;
 export const TOTEM_MAX_SEC = 12 * 3600;
 
-export const totemId = (area: AreaId): ItemId => `${area}Totem`;
+/** An area's Totem: its original's, or its Unbound self's (none for the Void Rift). */
+export const totemId = (area: AreaId, unbound = false): ItemId | null => (area === 'rift' ? null : unbound ? `u_${area}Totem` : `${area}Totem`);
 
 const totemText = (area: AreaId): string => txt('game.ITEMS_describe.totem', { area: areaDef(area).name });
 
@@ -6709,7 +6717,6 @@ export const ITEMS: ItemDef[] = [
   { id: 'cliffsTotem', name: 'Ascendant Totem', icon: '🗿', sprite: 'custom/025', rarity: 'exotic', once: true, maxLevel: 1, recipe: { skystone: 8_000, plume: 750_000, owlFeather: 120_000, giantBone: 1_500 }, growth: 1, raises: 'cliffs', describe: () => totemText('cliffs') },
   { id: 'fortressTotem', name: 'Cloud Totem', icon: '🗿', sprite: 'custom/026', rarity: 'relic', once: true, maxLevel: 1, recipe: { thunder: 15_000, feather: 600_000, thunderPlume: 75_000, stormCore: 750 }, growth: 1, raises: 'fortress', describe: () => totemText('fortress') },
   { id: 'meteorsTotem', name: 'Meteor Totem', icon: '🗿', sprite: 'custom/027', rarity: 'artifact', once: true, maxLevel: 1, recipe: { stardust: 200_000, meteor: 500_000, miteShell: 40_000, starFang: 800 }, growth: 1, raises: 'meteors', describe: () => totemText('meteors') },
-  { id: 'riftTotem', name: 'Void Totem', icon: '🗿', sprite: 'custom/028', rarity: 'exalted', once: true, maxLevel: 1, recipe: { timeShard: 20, shade: 1_000_000, void: 100_000, behemothHorn: 1_000 }, growth: 1, raises: 'rift', describe: () => totemText('rift') },
   // Time Release: the Time Eater's shards, from bringing it to half its health. Crafting it opens Regression (see Game.craft).
   {
     id: 'timeRelease',
@@ -6798,6 +6805,14 @@ const MINIGAME_GOLD = 0.2;
  */
 export const MINIGAME_INCOME_NEW = 60 * 60;
 export const MINIGAME_INCOME = 20 * 60;
+/**
+ * Events pay in offline gains too, so playing keeps up with being away once the Regression Tree's offline nodes stack up
+ * (×2 billion with all of them): a minigame's par score is worth this many seconds of them (gold and materials, from
+ * everywhere you hunt), whenever that's more than its pay above.
+ */
+export const MINIGAME_AWAY = 20 * 60;
+/** A swarm survived pays this many seconds of its own area's offline gains, once you own an offline node. */
+export const SWARM_AWAY = 15 * 60;
 
 /**
  * Each minigame's lasting buff, filled by playing it. A timed buff holds `per` seconds for a par score (more or less
@@ -7313,6 +7328,29 @@ function unboundMaterialDef(id: UnboundMaterialId): MaterialDef {
 }
 /** Every material's Unbound copy. */
 export const UNBOUND_MATERIALS: MaterialDef[] = MATERIALS.map((m) => unboundMaterialDef(unboundId(m.id as BaseMaterialId)));
+
+/**
+ * How many times an original Totem's monster materials its Unbound copy takes: a few 5★ Unbound pieces' worth of each
+ * (their costs climb with rarity). Its Guardian's own stay at two or three wins' worth.
+ */
+const UNBOUND_TOTEM_COST: Record<TotemArea, number> = {
+  forest: 5e5, glade: 5e5, graveyard: 4e6, crypt: 4e6, depths: 2.5e7, caves: 2.5e7, mines: 2.5e7, peaks: 2e8, cliffs: 2e8, fortress: 1.5e9, meteors: 1.5e9,
+};
+/** The most of a material a Totem's recipe takes as "wins' worth" of its Guardian's (see UNBOUND_TOTEM_COST). */
+const TOTEM_WINS_WORTH = 30;
+/** The Unbound areas' Totems: made of Unbound materials, they raise one to the best Unbound area's health and gold. */
+export const UNBOUND_TOTEMS: ItemDef[] = ITEMS.filter((it) => it.raises).map((base) => ({
+  ...base,
+  // (Read when shown: the original's name in the language in use.)
+  get name() {
+    return base.name;
+  },
+  id: unboundId(base.id) as ItemId,
+  unboundOf: base.id,
+  recipe: Object.fromEntries((Object.entries(base.recipe) as [BaseMaterialId, number][]).map(([m, n]) => [unboundId(m), n <= TOTEM_WINS_WORTH ? n : n * UNBOUND_TOTEM_COST[base.raises!]])),
+  describe: () => txt('game.ITEMS_describe.totemUnbound', { area: areaDef(base.raises!).name }),
+}));
+ITEMS.push(...UNBOUND_TOTEMS);
 
 const UNBOUND_GEAR_MAP = new Map<string, GearDef>();
 /**

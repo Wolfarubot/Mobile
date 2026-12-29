@@ -498,7 +498,7 @@ section(
     loot: '🎁 {n} piece{s} of loot',
     lootSalvaged: '({n} auto-salvaged)',
     freeSwarm: '📯 Call to Arms: your next swarm is **free**',
-    daydream: '💭 Daydreams played **{game}** and filled its buff',
+    freeMinigame: '💭 Daydreams: your next minigame is **free**',
     knockouts: '💫 Some Hunters were knocked out while you were away. Tap **Details** to see more.',
     doubledNoAds: '✨ Ads removed: your gold and materials are doubled',
     doubled: '✨ Doubled!',
@@ -508,8 +508,8 @@ section(
   },
   {
     note: 'Coming back to the game after a while away.',
-    vars: { away: 'time away', cap: 'the most time that counts', n: 'pieces', floor: 'the share past twice the cap', double: 'twice the cap', game: 'the minigame' },
-    labels: { away: 'Time away', freeSwarm: 'Call to Arms (Regression Tree)', daydream: 'Daydreams (Regression Tree)', cap: 'Time cap', capLimitless: 'Time cap (Limitless Slumber)', loot: 'Loot line', lootSalvaged: 'Loot: salvaged', knockouts: 'Knockouts', doubledNoAds: 'Doubled (ads removed)', doubled: 'Doubled (ad)' },
+    vars: { away: 'time away', cap: 'the most time that counts', n: 'pieces', floor: 'the share past twice the cap', double: 'twice the cap' },
+    labels: { away: 'Time away', freeSwarm: 'Call to Arms (Regression Tree)', freeMinigame: 'Daydreams (Regression Tree)', cap: 'Time cap', capLimitless: 'Time cap (Limitless Slumber)', loot: 'Loot line', lootSalvaged: 'Loot: salvaged', knockouts: 'Knockouts', doubledNoAds: 'Doubled (ads removed)', doubled: 'Doubled (ad)' },
   },
 );
 section(
@@ -570,6 +570,13 @@ section(
     vars: { area: 'the area' },
     labels: { here: 'Already there', busy: 'Event running', traveled: 'Traveled', full: 'Area full', fullSwap: 'Area full (swap)' },
   },
+);
+section(
+  T,
+  'toast',
+  'Swarm pay',
+  { swarmPaid: '{time} of offline gains: {gold}' },
+  { vars: { gold: 'the gold', time: 'how long' }, labels: { swarmPaid: 'A swarm survived (offline gains)' } },
 );
 section(
   T,
@@ -898,6 +905,16 @@ section(
 );
 section(
   E,
+  'event.freeMinigame',
+  'Free minigame (Daydreams)',
+  { tipBody: 'Your energy filled up while you were away, so your next minigame is **free**: it costs no energy. Only one is saved at a time.' },
+  {
+    note: 'The free minigame play the Regression Tree node Daydreams saves up while you are away: the popup from tapping the energy bar.',
+    labels: { tipBody: 'Popup text' },
+  },
+);
+section(
+  E,
   'event.tile',
   'Event tile',
   { locked: 'Locked', unavailable: 'Unavailable' },
@@ -930,6 +947,7 @@ section(
     totem: 'Every win charges the **{totem}** by {hours} hours, up to {max}.',
     time: 'You have {time} seconds to bring it down once it appears.',
     swarm: 'It lasts {time} seconds. Everything slain drops loot as usual, so twice the monsters means twice the gold and materials.',
+    swarmAway: 'Surviving it also pays **{time}** of offline gains from the {area}, gold and materials.',
     joins: '{hunter} joins after {how}.',
     completed: 'Completed {n} time{s}.',
     best: 'Best Score',
@@ -940,6 +958,7 @@ section(
     expertNote: 'Expert plays are rated out of five stars: harder to earn the first, but each star past it fills the buffs more and pays more.',
     points: '{score}+ points',
     goldRange: 'Gold: {low} at 1★, up to {high} at {top}',
+    awayRange: 'That is **{low}** of offline gains at 1★, up to **{high}** at {top}, materials included.',
     blessingNote: 'Each {what} you roll uses one charge.',
     slayerNote: 'Starting a Guardian Challenge uses one charge, instead of energy.',
     stardustNote: 'Coming back after 15 minutes or more away uses a charge for each hour you were gone (part of an hour uses a whole one).',
@@ -947,7 +966,7 @@ section(
   {
     note: "An event's Details page.",
     vars: { low: 'gold at 1★', high: 'gold at the top star', top: 'the top star (3★ or 5★)', hunter: 'the Hunter', area: 'an area', gold: 'bounty gold', material: 'its material', time: 'seconds', totem: "the area's Totem", hours: 'hours a win adds', max: 'the most hours it holds', how: 'how they unlock', n: 'times', score: 'score', par: 'par score', new: 'e.g. 1 h', old: 'e.g. 20 min', list: 'the drop rates', what: 'Refine or Enchant' },
-    labels: { with: 'Who and where', rewards: 'Heading', opens: 'Guardian: opens', opened: 'Guardian: opened', bounty: 'Guardian: bounty', totem: "Guardian: its Totem's charge", time: 'Guardian: time', swarm: 'Swarm', joins: 'Hunter joins', completed: 'Times completed', best: 'Best Score heading', ranks: 'Heading', ranksNote: 'Ranks note', normal: 'Normal ranks heading (once Expert is open)', expert: 'Expert ranks heading', expertNote: 'Expert ranks note', points: 'Rank score', goldRange: 'Gold range under the ranks', blessingNote: 'Blessing note', slayerNote: 'Giant Slayer note', stardustNote: 'Stardust note' },
+    labels: { with: 'Who and where', rewards: 'Heading', opens: 'Guardian: opens', opened: 'Guardian: opened', bounty: 'Guardian: bounty', totem: "Guardian: its Totem's charge", time: 'Guardian: time', swarm: 'Swarm', swarmAway: 'Swarm: its offline gains', awayRange: 'Ranks: pay in offline gains (times)', joins: 'Hunter joins', completed: 'Times completed', best: 'Best Score heading', ranks: 'Heading', ranksNote: 'Ranks note', normal: 'Normal ranks heading (once Expert is open)', expert: 'Expert ranks heading', expertNote: 'Expert ranks note', points: 'Rank score', goldRange: 'Gold range under the ranks', blessingNote: 'Blessing note', slayerNote: 'Giant Slayer note', stardustNote: 'Stardust note' },
   },
 );
 section(
@@ -1897,8 +1916,12 @@ section(Screens, 'app.eventRewards', "Event rewards (eventRewards)", {
     eachGuardianItsBounty: "each Guardian: ×{rUSH_SPOILS} its bounty",
     aGuardianBountyOf: "a Guardian bounty of gold and materials",
     chargesTotem: "{hours} hours of charge for the {totem}",
+    offlineGains: "{time} of its area's offline gains",
     theJoins: "{v} {hunterDef} the {hunterDef2} joins",
-}, { vars: { rUSH_SPOILS: "RUSH_SPOILS", v: "wearerIcon(h)", hunterDef: "hunterDef(h).name", hunterDef2: "hunterDef(h).title", hours: "hours a win adds", totem: "the area's Totem" }, label: 'Text' });
+}, { vars: { rUSH_SPOILS: "RUSH_SPOILS", v: "wearerIcon(h)", hunterDef: "hunterDef(h).name", hunterDef2: "hunterDef(h).title", hours: "hours a win adds", totem: "the area's Totem", time: "how long" }, label: 'Text' });
+section(Screens, 'app.rewardText', "Minigame result: its pay (rewardText)", {
+    offlineGains: "{time} of offline gains",
+}, { vars: { time: "how long" }, label: 'Text' });
 section(Screens, 'app.wireEventButton', "Event button (wireEventButton)", {
     recruitTheToPlay: "🔒 Recruit {v} {name} the {title} to play",
     surviveTheFirst: "🔒 Survive the {icon} {name} first",

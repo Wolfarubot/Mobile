@@ -5496,6 +5496,22 @@ body.mg-open > :not(.minigame, .modal, .toast) {
   font-weight: 700;
 }
 
+/* A minigame's pay in offline gains: how long of them, and the materials they brought. */
+.mg-away {
+  display: block;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.mg-mats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 10px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
 /* ---- Menu tabs: bigger icons with the label overlapping their bottom edge, outlined in black so both stay
    legible (shorter than an icon stacked over a label). ---- */
 .tabs button {

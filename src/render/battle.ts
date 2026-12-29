@@ -7,7 +7,7 @@ import { battleSfx as sfx } from '../ui/sound';
 import { MAGIC_SFX, SFX } from '../ui/sfxConfig';
 import { detail, detailStep } from './detail';
 import { drawFrame, mirrored } from './frameBounds';
-import { itemDef, totemId, TOTEM_MAX_SEC, areaDef, BOOST_IDS, BOOSTS, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
+import { TOTEM_MAX_SEC, areaDef, BOOST_IDS, BOOSTS, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
 import { hyp, SHIELD_RUSH, newestOfKind, puddleKind, zoneKind, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type CooldownView, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
@@ -4407,7 +4407,7 @@ class CooldownBar {
     const boosts = BOOST_IDS.filter((id) => this.game.boostLeft(id) > 0).map((id): BarIcon => ({ key: `boost:${id}`, icon: '', name: BOOSTS[id].name, progress: this.game.boostShare(id), drains: gearIconUrl(BOOSTS[id].icon) ?? '', cls: 'cd-boost' }));
     // The standing Totem, its charge running down.
     const raised = this.game.state.totem?.area;
-    const totem = raised && itemDef(totemId(raised));
+    const totem = raised && this.game.totemOf(raised);
     if (totem) boosts.unshift({ key: `totem:${raised}`, icon: '', name: totem.name, progress: Math.min(1, this.game.totemCharge(raised) / TOTEM_MAX_SEC), drains: gearIconUrl(totem.sprite!) ?? '', cls: 'cd-totem' });
     const list: BarIcon[] = st.cooldowns ? [...boosts, ...this.field.cooldowns()] : boosts;
     const pos = st.cooldownPos;

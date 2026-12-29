@@ -48,10 +48,10 @@ export interface OfflineResult {
   logged?: boolean;
   /** A Stardust charge (Norm's Stampede) doubled the gold and materials. */
   stardust?: boolean;
-  /** The minigame (its event) Daydreams played while you were away. */
-  daydream?: string;
   /** Call to Arms saved up a free swarm while you were away. */
   freeSwarm?: boolean;
+  /** Daydreams saved up a free minigame play while you were away. */
+  freeMinigame?: boolean;
   /** The area whose Totem ran out of charge meanwhile. */
   totem?: AreaId;
 }

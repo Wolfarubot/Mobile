@@ -148,6 +148,9 @@ import {
   eventEnergyCost,
   IDLE_ENERGY_HOLD,
   SWARM_ENERGY,
+  MINIGAME_ENERGY,
+  SWARM_AWAY,
+  MINIGAME_AWAY,
   EMPOWER_UNLOCK_KILLS,
   empowerMult,
   EMPOWER_GROWTH,
@@ -275,6 +278,7 @@ import {
   type GearStat,
   type HunterId,
   type ItemId,
+  type ItemDef,
   type MaterialId,
   type SlotDef,
   SKILL_TREES,
@@ -326,6 +330,8 @@ export type GameEvent =
   | { type: 'eventStart'; event: string }
   /** Daydreams spent waiting energy on a minigame's buff (as if played at par). */
   | { type: 'daydream'; event: string }
+  /** A swarm survived paid `away` seconds of its area's offline gains. */
+  | { type: 'swarmPaid'; event: string; away: number; gold: number; materials: Partial<Record<MaterialId, number>> }
   | { type: 'eventEnd'; event: string }
   | { type: 'eventComplete'; event: string }
   /** The last area's Guardian (the Time Eater) fell: the Void Rift is conquered. */
@@ -352,6 +358,15 @@ export type Shooter = 'main' | HunterId;
 export interface Purchase {
   count: number;
   cost: number;
+}
+
+/** What a minigame play paid: `away` seconds of offline gains (with their materials), or just gold. */
+export interface MinigamePay {
+  gold: number;
+  away?: number;
+  materials?: Partial<Record<MaterialId, number>>;
+  /** Wilhelm's Hunt is waiting for its Guardian to be picked. */
+  hunt?: boolean;
 }
 
 export interface KillReward {
@@ -1789,16 +1804,21 @@ export class Game {
     }
   }
 
-  /** Elixir of Ages: `sec` of offline earnings at once, where you are and wherever Hunters are stationed. */
-  skipTime(sec: number): { gold: number; materials: Partial<Record<MaterialId, number>> } {
+  /** What time away pays over playing, in full: the shop's offline items and the Regression Tree's (see offlineRamp). */
+  private get dream(): number {
+    return this.premiumMult('offline') * this.regMult('offline');
+  }
+
+  /** `sec` of offline earnings at once (Elixir of Ages, events): where you are, and unless `here`, wherever Hunters are stationed. */
+  skipTime(sec: number, here = false): { gold: number; materials: Partial<Record<MaterialId, number>> } {
     const s = this.state;
     const gold0 = s.gold;
     const mats0 = { ...s.materials };
-    const dream = this.premiumMult('offline') * this.regMult('offline');
+    const dream = this.dream;
     this.accrue(s.area, this.ratesFor(s.area, ['main', ...this.helpersHere], OFFLINE_EFFICIENCY * dream), sec, true);
     for (const area of AREAS) {
       const group = this.stationedIn(area.id);
-      if (area.id === s.area || !group.length) continue;
+      if (here || area.id === s.area || !group.length) continue;
       this.accrue(area.id, this.ratesFor(area.id, group, this.stationEfficiency * OFFLINE_EFFICIENCY * dream), sec, true);
     }
     const materials: Partial<Record<MaterialId, number>> = {};
@@ -2220,12 +2240,12 @@ export class Game {
   /** Energy an event costs to start. */
   /**
    * Energy an event costs: a Guardian Challenge costs none while you hold a Giant Slayer charge (Lilith's Icebreaker),
-   * nor does the day's first minigame (Well Rested), nor a swarm Call to Arms saved up while you were away.
+   * nor does the day's first minigame (Well Rested), nor a swarm (Call to Arms) or minigame (Daydreams) saved up while you were away.
    */
   energyCost(id: string): number {
     const def = eventDef(id);
     if (def.kind === 'guardian' && this.buffLeft('icebreaker') >= 1) return 0;
-    if (def.kind === 'minigame' && this.wellRested) return 0;
+    if (def.kind === 'minigame' && (this.wellRested || this.state.freeMinigame)) return 0;
     if (def.kind === 'swarm' && this.state.freeSwarm) return 0;
     return eventEnergyCost(def);
   }
@@ -2472,7 +2492,7 @@ export class Game {
     if (!area) return;
     // The best area's monsters set a raised area's too (areaBoost).
     const raised = this.state.totem?.area;
-    for (const a of new Set([area, ...(raised && area === this.topArea ? [raised] : [])])) this.areaRev.set(a, (this.areaRev.get(a) ?? 0) + 1);
+    for (const a of new Set([area, ...(raised && area === this.totemTop(raised) ? [raised] : [])])) this.areaRev.set(a, (this.areaRev.get(a) ?? 0) + 1);
   }
 
   /** A Hunter changed (trained, learned, re-geared): their area's numbers. */
@@ -2849,7 +2869,15 @@ export class Game {
     if (!this.canBuyReg(id)) return false;
     const r = this.state.regression;
     r.shards -= this.regCostOf(id);
+    if (this.state.totem && this.state.totem.area === regNode(id)?.area) this.lowerTotem(true);
     r.tree[id] = 1;
+    // An area turned Unbound takes a Totem of its own kind: the original's is gone.
+    const area = regNode(id)?.area;
+    if (area) {
+      delete this.state.totemCharge[area];
+      const old = totemId(area);
+      if (old) this.state.items[old] = 0;
+    }
     // The Unbound Woods: your starting pieces become their Unbound copies.
     if (id === 'unbound-forest') unboundKit(this.state, this.state.inventory.map((it) => it.uid));
     this.regVersion++;
@@ -2884,14 +2912,25 @@ export class Game {
 
   // ---- Totems ----
 
-  /** The best area you've opened (the one whose monsters pay the most): what a standing Totem raises its area to. */
-  get topArea(): AreaId {
-    return this.unlockedAreas.reduce((best, a) => (this.areaStats(a).gold > this.areaStats(best).gold ? a : best), 'forest' as AreaId);
+  /**
+   * What a Totem raises its area to: the best area you've opened of its own kind (the one whose monsters pay the most).
+   * An original area's never reaches an Unbound one's health and gold; an Unbound area's has a Totem of its own for that.
+   */
+  totemTop(area: AreaId): AreaId {
+    const unbound = this.isUnbound(area);
+    return this.unlockedAreas.filter((a) => this.isUnbound(a) === unbound).reduce((best, a) => (this.areaStats(a).gold > this.areaStats(best).gold ? a : best), area);
+  }
+
+  /** The Totem an area takes now: its original's, its Unbound self's, or none (the Void Rift). */
+  totemOf(area: AreaId): ItemDef | null {
+    const id = totemId(area, this.isUnbound(area));
+    return id && itemDef(id);
   }
 
   /** Whether an area's Totem has been crafted. */
   ownsTotem(area: AreaId): boolean {
-    return this.state.items[totemId(area)] > 0;
+    const it = this.totemOf(area);
+    return !!it && this.state.items[it.id] > 0;
   }
 
   /** Whether an area's Totem is standing. */
@@ -2912,11 +2951,11 @@ export class Game {
   }
 
   /**
-   * Whether an area's Totem can be raised: charged, not in your newest area (there's nothing to raise it to), and not
+   * Whether an area's Totem can be raised: charged, not in the best area of its kind (there's nothing to raise it to), and not
    * while an event runs where you are if that would change the monsters there (they're replaced by new ones).
    */
   canRaiseTotem(area: AreaId): boolean {
-    if (!this.ownsTotem(area) || !(this.totemCharge(area) > 0) || !this.isAreaUnlocked(area) || area === this.topArea || this.totemUp(area)) return false;
+    if (!this.ownsTotem(area) || !(this.totemCharge(area) > 0) || !this.isAreaUnlocked(area) || area === this.totemTop(area) || this.totemUp(area)) return false;
     return !this.eventRunning || (this.state.area !== area && !this.totemUp(this.state.area));
   }
 
@@ -2954,7 +2993,8 @@ export class Game {
     const { area, sample } = s.totem;
     s.totem = null;
     if (spent) {
-      s.items[totemId(area)] = 0;
+      const it = this.totemOf(area);
+      if (it) s.items[it.id] = 0;
       delete s.totemCharge[area];
     }
     delete s.samples[area];
@@ -2964,12 +3004,13 @@ export class Game {
     this.emit({ type: 'totem', area, up: false, ...(spent ? { spent } : {}) });
   }
 
-  /** The standing Totem's charge running down. An event where it stands is played out first. */
+  /**
+   * The standing Totem's charge running down: real time, whether or not it's doing you any good. An event where it stands
+   * is played out first.
+   */
   private tickTotem(dt: number): void {
     const area = this.state.totem?.area;
     if (!area) return;
-    // Its area has become your best one (it's Unbound now, say): there's nothing to raise it to, so it keeps its charge.
-    if (area === this.topArea && this.canTakeDownTotem) return this.lowerTotem();
     this.state.totemCharge[area] = Math.max(0, this.totemCharge(area) - dt);
     if (!this.totemCharge(area) && this.canTakeDownTotem) this.lowerTotem(true);
   }
@@ -2987,9 +3028,10 @@ export class Game {
 
   /** What an area's Totem does to its monsters' health and gold, standing or not. */
   totemBoost(area: AreaId): { hp: number; gold: number } {
-    if (area === this.topArea) return { hp: 1, gold: 1 };
+    const best = this.totemTop(area);
+    if (area === best) return { hp: 1, gold: 1 };
     const own = this.areaFlow(area);
-    const top = this.areaFlow(this.topArea);
+    const top = this.areaFlow(best);
     return { hp: Math.max(1, top.hp / own.hp), gold: Math.max(1, top.gold / own.gold) };
   }
 
@@ -3419,7 +3461,7 @@ export class Game {
   }
 
   /** The minigame started last, until it's played or cancelled: what starting it spent, for cancelMinigame. */
-  private minigameStart: { id: string; spent: number; freePlayDay: string } | null = null;
+  private minigameStart: { id: string; spent: number; freePlayDay: string; freeMinigame: boolean } | null = null;
 
   /**
    * A minigame backed out of before it began (Cancel on its intro card): its energy comes back, a free play stays
@@ -3431,6 +3473,7 @@ export class Game {
     if (!m || m.id !== id) return;
     this.state.energy += m.spent;
     this.state.freePlayDay = m.freePlayDay;
+    this.state.freeMinigame = m.freeMinigame;
     const st = this.state.events[id];
     if (st && st.runs > 0) st.runs--;
   }
@@ -3442,14 +3485,15 @@ export class Game {
     const st = this.state.events[id];
     // Well Rested: the day's first minigame play is free.
     const free = def.kind === 'minigame' && this.wellRested;
-    const before = { energy: this.state.energy, freePlayDay: this.state.freePlayDay };
+    const before = { energy: this.state.energy, freePlayDay: this.state.freePlayDay, freeMinigame: this.state.freeMinigame };
     if (!DEV_FLAGS.energy) this.state.energy = Math.max(0, this.state.energy - (pays ? eventEnergyCost(def) : this.energyCost(id)));
     if (def.kind === 'swarm' && !pays) this.state.freeSwarm = false;
     if (free) this.state.freePlayDay = dayKey(this.clock());
+    else if (def.kind === 'minigame') this.state.freeMinigame = false;
     if (def.kind === 'minigame') {
       // Played on its own screen; its rewards come from finishMinigame (or cancelMinigame takes it back).
       st.runs++;
-      this.minigameStart = { id, spent: before.energy - this.state.energy, freePlayDay: before.freePlayDay };
+      this.minigameStart = { id, spent: before.energy - this.state.energy, freePlayDay: before.freePlayDay, freeMinigame: before.freeMinigame };
       this.emit({ type: 'eventStart', event: id });
       return true;
     }
@@ -3547,14 +3591,23 @@ export class Game {
     if (this.state.area !== r.from && !this.isAreaUnlocked(this.state.area)) this.moveTo(r.from);
   }
 
+  /** Seconds of its area's offline gains a swarm survived pays: none until you own an offline node. */
+  get swarmAway(): number {
+    return this.regMult('offline') > 1 ? SWARM_AWAY : 0;
+  }
+
   /** Ends the running timed event; `completed` if it ran its full length. */
   private endEvent(completed = false): void {
     if (!this.activeEvent) return;
     const id = this.activeEvent.id;
     this.activeEvent = null;
     if (completed) this.completeEvent(id);
-    // A swarm survived: Untouchable feats of the Hunters it never stunned.
-    if (completed && eventDef(id).kind === 'swarm') this.prestigeUntouched(eventDef(id).area, this.untouchedHere());
+    // A swarm survived: Untouchable feats of the Hunters it never stunned, and its pay.
+    if (completed && eventDef(id).kind === 'swarm') {
+      this.prestigeUntouched(eventDef(id).area, this.untouchedHere());
+      const away = this.swarmAway;
+      if (away) this.emit({ type: 'swarmPaid', event: id, away, ...this.skipTime(away, true) });
+    }
     this.emit({ type: 'eventEnd', event: id });
   }
 
@@ -3562,10 +3615,11 @@ export class Game {
    * A minigame's rewards for a score: gold (and its buffs, given in finishMinigame). `par` points earn
    * MINIGAME_INCOME_NEW seconds of your gold income while its area is the furthest you've reached, MINIGAME_INCOME
    * seconds' after that (so it keeps up with your income), and never less than its old pay of Guardian bounties of the
-   * furthest area per point. Minigames pay no materials (they stopped mattering past the early areas). Points past the
-   * top star's score pay a `past` share, in a game that sets one (Norm's Stampede, whose runs go on for minutes).
+   * furthest area per point. Once MINIGAME_AWAY seconds' offline gains per `par` come to more gold, it pays those
+   * instead (`away` seconds of them, materials and all: see finishMinigame). Points past the top star's score pay a
+   * `past` share, in a game that sets one (Norm's Stampede, whose runs go on for minutes).
    */
-  minigameReward(id: string, score: number, expert = false): { gold: number } {
+  minigameReward(id: string, score: number, expert = false): { gold: number; away?: number } {
     const def = eventDef(id);
     const r = def.rewards;
     if (!r || score <= 0) return { gold: 0 };
@@ -3576,7 +3630,11 @@ export class Game {
     const top = this.unlockedAreas[this.unlockedAreas.length - 1];
     const floor = Math.max(this.areaStats(def.area).gold, this.areaStats(top).gold) * GUARDIAN_GOLD_MULT * r.gold * points;
     const income = this.goldPerSecond() * (def.area === top ? MINIGAME_INCOME_NEW : MINIGAME_INCOME) * (points / r.par);
-    return { gold: Math.max(floor, income) * (def.echo ? ECHO_MULT : 1) * ex };
+    const mult = (def.echo ? ECHO_MULT : 1) * ex;
+    const away = MINIGAME_AWAY * (points / r.par) * mult;
+    const gains = this.goldPerSecond() * OFFLINE_EFFICIENCY * this.dream * away;
+    const gold = Math.max(floor, income) * mult;
+    return gains > gold ? { gold: gains, away } : { gold };
   }
 
   /** A hit landed on the battlefield: counted toward that Hunter's damage. */
@@ -3788,13 +3846,16 @@ export class Game {
    * `pickHunt`: Wilhelm's Hunt waits for its Guardian to be picked (the game screen asks once it closes, then calls
    * wilhelmHunt); otherwise it goes after the one picked last. `hunt` says it's waiting.
    */
-  finishMinigame(id: string, score: number, expert = false, pickHunt = false): { gold: number; hunt?: boolean } {
+  finishMinigame(id: string, score: number, expert = false, pickHunt = false): MinigamePay {
     this.minigameStart = null;
-    const reward: { gold: number; hunt?: boolean } = this.minigameReward(id, score, expert);
+    const reward: MinigamePay = this.minigameReward(id, score, expert);
     let hunt = false;
     const s = this.state;
-    s.gold += reward.gold;
-    s.stats.totalGold += reward.gold;
+    if (reward.away) Object.assign(reward, this.skipTime(reward.away));
+    else {
+      s.gold += reward.gold;
+      s.stats.totalGold += reward.gold;
+    }
     if (score > 0) {
       this.completeEvent(id);
       this.questEvent(id, this.starsFor(id, score, expert));
@@ -5299,14 +5360,15 @@ export class Game {
   }
 
   /**
-   * Whether an Upgrade is on offer in Crafting at all (the Time Release only until Regression is open, the Void Rift's
-   * Totem only once there are Unbound areas to raise it to).
+   * Whether an Upgrade is on offer in Crafting at all (the Time Release only until Regression is open, an area's Totem
+   * only of the kind the area is, and an Unbound one's only once there's a better Unbound area to raise it to).
    */
   itemOffered(id: ItemId): boolean {
-    if (this.state.items[id] > 0) return true;
     const def = itemDef(id);
+    if (def.raises && this.totemOf(def.raises)?.id !== id) return false;
+    if (this.state.items[id] > 0) return true;
     if (def.needsFlag && !this.hasRegFlag(def.needsFlag)) return false;
-    if (def.raises === 'rift' && !AREAS.some((a) => this.isUnbound(a.id))) return false;
+    if (def.unboundOf && !AREAS.some((a) => this.isUnbound(a.id) && this.areaStats(a.id).gold > this.areaStats(def.raises!).gold)) return false;
     return id !== 'timeRelease' || !this.state.regression.unlocked;
   }
 
@@ -5456,8 +5518,8 @@ export class Game {
       const rates = this.ratesFor(area, group, eff);
       if (rates.killsTotal > 0) add(area, group, this.accrue(area, rates, (clears * DIVINE_FIELD_KILLS * DIVINE_PAY) / rates.killsTotal, true));
     }
-    // The Totem ran down over the hours that counted; the buffs and boosts over the whole time away.
-    this.tickTotem(seconds);
+    // The Totem, buffs and boosts ran down over the whole time away, past the offline limit too.
+    this.tickTotem(away);
     if (raised && !s.totem) result.totem = raised;
     s.boosts = {};
     for (const id of Object.keys(boost0) as BoostId[]) if (boost0[id]!.left - away > 0) s.boosts[id] = { ...boost0[id]!, left: boost0[id]!.left - away };
@@ -5505,13 +5567,12 @@ export class Game {
     this.earningsLog.away(s, before, now, away, seconds, measured);
     result.logged = true;
     // That spare energy is what Call to Arms and Daydreams have while you're away (the bar is still full, as the
-    // notification said): first a free swarm, one saved at most, then one play of a minigame, its buff starting now.
+    // notification said): first a free swarm, then a free minigame, one of each saved at most.
     if (this.hasRegFlag('callToArms') && !s.freeSwarm && spare >= SWARM_ENERGY) {
       s.freeSwarm = result.freeSwarm = true;
       spare -= SWARM_ENERGY;
     }
-    const dreamt = this.daydream(spare);
-    if (dreamt) result.daydream = dreamt.id;
+    if (this.hasRegFlag('daydreams') && !s.freeMinigame && spare >= MINIGAME_ENERGY) s.freeMinigame = result.freeMinigame = true;
     return result;
   }
 }

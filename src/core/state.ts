@@ -415,12 +415,14 @@ export interface GameState {
   freePlayDay: string;
   /** Call to Arms: a free swarm saved up while you were away, kept until you start one. */
   freeSwarm: boolean;
+  /** A minigame play saved up by Daydreams while you were away: the next one costs no energy (after the day's Well Rested one). */
+  freeMinigame: boolean;
   /**
    * The Totem standing, if any: its area is raised to your newest area's health and gold. `sample`: what was measured
    * there before it, for when it comes down.
    */
   totem: { area: AreaId; sample?: FieldSample } | null;
-  /** Each area's Totem's charge: seconds it can still stand (they run down while it does, played or away). */
+  /** Each area's Totem's charge: seconds it can still stand (real ones: they run down while it does, played or away). */
   totemCharge: Partial<Record<AreaId, number>>;
   /** Minigame buffs: seconds left of a timed one, charges of a charge one. */
   buffs: Partial<Record<MinigameId, number>>;
@@ -577,6 +579,7 @@ export function newGame(now = Date.now()): GameState {
     quests: newQuests(),
     freePlayDay: '',
     freeSwarm: false,
+    freeMinigame: false,
     totem: null,
     totemCharge: {},
     events: Object.fromEntries(EVENTS.map((e) => [e.id, { runs: 0, completed: 0 }])),
@@ -1151,6 +1154,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     })(),
     freePlayDay: typeof data.freePlayDay === 'string' ? data.freePlayDay : '',
     freeSwarm: data.freeSwarm === true,
+    freeMinigame: data.freeMinigame === true,
     ...(() => {
       const saved = (data.totemCharge ?? {}) as Record<string, unknown>;
       const totemCharge: GameState['totemCharge'] = {};

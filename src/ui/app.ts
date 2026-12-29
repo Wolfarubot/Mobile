@@ -97,7 +97,6 @@ import {
   TAP_ABILITIES,
   tapAbilityDef,
   type TapAbilityId,
-  totemId,
   TOTEM_MAX_SEC,
   TOTEM_WIN_SEC,
   ITEMS,
@@ -182,7 +181,7 @@ import {
 } from '../core/balance';
 import { fmt, fmtDps, fmtTime, grouped } from '../core/format';
 import { DEV_FLAGS, devAccess, onDevAccess } from '../core/devFlags';
-import { Game, type FarmRates, type Shooter, type TreeKind } from '../core/game';
+import { Game, type FarmRates, type Shooter, type TreeKind, type MinigamePay } from '../core/game';
 import type { OfflineResult } from '../core/offline';
 import { COOLDOWN_POSITIONS, deserialize, newGame, EMPOWER_AMOUNTS, TAB_IDS, TRAIN_AMOUNTS, type GameState, type GearMod, type AudioSettings, type BuyAmount, type CooldownPos, type DpsCorner, type FxKey, type IndicatorStyle, type GearItem, type TabId, type Wearer } from '../core/state';
 import { drawEventBackdrop, loadMonsterArt, portraitsDrawn, queuePortrait } from '../render/battle';
@@ -382,6 +381,8 @@ const SALVAGE_ASK_STARS = 2;
 /** Seconds after the Time Eater is beaten (persisting) before its pop-up: once it has faded away on the field. */
 const PERSISTS_POPUP_DELAY = 2000;
 
+/** An Upgrade's name, in the Unbound rainbow for an Unbound area's Totem. */
+const itemName = (it: ItemDef): string => (it.unboundOf ? `<span class="ub-name">${it.name}</span>` : it.name);
 const upgradeReach = (it: ItemDef): string => (it.raises ? txt('app.upgradeReach.temporary') : it.once ? txt('app.upgradeReach.craftedOnce') : txt('app.upgradeReach.worksInEveryArea'));
 
 /** A star rank for inside a `.stars` element: filled stars, then the rest dimmed. */
@@ -740,9 +741,13 @@ export class AppUI {
         void scoreRanks(e.event, false, e.score).then((rk) => rk && this.toast(`${name}: ${this.rankLine(rk)}`));
       }
       else if (e.type === 'eventStart' || e.type === 'eventEnd' || e.type === 'guardianFail') this.refresh();
-      else if (e.type === 'totemCharged') this.toast(txt('toast.totem.charged', { totem: itemDef(totemId(e.area)).name, time: fmtTime(game.totemCharge(e.area)) }));
+      else if (e.type === 'swarmPaid') {
+        this.toast(txt('toast.swarmPaid', { gold: `🪙 ${fmt(e.gold)}`, time: span(e.away) }));
+        this.lootQuietUntil = performance.now() + 3000; // loot joins the pick-ups instead of covering it
+      }
+      else if (e.type === 'totemCharged') this.toast(txt('toast.totem.charged', { totem: game.totemOf(e.area)!.name, time: fmtTime(game.totemCharge(e.area)) }));
       else if (e.type === 'totem' && e.spent) {
-        this.toast(txt('toast.totem.spent', { totem: itemDef(totemId(e.area)).name }));
+        this.toast(txt('toast.totem.spent', { totem: game.totemOf(e.area)!.name }));
         this.refresh();
       }
       else if (e.type === 'loot') {
@@ -2733,7 +2738,7 @@ export class AppUI {
         tile.classList.toggle('here', g.area === a.id);
         tile.classList.toggle('raised', g.totemUp(a.id));
         tile.classList.toggle('selected', this.selectedArea === a.id);
-        setHtml(tile, open ? `<i>${a.icon}</i><span>${a.name}</span>${g.area === a.id ? '<b class="you-here">📍</b>' : ''}${g.totemUp(a.id) ? `<b class="totem-up" title="${itemDef(totemId(a.id)).name}">${upgradeIcon(itemDef(totemId(a.id)))}</b>` : ''}${this.areaGpsBadge(a.id)}` : '<i>🔒</i><span>???</span>');
+        setHtml(tile, open ? `<i>${a.icon}</i><span>${a.name}</span>${g.area === a.id ? '<b class="you-here">📍</b>' : ''}${g.totemUp(a.id) ? `<b class="totem-up" title="${g.totemOf(a.id)!.name}">${upgradeIcon(g.totemOf(a.id)!)}</b>` : ''}${this.areaGpsBadge(a.id)}` : '<i>🔒</i><span>???</span>');
         const here = open ? g.stationedIn(a.id) : [];
         setHtml(slots, Array.from({ length: STATION_CAPACITY }, (_, i) => {
           const h = here[i];
@@ -4399,7 +4404,7 @@ export class AppUI {
     if (!up && !g.totemCharge(area)) return this.openEventDetail(eventDef(`guardian-${area}`));
     if (!(up ? g.takeDownTotem() : g.raiseTotem(area))) return;
     sfx('craft');
-    this.toast(txt(up ? 'toast.totem.down' : 'toast.totem.raised', { totem: itemDef(totemId(area)).name }));
+    this.toast(txt(up ? 'toast.totem.down' : 'toast.totem.raised', { totem: g.totemOf(area)!.name }));
     this.hooks.save();
     this.refresh();
   }
@@ -4419,16 +4424,16 @@ export class AppUI {
     const up = g.totemUp(area);
     const left = g.totemCharge(area);
     const other = up ? undefined : g.state.totem?.area;
-    const newest = `<b>${g.areaStats(g.topArea).name}</b>`;
+    const newest = `<b>${g.areaStats(g.totemTop(area)).name}</b>`;
     const say = !left
       ? txt('app.totem.empty', { guardian: guardianName(area), hours: TOTEM_WIN_SEC / 3600 })
-      : area === g.topArea
+      : area === g.totemTop(area)
         ? txt('app.totem.newest')
         : up
           ? txt('app.totem.standing', { area: newest })
           : !g.canRaiseTotem(area)
             ? txt('app.totem.busy')
-            : `${txt('app.totem.ready', { area: newest })}${other ? ` ${txt('app.totem.swap', { totem: itemDef(totemId(other)).name })}` : ''}`;
+            : `${txt('app.totem.ready', { area: newest })}${other ? ` ${txt('app.totem.swap', { totem: g.totemOf(other)!.name })}` : ''}`;
     // How much tougher and richer it makes them (a boost of a few percent isn't worth a number).
     const b = g.totemBoost(area);
     const boost = [b.hp >= 1.05 && txt('app.totem.health', { v: fmt(b.hp) }), b.gold >= 1.05 && txt('app.totem.gold', { v: fmt(b.gold) })].filter(Boolean).join(' · ');
@@ -4442,9 +4447,10 @@ export class AppUI {
    */
   private totemRow(area: AreaId, full: boolean): HTMLElement {
     const g = this.game;
-    const it = itemDef(totemId(area));
-    const row = el('div', 'row totem-row');
-    row.innerHTML = `<div class="icon">${upgradeIcon(it)}</div><div class="info"><div class="name">${it.name}</div><div class="sub"></div></div><div class="totem-btns"><button class="buy use"></button><button class="buy secondary-btn charge">${txt('app.totem.charge')}</button></div>`;
+    const it = g.totemOf(area);
+    const row = el('div', 'row totem-row hidden');
+    if (!it) return row; // the Void Rift has none
+    row.innerHTML = `<div class="icon">${upgradeIcon(it)}</div><div class="info"><div class="name">${itemName(it)}</div><div class="sub"></div></div><div class="totem-btns"><button class="buy use"></button><button class="buy secondary-btn charge">${txt('app.totem.charge')}</button></div>`;
     const btn = $<HTMLButtonElement>('.use', row);
     btn.addEventListener('click', () => (g.ownsTotem(area) ? this.useTotem(area) : this.openUpgradeDetail(it)));
     const charge = $<HTMLButtonElement>('.charge', row);
@@ -4468,7 +4474,7 @@ export class AppUI {
   /** An Upgrade's current and next effect, with a button to upgrade it. */
   private openUpgradeDetail(it: ItemDef): void {
     const g = this.game;
-    this.showSheet(`${upgradeIcon(it)} ${it.name}`, (body, close) => {
+    this.showSheet(`${upgradeIcon(it)} ${itemName(it)}`, (body, close) => {
       const lv = g.state.items[it.id];
       const maxed = lv >= itemMaxStars(it);
       const owned = it.once ? (lv ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.notCraftedYet')) : `<span class="stars">${starsHtml(lv)}</span>`;
@@ -4613,7 +4619,7 @@ export class AppUI {
         const grid = el('div', 'craft-grid');
         upgrades.appendChild(grid);
         for (const it of list) {
-          const tile = el('button', 'craft-tile rar') as HTMLButtonElement;
+          const tile = el('button', `craft-tile rar${it.unboundOf ? ' ubg' : ''}`) as HTMLButtonElement;
           tile.style.setProperty('--rc', RARITIES[it.rarity].color);
           tile.innerHTML = `<i>${upgradeIcon(it)}</i><em></em>`;
           tile.title = it.name;
@@ -4660,9 +4666,9 @@ export class AppUI {
     const name = gd ? gd.name : it!.name;
     card.innerHTML = `
       <button class="fc-close" aria-label="${txt('app.openCraftCard.close')}"><span class="close-x"></span></button>
-      <div class="fc-scroll"><div class="fc-head"><i class="fc-icon${gd?.unboundOf ? ' ubg' : ''}" style="--rc:${gd ? gearColor(gd.id) : RARITIES[it!.rarity].color}">${gd ? gearIcon(gd) : upgradeIcon(it!)}</i><div>
-        <h3${gd?.unboundOf ? ' class="ub-name"' : ''}>${name}</h3>
-        <small>${gd ? `<b class="fc-rarity" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd).toLowerCase()}${gd.unboundOf ? ` · <span class="ub-tag">${txt('app.openCraftCard.unbound')}</span>` : ''}` : `<b class="fc-rarity" style="--rc:${RARITIES[it!.rarity].color}">${RARITIES[it!.rarity].name}</b> ${txt('app.openCraftCard.upgrade', { v: upgradeReach(it!) })}`}</small>
+      <div class="fc-scroll"><div class="fc-head"><i class="fc-icon${(gd ?? it)!.unboundOf ? ' ubg' : ''}" style="--rc:${gd ? gearColor(gd.id) : RARITIES[it!.rarity].color}">${gd ? gearIcon(gd) : upgradeIcon(it!)}</i><div>
+        <h3${(gd ?? it)!.unboundOf ? ' class="ub-name"' : ''}>${name}</h3>
+        <small>${gd ? `<b class="fc-rarity" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd).toLowerCase()}${gd.unboundOf ? ` · <span class="ub-tag">${txt('app.openCraftCard.unbound')}</span>` : ''}` : `<b class="fc-rarity" style="--rc:${RARITIES[it!.rarity].color}">${RARITIES[it!.rarity].name}</b> ${txt('app.openCraftCard.upgrade', { v: upgradeReach(it!) })}${it!.unboundOf ? ` · <span class="ub-tag">${txt('app.openCraftCard.unbound')}</span>` : ''}`}</small>
       </div></div>
       ${gd ? featureTags(gd, 1, true) : ''}
       <p class="fc-effect"></p>
@@ -4985,17 +4991,20 @@ export class AppUI {
   private energyBar(): HTMLElement {
     const g = this.game;
     const callToArms = REGRESSION_TREE.find((n) => n.flag === 'callToArms')!.name;
+    const daydreams = REGRESSION_TREE.find((n) => n.flag === 'daydreams')!.name;
     const bar = el('div', 'energy-bar');
-    bar.innerHTML = `<div class="en-head"><span><b>${txt('app.energyBar.energy')}</b><span class="en-rested hidden">💤 ${tx('event.wellRested.label')}</span><span class="en-rested en-swarm hidden">📯 ${callToArms}</span></span><span class="en-text"></span></div><div class="en-frame"><canvas></canvas></div>`;
+    bar.innerHTML = `<div class="en-head"><span><b>${txt('app.energyBar.energy')}</b><span class="en-rested hidden">💤 ${tx('event.wellRested.label')}</span><span class="en-rested en-swarm hidden">📯 ${callToArms}</span><span class="en-rested en-dream hidden">💭 ${daydreams}</span></span><span class="en-text"></span></div><div class="en-frame"><canvas></canvas></div>`;
     const cv = $<HTMLCanvasElement>('canvas', bar);
     const text = $('.en-text', bar);
     const rested = $('.en-rested', bar);
     const swarm = $('.en-swarm', bar);
-    // Tapping the bar explains what's free: the day's minigame play (Well Rested), a swarm (Call to Arms).
+    const dream = $('.en-dream', bar);
+    // Tapping the bar explains what's free: the day's minigame play (Well Rested), a swarm (Call to Arms), a minigame (Daydreams).
     bar.addEventListener('click', () => {
       const lines: string[] = [];
       if (g.wellRested) lines.push(`<b>💤 ${tx('event.wellRested.tipTitle')}</b><p>${tx('event.wellRested.tipBody')}</p>`);
       if (g.state.freeSwarm) lines.push(`<b>📯 ${callToArms}</b><p>${tx('event.freeSwarm.tipBody')}</p>`);
+      if (g.state.freeMinigame) lines.push(`<b>💭 ${daydreams}</b><p>${tx('event.freeMinigame.tipBody')}</p>`);
       if (!lines.length) return;
       const tip = el('div', 'feat-tip rested-tip');
       tip.innerHTML = lines.join('');
@@ -5009,7 +5018,8 @@ export class AppUI {
     const draw = () => {
       rested.classList.toggle('hidden', !g.wellRested);
       swarm.classList.toggle('hidden', !g.state.freeSwarm);
-      bar.classList.toggle('rested', g.wellRested || g.state.freeSwarm);
+      dream.classList.toggle('hidden', !g.state.freeMinigame);
+      bar.classList.toggle('rested', g.wellRested || g.state.freeSwarm || g.state.freeMinigame);
       const whole = Math.floor(g.energy + 1e-9);
       const max = g.energyMax;
       const over = whole > max;
@@ -5194,14 +5204,14 @@ export class AppUI {
     return this.energyPips(ev);
   }
 
-  /** A minigame that the day's Well Rested play makes free, or a swarm that Call to Arms saved up. */
+  /** A minigame that the day's Well Rested play (or one Daydreams saved up) makes free, or a swarm that Call to Arms saved up. */
   private freePlay(ev: EventDef): boolean {
-    return ev.kind === 'minigame' ? this.game.wellRested : ev.kind === 'swarm' && this.game.state.freeSwarm;
+    return ev.kind === 'minigame' ? this.game.wellRested || this.game.state.freeMinigame : ev.kind === 'swarm' && this.game.state.freeSwarm;
   }
 
   /** An event's cost line: its energy, or Free (see freePlay). */
   private costLine(ev: EventDef): string {
-    if (this.freePlay(ev)) return `${ev.kind === 'swarm' ? '📯' : '💤'} <b>${tx('event.wellRested.free')}</b>`;
+    if (this.freePlay(ev)) return `${ev.kind === 'swarm' ? '📯' : this.game.wellRested ? '💤' : '💭'} <b>${tx('event.wellRested.free')}</b>`;
     return `${txt('app.costLine.cost', { v: this.energyPips(ev) })} <b>${this.game.energyCost(ev.id)}</b> ${txt('ui.costLine.energy')}`;
   }
 
@@ -5301,7 +5311,8 @@ export class AppUI {
       return rewards;
     }
     if (ev.kind === 'guardian') rewards.push(next && !g.isAreaUnlocked(next.id) ? `${txt('ui.eventRewards.unlocks', { name: next.name })}` : txt('app.eventRewards.aGuardianBountyOf'));
-    if (ev.kind === 'guardian' && g.ownsTotem(ev.area)) rewards.push(txt('app.eventRewards.chargesTotem', { totem: itemDef(totemId(ev.area)).name, hours: TOTEM_WIN_SEC / 3600 }));
+    if (ev.kind === 'swarm' && g.swarmAway) rewards.push(txt('app.eventRewards.offlineGains', { time: span(g.swarmAway) }));
+    if (ev.kind === 'guardian' && g.ownsTotem(ev.area)) rewards.push(txt('app.eventRewards.chargesTotem', { totem: g.totemOf(ev.area)!.name, hours: TOTEM_WIN_SEC / 3600 }));
     for (const h of g.huntersUnlockedBy(ev.id)) rewards.push(`${txt('app.eventRewards.theJoins', { v: wearerIcon(h), hunterDef: hunterDef(h).name, hunterDef2: hunterDef(h).title })}`);
     return rewards;
   }
@@ -5412,10 +5423,11 @@ export class AppUI {
         const next = nextAreaOf(ev.area);
         if (next) lines.push(tx(g.isAreaUnlocked(next.id) ? 'event.detail.opened' : 'event.detail.opens', { area: next.name }));
         lines.push(tx('event.detail.bounty', { gold: fmt(areaDef(ev.area).gold * GUARDIAN_GOLD_MULT), material: `${gemHtml(boss.material)} <b>${BOSS_MATERIAL_DROP}</b> ${materialDef(boss.material).name}` }));
-        if (g.ownsTotem(ev.area)) lines.push(tx('event.detail.totem', { totem: itemDef(totemId(ev.area)).name, hours: TOTEM_WIN_SEC / 3600, max: TOTEM_MAX_SEC / 3600 }));
+        if (g.ownsTotem(ev.area)) lines.push(tx('event.detail.totem', { totem: g.totemOf(ev.area)!.name, hours: TOTEM_WIN_SEC / 3600, max: TOTEM_MAX_SEC / 3600 }));
         lines.push(tx('event.detail.time', { time: GUARDIAN_TIME }));
       } else {
         lines.push(tx('event.detail.swarm', { time: ev.duration }));
+        if (g.swarmAway) lines.push(tx('event.detail.swarmAway', { time: span(g.swarmAway), area: areaDef(ev.area).name }));
       }
       for (const h of g.huntersUnlockedBy(ev.id)) lines.push(`${wearerIcon(h)} ${tx('event.detail.joins', { hunter: `<b>${txt('game.hunterName.titled', { name: hunterDef(h).name, title: hunterDef(h).title })}</b>`, how: unlockText(g, hunterDef(h)).replace(/^./, (c) => c.toLowerCase()) })}`);
       box.innerHTML = lines.map((l) => `<p>${l}</p>`).join('');
@@ -5488,9 +5500,9 @@ export class AppUI {
       const card = el('div', 'card ed-text ed-ranks');
       into.appendChild(card);
       refreshers.push(() => {
-        const lo = g.minigameReward(ev.id, scores[0], expert).gold;
-        const hi = g.minigameReward(ev.id, scores[scores.length - 1], expert).gold;
-        const html = `<ul>${scores.map((sc, i) => `<li>${rankStars(i + 1, of)} ${tx('event.detail.points', { score: fmt(sc) })}</li>`).join('')}</ul><p class="ed-gold">${tx('event.detail.goldRange', { low: `🪙 ${fmt(lo)}`, high: `🪙 ${fmt(hi)}`, top: `${of}★` })}</p>`;
+        const lo = g.minigameReward(ev.id, scores[0], expert);
+        const hi = g.minigameReward(ev.id, scores[scores.length - 1], expert);
+        const html = `<ul>${scores.map((sc, i) => `<li>${rankStars(i + 1, of)} ${tx('event.detail.points', { score: fmt(sc) })}</li>`).join('')}</ul><p class="ed-gold">${tx('event.detail.goldRange', { low: `🪙 ${fmt(lo.gold)}`, high: `🪙 ${fmt(hi.gold)}`, top: `${of}★` })}</p>${lo.away ? `<p class="ed-gold">${tx('event.detail.awayRange', { low: span(lo.away), high: span(hi.away ?? 0), top: `${of}★` })}</p>` : ''}`;
         if (card.innerHTML !== html) card.innerHTML = html;
       });
     };
@@ -9033,8 +9045,8 @@ export class AppUI {
        ${matsHtml}
        ${r.loot.length ? `<p class="offline-loot">${tx('popup.offline.loot', { n: r.loot.length })}${r.loot.some((l) => l.salvaged) ? ` ${tx('popup.offline.lootSalvaged', { n: r.loot.filter((l) => l.salvaged).length })}` : ''}</p>` : ''}
        ${r.freeSwarm ? `<p class="offline-loot">${tx('popup.offline.freeSwarm')}</p>` : ''}
-       ${r.totem ? `<p class="offline-loot">${txt('toast.totem.spent', { totem: itemDef(totemId(r.totem)).name })}</p>` : ''}
-       ${r.daydream ? `<p class="offline-loot">${tx('popup.offline.daydream', { game: eventDef(r.daydream).name })}</p>` : ''}
+       ${r.freeMinigame ? `<p class="offline-loot">${tx('popup.offline.freeMinigame')}</p>` : ''}
+       ${r.totem ? `<p class="offline-loot">${txt('toast.totem.spent', { totem: this.game.totemOf(r.totem)!.name })}</p>` : ''}
        ${r.knockouts > 0 ? `<p class="ko-tip">${tx('popup.offline.knockouts')}</p>` : ''}
        ${r.doubled ? `<p class="offline-doubled">${tx(this.game.state.noAds ? 'popup.offline.doubledNoAds' : 'popup.offline.doubled')}</p>` : ''}
        <div class="offline-actions"><button class="buy offline-details-btn">${tx('popup.offline.details')}</button>${!r.doubled && r.gold > 0 ? `<button class="buy offline-double-btn">${sprite('things/004')} ${tx('popup.offline.double')}</button>` : ''}</div>`,
@@ -9768,9 +9780,11 @@ function rankStars(n: number, of = 3): string {
 /** A finished minigame play, for what follows it closing (its target pick, the leaderboard question, its board). */
 type Played = { home: string; expert: boolean; score: number; ev: EventDef; aim: boolean; hunt: boolean };
 
-/** A minigame's rewards in words: its gold (minigames pay no materials). */
-function rewardText(r: { gold: number }): string {
-  return `🪙 ${fmt(r.gold)}`;
+/** A minigame's pay: its gold, and paid in offline gains, how long of them and the most of what they brought. */
+function rewardText(r: MinigamePay): string {
+  const mats = (Object.entries(r.materials ?? {}) as [MaterialId, number][]).sort((a, b) => b[1] - a[1]);
+  const shown = mats.slice(0, 4).map(([m, n]) => `<span title="${materialDef(m).name}">${gemHtml(m)} ${fmt(n)}</span>`);
+  return `🪙 ${fmt(r.gold)}${r.away ? `<small class="mg-away">${txt('app.rewardText.offlineGains', { time: span(r.away) })}</small>` : ''}${shown.length ? `<span class="mg-mats">${shown.join('')}${mats.length > shown.length ? '<span>…</span>' : ''}</span>` : ''}`;
 }
 
 const unlockNoun = (ev: EventDef): string => (ev.unlockArchetype ? plural(ARCHETYPES[ev.unlockArchetype].name).toLowerCase() : txt('prestigeText.words.monsters'));

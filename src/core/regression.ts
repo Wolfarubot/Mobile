@@ -1,5 +1,5 @@
 import { PRESTIGE } from './prestige';
-import { isUnboundId, unboundBase, unboundId, type BaseGearId, KEEP_EMPOWER_MORE, KEEP_EMPOWER_SHARE, OLD_HAUNTS, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, itemCost, itemDef, ITEMS, MATERIAL_WORTH, modCost, modGold, REGRESSION_TREE, regTreeMult, shardsFor, type MaterialId } from './balance';
+import { isUnboundId, unboundBase, unboundId, type BaseGearId, KEEP_EMPOWER_MORE, KEEP_EMPOWER_SHARE, OLD_HAUNTS, GEAR_WORTH_WEIGHT, gearCost, gearDef, HUNTERS, itemCost, itemDef, ITEMS, MATERIAL_WORTH, modCost, modGold, REGRESSION_TREE, regTreeMult, shardsFor, UNBOUND_TOTEMS, type MaterialId } from './balance';
 import { regressEarnings } from './earnings';
 import { newGame, type GameState, type GearItem, type Invested } from './state';
 
@@ -131,6 +131,12 @@ export function regress(old: GameState, now: number): { state: GameState; shards
     });
   }
   for (const [m, n] of Object.entries(old.materials)) if (isUnboundId(m) && n > 0) s.materials[m as keyof typeof s.materials] = n;
+  // Unbound Totems too, with the charge they have left (the one standing comes down).
+  for (const { id, raises } of UNBOUND_TOTEMS) {
+    if (!(old.items[id] > 0)) continue;
+    s.items[id] = old.items[id];
+    if (old.totemCharge[raises!]) s.totemCharge[raises!] = old.totemCharge[raises!];
+  }
   // With the Unbound Woods owned, the starting kit is its Unbound copies: a piece already kept takes its place.
   if ((old.regression.tree['unbound-forest'] ?? 0) > 0) unboundKit(s, [...renumber.values()]);
   // Kept as they were.
@@ -149,6 +155,7 @@ export function regress(old: GameState, now: number): { state: GameState; shards
   s.quests = copy(old.quests);
   s.buffs = copy(old.buffs);
   s.freeSwarm = old.freeSwarm;
+  s.freeMinigame = old.freeMinigame;
   s.echo = copy(old.echo);
   s.blessings = copy(old.blessings);
   s.energy = old.energy;

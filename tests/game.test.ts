@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { totemId, TOTEM_MAX_SEC, TOTEM_WIN_SEC, unboundId, ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, EFFECT_CAP, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
+import { MINIGAME_AWAY, SWARM_AWAY, totemId, TOTEM_MAX_SEC, TOTEM_WIN_SEC, unboundId, ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, EFFECT_CAP, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -1796,11 +1796,12 @@ describe('Shops', () => {
     expect(g.canRaiseTotem('forest')).toBe(false);
     expect(g.canRaiseTotem('glade')).toBe(true);
     (g as unknown as { activeEvent: object | null }).activeEvent = null;
-    // Its area turned your best one: it comes down, keeping its charge.
+    // Doing you no good (it's in your best area), its time runs all the same.
     g.state.totem = { area: 'crypt' };
     g.tick(1);
-    expect(g.state.totem).toBeNull();
-    expect(g.totemCharge('crypt')).toBe(TOTEM_WIN_SEC);
+    expect(g.areaBoost('crypt')).toEqual({ hp: 1, gold: 1 });
+    expect(g.totemCharge('crypt')).toBeCloseTo(TOTEM_WIN_SEC - 1);
+    expect(g.takeDownTotem()).toBe(true);
     // Its charge spent, it's gone (another has to be crafted, then charged), and what was measured there before counts again.
     const sample = { group: ['main' as const], sig: 'x', seconds: 100, kills: { greenSlime: 200 }, gold: 1000, materials: { goo: 50 }, stuns: {}, down: {}, hunterKills: { main: 200 } };
     g.state.samples.forest = sample;
@@ -1853,33 +1854,126 @@ describe('Shops', () => {
     expect(half.g.totemCharge('forest')).toBe(0);
     expect(half.g.ownsTotem('forest')).toBe(false);
     expect([none.totem, half.totem, full.totem]).toEqual([undefined, 'forest', undefined]);
-    // Only the hours that count (the offline limit) run it down.
-    const g = rich();
-    g.state.areas.glade.unlocked = true;
-    g.state.items.forestTotem = 1;
-    g.state.totemCharge.forest = TOTEM_MAX_SEC;
-    g.raiseTotem('forest');
-    const { seconds } = g.applyOffline(g.state.lastSeen + 48 * 3600_000);
-    expect(seconds).toBeLessThan(TOTEM_MAX_SEC);
-    expect(g.totemCharge('forest')).toBeCloseTo(TOTEM_MAX_SEC - seconds);
+    // Its time is real time: past the offline limit it runs down (and out) too.
+    const late = (hours: number) => {
+      const g = rich();
+      g.state.areas.glade.unlocked = true;
+      g.state.items.forestTotem = 1;
+      g.state.totemCharge.forest = TOTEM_MAX_SEC;
+      g.raiseTotem('forest');
+      const { seconds, totem } = g.applyOffline(g.state.lastSeen + hours * 3600_000);
+      expect(seconds).toBeLessThan(hours * 3600);
+      return { left: g.totemCharge('forest'), totem };
+    };
+    expect(late(10).left).toBeCloseTo(TOTEM_MAX_SEC - 10 * 3600);
+    expect(late(13)).toEqual({ left: 0, totem: 'forest' });
     expect(full.g.totemUp('forest')).toBe(true);
     expect(full.g.totemCharge('forest')).toBeCloseTo(60);
   });
 
-  it('every area has a Totem, made of its own Guardian and monster materials; the Rift’s waits for the Unbound areas', () => {
-    for (const a of AREAS) {
-      const it = itemDef(totemId(a.id));
+  it('every area but the Void Rift has a Totem, made of its own Guardian and monster materials, and an Unbound one', () => {
+    expect([totemId('rift'), totemId('rift', true)]).toEqual([null, null]);
+    for (const a of AREAS.filter((x) => x.id !== 'rift')) {
+      const it = itemDef(totemId(a.id)!);
       expect(it.raises).toBe(a.id);
       expect(existsSync(`public/icons/${it.sprite}.png`), it.id).toBe(true);
       const own = new Set(ENEMIES.filter((e) => e.area === a.id).flatMap((e) => enemyDrops(e)));
       for (const m of Object.keys(it.recipe)) expect(own.has(m as MaterialId), `${it.id}: ${m}`).toBe(true);
       expect(Object.keys(it.recipe)[0]).toBe(enemyDef(GUARDIAN_ENEMY[a.id]).material);
+      const ub = itemDef(totemId(a.id, true)!);
+      expect([ub.raises, ub.unboundOf, ub.name, ub.sprite]).toEqual([a.id, it.id, it.name, it.sprite]);
+      expect(Object.keys(ub.recipe)).toEqual(Object.keys(it.recipe).map((m) => unboundId(m)));
+      // A few 5★ Unbound pieces' worth of what its monsters drop (at the areas' own rarities).
+      for (const [m, n] of Object.entries(ub.recipe)) if (n > 30) expect(n, `${ub.id}: ${m}`).toBeGreaterThan(1e9);
     }
-    const g = rich();
-    expect(g.itemOffered('forestTotem')).toBe(true);
-    expect(g.itemOffered('riftTotem')).toBe(false);
-    g.state.regression.tree['unbound-forest'] = 1;
-    expect(new Game(g.state).itemOffered('riftTotem')).toBe(true);
+  });
+
+  it('an original Totem never copies an Unbound area; an Unbound Totem raises one Unbound area to the best of them', () => {
+    const s = rich().state;
+    for (const a of ['glade', 'graveyard', 'crypt', 'depths'] as const) s.areas[a].unlocked = true;
+    for (const e of ENEMIES) if (!e.guardianOnly && s.areas[e.area].unlocked) s.bestiary[e.id].unlocked = true;
+    s.items.forestTotem = 1;
+    s.totemCharge.forest = 100;
+    s.regression.tree['unbound-glade'] = 1;
+    let g = new Game(s);
+    const flow = (area: AreaId, k: 'hp' | 'gold') => g.roster(area).reduce((t, e) => t + e.spawnRate * e[k], 0) / (k === 'gold' ? g.areaPerk(area).gold : 1);
+    // The Unbound Grove pays far more than anywhere, but the Woods' Totem goes by the Depths.
+    expect(flow('glade', 'gold')).toBeGreaterThan(flow('depths', 'gold') * 100);
+    expect(g.totemTop('forest')).toBe('depths');
+    expect(g.raiseTotem('forest')).toBe(true);
+    for (const k of ['hp', 'gold'] as const) expect(flow('forest', k) / flow('depths', k)).toBeCloseTo(1, 5);
+    // One Unbound area: nothing to raise it to, so its Totem isn't on offer, and neither is its original's.
+    expect([g.itemOffered('gladeTotem'), g.itemOffered('u_gladeTotem'), g.itemOffered('u_forestTotem'), g.itemOffered('forestTotem')]).toEqual([false, false, false, true]);
+    // The Woods turned Unbound: its Totem is gone, and it takes an Unbound one, charged by its Unbound Guardian.
+    s.regression.shards = 1e30;
+    for (const n of REGRESSION_TREE) if (!n.area && !n.soon) s.regression.tree[n.id] ??= 1;
+    g = new Game(s);
+    expect(g.buyReg('unbound-forest')).toBe(true);
+    expect([s.items.forestTotem, s.totem, s.totemCharge.forest]).toEqual([0, null, undefined]);
+    expect([g.itemOffered('forestTotem'), g.itemOffered('u_forestTotem')]).toEqual([false, true]);
+    for (const [m, n] of Object.entries(itemCost(itemDef('u_forestTotem'), 0))) s.materials[m as MaterialId] = n!;
+    expect(g.craft('u_forestTotem')).toBe(true);
+    s.area = 'forest';
+    s.areas.forest.kills = 1e12;
+    s.energy = 5;
+    expect(g.challengeGuardian()).toBe(true);
+    g.registerKill('kingSlime', true);
+    expect(g.totemCharge('forest')).toBeGreaterThanOrEqual(TOTEM_WIN_SEC);
+    expect(g.raiseTotem('forest')).toBe(true);
+    for (const k of ['hp', 'gold'] as const) expect(flow('forest', k) / flow('glade', k)).toBeCloseTo(1, 5);
+    // Like everything Unbound, it lasts through a Regression, down but with its charge; and through a save.
+    const left = g.totemCharge('forest');
+    const next = regress(s, 1).state;
+    expect([next.items.u_forestTotem, next.totemCharge.forest, next.totem]).toEqual([1, left, null]);
+    expect(deserialize(serialize(s))!.items.u_forestTotem).toBe(1);
+  });
+
+  it('swarms and minigames pay in offline gains once those are worth more', () => {
+    const own = (g: Game, id: string) => (g.state.regression.tree[id] = 1);
+    const mk = (...nodes: string[]) => {
+      const g = rich();
+      for (const h of HUNTERS) g.state.hunters[h.id].recruited = true;
+      g.state.areas.forest.kills = 1e9;
+      for (const e of ENEMIES) g.state.bestiary[e.id].kills = 1e9;
+      for (const n of nodes) own(g, n);
+      return new Game(g.state);
+    };
+    // Without an offline node: a minigame's pay is what it was, and a swarm's only what it drops.
+    const plain = mk();
+    expect(plain.minigameReward('huntingPractice', 30)).toEqual({ gold: expect.any(Number) });
+    expect(plain.swarmAway).toBe(0);
+    const swarm = (g: Game) => {
+      const paid: Array<{ away: number; gold: number; materials: object }> = [];
+      g.on((e) => e.type === 'swarmPaid' && paid.push(e));
+      g.state.energy = 5;
+      expect(g.startEvent('slimeSwarm')).toBe(true);
+      const gold = g.state.gold;
+      for (let t = 0; t < 61; t++) g.tick(1);
+      return { paid, gold: g.state.gold - gold };
+    };
+    expect(swarm(plain).paid).toEqual([]);
+    // With them: as much as being away that long (the bonus in full), gold and materials.
+    const g = mk('dreamHunt', 'lucidDreams', 'eternalSleep');
+    const hour = mk('dreamHunt', 'lucidDreams', 'eternalSleep');
+    const away = hour.applyOffline(hour.state.lastSeen + 3600_000);
+    const r = g.minigameReward('huntingPractice', 30);
+    expect(r.away).toBe(MINIGAME_AWAY);
+    expect(r.gold / (away.gold / 3)).toBeCloseTo(1, 1);
+    const [gold, goo, energy] = [g.state.gold, g.state.materials.goo, g.state.energy];
+    expect(g.startEvent('huntingPractice')).toBe(true);
+    const pay = g.finishMinigame('huntingPractice', 30);
+    expect(g.state.gold - gold).toBeCloseTo(pay.gold, -3);
+    expect(pay.gold / r.gold).toBeCloseTo(1, 1);
+    expect(pay.materials!.goo).toBeGreaterThan(0);
+    expect(g.state.materials.goo - goo).toBe(pay.materials!.goo);
+    expect(g.state.energy).toBe(energy); // (the day's free play)
+    // Expert plays pay for three times as long.
+    expect(g.minigameReward('huntingPractice', 30, true).away).toBe(MINIGAME_AWAY * EXPERT_MULT);
+    const s = swarm(g);
+    expect(s.paid).toHaveLength(1);
+    expect(s.paid[0].away).toBe(SWARM_AWAY);
+    expect(s.paid[0].gold / away.gold).toBeGreaterThan(0.2);
+    expect(Object.keys(s.paid[0].materials).length).toBeGreaterThan(0);
   });
 
   it("an Upgrade's material that only drops Unbound any more is paid with its Unbound copy", () => {
@@ -6181,7 +6275,7 @@ describe('Field', () => {
     expect(d.state.energy).toBeLessThan(d.energyMax);
   });
 
-  it('Daydreams and Call to Arms leave the energy you come back to alone for a while; away, Daydreams plays once at most', () => {
+  it('Daydreams and Call to Arms leave the energy you come back to alone for a while; away, each saves up a free play', () => {
     const own = (g: Game, flag: string) => (g.state.regression.tree[REGRESSION_TREE.find((n) => n.flag === flag)!.id] = 1);
     const back = (hours: number, energy: number, flags = ['daydreams', 'callToArms']) => {
       const g = rich();
@@ -6195,25 +6289,39 @@ describe('Field', () => {
       let dreams = 0;
       g.on((e) => void (dreams += Number(e.type === 'daydream')));
       const r = g.applyOffline(now);
-      return { g, r, dreams };
+      expect(dreams, 'nothing plays itself while away').toBe(0);
+      return { g, r };
     };
     // Half an hour a point: an empty bar (5) is full after 2.5 hours, the free swarm's 1 more has spilled at 3 (see
     // below), and a minigame's 3 more at 4.5.
-    for (const hours of [0.01, 1, 2.6, 4.4]) {
-      const { r, dreams } = back(hours, 0);
-      expect(r.daydream, `${hours} hours`).toBeUndefined();
-      expect(dreams).toBe(0);
-    }
+    for (const hours of [0.01, 1, 2.6, 4.4]) expect(back(hours, 0).r.freeMinigame, `${hours} hours`).toBeUndefined();
     for (const hours of [4.6, 12, 72]) {
-      const { g, r, dreams } = back(hours, 0);
-      expect(dreams, `${hours} hours`).toBe(1);
-      expect(eventDef(r.daydream!).kind).toBe('minigame');
+      const { g, r } = back(hours, 0);
+      expect(r.freeMinigame, `${hours} hours`).toBe(true);
       expect(g.energy).toBe(g.energyMax);
-      expect(Object.values(g.state.buffs).filter((n) => n! > 0)).toHaveLength(1);
+      expect(Object.values(g.state.buffs).filter((n) => n! > 0)).toHaveLength(0);
     }
-    // Without the node, nothing plays, and with it alone the swarm's share isn't kept back.
-    expect(back(72, 0, ['callToArms']).dreams).toBe(0);
-    expect(back(4.1, 0, ['daydreams']).dreams).toBe(1);
+    // Without the node there's none, and with it alone the swarm's share isn't kept back.
+    expect(back(72, 0, ['callToArms']).g.state.freeMinigame).toBe(false);
+    const { g: m } = back(4.1, 0, ['daydreams']);
+    expect(m.state.freeMinigame).toBe(true);
+    m.state.lastSeen = Date.now() - 72 * 3600e3;
+    expect(m.applyOffline().freeMinigame).toBeUndefined(); // still holding the one
+    expect(deserialize(serialize(m.state))!.freeMinigame).toBe(true);
+    expect(regress(m.state, 1).state.freeMinigame).toBe(true);
+    // It's a play on top of the day's Well Rested one (which goes first) and of your energy.
+    m.state.energy = 0;
+    expect(m.wellRested).toBe(true);
+    expect(m.startEvent('huntingPractice')).toBe(true);
+    m.finishMinigame('huntingPractice', 30);
+    expect([m.wellRested, m.state.freeMinigame, m.energyCost('huntingPractice')]).toEqual([false, true, 0]);
+    expect(m.startEvent('huntingPractice')).toBe(true);
+    expect(m.state.freeMinigame).toBe(false);
+    m.cancelMinigame('huntingPractice'); // backed out of: it's still there
+    expect(m.state.freeMinigame).toBe(true);
+    expect(m.startEvent('huntingPractice')).toBe(true);
+    m.finishMinigame('huntingPractice', 30);
+    expect([m.energy, m.state.freeMinigame, m.energyCost('huntingPractice')]).toEqual([0, false, 3]);
     // Call to Arms saves up a free swarm: one, once its energy has spilled over a full bar.
     expect(back(2.9, 0).r.freeSwarm).toBeUndefined();
     expect(back(72, 0, ['daydreams']).g.state.freeSwarm).toBe(false);

@@ -287,6 +287,7 @@ section(Gametext, 'game.ITEMS_describe', "Items · describe (ITEMS_describe)", {
     t1hOfflineTime: "+1h offline time",
     unlocksRegression: "Unlocks Regression",
     totem: "Defeat the Guardian of {area} to charge it. While it stands, the monsters there have the health and gold of your newest area. Only one Totem can stand at a time, and it crumbles once its charge runs out.",
+    totemUnbound: "Defeat the Unbound Guardian of {area} to charge it. While it stands, the monsters there have the health and gold of your newest Unbound area. Only one Totem can stand at a time, and it crumbles once its charge runs out.",
 }, { vars: { area: "areaDef(area).name" }, label: 'Text' });
 section(Gametext, 'game.EXPERT_BUFFS_pick', "Expert · buffs · pick (EXPERT_BUFFS_pick)", {
     selectAMonsterAs: "Select a monster as the target. All kills against this monster are counted twice for Item Prestige feats.",
