@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","뿌리 뽑기"],
 "bane.slime":["kwxojp","슬라임 학자"],
 "bane.undead":["1vp8mfr","묘지기"],
+"battle.constructor.areaUnlocked":["nefavu","{area} 해금!"],
 "battle.constructor.isOver":["dbkfki","{eventDef} 종료"],
 "battle.constructor.sNowRoam":["1qxsle9","이제 나타나기 시작했다: {names}!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","가디언이 물러난다…"],

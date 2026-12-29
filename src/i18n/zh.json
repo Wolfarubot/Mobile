@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","拔根者"],
 "bane.slime":["kwxojp","史莱姆学者"],
 "bane.undead":["1vp8mfr","守墓人"],
+"battle.constructor.areaUnlocked":["nefavu","{area}已解锁！"],
 "battle.constructor.isOver":["dbkfki","{eventDef}已结束"],
 "battle.constructor.sNowRoam":["1qxsle9","{names}现在出没了！"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","守护者撤退了…"],

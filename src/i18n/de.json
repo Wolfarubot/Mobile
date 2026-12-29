@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Wurzelreißer"],
 "bane.slime":["kwxojp","Schleimgelehrter"],
 "bane.undead":["1vp8mfr","Grabwächter"],
+"battle.constructor.areaUnlocked":["nefavu","{area} freigeschaltet!"],
 "battle.constructor.isOver":["dbkfki","{eventDef} ist vorbei"],
 "battle.constructor.sNowRoam":["1qxsle9","{names} streifen jetzt umher!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","Der Wächter zieht sich zurück…"],

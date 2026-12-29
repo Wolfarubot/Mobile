@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Корчеватель"],
 "bane.slime":["kwxojp","Слизневед"],
 "bane.undead":["1vp8mfr","Страж могил"],
+"battle.constructor.areaUnlocked":["nefavu","Открыто: {area}!"],
 "battle.constructor.isOver":["dbkfki","Событие «{eventDef}» завершено"],
 "battle.constructor.sNowRoam":["1qxsle9","Здесь появились полчища {names}!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","Страж отступает…"],

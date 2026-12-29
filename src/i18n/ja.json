@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","根こそぎ"],
 "bane.slime":["kwxojp","スライム学者"],
 "bane.undead":["1vp8mfr","墓守"],
+"battle.constructor.areaUnlocked":["nefavu","{area}解放!"],
 "battle.constructor.isOver":["dbkfki","{eventDef}終了"],
 "battle.constructor.sNowRoam":["1qxsle9","{names}が出没するようになった!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","ガーディアンが退いていく…"],

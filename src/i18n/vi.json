@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Kẻ Nhổ Rễ"],
 "bane.slime":["kwxojp","Học Giả Slime"],
 "bane.undead":["1vp8mfr","Người Canh Mộ"],
+"battle.constructor.areaUnlocked":["nefavu","Đã mở khóa {area}!"],
 "battle.constructor.isOver":["dbkfki","{eventDef} đã kết thúc"],
 "battle.constructor.sNowRoam":["1qxsle9","{names} giờ đã xuất hiện!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","Hộ Vệ rút lui…"],

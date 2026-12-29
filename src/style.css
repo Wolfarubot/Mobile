@@ -3639,9 +3639,20 @@ button.mat:not(:disabled):active {
   text-shadow: 1px 1px 0 #000;
   font-weight: 800;
   font-size: 16px;
-  white-space: nowrap;
+  /* As wide as its text, up to the battlefield's (or, floating, the screen's) width; longer text wraps. */
+  width: max-content;
+  max-width: calc(100% - 16px);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
   pointer-events: none;
   animation: toast var(--toast-time, 1.6s) ease-out forwards;
+}
+/* Its whole height can be measured (how many lines it takes: how long it stays). */
+.toast > span {
+  display: block;
+  min-width: 0;
 }
 /* A crafted piece's message, with its Equip button beside the text (it stays a few seconds). */
 .toast.with-equip {
@@ -3655,6 +3666,7 @@ button.mat:not(:disabled):active {
   -webkit-user-select: none;
 }
 .toast .toast-equip {
+  flex: none;
   pointer-events: auto;
   padding: 4px 12px;
   font-size: 15px;

@@ -2619,9 +2619,10 @@ section("Screens", 'battle.constructor', "Constructor (constructor)", {
     theGuardianRetreats: "The Guardian retreats…",
     theTimeEaterIs: "The Time Eater is slain!",
     theTimeEaterPersists: "The Time Eater persists",
+    areaUnlocked: "{area} unlocked!",
     sNowRoam: "{names} now roam!",
     isOver: "{eventDef} is over",
-}, { vars: { names: "plural(enemyDef(e.enemy).name)", eventDef: "eventDef(e.event).name" }, label: 'Text' });
+}, { vars: { area: "the area's name", names: "plural(enemyDef(e.enemy).name)", eventDef: "eventDef(e.event).name" }, label: 'Text' });
 section("Screens", 'battle.update', "Update (update)", {
     theGuardianAppears: "THE GUARDIAN APPEARS",
     stunned: "STUNNED!",

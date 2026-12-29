@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Strapparadici"],
 "bane.slime":["kwxojp","Studioso delle Melme"],
 "bane.undead":["1vp8mfr","Custode delle Tombe"],
+"battle.constructor.areaUnlocked":["nefavu","{area}: sbloccata!"],
 "battle.constructor.isOver":["dbkfki","{eventDef} è finito"],
 "battle.constructor.sNowRoam":["1qxsle9","Ora si aggirano: {names}!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","Il Guardiano si ritira…"],

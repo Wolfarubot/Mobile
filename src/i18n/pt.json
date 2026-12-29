@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Arranca-Raízes"],
 "bane.slime":["kwxojp","Estudioso de Gosmas"],
 "bane.undead":["1vp8mfr","Guardião das Covas"],
+"battle.constructor.areaUnlocked":["nefavu","{area}: desbloqueado!"],
 "battle.constructor.isOver":["dbkfki","{eventDef} acabou"],
 "battle.constructor.sNowRoam":["1qxsle9","Agora vagam: {names}!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","O Guardião recua…"],

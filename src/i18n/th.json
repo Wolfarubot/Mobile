@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","ผู้ถอนราก"],
 "bane.slime":["kwxojp","นักวิชาการสไลม์"],
 "bane.undead":["1vp8mfr","ผู้เฝ้าสุสาน"],
+"battle.constructor.areaUnlocked":["nefavu","ปลดล็อก{area}แล้ว!"],
 "battle.constructor.isOver":["dbkfki","{eventDef} จบแล้ว"],
 "battle.constructor.sNowRoam":["1qxsle9","{names} ออกมาเพ่นพ่านแล้ว!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","ผู้พิทักษ์ถอยไป…"],

@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Pencabut Akar"],
 "bane.slime":["kwxojp","Sarjana Lendir"],
 "bane.undead":["1vp8mfr","Penjaga Makam"],
+"battle.constructor.areaUnlocked":["nefavu","{area} terbuka!"],
 "battle.constructor.isOver":["dbkfki","{eventDef} sudah selesai"],
 "battle.constructor.sNowRoam":["1qxsle9","{names} kini berkeliaran!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","Penjaga mundur…"],

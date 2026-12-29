@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Arrancarraíces"],
 "bane.slime":["kwxojp","Erudito de los Limos"],
 "bane.undead":["1vp8mfr","Guardatumbas"],
+"battle.constructor.areaUnlocked":["nefavu","¡{area}: desbloqueado!"],
 "battle.constructor.isOver":["dbkfki","{eventDef} ha terminado"],
 "battle.constructor.sNowRoam":["1qxsle9","¡Ahora rondan {names}!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","El Guardián se retira…"],

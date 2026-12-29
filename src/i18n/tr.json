@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Kök Sökücü"],
 "bane.slime":["kwxojp","Balçık Bilgini"],
 "bane.undead":["1vp8mfr","Mezar Bekçisi"],
+"battle.constructor.areaUnlocked":["nefavu","{area} açıldı!"],
 "battle.constructor.isOver":["dbkfki","{eventDef} bitti"],
 "battle.constructor.sNowRoam":["1qxsle9","Artık geziniyorlar: {names}!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","Muhafız geri çekiliyor…"],

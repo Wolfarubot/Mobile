@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Arracheur de Racines"],
 "bane.slime":["kwxojp","Érudit des Slimes"],
 "bane.undead":["1vp8mfr","Gardien des Tombes"],
+"battle.constructor.areaUnlocked":["nefavu","{area} : débloqué !"],
 "battle.constructor.isOver":["dbkfki","{eventDef} est terminé"],
 "battle.constructor.sNowRoam":["1qxsle9","Les {names} rôdent désormais !"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","Le Gardien bat en retraite…"],

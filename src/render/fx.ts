@@ -229,6 +229,47 @@ export function canvasFont(px: number, weight = 400): string {
   return `${weight} ${Math.round(px * canvasScale)}px ${canvasFamily}`;
 }
 
+/** Where a text may break: after its spaces, or between words and characters where a language writes without them. */
+function breakable(text: string): string[] {
+  if (!/[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff]/.test(text)) return text.match(/\S+\s*/g) ?? [text];
+  const Seg = (Intl as unknown as { Segmenter?: new (l: undefined, o: { granularity: 'word' }) => { segment(t: string): Iterable<{ segment: string }> } }).Segmenter;
+  const out: string[] = [];
+  for (const piece of Seg ? [...new Seg(undefined, { granularity: 'word' }).segment(text)].map((x) => x.segment) : [...text])
+    // Punctuation and spaces stay with what's before them, an opening bracket with what's after.
+    if (out.length && (/^[\s\p{P}\p{M}]+$/u.test(piece) && !/^[\p{Ps}\p{Pi}]/u.test(piece) || /[\p{Ps}\p{Pi}]$/u.test(out[out.length - 1]))) out[out.length - 1] += piece;
+    else out.push(piece);
+  return out;
+}
+
+/**
+ * Canvas text broken into lines no wider than `max` (a canvas never wraps text itself), as even in length as they
+ * come. The font starts at `px` and shrinks, down to 60%, only when a single word is wider than that.
+ */
+export function wrapCanvasText(g: CanvasRenderingContext2D, text: string, max: number, px: number, font: (px: number) => string): { lines: string[]; px: number } {
+  const words = breakable(text);
+  const width = (t: string) => g.measureText(t.trimEnd()).width;
+  g.font = font(px);
+  const widest = Math.max(...words.map(width));
+  if (widest > max) g.font = font((px = Math.max(Math.round(px * 0.6), Math.floor((px * max) / widest))));
+  const fill = (limit: number) => {
+    const lines = [''];
+    for (const word of words) {
+      const at = lines.length - 1;
+      if (lines[at] && width(lines[at] + word) > limit) lines.push(word);
+      else lines[at] += word;
+    }
+    return lines.map((l) => l.trim());
+  };
+  let lines = fill(max);
+  // Narrower while it takes no more lines, so a last word isn't left on a line of its own.
+  for (let limit = max * 0.95; lines.length > 1 && limit > max / 3; limit -= max * 0.05) {
+    const even = fill(limit);
+    if (even.length > lines.length) break;
+    lines = even;
+  }
+  return { lines, px };
+}
+
 /** Sizes a canvas to its CSS box at `scale` canvas pixels per CSS pixel (defaults to the device pixel ratio). */
 export function fitCanvas(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, scale?: number, size?: [number, number]): { w: number; h: number } {
   const dpr = scale ?? Math.min(window.devicePixelRatio || 1, 2.5);

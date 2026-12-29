@@ -1714,6 +1714,7 @@
 "bane.plant":["rd4pb1","Wyrywacz Korzeni"],
 "bane.slime":["kwxojp","Badacz Szlamów"],
 "bane.undead":["1vp8mfr","Strażnik Grobów"],
+"battle.constructor.areaUnlocked":["nefavu","Odblokowano: {area}!"],
 "battle.constructor.isOver":["dbkfki","Wydarzenie „{eventDef}” zakończone"],
 "battle.constructor.sNowRoam":["1qxsle9","Teraz krążą tu: {names}!"],
 "battle.constructor.theGuardianRetreats":["g3hf0d","Strażnik się wycofuje…"],

@@ -4923,9 +4923,15 @@ export class AppUI {
         if (!t.classList.contains('floating')) document.body.appendChild(t);
         t.classList.add('floating');
         t.style.top = `${Math.min(below, window.innerHeight - 64)}px`;
-        if (this.landscape) t.style.left = `${r.left + r.width / 2}px`;
+        if (this.landscape) {
+          t.style.left = `${r.left + r.width / 2}px`;
+          t.style.maxWidth = `${r.width}px`;
+        }
       }
     }
+    // More than one line of it takes longer to read.
+    const lines = Math.round(span.offsetHeight / (parseFloat(getComputedStyle(span).lineHeight) || 20));
+    if (lines > 1) t.style.setProperty('--toast-time', `${Math.min(4, 1.6 + 0.8 * (lines - 1))}s`);
     // Its own fade, not an Equip button's inside it.
     t.addEventListener('animationend', (e) => e.target === t && t.remove());
     return t;

@@ -14,7 +14,7 @@ import { fmt } from '../core/format';
 import type { Game, Shooter } from '../core/game';
 import type { ClarityLevel, FxKey } from '../core/state';
 import { filtered } from './canvasFilter';
-import { canvasFont, CJK, fitCanvas, Fx } from './fx';
+import { canvasFont, CJK, fitCanvas, Fx, wrapCanvasText } from './fx';
 import { effectImage, gearIconUrl, gearImage, hunterSheetImage, monsterSheetImage, sprite, spriteUrl } from './sprites';
 import { HUNTER_SHEETS } from './hunterSheets';
 import { EFFECTS, type EffectKey } from './effectSheets';
@@ -163,7 +163,7 @@ export class BattleView {
   private time = 0;
   private shake = 0;
   private stunTextCooldown = 0;
-  private banner: { text: string; color: string; life: number; sub: string } | null = null;
+  private banner: { text: string; color: string; life: number; sub: string; wrapped?: { w: number; lines: string[]; px: number } } | null = null;
   private w = 0;
   private h = 0;
   private specks: Array<{ x: number; y: number; r: number }> = [];
@@ -217,7 +217,7 @@ export class BattleView {
 
     game.on((e) => {
       if (e.type === 'guardianFail') this.showBanner(txt('battle.constructor.theGuardianRetreats'), '#ffb04d');
-      if (e.type === 'areaUnlocked') this.showBanner(`${areaDef(e.area).name} unlocked!`, '#9fe0ff');
+      if (e.type === 'areaUnlocked') this.showBanner(txt('battle.constructor.areaUnlocked', { area: areaDef(e.area).name }), '#9fe0ff');
       else if (e.type === 'finalGuardian') this.showBanner(e.slain ? txt('battle.constructor.theTimeEaterIs') : txt('battle.constructor.theTimeEaterPersists'), e.slain ? '#ffe36e' : '#ff3a3a');
       if (e.type === 'unlock') this.showBanner(`${txt('battle.constructor.sNowRoam', { names: plural(enemyDef(e.enemy).name) })}`, enemyDef(e.enemy).color);
       // The Time Eater's first challenge: the Rift shakes, the great wings looming over it lift away, and it walks
@@ -258,6 +258,11 @@ export class BattleView {
     this.banner = { text, color, life: 0, sub };
   }
 
+  /** Seconds an announcement stays: longer when it takes more than one line. */
+  private bannerTime(b: { wrapped?: { lines: string[] } }): number {
+    return 2 + 0.6 * ((b.wrapped?.lines.length ?? 1) - 1);
+  }
+
   update(dt: number): void {
     this.time += dt;
     this.shake = Math.max(0, this.shake - dt);
@@ -270,7 +275,7 @@ export class BattleView {
     this.stunTextCooldown = Math.max(0, this.stunTextCooldown - dt);
     if (this.banner) {
       this.banner.life += dt;
-      if (this.banner.life > 2) this.banner = null;
+      if (this.banner.life > this.bannerTime(this.banner)) this.banner = null;
     }
 
     this.fx.busy = this.field.enemies.length > BUSY_ENEMIES;
@@ -1190,13 +1195,15 @@ export class BattleView {
     g.save();
     g.globalAlpha = Math.min(1, act.t / 0.2) * (1 - Math.max(0, (p - 0.75) / 0.25));
     // Pixelify Sans has no Vietnamese accents: VT323 does.
-    g.font = `bold 22px ${language().id === 'vi' ? "'VT323'" : '"Pixelify Sans"'}, ${CJK}, monospace`;
+    const font = (px: number) => `bold ${px}px ${language().id === 'vi' ? "'VT323'" : '"Pixelify Sans"'}, ${CJK}, monospace`;
+    const { lines, px } = wrapCanvasText(g, act.dv.name, w - 28, 22, font);
+    g.font = font(px);
     g.textAlign = 'center';
     g.fillStyle = act.dv.color;
     g.strokeStyle = '#000';
     g.lineWidth = 4;
-    g.strokeText(act.dv.name, w / 2, h * 0.18);
-    g.fillText(act.dv.name, w / 2, h * 0.18);
+    lines.forEach((l, i) => g.strokeText(l, w / 2, h * 0.18 + i * px * 1.1));
+    lines.forEach((l, i) => g.fillText(l, w / 2, h * 0.18 + i * px * 1.1));
     g.restore();
   }
 
@@ -3175,8 +3182,10 @@ export class BattleView {
     const hh = boss ? 20 + (HP_BAR_H + TIME_BAR_H) * S + 2 : 20 + EVENT_BAR_H * S;
     const y0 = ev || boss ? this.hudTop(x, x + bw, hh) : 0;
     this.placeGainPops(ev && !boss ? { top: y0, bottom: y0 + hh, left: x, right: x + bw } : null);
-    /** A label with a black outline, so it reads over the battlefield. */
+    /** A label with a black outline, so it reads over the battlefield (one line: smaller if it would run off it). */
     const label = (text: string, cx: number, color: string) => {
+      const wide = g.measureText(text).width;
+      if (wide > w - 40) g.font = canvasFont((13 * (w - 40)) / wide, 700);
       g.lineWidth = 4;
       g.lineJoin = 'round';
       g.strokeStyle = '#000';
@@ -3242,14 +3251,21 @@ export class BattleView {
     const w = this.w;
     if (this.banner) {
       const k = this.banner.life;
-      g.globalAlpha = k < 0.2 ? k / 0.2 : k > 1.6 ? Math.max(0, 1 - (k - 1.6) / 0.4) : 1;
-      g.font = canvasFont(26, 700);
+      const out = this.bannerTime(this.banner) - 0.4;
+      g.globalAlpha = k < 0.2 ? k / 0.2 : k > out ? Math.max(0, 1 - (k - out) / 0.4) : 1;
+      // Broken into lines that fit the battlefield (again if it changes width), downward from where a single one goes.
+      if (this.banner.wrapped?.w !== w) this.banner.wrapped = { w, ...wrapCanvasText(g, this.banner.text, w - 28, 26, (px) => canvasFont(px, 700)) };
+      const { lines, px } = this.banner.wrapped;
+      g.font = canvasFont(px, 700);
       g.lineWidth = 6;
+      g.lineJoin = 'round';
       g.strokeStyle = '#000';
-      const by = this.h * 0.24;
-      g.strokeText(this.banner.text, w / 2, by);
+      const top = this.h * 0.24;
+      const by = top + (lines.length - 1) * px * 1.1;
+      // Every outline first, so none covers the line above.
+      lines.forEach((l, i) => g.strokeText(l, w / 2, top + i * px * 1.1));
       g.fillStyle = this.banner.color;
-      g.fillText(this.banner.text, w / 2, by);
+      lines.forEach((l, i) => g.fillText(l, w / 2, top + i * px * 1.1));
       if (this.banner.sub) {
         g.font = canvasFont(15, 700);
         g.lineWidth = 5;
