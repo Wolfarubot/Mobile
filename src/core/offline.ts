@@ -52,4 +52,6 @@ export interface OfflineResult {
   daydream?: string;
   /** Call to Arms saved up a free swarm while you were away. */
   freeSwarm?: boolean;
+  /** The area whose Totem ran out of charge meanwhile. */
+  totem?: AreaId;
 }

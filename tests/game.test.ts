@@ -1801,7 +1801,7 @@ describe('Shops', () => {
     g.tick(1);
     expect(g.state.totem).toBeNull();
     expect(g.totemCharge('crypt')).toBe(TOTEM_WIN_SEC);
-    // Its charge spent, it comes down by itself, and what was measured there before it counts again.
+    // Its charge spent, it's gone (another has to be crafted, then charged), and what was measured there before counts again.
     const sample = { group: ['main' as const], sig: 'x', seconds: 100, kills: { greenSlime: 200 }, gold: 1000, materials: { goo: 50 }, stuns: {}, down: {}, hunterKills: { main: 200 } };
     g.state.samples.forest = sample;
     expect(g.raiseTotem('forest')).toBe(true);
@@ -1814,6 +1814,13 @@ describe('Shops', () => {
     g.tick(2);
     expect(g.state.totem).toBeNull();
     expect(seen).toEqual(['forest false true']);
+    expect(g.ownsTotem('forest')).toBe(false);
+    charge('forest');
+    expect(g.totemCharge('forest')).toBe(0);
+    expect(g.canRaiseTotem('forest')).toBe(false);
+    for (const [m, n] of Object.entries(itemCost(itemDef('forestTotem'), 0))) g.state.materials[m as MaterialId] = n!;
+    expect(g.craft('forestTotem')).toBe(true);
+    expect(g.canRaiseTotem('forest')).toBe(false);
     expect(g.state.samples.forest).toEqual(sample);
   });
 
@@ -1836,14 +1843,25 @@ describe('Shops', () => {
       g.state.items.forestTotem = 1;
       g.state.totemCharge.forest = charge;
       if (charge) expect(g.raiseTotem('forest')).toBe(true);
-      const { gold } = g.applyOffline(g.state.lastSeen + 2 * 3600_000);
-      return { g, gold };
+      const { gold, totem } = g.applyOffline(g.state.lastSeen + 2 * 3600_000);
+      return { g, gold, totem };
     };
     const [none, half, full] = [0, 3600, 7200 + 60].map(away);
     expect(full.gold).toBeGreaterThan(none.gold * 1.5);
     expect(half.gold / ((none.gold + full.gold) / 2)).toBeCloseTo(1, 1);
     expect(half.g.state.totem).toBeNull();
     expect(half.g.totemCharge('forest')).toBe(0);
+    expect(half.g.ownsTotem('forest')).toBe(false);
+    expect([none.totem, half.totem, full.totem]).toEqual([undefined, 'forest', undefined]);
+    // Only the hours that count (the offline limit) run it down.
+    const g = rich();
+    g.state.areas.glade.unlocked = true;
+    g.state.items.forestTotem = 1;
+    g.state.totemCharge.forest = TOTEM_MAX_SEC;
+    g.raiseTotem('forest');
+    const { seconds } = g.applyOffline(g.state.lastSeen + 48 * 3600_000);
+    expect(seconds).toBeLessThan(TOTEM_MAX_SEC);
+    expect(g.totemCharge('forest')).toBeCloseTo(TOTEM_MAX_SEC - seconds);
     expect(full.g.totemUp('forest')).toBe(true);
     expect(full.g.totemCharge('forest')).toBeCloseTo(60);
   });

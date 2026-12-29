@@ -575,7 +575,7 @@ section(
   T,
   'toast.totem',
   'Totems',
-  { raised: '{totem} raised!', down: '{totem} taken down', spent: 'The {totem} is out of charge', charged: '{totem} charged: {time}' },
+  { raised: '{totem} raised!', down: '{totem} taken down', spent: 'The {totem} ran out of charge and crumbled', charged: '{totem} charged: {time}' },
   { vars: { totem: 'the Totem', time: 'its charge now' }, labels: { raised: 'Raised', down: 'Taken down', spent: 'Out of charge', charged: 'Charged by a Guardian win' } },
 );
 section(
@@ -1350,6 +1350,7 @@ section(Screens, 'app.filterChips', "Filter chips (filterChips)", {
 }, { label: 'Text' });
 section(Screens, 'app.upgradeReach', "Upgrade reach (upgradeReach)", {
     craftedOnce: "crafted once",
+    temporary: "temporary",
     worksInEveryArea: "works in every area",
 }, { label: 'Text' });
 section(Screens, 'app.unboundLine', "Unbound line (unboundLine)", {

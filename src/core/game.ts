@@ -2947,11 +2947,16 @@ export class Game {
     return true;
   }
 
+  /** Brings the standing Totem down. Its charge `spent`, it's used up: another has to be crafted. */
   private lowerTotem(spent = false): void {
     const s = this.state;
     if (!s.totem) return;
     const { area, sample } = s.totem;
     s.totem = null;
+    if (spent) {
+      s.items[totemId(area)] = 0;
+      delete s.totemCharge[area];
+    }
     delete s.samples[area];
     if (sample) s.samples[area] = sample;
     this.rev++;
@@ -5407,16 +5412,14 @@ export class Game {
     const boost0 = Object.fromEntries(Object.entries(s.boosts).map(([k, b]) => [k, { ...b! }])) as GameState['boosts'];
     const boostEnds = Object.values(boost0).map((b) => b!.left);
     // And the standing Totem: its area farms as raised until its charge is spent.
-    const totemEnd = s.totem ? this.totemCharge(s.totem.area) : 0;
+    const raised = s.totem?.area;
+    const totemEnd = raised ? this.totemCharge(raised) : 0;
     const cuts = [...new Set([0, seconds, ...[...timed.flatMap((id) => [left0[id], echo0[id] ?? 0]), ...boostEnds, totemEnd].filter((t) => t > 0 && t < seconds)])].sort((x, y) => x - y);
     for (let i = 0; i + 1 < cuts.length; i++) {
       const from = cuts[i];
       const span = cuts[i + 1] - from;
       if (span <= 0) continue;
-      if (s.totem && from >= totemEnd) {
-        s.totemCharge[s.totem.area] = 0;
-        this.lowerTotem(true);
-      }
+      if (s.totem && from >= totemEnd) this.lowerTotem(true);
       for (const id of timed) s.buffs[id] = Math.max(0, left0[id] - from);
       for (const id of Object.keys(echo0) as MinigameId[]) s.echo[id] = Math.max(0, echo0[id]! - from);
       for (const id of Object.keys(boost0) as BoostId[]) s.boosts[id] = { ...boost0[id]!, left: boost0[id]!.left - from };
@@ -5453,8 +5456,9 @@ export class Game {
       const rates = this.ratesFor(area, group, eff);
       if (rates.killsTotal > 0) add(area, group, this.accrue(area, rates, (clears * DIVINE_FIELD_KILLS * DIVINE_PAY) / rates.killsTotal, true));
     }
-    // The buffs, boosts and Totem ran down over the time away.
-    this.tickTotem(away);
+    // The Totem ran down over the hours that counted; the buffs and boosts over the whole time away.
+    this.tickTotem(seconds);
+    if (raised && !s.totem) result.totem = raised;
     s.boosts = {};
     for (const id of Object.keys(boost0) as BoostId[]) if (boost0[id]!.left - away > 0) s.boosts[id] = { ...boost0[id]!, left: boost0[id]!.left - away };
     for (const id of timed) if (left0[id] > 0) s.buffs[id] = Math.max(0, left0[id] - away);

@@ -382,7 +382,7 @@ const SALVAGE_ASK_STARS = 2;
 /** Seconds after the Time Eater is beaten (persisting) before its pop-up: once it has faded away on the field. */
 const PERSISTS_POPUP_DELAY = 2000;
 
-const upgradeReach = (it: ItemDef): string => (it.once ? txt('app.upgradeReach.craftedOnce') : txt('app.upgradeReach.worksInEveryArea'));
+const upgradeReach = (it: ItemDef): string => (it.raises ? txt('app.upgradeReach.temporary') : it.once ? txt('app.upgradeReach.craftedOnce') : txt('app.upgradeReach.worksInEveryArea'));
 
 /** A star rank for inside a `.stars` element: filled stars, then the rest dimmed. */
 /** A piece's stars: the drawn star (public/ui/star.png), gold for each it has, grey for the rest up to MAX_STARS. */
@@ -9033,6 +9033,7 @@ export class AppUI {
        ${matsHtml}
        ${r.loot.length ? `<p class="offline-loot">${tx('popup.offline.loot', { n: r.loot.length })}${r.loot.some((l) => l.salvaged) ? ` ${tx('popup.offline.lootSalvaged', { n: r.loot.filter((l) => l.salvaged).length })}` : ''}</p>` : ''}
        ${r.freeSwarm ? `<p class="offline-loot">${tx('popup.offline.freeSwarm')}</p>` : ''}
+       ${r.totem ? `<p class="offline-loot">${txt('toast.totem.spent', { totem: itemDef(totemId(r.totem)).name })}</p>` : ''}
        ${r.daydream ? `<p class="offline-loot">${tx('popup.offline.daydream', { game: eventDef(r.daydream).name })}</p>` : ''}
        ${r.knockouts > 0 ? `<p class="ko-tip">${tx('popup.offline.knockouts')}</p>` : ''}
        ${r.doubled ? `<p class="offline-doubled">${tx(this.game.state.noAds ? 'popup.offline.doubledNoAds' : 'popup.offline.doubled')}</p>` : ''}
