@@ -575,8 +575,8 @@ section(
   T,
   'toast.totem',
   'Totems',
-  { raised: '{totem} raised!', down: '{totem} taken down' },
-  { vars: { totem: 'the Totem' }, labels: { raised: 'Raised', down: 'Taken down' } },
+  { raised: '{totem} raised!', down: '{totem} taken down', spent: 'The {totem} is out of charge', charged: '{totem} charged: {time}' },
+  { vars: { totem: 'the Totem', time: 'its charge now' }, labels: { raised: 'Raised', down: 'Taken down', spent: 'Out of charge', charged: 'Charged by a Guardian win' } },
 );
 section(
   T,
@@ -927,6 +927,7 @@ section(
     opens: 'Beating it the first time opens the **{area}**.',
     opened: 'Beating it the first time opened the **{area}**.',
     bounty: 'Every win pays a Guardian bounty of 🪙 **{gold}**, {material}, and a piece of gear.',
+    totem: 'Every win charges the **{totem}** by {hours} hours, up to {max}.',
     time: 'You have {time} seconds to bring it down once it appears.',
     swarm: 'It lasts {time} seconds. Everything slain drops loot as usual, so twice the monsters means twice the gold and materials.',
     joins: '{hunter} joins after {how}.',
@@ -945,8 +946,8 @@ section(
   },
   {
     note: "An event's Details page.",
-    vars: { low: 'gold at 1★', high: 'gold at the top star', top: 'the top star (3★ or 5★)', hunter: 'the Hunter', area: 'an area', gold: 'bounty gold', material: 'its material', time: 'seconds', how: 'how they unlock', n: 'times', score: 'score', par: 'par score', new: 'e.g. 1 h', old: 'e.g. 20 min', list: 'the drop rates', what: 'Refine or Enchant' },
-    labels: { with: 'Who and where', rewards: 'Heading', opens: 'Guardian: opens', opened: 'Guardian: opened', bounty: 'Guardian: bounty', time: 'Guardian: time', swarm: 'Swarm', joins: 'Hunter joins', completed: 'Times completed', best: 'Best Score heading', ranks: 'Heading', ranksNote: 'Ranks note', normal: 'Normal ranks heading (once Expert is open)', expert: 'Expert ranks heading', expertNote: 'Expert ranks note', points: 'Rank score', goldRange: 'Gold range under the ranks', blessingNote: 'Blessing note', slayerNote: 'Giant Slayer note', stardustNote: 'Stardust note' },
+    vars: { low: 'gold at 1★', high: 'gold at the top star', top: 'the top star (3★ or 5★)', hunter: 'the Hunter', area: 'an area', gold: 'bounty gold', material: 'its material', time: 'seconds', totem: "the area's Totem", hours: 'hours a win adds', max: 'the most hours it holds', how: 'how they unlock', n: 'times', score: 'score', par: 'par score', new: 'e.g. 1 h', old: 'e.g. 20 min', list: 'the drop rates', what: 'Refine or Enchant' },
+    labels: { with: 'Who and where', rewards: 'Heading', opens: 'Guardian: opens', opened: 'Guardian: opened', bounty: 'Guardian: bounty', totem: "Guardian: its Totem's charge", time: 'Guardian: time', swarm: 'Swarm', joins: 'Hunter joins', completed: 'Times completed', best: 'Best Score heading', ranks: 'Heading', ranksNote: 'Ranks note', normal: 'Normal ranks heading (once Expert is open)', expert: 'Expert ranks heading', expertNote: 'Expert ranks note', points: 'Rank score', goldRange: 'Gold range under the ranks', blessingNote: 'Blessing note', slayerNote: 'Giant Slayer note', stardustNote: 'Stardust note' },
   },
 );
 section(
@@ -1633,15 +1634,20 @@ section(Screens, 'app.buildAreas', "Areas (buildAreas)", {
 section(Screens, 'app.totem', 'Totems: raising an area to your newest one', {
     raise: "Raise Totem",
     takeDown: "Take down",
+    charge: "Charge",
     recipe: "Recipe",
     title: "Totem",
-    ready: "Raise it, and its monsters match {area} in health and gold.",
-    standing: "Standing: its monsters match {area} in health and gold.",
-    swap: "Raising it takes down the {totem}.",
-    newest: "This is your newest area: its Totem does nothing until you reach the next.",
+    health: "×{v} health",
+    gold: "×{v} gold",
+    ready: "Raise it to match {area}.",
+    standing: "Standing: it matches {area}.",
+    swap: "The {totem} comes down and keeps its charge.",
+    empty: "Defeat the {guardian} to charge it: {hours} hours a win.",
+    newest: "This is your newest area, so there's nothing to raise it to yet.",
     notCrafted: "Not crafted yet",
     busy: "Finish the event first.",
-}, { vars: { area: "the newest area", totem: "the Totem standing now" }, label: 'Text' });
+    chargeLeft: "Charge: {time}",
+}, { vars: { area: "the newest area", totem: "the Totem standing now", guardian: "the area's Guardian", hours: "hours a win adds", v: "how many times", time: "charge left" }, label: 'Text' });
 section(Screens, 'app.openAreaDetail', "Area detail (openAreaDetail)", {
     close: "Close",
     areas: "Areas",
@@ -1889,8 +1895,9 @@ section(Screens, 'app.eventTile', "Event tile (eventTile)", {
 section(Screens, 'app.eventRewards', "Event rewards (eventRewards)", {
     eachGuardianItsBounty: "each Guardian: ×{rUSH_SPOILS} its bounty",
     aGuardianBountyOf: "a Guardian bounty of gold and materials",
+    chargesTotem: "{hours} hours of charge for the {totem}",
     theJoins: "{v} {hunterDef} the {hunterDef2} joins",
-}, { vars: { rUSH_SPOILS: "RUSH_SPOILS", v: "wearerIcon(h)", hunterDef: "hunterDef(h).name", hunterDef2: "hunterDef(h).title" }, label: 'Text' });
+}, { vars: { rUSH_SPOILS: "RUSH_SPOILS", v: "wearerIcon(h)", hunterDef: "hunterDef(h).name", hunterDef2: "hunterDef(h).title", hours: "hours a win adds", totem: "the area's Totem" }, label: 'Text' });
 section(Screens, 'app.wireEventButton', "Event button (wireEventButton)", {
     recruitTheToPlay: "🔒 Recruit {v} {name} the {title} to play",
     surviveTheFirst: "🔒 Survive the {icon} {name} first",

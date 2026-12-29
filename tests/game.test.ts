@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { totemId, unboundId, ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, EFFECT_CAP, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
+import { totemId, TOTEM_MAX_SEC, TOTEM_WIN_SEC, unboundId, ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, EFFECT_CAP, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -168,6 +168,7 @@ import {
   gearDef,
   type GearId,
   type AreaId,
+  type Rarity,
   EMPOWER,
   MAX_EMPOWER_SESSIONS,
   MAX_MONSTER_LEVEL,
@@ -805,6 +806,18 @@ describe('Hunters', () => {
     g.state.gold = 0;
     expect(g.hunterAvailable('gambler')).toBe(true);
     expect(g.unlockProgress('gambler')).toEqual({ have: 0, need: 2e25 });
+  });
+
+  it('every kind of monster has a bane item at every rarity, from Uncommon (or from when the kind first shows up)', () => {
+    const order = Object.keys(RARITIES) as Rarity[];
+    for (const kind of Object.keys(ARCHETYPES) as Archetype[]) {
+      const has = new Set(GEAR.filter((d) => d.bane?.archetype === kind).map((d) => d.rarity));
+      const from = Math.min(...[...has].map((r) => order.indexOf(r)));
+      expect(order.slice(Math.max(1, from), order.indexOf('exalted') + 1).filter((r) => !has.has(r)), kind).toEqual([]);
+      const first = Math.min(...ENEMIES.filter((e) => e.archetype === kind && !e.guardianOnly).map((e) => AREAS.findIndex((x) => x.id === e.area)));
+      const made = Math.min(...GEAR.filter((d) => d.bane?.archetype === kind).map(gearArea)) - 1;
+      expect(made, kind).toBeLessThanOrEqual(first + 2);
+    }
   });
 
   it('archetype bane multiplies damage only against that archetype', () => {
@@ -1730,12 +1743,19 @@ describe('Shops', () => {
     const wall = g.guardianHpIn('forest');
     const unlock = g.unlockCostOf(areaEnemies('forest')[1].id);
     // Nothing without the Totem; crafting it takes its Guardian's spoils and its monsters' drops.
-    expect(g.setTotem('forest', true)).toBe(false);
+    const charge = (area: AreaId, wins = 1) => (g as unknown as { chargeTotem(a: AreaId, n: number): void }).chargeTotem(area, wins);
+    charge('forest');
+    expect(g.totemCharge('forest')).toBe(0);
+    expect(g.raiseTotem('forest')).toBe(false);
     for (const [m, n] of Object.entries(itemCost(itemDef('forestTotem'), 0))) g.state.materials[m as MaterialId] = n!;
     expect(g.craft('forestTotem')).toBe(true);
     expect(flow('forest', 'hp')).toBeCloseTo(was.hp);
+    // Crafted, it still has to be charged: by its Guardian.
+    expect(g.raiseTotem('forest')).toBe(false);
+    charge('forest');
+    expect(g.totemCharge('forest')).toBe(TOTEM_WIN_SEC);
     const sig = g.sampleSig('forest', ['main']);
-    expect(g.setTotem('forest', true)).toBe(true);
+    expect(g.raiseTotem('forest')).toBe(true);
     expect(g.sampleSig('forest', ['main'])).not.toBe(sig);
     expect(flow('forest', 'hp') / flow('crypt', 'hp')).toBeCloseTo(1, 5);
     // (Its areas' own perks aside, the gold matches as well.)
@@ -1748,19 +1768,84 @@ describe('Shops', () => {
     const before = flow('forest', 'gold');
     for (const e of areaEnemies('crypt')) g.state.bestiary[e.id].empower = 40;
     expect(flow('forest', 'gold')).toBeGreaterThan(before * 2);
-    // One at a time: raising another takes the first down. It's all saved, and starts over with a Regression.
+    // One at a time: raising another takes the first down, which keeps its charge.
+    g.tick(60);
+    const left = g.totemCharge('forest');
+    expect(left).toBeCloseTo(TOTEM_WIN_SEC - 60);
     g.state.items.gladeTotem = 1;
-    expect(g.setTotem('glade', true)).toBe(true);
-    expect(g.state.totems).toEqual(['glade']);
+    charge('glade', 99);
+    expect(g.totemCharge('glade')).toBe(TOTEM_MAX_SEC);
+    expect(g.raiseTotem('glade')).toBe(true);
+    expect(g.state.totem?.area).toBe('glade');
     expect(flow('forest', 'hp')).toBeCloseTo(was.hp);
-    expect(deserialize(serialize(g.state))!.totems).toEqual(['glade']);
-    expect(regress(g.state, 0).state.totems).toEqual([]);
-    // Not where you're fighting, while an event runs there.
-    expect(g.setTotem('glade', false)).toBe(true);
+    g.tick(60);
+    expect(g.totemCharge('forest')).toBe(left);
+    // It's all saved, and starts over with a Regression.
+    const saved = deserialize(serialize(g.state))!;
+    expect(saved.totem?.area).toBe('glade');
+    expect(saved.totemCharge).toEqual(g.state.totemCharge);
+    const fresh = regress(g.state, 0).state;
+    expect([fresh.totem, fresh.totemCharge, fresh.items.gladeTotem]).toEqual([null, {}, 0]);
+    // Not in your newest area, and not where you're fighting while an event runs there.
+    g.state.items.cryptTotem = 1;
+    charge('crypt');
+    expect(g.canRaiseTotem('crypt')).toBe(false);
+    expect(g.takeDownTotem()).toBe(true);
     g.state.area = 'forest';
-    (g as unknown as { activeEvent: object }).activeEvent = { id: 'slimeSwarm' };
-    expect(g.canSetTotem('forest', true)).toBe(false);
-    expect(g.canSetTotem('glade', true)).toBe(true);
+    (g as unknown as { activeEvent: object | null }).activeEvent = { id: 'slimeSwarm' };
+    expect(g.canRaiseTotem('forest')).toBe(false);
+    expect(g.canRaiseTotem('glade')).toBe(true);
+    (g as unknown as { activeEvent: object | null }).activeEvent = null;
+    // Its area turned your best one: it comes down, keeping its charge.
+    g.state.totem = { area: 'crypt' };
+    g.tick(1);
+    expect(g.state.totem).toBeNull();
+    expect(g.totemCharge('crypt')).toBe(TOTEM_WIN_SEC);
+    // Its charge spent, it comes down by itself, and what was measured there before it counts again.
+    const sample = { group: ['main' as const], sig: 'x', seconds: 100, kills: { greenSlime: 200 }, gold: 1000, materials: { goo: 50 }, stuns: {}, down: {}, hunterKills: { main: 200 } };
+    g.state.samples.forest = sample;
+    expect(g.raiseTotem('forest')).toBe(true);
+    expect(g.state.samples.forest).toBeUndefined();
+    const seen: string[] = [];
+    g.on((e) => e.type === 'totem' && seen.push(`${e.area} ${e.up} ${e.spent}`));
+    g.state.totemCharge.forest = 5;
+    g.tick(4);
+    expect(g.totemUp('forest')).toBe(true);
+    g.tick(2);
+    expect(g.state.totem).toBeNull();
+    expect(seen).toEqual(['forest false true']);
+    expect(g.state.samples.forest).toEqual(sample);
+  });
+
+  it("beating an area's Guardian charges its Totem, not another area's", () => {
+    const g = rich();
+    g.state.items.forestTotem = 1;
+    g.state.items.gladeTotem = 1;
+    g.state.areas.forest.kills = 1e9;
+    expect(g.challengeGuardian()).toBe(true);
+    g.registerKill('kingSlime', true);
+    expect(g.totemCharge('forest')).toBe(TOTEM_WIN_SEC);
+    expect(g.totemCharge('glade')).toBe(0);
+  });
+
+  it('away, a Totem stands until its charge is spent: the rest of the time pays as usual', () => {
+    const away = (charge: number) => {
+      const g = rich();
+      g.state.areas.glade.unlocked = true;
+      g.state.areas.graveyard.unlocked = true;
+      g.state.items.forestTotem = 1;
+      g.state.totemCharge.forest = charge;
+      if (charge) expect(g.raiseTotem('forest')).toBe(true);
+      const { gold } = g.applyOffline(g.state.lastSeen + 2 * 3600_000);
+      return { g, gold };
+    };
+    const [none, half, full] = [0, 3600, 7200 + 60].map(away);
+    expect(full.gold).toBeGreaterThan(none.gold * 1.5);
+    expect(half.gold / ((none.gold + full.gold) / 2)).toBeCloseTo(1, 1);
+    expect(half.g.state.totem).toBeNull();
+    expect(half.g.totemCharge('forest')).toBe(0);
+    expect(full.g.totemUp('forest')).toBe(true);
+    expect(full.g.totemCharge('forest')).toBeCloseTo(60);
   });
 
   it('every area has a Totem, made of its own Guardian and monster materials; the Rift’s waits for the Unbound areas', () => {

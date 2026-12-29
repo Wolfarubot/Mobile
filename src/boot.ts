@@ -206,6 +206,7 @@ async function boot(): Promise<void> {
     if (!group.length || area === game.area) return false;
     const state = deserialize(serialize(game.state))!;
     state.area = area;
+    if (state.totem) state.totemCharge[state.totem.area] = Infinity; // the real save's clock says when it ends (syncObserved)
     for (const [id, h] of Object.entries(state.hunters)) h.station = h.recruited && group.includes(id as HunterId) ? area : null;
     const copy = new Game(state);
     const f = new Field(copy, group[0]);

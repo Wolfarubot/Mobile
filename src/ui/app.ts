@@ -98,7 +98,8 @@ import {
   tapAbilityDef,
   type TapAbilityId,
   totemId,
-  MAX_TOTEMS,
+  TOTEM_MAX_SEC,
+  TOTEM_WIN_SEC,
   ITEMS,
   materialDef,
   itemDef,
@@ -653,6 +654,10 @@ export class AppUI {
     $('#mailBtn').addEventListener('click', () => this.openMailbox());
     // The boosts running (Shop → Boosts) sit among the cooldown icons (battle.ts); tapping one tells its bonus and time.
     $('.battle-wrap').addEventListener('click', (e) => (e.target as HTMLElement).closest('.cd-boost') && this.openBoosts());
+    $('.battle-wrap').addEventListener('click', (e) => {
+      const up = this.game.state.totem?.area;
+      if (up && (e.target as HTMLElement).closest('.cd-totem')) this.openAreaDetail(up);
+    });
     $('#mailBtn').title = txt('popup.mailbox.button');
     // Any tap may change what the cached rates and DPS show (training, stationing, equipping): recompute them.
     document.addEventListener('pointerdown', () => this.shownCache.clear(), true);
@@ -735,6 +740,11 @@ export class AppUI {
         void scoreRanks(e.event, false, e.score).then((rk) => rk && this.toast(`${name}: ${this.rankLine(rk)}`));
       }
       else if (e.type === 'eventStart' || e.type === 'eventEnd' || e.type === 'guardianFail') this.refresh();
+      else if (e.type === 'totemCharged') this.toast(txt('toast.totem.charged', { totem: itemDef(totemId(e.area)).name, time: fmtTime(game.totemCharge(e.area)) }));
+      else if (e.type === 'totem' && e.spent) {
+        this.toast(txt('toast.totem.spent', { totem: itemDef(totemId(e.area)).name }));
+        this.refresh();
+      }
       else if (e.type === 'loot') {
         const d = gearDef(e.gear);
         const pieceIcon = gearIcon(d).replace('class="gi"', 'class="gem-ic"');
@@ -2721,6 +2731,7 @@ export class AppUI {
         const open = g.isAreaUnlocked(a.id);
         tile.classList.toggle('locked', !open);
         tile.classList.toggle('here', g.area === a.id);
+        tile.classList.toggle('raised', g.totemUp(a.id));
         tile.classList.toggle('selected', this.selectedArea === a.id);
         setHtml(tile, open ? `<i>${a.icon}</i><span>${a.name}</span>${g.area === a.id ? '<b class="you-here">📍</b>' : ''}${g.totemUp(a.id) ? `<b class="totem-up" title="${itemDef(totemId(a.id)).name}">${upgradeIcon(itemDef(totemId(a.id)))}</b>` : ''}${this.areaGpsBadge(a.id)}` : '<i>🔒</i><span>???</span>');
         const here = open ? g.stationedIn(a.id) : [];
@@ -4381,32 +4392,48 @@ export class AppUI {
 
   // ---- Totems ----
 
-  /** Raises an area's Totem, or takes it down. */
-  private toggleTotem(area: AreaId): void {
-    const up = !this.game.totemUp(area);
-    if (!this.game.setTotem(area, up)) return;
+  /** A Totem's button, by its state (see paintTotemButton): takes it down, raises it, or opens the Guardian Challenge that charges it. */
+  private useTotem(area: AreaId): void {
+    const g = this.game;
+    const up = g.totemUp(area);
+    if (!up && !g.totemCharge(area)) return this.openEventDetail(eventDef(`guardian-${area}`));
+    if (!(up ? g.takeDownTotem() : g.raiseTotem(area))) return;
     sfx('craft');
-    this.toast(txt(up ? 'toast.totem.raised' : 'toast.totem.down', { totem: itemDef(totemId(area)).name }));
+    this.toast(txt(up ? 'toast.totem.down' : 'toast.totem.raised', { totem: itemDef(totemId(area)).name }));
+    this.hooks.save();
     this.refresh();
   }
 
   private paintTotemButton(btn: HTMLButtonElement, area: AreaId): void {
-    const up = this.game.totemUp(area);
-    setText(btn, txt(up ? 'app.totem.takeDown' : 'app.totem.raise'));
-    btn.disabled = !this.game.canSetTotem(area, !up);
+    const g = this.game;
+    const up = g.totemUp(area);
+    const charge = up || !g.totemCharge(area);
+    setText(btn, txt(up ? 'app.totem.takeDown' : charge ? 'app.totem.charge' : 'app.totem.raise'));
+    btn.disabled = up ? !g.canTakeDownTotem : !charge && !g.canRaiseTotem(area);
   }
 
-  /** What an area's Totem is doing, or what raising it would do. */
+  /** What an area's Totem is doing, or what raising it would do, and the charge it has left. */
   private totemLine(area: AreaId): string {
     const g = this.game;
     if (!g.ownsTotem(area)) return txt('app.totem.notCrafted');
     const up = g.totemUp(area);
-    if (!g.canSetTotem(area, !up)) return txt('app.totem.busy');
-    if (area === g.topArea) return txt('app.totem.newest');
+    const left = g.totemCharge(area);
+    const other = up ? undefined : g.state.totem?.area;
     const newest = `<b>${g.areaStats(g.topArea).name}</b>`;
-    if (up) return txt('app.totem.standing', { area: newest });
-    const other = g.state.totems.length >= MAX_TOTEMS ? g.state.totems[0] : null;
-    return `${txt('app.totem.ready', { area: newest })}${other ? ` ${txt('app.totem.swap', { totem: itemDef(totemId(other)).name })}` : ''}`;
+    const say = !left
+      ? txt('app.totem.empty', { guardian: guardianName(area), hours: TOTEM_WIN_SEC / 3600 })
+      : area === g.topArea
+        ? txt('app.totem.newest')
+        : up
+          ? txt('app.totem.standing', { area: newest })
+          : !g.canRaiseTotem(area)
+            ? txt('app.totem.busy')
+            : `${txt('app.totem.ready', { area: newest })}${other ? ` ${txt('app.totem.swap', { totem: itemDef(totemId(other)).name })}` : ''}`;
+    // How much tougher and richer it makes them (a boost of a few percent isn't worth a number).
+    const b = g.totemBoost(area);
+    const boost = [b.hp >= 1.05 && txt('app.totem.health', { v: fmt(b.hp) }), b.gold >= 1.05 && txt('app.totem.gold', { v: fmt(b.gold) })].filter(Boolean).join(' · ');
+    const bar = `<span class="totem-charge"><i style="width:${(left / TOTEM_MAX_SEC) * 100}%"></i><b>${txt('app.totem.chargeLeft', { time: left > 0 ? fmtTime(left) : '0' })}</b></span>`;
+    return `${boost ? `<b class="totem-boost">${boost}</b><br>` : ''}${say}${bar}`;
   }
 
   /**
@@ -4417,14 +4444,19 @@ export class AppUI {
     const g = this.game;
     const it = itemDef(totemId(area));
     const row = el('div', 'row totem-row');
-    row.innerHTML = `<div class="icon">${upgradeIcon(it)}</div><div class="info"><div class="name">${it.name}</div><div class="sub"></div></div><button class="buy"></button>`;
-    const btn = $<HTMLButtonElement>('button', row);
-    btn.addEventListener('click', () => (g.ownsTotem(area) ? this.toggleTotem(area) : this.openUpgradeDetail(it)));
+    row.innerHTML = `<div class="icon">${upgradeIcon(it)}</div><div class="info"><div class="name">${it.name}</div><div class="sub"></div></div><div class="totem-btns"><button class="buy use"></button><button class="buy secondary-btn charge">${txt('app.totem.charge')}</button></div>`;
+    const btn = $<HTMLButtonElement>('.use', row);
+    btn.addEventListener('click', () => (g.ownsTotem(area) ? this.useTotem(area) : this.openUpgradeDetail(it)));
+    const charge = $<HTMLButtonElement>('.charge', row);
+    charge.addEventListener('click', () => this.openEventDetail(eventDef(`guardian-${area}`)));
     this.refreshers.push(() => {
       const owned = g.ownsTotem(area);
+      const left = g.totemCharge(area);
       row.classList.toggle('hidden', !owned && !(full && g.itemOffered(it.id) && this.upgradeShown(it.id)));
       row.classList.toggle('up', g.totemUp(area));
       row.classList.toggle('uncrafted', !owned);
+      // Topping it up, once the main button is busy with raising it or taking it down.
+      charge.classList.toggle('hidden', !owned || !left || left > TOTEM_MAX_SEC - 60);
       setHtml($('.sub', row), this.totemLine(area));
       if (owned) return this.paintTotemButton(btn, area);
       setText(btn, txt('app.totem.recipe'));
@@ -4440,16 +4472,19 @@ export class AppUI {
       const lv = g.state.items[it.id];
       const maxed = lv >= itemMaxStars(it);
       const owned = it.once ? (lv ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.notCraftedYet')) : `<span class="stars">${starsHtml(lv)}</span>`;
-      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> ${txt('app.openUpgradeDetail.upgrade', { v: upgradeReach(it), owned })}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once ? 1 : lv))}</b>${maxed || it.once ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${maxed ? '' : `<div class="fc-label">${lv ? txt('app.openUpgradeDetail.upgradeCost') : txt('app.openUpgradeDetail.recipe')}</div><div class="fc-cost">${recipeHtml(g, g.itemCostNow(it.id))}</div>`}${maxed && it.raises ? `<p>${this.totemLine(it.raises)}</p>` : ''}`;
+      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> ${txt('app.openUpgradeDetail.upgrade', { v: upgradeReach(it), owned })}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once ? 1 : lv))}</b>${maxed || it.once ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${maxed ? '' : `<div class="fc-label">${lv ? txt('app.openUpgradeDetail.upgradeCost') : txt('app.openUpgradeDetail.recipe')}</div><div class="fc-cost">${recipeHtml(g, g.itemCostNow(it.id))}</div>`}${maxed && it.raises ? `<div class="totem-line">${this.totemLine(it.raises)}</div>` : ''}`;
       const btn = el('button', 'buy', maxed ? (it.once ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.max')) : it.once || !lv ? txt('app.openUpgradeDetail.craft') : txt('app.openUpgradeDetail.upgrade2')) as HTMLButtonElement;
       btn.style.width = '100%';
       btn.disabled = !g.canCraft(it.id);
       const totem = maxed ? it.raises : undefined;
       if (totem) this.paintTotemButton(btn, totem);
       btn.addEventListener('click', () => {
-        if (totem) this.toggleTotem(totem);
-        else if (!g.craft(it.id)) return;
-        else sfx('craft');
+        if (totem) {
+          close();
+          return this.useTotem(totem);
+        }
+        if (!g.craft(it.id)) return;
+        sfx('craft');
         close();
         this.openUpgradeDetail(it);
       });
@@ -4654,7 +4689,7 @@ export class AppUI {
     const btn = $<HTMLButtonElement>('.fc-craft', card);
     btn.addEventListener('click', () => {
       // A Totem you've crafted is raised and taken down from here too.
-      if (it?.raises && g.ownsTotem(it.raises)) return this.toggleTotem(it.raises);
+      if (it?.raises && g.ownsTotem(it.raises)) return this.useTotem(it.raises);
       const ok = gd ? g.craftGear(gd.id) : g.craft(it!.id);
       if (!ok) return;
       sfx('craft');
@@ -5266,6 +5301,7 @@ export class AppUI {
       return rewards;
     }
     if (ev.kind === 'guardian') rewards.push(next && !g.isAreaUnlocked(next.id) ? `${txt('ui.eventRewards.unlocks', { name: next.name })}` : txt('app.eventRewards.aGuardianBountyOf'));
+    if (ev.kind === 'guardian' && g.ownsTotem(ev.area)) rewards.push(txt('app.eventRewards.chargesTotem', { totem: itemDef(totemId(ev.area)).name, hours: TOTEM_WIN_SEC / 3600 }));
     for (const h of g.huntersUnlockedBy(ev.id)) rewards.push(`${txt('app.eventRewards.theJoins', { v: wearerIcon(h), hunterDef: hunterDef(h).name, hunterDef2: hunterDef(h).title })}`);
     return rewards;
   }
@@ -5376,6 +5412,7 @@ export class AppUI {
         const next = nextAreaOf(ev.area);
         if (next) lines.push(tx(g.isAreaUnlocked(next.id) ? 'event.detail.opened' : 'event.detail.opens', { area: next.name }));
         lines.push(tx('event.detail.bounty', { gold: fmt(areaDef(ev.area).gold * GUARDIAN_GOLD_MULT), material: `${gemHtml(boss.material)} <b>${BOSS_MATERIAL_DROP}</b> ${materialDef(boss.material).name}` }));
+        if (g.ownsTotem(ev.area)) lines.push(tx('event.detail.totem', { totem: itemDef(totemId(ev.area)).name, hours: TOTEM_WIN_SEC / 3600, max: TOTEM_MAX_SEC / 3600 }));
         lines.push(tx('event.detail.time', { time: GUARDIAN_TIME }));
       } else {
         lines.push(tx('event.detail.swarm', { time: ev.duration }));

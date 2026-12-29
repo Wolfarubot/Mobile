@@ -119,6 +119,8 @@ export const GEAR_CATALOG = [
   x('rootCharm', 'Rootbound Charm', '🌿', [], { thorn: 8, sap: 6 }, 'plant'),
   x('golemRune', 'Golem Charm', '🪨', [], { awokenRock: 4, dust: 8 }, 'construct'),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('sparkCharm', 'Spark Charm', '✨', [], { dust: 8, sap: 5 }, 'elemental'),
   // ---- Restless Graveyard: hammers start here ----
   ...at('graveyard'),
   w('graveDagger', 'Grave Dagger', '🗡️', 'dagger', 'decay', { bone: 8, flesh: 6 }),
@@ -151,6 +153,8 @@ export const GEAR_CATALOG = [
   ac('gravekeeperCowl', "Gravekeeper's Cowl", '🧙', 'hood', [], { robePiece: 12, flesh: 4 }),
   x('cultistMark', "Cultist's Charm", '🕯️', [], { bone: 8, nightmareWisp: 5 }, 'humanoid'),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('crossboneCharm', 'Crossbone Charm', '🦴', [], { bone: 8, flesh: 5 }, 'undead'),
   // ---- Forbidden Crypt: more of everything ----
   ...at('crypt'),
   w('crowBow', 'Crowfeather Bow', '🪶', 'shortbow', 'physical', { undeadFeather: 10, string: 4 }),
@@ -189,6 +193,9 @@ export const GEAR_CATALOG = [
   ac('wrappedBoots', 'Wrapped Boots', '👢', 'boots', [], { grave: 8, wrap: 6 }),
   ac('mummersHood', "Mummer's Hood", '🧙', 'hood', [], { undeadFeather: 8, grave: 6 }),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('jailerCharm', "Jailer's Charm", '🗝️', [], { grave: 6, string: 6 }, 'humanoid'),
+  x('coffinNail', 'Coffin Nail Charm', '🔩', [], { enchantedScrap: 8, wrap: 5 }, 'construct'),
   // ---- Shadowy Depths: firearms start here, with Wilhelm ----
   ...at('depths'),
   w('shadowPistol', 'Shadow Pistol', '🔫', 'pistol', 'void', { shadowWisp: 8, darkClaw: 5 }),
@@ -233,6 +240,11 @@ export const GEAR_CATALOG = [
   x('hauntWard', 'Haunt Charm', '👻', [], { shadowWisp: 6, gloom: 8 }, 'elemental'),
   x('watcherRing', "Watcher's Ring", '🧿', [], { umbralEye: 8, gloom: 5 }, 'monstrosity'),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('gloopCharm', 'Gloop Charm', '🫧', [], { umbralSlime: 6, gloom: 6 }, 'slime'),
+  x('nightfangCharm', 'Nightfang Charm', '🦷', [], { darkClaw: 8, umbralEye: 5 }, 'beast'),
+  x('impCharm', 'Imp Charm', '👿', [], { umbra: 6, gloom: 6 }, 'demon'),
+  x('nightshadeCharm', 'Nightshade Charm', '🌸', [], { gloom: 8, umbra: 5 }, 'plant'),
   // ---- Ember Mines ----
   ...at('caves'),
   w('impPistol', 'Imp Pistol', '🔫', 'pistol', 'fire', { demonBone: 8, demonWing: 4 }),
@@ -279,6 +291,11 @@ export const GEAR_CATALOG = [
   ac('cinderBoots', 'Cinder Boots', '👢', 'boots', [], { ember: 12, demonBone: 6 }),
   ac('emberHood', 'Ember Hood', '🧙', 'hood', [], { demonTooth: 12, demonWing: 6 }),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('moltenCharm', 'Molten Charm', '🌋', [], { magma: 8, ember: 5 }, 'slime'),
+  x('cinderpeltCharm', 'Cinderpelt Charm', '🔥', [], { demonTooth: 6, ember: 6 }, 'beast'),
+  x('chainlinkCharm', 'Chainlink Charm', '⛓️', [], { chitin: 8, ember: 5 }, 'construct'),
+  x('flamestoneCharm', 'Flamestone Charm', '🔶', [], { ember: 8, magma: 5 }, 'elemental'),
   // ---- Venom Caverns ----
   ...at('mines'),
   w('mithrilPistol', 'Mithril Pistol', '🔫', 'pistol', 'physical', { ore: 8, chitin: 4 }),
@@ -331,6 +348,11 @@ export const GEAR_CATALOG = [
   ac('venomhideBoots', 'Venomhide Boots', '👢', 'boots', [], { ore: 8, scale: 4 }),
   ac('venomCowl', 'Venom Cowl', '🧙', 'hood', [], { broodSac: 8, ore: 4 }),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('duelistCharm', "Duelist's Charm", '🗡️', [], { ore: 8, scale: 5 }, 'humanoid'),
+  x('broodCharm', 'Brood Charm', '🪲', [], { broodSac: 8, ore: 5 }, 'monstrosity'),
+  x('skullCharm', 'Skull Charm', '💀', [], { scale: 6, ore: 8 }, 'undead'),
+  x('morelCharm', 'Morel Charm', '🍄', [], { broodSac: 8, scale: 5 }, 'plant'),
   // ---- Frost Peaks ----
   ...at('peaks'),
   w('iceShardPistol', 'Ice Shard Pistol', '🔫', 'pistol', 'frost', { frost: 8, fur: 4 }),
@@ -383,6 +405,16 @@ export const GEAR_CATALOG = [
   ac('frostwalkerBoots', 'Frostwalker Boots', '👢', 'boots', [], { frost: 10, fur: 6 }),
   ac('frostHood', 'Frost Hood', '🧙', 'hood', [], { ecto: 10, frost: 6 }),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('icegelCharm', 'Icegel Charm', '🧊', [], { frost: 8, ecto: 5 }, 'slime'),
+  x('antlerCharm', 'Antler Charm', '🦌', [], { fur: 10, frost: 4 }, 'beast'),
+  x('pentacleCharm', 'Pentacle Charm', '🔺', [], { ecto: 8, frost: 5 }, 'demon'),
+  x('icicleCharm', 'Icicle Charm', '❄️', [], { frost: 10, fur: 4 }, 'elemental'),
+  x('archerCharm', "Archer's Charm", '🏹', [], { fur: 8, ecto: 5 }, 'humanoid'),
+  x('edelweissCharm', 'Edelweiss Charm', '🌼', [], { frost: 8, fur: 6 }, 'plant'),
+  x('wyrmeyeCharm', 'Wyrmeye Charm', '👁️', [], { fur: 8, frost: 6 }, 'dragon'),
+  x('gargoyleCharm', 'Gargoyle Charm', '🗿', [], { frost: 10, ecto: 4 }, 'construct'),
+  x('tentacleCharm', 'Tentacle Charm', '🐙', [], { ecto: 10, frost: 4 }, 'monstrosity'),
   // ---- Ascendant Steps ----
   ...at('cliffs'),
   w('harpyBow', 'Harpy Bow', '🏹', 'shortbow', 'physical', { plume: 8, skystone: 4 }),
@@ -439,6 +471,15 @@ export const GEAR_CATALOG = [
   ac('pilgrimsHood', "Pilgrim's Hood", '🧙', 'hood', [], { skystone: 12, plume: 4 }),
   x('griffinTalon', 'Griffin Tail Charm', '🦅', [], { griffinClaw: 10, skystone: 4 }, 'beast'),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('dropletCharm', 'Droplet Charm', '💧', [], { plume: 8, skystone: 6 }, 'slime'),
+  x('ribcageCharm', 'Ribcage Charm', '🩻', [], { skystone: 8, plume: 6 }, 'undead'),
+  x('infernalCharm', 'Infernal Charm', '⛓️', [], { skystone: 10, plume: 4 }, 'demon'),
+  x('galestoneCharm', 'Galestone Charm', '💎', [], { plume: 10, skystone: 4 }, 'elemental'),
+  x('pilgrimCharm', "Pilgrim's Charm", '🕯️', [], { skystone: 8, plume: 8 }, 'humanoid'),
+  x('cloudbloomCharm', 'Cloudbloom Charm', '💮', [], { plume: 10, skystone: 5 }, 'plant'),
+  x('colossusCharm', 'Colossus Charm', '🪨', [], { skystone: 10, plume: 5 }, 'construct'),
+  x('evilEyeCharm', 'Evil Eye Charm', '🧿', [], { plume: 8, skystone: 5 }, 'monstrosity'),
   // ---- Cloud Fortress ----
   ...at('fortress'),
   w('stormBow', 'Storm Bow', '🏹', 'shortbow', 'lightning', { feather: 8, thunder: 4 }),
@@ -495,6 +536,14 @@ export const GEAR_CATALOG = [
   x('knightsCrest', "Knight's Charm", '🛡️', [], { thunder: 8, feather: 8 }, 'humanoid'),
   x('cloudJellyLocket', 'Jelly Charm', '☁️', [], { feather: 10, thunder: 4 }, 'slime'),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('bonehandCharm', 'Bonehand Charm', '🦴', [], { feather: 8, thunder: 6 }, 'undead'),
+  x('horseshoeCharm', 'Horseshoe Charm', '🧲', [], { feather: 10, thunder: 5 }, 'beast'),
+  x('brimstoneCharm', 'Brimstone Charm', '🔥', [], { thunder: 8, feather: 6 }, 'demon'),
+  x('thunderbloomCharm', 'Thunderbloom Charm', '🌼', [], { thunder: 8, feather: 5 }, 'plant'),
+  x('stormdrakeCharm', 'Stormdrake Charm', '🐲', [], { thunder: 10, feather: 5 }, 'dragon'),
+  x('stormforgedCharm', 'Stormforged Charm', '🔷', [], { thunder: 10, feather: 4 }, 'construct'),
+  x('mawCharm', 'Maw Charm', '👄', [], { feather: 8, thunder: 5 }, 'monstrosity'),
   // ---- Meteor Field ----
   ...at('meteors'),
   w('cometBow', 'Comet Bow', '🏹', 'shortbow', 'radiant', { stardust: 8, meteor: 4 }),
@@ -554,6 +603,15 @@ export const GEAR_CATALOG = [
   x('starforgedRune', 'Starforged Charm', '⚙️', [], { meteor: 10, stardust: 6 }, 'construct'),
   x('starfallWard', 'Starfall Charm', '🌠', [], { stardust: 10, meteor: 6 }, 'elemental'),
 
+  // More banes, so every kind of monster has one at every rarity.
+  x('starjellyCharm', 'Starjelly Charm', '🪼', [], { stardust: 10, meteor: 5 }, 'slime'),
+  x('foxtailCharm', 'Foxtail Charm', '🦊', [], { meteor: 8, stardust: 6 }, 'beast'),
+  x('grimCharm', 'Grim Charm', '☠️', [], { meteor: 8, stardust: 8 }, 'undead'),
+  x('demonstarCharm', 'Demonstar Charm', '⭐', [], { meteor: 10, stardust: 5 }, 'demon'),
+  x('stargazerCharm', "Stargazer's Charm", '🧐', [], { stardust: 8, meteor: 6 }, 'humanoid'),
+  x('starbloomCharm', 'Starbloom Charm', '🌺', [], { stardust: 10, meteor: 4 }, 'plant'),
+  x('drakehornCharm', 'Drakehorn Charm', '📯', [], { meteor: 10, stardust: 4 }, 'dragon'),
+  x('starspawnCharm', 'Starspawn Charm', '🐛', [], { stardust: 8, meteor: 5 }, 'monstrosity'),
   // ---- Void Rift: the long final stretch, the biggest armory ----
   ...at('rift'),
   w('shadeBow', 'Shade Bow', '🏹', 'shortbow', 'void', { shadeWisp: 8, void: 4 }),
@@ -611,6 +669,15 @@ export const GEAR_CATALOG = [
   ac('voidCowl', 'Void Cowl', '🧙', 'hood', [], { soul: 12, void: 6 }),
   x('lichward', 'Lich Charm', '💀', [], { soul: 8, shade: 8 }, 'undead'),
   x('voidSigil', 'Void Charm', '😈', [], { void: 10, soul: 6 }, 'demon'),
+  // More banes, so every kind of monster has one at every rarity.
+  x('oozeCharm', 'Ooze Charm', '🟣', [], { shade: 8, void: 6 }, 'slime'),
+  x('chimeraCharm', 'Chimera Charm', '🦁', [], { shade: 10, soul: 5 }, 'beast'),
+  x('riftshardCharm', 'Riftshard Charm', '🔮', [], { void: 8, shade: 6 }, 'elemental'),
+  x('usurperCharm', "Usurper's Charm", '👑', [], { soul: 10, void: 5 }, 'humanoid'),
+  x('voidbloomCharm', 'Voidbloom Charm', '🌷', [], { void: 8, soul: 5 }, 'plant'),
+  x('voidwyrmCharm', 'Voidwyrm Charm', '🐉', [], { void: 10, shade: 5 }, 'dragon'),
+  x('obsidianCharm', 'Obsidian Charm', '⬛', [], { shade: 8, void: 8 }, 'construct'),
+  x('mimicCharm', 'Mimic Charm', '🎁', [], { soul: 8, shade: 6 }, 'monstrosity'),
 ] as const;
 
 export type CatalogGearId = (typeof GEAR_CATALOG)[number]['id'];

@@ -7,7 +7,7 @@ import { battleSfx as sfx } from '../ui/sound';
 import { MAGIC_SFX, SFX } from '../ui/sfxConfig';
 import { detail, detailStep } from './detail';
 import { drawFrame, mirrored } from './frameBounds';
-import { areaDef, BOOST_IDS, BOOSTS, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type BoostId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
+import { itemDef, totemId, TOTEM_MAX_SEC, areaDef, BOOST_IDS, BOOSTS, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
 import { hyp, SHIELD_RUSH, newestOfKind, puddleKind, zoneKind, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type CooldownView, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
@@ -4345,7 +4345,12 @@ const EDGE_PIXELS: Record<string, string[]> = {
 };
 
 /** An icon on the cooldown bar: an ability recharging, or a gem boost (`boost`) running out. */
-type BarIcon = Omit<CooldownView, 'tint'> & { tint?: CooldownView['tint']; boost?: BoostId };
+type BarIcon = Omit<CooldownView, 'tint'> & {
+  tint?: CooldownView['tint'];
+  /** One that runs down instead of recharging (a boost, a Totem): its picture. */
+  drains?: string;
+  cls?: string;
+};
 
 /** How many steps a cooldown icon fills in (it's some 26 px tall). */
 const CD_STEPS = 40;
@@ -4399,12 +4404,18 @@ class CooldownBar {
     if (t - this.updated < (detailStep ? 125 : 66) - 4) return;
     this.updated = t;
     const st = this.game.state.settings;
-    const boosts = BOOST_IDS.filter((id) => this.game.boostLeft(id) > 0).map((id): BarIcon => ({ key: `boost:${id}`, icon: '', name: BOOSTS[id].name, progress: this.game.boostShare(id), boost: id }));
+    const boosts = BOOST_IDS.filter((id) => this.game.boostLeft(id) > 0).map((id): BarIcon => ({ key: `boost:${id}`, icon: '', name: BOOSTS[id].name, progress: this.game.boostShare(id), drains: gearIconUrl(BOOSTS[id].icon) ?? '', cls: 'cd-boost' }));
+    // The standing Totem, its charge running down.
+    const raised = this.game.state.totem?.area;
+    const totem = raised && itemDef(totemId(raised));
+    if (totem) boosts.unshift({ key: `totem:${raised}`, icon: '', name: totem.name, progress: Math.min(1, this.game.totemCharge(raised) / TOTEM_MAX_SEC), drains: gearIconUrl(totem.sprite!) ?? '', cls: 'cd-totem' });
     const list: BarIcon[] = st.cooldowns ? [...boosts, ...this.field.cooldowns()] : boosts;
     const pos = st.cooldownPos;
     const cls = `cd-bar cd-${pos}${list.length ? '' : ' hidden'}`;
     if (this.el.className !== cls) this.el.className = cls;
     const wrap = this.el.parentElement!;
+    // The area shown is raised by its Totem: the field glows red at its edges.
+    wrap.classList.toggle('totem-raised', !!raised && raised === this.game.area);
     const meter = wrap.querySelector<HTMLElement>('#dpsMeter');
     const meterOn = !!meter && st.dps && !meter.classList.contains('hidden');
     const gap = 6;
@@ -4440,9 +4451,9 @@ class CooldownBar {
         el.title = c.name;
         // An ability-pack icon (a Hunter's special: that Hunter's own) in its damage type's colours, or the Hunter's.
         const art = c.art ?? HUNTER_ICONS[c.key as keyof typeof HUNTER_ICONS];
-        const icon = c.boost ? `<img class="ei" alt="" src="${gearIconUrl(BOOSTS[c.boost].icon)}">` : art ? '<img class="ei" alt="">' : c.icon;
+        const icon = c.drains ? `<img class="ei" alt="" src="${c.drains}">` : art ? '<img class="ei" alt="">' : c.icon;
         el.innerHTML = `<span class="cd-gray">${icon}</span><span class="cd-color">${icon}</span><i class="cd-line"></i>`;
-        if (c.boost) el.classList.add('cd-boost');
+        if (c.cls) el.classList.add(c.cls);
         else if (art && c.tint) void tintedIconUrl(art, c.tint).then((url) => el.querySelectorAll('img').forEach((im) => (im.src = url)));
         ic = { el, color: el.querySelector('.cd-color') as HTMLSpanElement, line: el.querySelector('.cd-line') as HTMLElement, ready: c.progress >= 1, shown: -1 };
         this.icons.set(c.key, ic);
@@ -4463,14 +4474,14 @@ class CooldownBar {
       if (target.children[at] !== ic.el) target.insertBefore(ic.el, target.children[at] ?? null);
       // The coloured copy shows from the top down as it recharges, in steps of about a pixel (moving it every frame
       // repainted every icon every frame, waiting ones and full ones included).
-      // A boost runs the other way: its colour sinks as its time goes, with a sliver left to the very end.
+      // A boost (or a Totem) runs the other way: its colour sinks as its time goes, with a sliver left to the very end.
       const steps = Math.max(0, Math.min(1, c.progress)) * CD_STEPS;
-      const at100 = (c.boost ? Math.ceil(steps) : Math.floor(steps)) * (100 / CD_STEPS);
+      const at100 = (c.drains ? Math.ceil(steps) : Math.floor(steps)) * (100 / CD_STEPS);
       if (at100 !== ic.shown) {
         ic.shown = at100;
-        ic.color.style.clipPath = c.boost ? `inset(${100 - at100}% 0 0 0)` : `inset(0 0 ${100 - at100}% 0)`;
+        ic.color.style.clipPath = c.drains ? `inset(${100 - at100}% 0 0 0)` : `inset(0 0 ${100 - at100}% 0)`;
         // Fancy: a glowing line where the colour meets the grey.
-        ic.line.style.top = `${c.boost ? 100 - at100 : at100}%`;
+        ic.line.style.top = `${c.drains ? 100 - at100 : at100}%`;
       }
       ic.line.classList.toggle('hidden', st.cooldownStyle !== 'fancy' || c.progress >= 1);
       if (c.divine !== undefined) {

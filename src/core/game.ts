@@ -177,7 +177,8 @@ import {
   areaDef,
   areaEnemies,
   AREAS,
-  MAX_TOTEMS,
+  TOTEM_MAX_SEC,
+  TOTEM_WIN_SEC,
   totemId,
   BASE_CRIT_CHANCE,
   BASE_DROP_CHANCE,
@@ -313,7 +314,10 @@ export type GameEvent =
   /** Every part of a piece's feat is done: it can be Prestiged (for its cost). */
   | { type: 'prestigeReady'; gear: GearId }
   | { type: 'travel' }
-  | { type: 'totem'; area: AreaId; up: boolean }
+  /** A Totem raised, or down again: taken down, or its charge spent (`spent`). */
+  | { type: 'totem'; area: AreaId; up: boolean; spent?: boolean }
+  /** A Guardian beaten charged its area's Totem. */
+  | { type: 'totemCharged'; area: AreaId }
   | { type: 'guardianChallenge' }
   | { type: 'guardianFail' }
   | { type: 'areaUnlocked'; area: AreaId }
@@ -2467,7 +2471,8 @@ export class Game {
   private changedIn(area: AreaId | null): void {
     if (!area) return;
     // The best area's monsters set a raised area's too (areaBoost).
-    for (const a of new Set([area, ...(area === this.topArea ? this.state.totems : [])])) this.areaRev.set(a, (this.areaRev.get(a) ?? 0) + 1);
+    const raised = this.state.totem?.area;
+    for (const a of new Set([area, ...(raised && area === this.topArea ? [raised] : [])])) this.areaRev.set(a, (this.areaRev.get(a) ?? 0) + 1);
   }
 
   /** A Hunter changed (trained, learned, re-geared): their area's numbers. */
@@ -2891,35 +2896,77 @@ export class Game {
 
   /** Whether an area's Totem is standing. */
   totemUp(area: AreaId): boolean {
-    return this.ownsTotem(area) && this.state.totems.includes(area);
+    return this.state.totem?.area === area;
   }
 
-  /** Raises an area's Totem (taking down the one that stood longest if there's no room), or takes it down. */
-  setTotem(area: AreaId, up: boolean): boolean {
-    if (!this.canSetTotem(area, up)) return false;
-    const before = this.state.totems;
-    this.state.totems = this.totemsAfter(area, up);
+  /** Seconds an area's Totem can still stand: its Guardian, beaten, adds to it (chargeTotem). */
+  totemCharge(area: AreaId): number {
+    return this.state.totemCharge[area] ?? 0;
+  }
+
+  /** The area's Guardian beaten `wins` times over: its Totem, once crafted, gains charge. */
+  private chargeTotem(area: AreaId, wins: number): void {
+    if (!this.ownsTotem(area)) return;
+    this.state.totemCharge[area] = Math.min(TOTEM_MAX_SEC, this.totemCharge(area) + TOTEM_WIN_SEC * wins);
+    this.emit({ type: 'totemCharged', area });
+  }
+
+  /**
+   * Whether an area's Totem can be raised: charged, not in your newest area (there's nothing to raise it to), and not
+   * while an event runs where you are if that would change the monsters there (they're replaced by new ones).
+   */
+  canRaiseTotem(area: AreaId): boolean {
+    if (!this.ownsTotem(area) || !(this.totemCharge(area) > 0) || !this.isAreaUnlocked(area) || area === this.topArea || this.totemUp(area)) return false;
+    return !this.eventRunning || (this.state.area !== area && !this.totemUp(this.state.area));
+  }
+
+  /** Raises an area's Totem; one standing elsewhere comes down, keeping the charge it has left. */
+  raiseTotem(area: AreaId): boolean {
+    if (!this.canRaiseTotem(area)) return false;
+    this.lowerTotem();
+    // What was measured there was against the monsters as they were: kept for when the Totem comes down.
+    const s = this.state;
+    const sample = s.samples[area];
+    delete s.samples[area];
+    s.totem = { area, ...(sample ? { sample } : {}) };
     this.rev++;
-    for (const a of new Set([...before, area])) {
-      if (before.includes(a) === this.state.totems.includes(a)) continue;
-      // What was measured there was against the monsters as they were.
-      delete this.state.samples[a];
-      this.changedIn(a);
-      this.emit({ type: 'totem', area: a, up: this.state.totems.includes(a) });
-    }
+    this.changedIn(area);
+    this.emit({ type: 'totem', area, up: true });
     return true;
   }
 
-  private totemsAfter(area: AreaId, up: boolean): AreaId[] {
-    const rest = this.state.totems.filter((a) => a !== area);
-    return up ? [...rest, area].slice(-MAX_TOTEMS) : rest;
+  /** Whether the Totem standing can be taken down now (see canRaiseTotem). */
+  get canTakeDownTotem(): boolean {
+    return !!this.state.totem && !(this.eventRunning && this.totemUp(this.state.area));
   }
 
-  /** Not while an event runs where you are, if it would change the monsters there (they're replaced by new ones). */
-  canSetTotem(area: AreaId, up: boolean): boolean {
-    if (!this.ownsTotem(area) || up === this.totemUp(area)) return false;
-    const here = this.state.area;
-    return !this.eventRunning || this.state.totems.includes(here) === this.totemsAfter(area, up).includes(here);
+  /** Takes the standing Totem down, keeping the charge it has left. */
+  takeDownTotem(): boolean {
+    if (!this.canTakeDownTotem) return false;
+    this.lowerTotem();
+    return true;
+  }
+
+  private lowerTotem(spent = false): void {
+    const s = this.state;
+    if (!s.totem) return;
+    const { area, sample } = s.totem;
+    s.totem = null;
+    delete s.samples[area];
+    if (sample) s.samples[area] = sample;
+    this.rev++;
+    this.changedIn(area);
+    this.emit({ type: 'totem', area, up: false, ...(spent ? { spent } : {}) });
+  }
+
+  /** The standing Totem's charge running down. An event where it stands is played out first. */
+  private tickTotem(dt: number): void {
+    const area = this.state.totem?.area;
+    if (!area) return;
+    // Its area has become your best one (it's Unbound now, say): there's nothing to raise it to, so it keeps its charge.
+    if (area === this.topArea && this.canTakeDownTotem) return this.lowerTotem();
+    this.state.totemCharge[area] = Math.max(0, this.totemCharge(area) - dt);
+    if (!this.totemCharge(area) && this.canTakeDownTotem) this.lowerTotem(true);
   }
 
   /**
@@ -2930,7 +2977,12 @@ export class Game {
    * to 40 times the best area's.)
    */
   areaBoost(area: AreaId): { hp: number; gold: number } {
-    if (!this.totemUp(area) || area === this.topArea) return { hp: 1, gold: 1 };
+    return this.totemUp(area) ? this.totemBoost(area) : { hp: 1, gold: 1 };
+  }
+
+  /** What an area's Totem does to its monsters' health and gold, standing or not. */
+  totemBoost(area: AreaId): { hp: number; gold: number } {
+    if (area === this.topArea) return { hp: 1, gold: 1 };
     const own = this.areaFlow(area);
     const top = this.areaFlow(this.topArea);
     return { hp: Math.max(1, top.hp / own.hp), gold: Math.max(1, top.gold / own.gold) };
@@ -4012,6 +4064,7 @@ export class Game {
       this.checkQuests();
     }
     this.tickBoosts(dt);
+    this.tickTotem(dt);
     // Timed minigame buffs run down while you play.
     for (const id of Object.keys(s.buffs) as MinigameId[]) if (MINIGAME_BUFFS[id].kind === 'timed') s.buffs[id] = Math.max(0, s.buffs[id]! - dt);
     for (const id of Object.keys(s.expertBuffs) as MinigameId[]) {
@@ -4272,6 +4325,7 @@ export class Game {
       // Beaten: it loses its hyper armor for good (GUARDIAN_ARMOR).
       const won = (s.stats.guardiansWon ??= []);
       if (!won.includes(this.guardianKey(s.area))) won.push(this.guardianKey(s.area));
+      this.chargeTotem(s.area, bane);
       const next = this.lockedNext;
       this.endGuardian();
       // Every Guardian carries a piece: dropped once the fight's over, so its pop-up shows (loot's are hidden during it).
@@ -4280,7 +4334,7 @@ export class Game {
       this.completeEvent(`guardian-${s.area}`);
       if (next) {
         s.areas[next].unlocked = true;
-        for (const a of s.totems) this.changedIn(a); // raised to the new area from now on
+        if (s.totem) this.changedIn(s.totem.area); // raised to the new area from now on
         this.emit({ type: 'areaUnlocked', area: next });
       } else if (!nextAreaOf(s.area)) {
         // The Time Eater persists (slain for good only with the Unbound Void Rift): its shards craft the Time
@@ -5352,11 +5406,17 @@ export class Game {
     // Boosts too: each stretch is farmed with the boosts still running then.
     const boost0 = Object.fromEntries(Object.entries(s.boosts).map(([k, b]) => [k, { ...b! }])) as GameState['boosts'];
     const boostEnds = Object.values(boost0).map((b) => b!.left);
-    const cuts = [...new Set([0, seconds, ...[...timed.flatMap((id) => [left0[id], echo0[id] ?? 0]), ...boostEnds].filter((t) => t > 0 && t < seconds)])].sort((x, y) => x - y);
+    // And the standing Totem: its area farms as raised until its charge is spent.
+    const totemEnd = s.totem ? this.totemCharge(s.totem.area) : 0;
+    const cuts = [...new Set([0, seconds, ...[...timed.flatMap((id) => [left0[id], echo0[id] ?? 0]), ...boostEnds, totemEnd].filter((t) => t > 0 && t < seconds)])].sort((x, y) => x - y);
     for (let i = 0; i + 1 < cuts.length; i++) {
       const from = cuts[i];
       const span = cuts[i + 1] - from;
       if (span <= 0) continue;
+      if (s.totem && from >= totemEnd) {
+        s.totemCharge[s.totem.area] = 0;
+        this.lowerTotem(true);
+      }
       for (const id of timed) s.buffs[id] = Math.max(0, left0[id] - from);
       for (const id of Object.keys(echo0) as MinigameId[]) s.echo[id] = Math.max(0, echo0[id]! - from);
       for (const id of Object.keys(boost0) as BoostId[]) s.boosts[id] = { ...boost0[id]!, left: boost0[id]!.left - from };
@@ -5393,7 +5453,8 @@ export class Game {
       const rates = this.ratesFor(area, group, eff);
       if (rates.killsTotal > 0) add(area, group, this.accrue(area, rates, (clears * DIVINE_FIELD_KILLS * DIVINE_PAY) / rates.killsTotal, true));
     }
-    // The buffs and boosts ran down over the time away.
+    // The buffs, boosts and Totem ran down over the time away.
+    this.tickTotem(away);
     s.boosts = {};
     for (const id of Object.keys(boost0) as BoostId[]) if (boost0[id]!.left - away > 0) s.boosts[id] = { ...boost0[id]!, left: boost0[id]!.left - away };
     for (const id of timed) if (left0[id] > 0) s.buffs[id] = Math.max(0, left0[id] - away);

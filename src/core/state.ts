@@ -6,7 +6,7 @@ import {
   ASCENDED_TREES,
   SLAYER_TREE,
   AREAS,
-  MAX_TOTEMS,
+  TOTEM_MAX_SEC,
   ENEMIES,
   ENERGY_MAX,
   EVENTS,
@@ -415,8 +415,13 @@ export interface GameState {
   freePlayDay: string;
   /** Call to Arms: a free swarm saved up while you were away, kept until you start one. */
   freeSwarm: boolean;
-  /** The areas whose Totem stands (crafted Upgrades), at most MAX_TOTEMS: raised to your newest area's health and gold. */
-  totems: AreaId[];
+  /**
+   * The Totem standing, if any: its area is raised to your newest area's health and gold. `sample`: what was measured
+   * there before it, for when it comes down.
+   */
+  totem: { area: AreaId; sample?: FieldSample } | null;
+  /** Each area's Totem's charge: seconds it can still stand (they run down while it does, played or away). */
+  totemCharge: Partial<Record<AreaId, number>>;
   /** Minigame buffs: seconds left of a timed one, charges of a charge one. */
   buffs: Partial<Record<MinigameId, number>>;
   /** Expert buffs (EXPERT_BUFFS): seconds left, the stars of the play that last filled each, and what it's aimed at. */
@@ -572,7 +577,8 @@ export function newGame(now = Date.now()): GameState {
     quests: newQuests(),
     freePlayDay: '',
     freeSwarm: false,
-    totems: [],
+    totem: null,
+    totemCharge: {},
     events: Object.fromEntries(EVENTS.map((e) => [e.id, { runs: 0, completed: 0 }])),
     seen: { journal: [], journalFound: [], recipes: [], beasts: [], events: [], gearUid: 3, gearOpened: [], init: true },
     buyAmount: 1,
@@ -1145,7 +1151,18 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     })(),
     freePlayDay: typeof data.freePlayDay === 'string' ? data.freePlayDay : '',
     freeSwarm: data.freeSwarm === true,
-    totems: Array.isArray(data.totems) ? AREAS.map((a) => a.id).filter((a) => (data.totems as unknown[]).includes(a)).slice(0, MAX_TOTEMS) : [],
+    ...(() => {
+      const saved = (data.totemCharge ?? {}) as Record<string, unknown>;
+      const totemCharge: GameState['totemCharge'] = {};
+      for (const { id } of AREAS) {
+        const n = saved[id];
+        if (typeof n === 'number' && n > 0) totemCharge[id] = Math.min(TOTEM_MAX_SEC, n);
+      }
+      const t = data.totem as Partial<NonNullable<GameState['totem']>> | null | undefined;
+      const area = AREAS.find((a) => a.id === t?.area)?.id;
+      const sample = area && cleanSamples({ [area]: t!.sample })[area];
+      return { totemCharge, totem: area && totemCharge[area] ? { area, ...(sample ? { sample } : {}) } : null };
+    })(),
     quests: (() => {
       const q = { ...newQuests(), ...((data.quests ?? {}) as Partial<QuestState>) };
       const list = (v: unknown): Quest[] =>

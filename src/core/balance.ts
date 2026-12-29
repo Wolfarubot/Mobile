@@ -6627,10 +6627,12 @@ export interface ItemDef {
 }
 
 /**
- * How many Totems can stand at once. One: a team can already keep up with an area's spawns there, so every further
- * raised area would add about another newest area's worth of gold.
+ * A Totem's charge, in seconds of standing: what each Guardian Challenge won in its area adds once it's crafted, and
+ * the most it holds. (A challenge costs 1 energy in the first four areas, then 2 and 3. Guardian materials alone wouldn't
+ * send anyone back to fight one: an area's most evolved monsters drop them too.)
  */
-export const MAX_TOTEMS = 1;
+export const TOTEM_WIN_SEC = 4 * 3600;
+export const TOTEM_MAX_SEC = 12 * 3600;
 
 export const totemId = (area: AreaId): ItemId => `${area}Totem`;
 
@@ -6692,21 +6694,21 @@ export const ITEMS: ItemDef[] = [
   { id: 'fortressElixir', name: 'Cloud Elixir', icon: '🧪', sprite: 'rpg-items/225', rarity: 'relic', once: true, maxLevel: 1, recipe: { feather: 51_200_000, thunder: 25_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
   { id: 'meteorsElixir', name: 'Meteor Elixir', icon: '🧪', sprite: 'rpg-items/139', rarity: 'artifact', once: true, maxLevel: 1, recipe: { stardust: 102_400_000, meteor: 51_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
   { id: 'riftElixir', name: 'Void Elixir', icon: '🧪', sprite: 'rpg-items/243', rarity: 'exalted', once: true, maxLevel: 1, recipe: { shade: 204_800_000, void: 102_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
-  // Totems: one an area, from its Guardian's spoils and its monsters' drops. Raised (one at a time, MAX_TOTEMS), the
-  // area's monsters have the health and gold of the best area you've opened; their materials stay the area's own.
-  // Each costs about what the area brings in while you're one or two areas on, and two more Guardian wins.
-  { id: 'forestTotem', name: 'Woodland Totem', icon: '🗿', sprite: 'custom/017', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { royalSlime: 10, goo: 25_000, twig: 25_000, beastBone: 2_500 }, growth: 1, raises: 'forest', describe: () => totemText('forest') },
-  { id: 'gladeTotem', name: 'Fey Totem', icon: '🗿', sprite: 'custom/018', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { regalEssence: 20, spore: 150_000, dust: 25_000, unicornHorn: 2_500 }, growth: 1, raises: 'glade', describe: () => totemText('glade') },
-  { id: 'graveyardTotem', name: 'Grave Totem', icon: '🗿', sprite: 'custom/019', rarity: 'rare', once: true, maxLevel: 1, recipe: { calciumCrystal: 20, bone: 500_000, flesh: 200_000, nightmareWisp: 40_000 }, growth: 1, raises: 'graveyard', describe: () => totemText('graveyard') },
-  { id: 'cryptTotem', name: 'Crypt Totem', icon: '🗿', sprite: 'custom/020', rarity: 'rare', once: true, maxLevel: 1, recipe: { eldritchText: 20, undeadFeather: 1_000_000, string: 400_000, knightHelm: 50_000 }, growth: 1, raises: 'crypt', describe: () => totemText('crypt') },
-  { id: 'depthsTotem', name: 'Shadow Totem', icon: '🗿', sprite: 'custom/021', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { everwatchingEye: 20, darkClaw: 1_500_000, gloom: 350_000, umbralSlime: 50_000 }, growth: 1, raises: 'depths', describe: () => totemText('depths') },
-  { id: 'cavesTotem', name: 'Ember Totem', icon: '🗿', sprite: 'custom/022', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { forsakenSoul: 20, demonBone: 1_500_000, demonWing: 400_000, demonTooth: 50_000 }, growth: 1, raises: 'caves', describe: () => totemText('caves') },
-  { id: 'minesTotem', name: 'Venom Totem', icon: '🗿', sprite: 'custom/023', rarity: 'legendary', once: true, maxLevel: 1, recipe: { crownShards: 20, ore: 4_000_000, scale: 400_000, trollTusk: 5_000 }, growth: 1, raises: 'mines', describe: () => totemText('mines') },
-  { id: 'peaksTotem', name: 'Frost Totem', icon: '🗿', sprite: 'custom/024', rarity: 'exotic', once: true, maxLevel: 1, recipe: { gargoyleHeart: 20, fur: 3_000_000, frost: 800_000, polarClaw: 45_000 }, growth: 1, raises: 'peaks', describe: () => totemText('peaks') },
+  // Totems: one an area, from its Guardian's spoils and a lot of its monsters' drops. Its Guardian, beaten, charges it
+  // (TOTEM_WIN_SEC a win); raised, it runs its charge down, and the area's monsters bring the health and gold of the best
+  // area you've opened meanwhile (one stands at a time). Their materials stay the area's own.
+  { id: 'forestTotem', name: 'Woodland Totem', icon: '🗿', sprite: 'custom/017', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { royalSlime: 30, goo: 100_000, twig: 150_000, beastBone: 25_000 }, growth: 1, raises: 'forest', describe: () => totemText('forest') },
+  { id: 'gladeTotem', name: 'Fey Totem', icon: '🗿', sprite: 'custom/018', rarity: 'uncommon', once: true, maxLevel: 1, recipe: { regalEssence: 30, spore: 300_000, dust: 60_000, unicornHorn: 10_000 }, growth: 1, raises: 'glade', describe: () => totemText('glade') },
+  { id: 'graveyardTotem', name: 'Grave Totem', icon: '🗿', sprite: 'custom/019', rarity: 'rare', once: true, maxLevel: 1, recipe: { calciumCrystal: 30, bone: 500_000, flesh: 200_000, nightmareWisp: 40_000 }, growth: 1, raises: 'graveyard', describe: () => totemText('graveyard') },
+  { id: 'cryptTotem', name: 'Crypt Totem', icon: '🗿', sprite: 'custom/020', rarity: 'rare', once: true, maxLevel: 1, recipe: { eldritchText: 30, undeadFeather: 1_000_000, string: 400_000, knightHelm: 50_000 }, growth: 1, raises: 'crypt', describe: () => totemText('crypt') },
+  { id: 'depthsTotem', name: 'Shadow Totem', icon: '🗿', sprite: 'custom/021', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { everwatchingEye: 30, darkClaw: 1_500_000, gloom: 350_000, umbralSlime: 50_000 }, growth: 1, raises: 'depths', describe: () => totemText('depths') },
+  { id: 'cavesTotem', name: 'Ember Totem', icon: '🗿', sprite: 'custom/022', rarity: 'veryRare', once: true, maxLevel: 1, recipe: { forsakenSoul: 30, demonBone: 1_500_000, demonWing: 400_000, demonTooth: 50_000 }, growth: 1, raises: 'caves', describe: () => totemText('caves') },
+  { id: 'minesTotem', name: 'Venom Totem', icon: '🗿', sprite: 'custom/023', rarity: 'legendary', once: true, maxLevel: 1, recipe: { crownShards: 30, ore: 4_000_000, scale: 400_000, trollTusk: 5_000 }, growth: 1, raises: 'mines', describe: () => totemText('mines') },
+  { id: 'peaksTotem', name: 'Frost Totem', icon: '🗿', sprite: 'custom/024', rarity: 'exotic', once: true, maxLevel: 1, recipe: { gargoyleHeart: 30, fur: 3_000_000, frost: 800_000, polarClaw: 45_000 }, growth: 1, raises: 'peaks', describe: () => totemText('peaks') },
   { id: 'cliffsTotem', name: 'Ascendant Totem', icon: '🗿', sprite: 'custom/025', rarity: 'exotic', once: true, maxLevel: 1, recipe: { skystone: 20_000, plume: 1_500_000, owlFeather: 350_000, giantBone: 3_000 }, growth: 1, raises: 'cliffs', describe: () => totemText('cliffs') },
   { id: 'fortressTotem', name: 'Cloud Totem', icon: '🗿', sprite: 'custom/026', rarity: 'relic', once: true, maxLevel: 1, recipe: { thunder: 40_000, feather: 1_500_000, thunderPlume: 200_000, stormCore: 1_500 }, growth: 1, raises: 'fortress', describe: () => totemText('fortress') },
   { id: 'meteorsTotem', name: 'Meteor Totem', icon: '🗿', sprite: 'custom/027', rarity: 'artifact', once: true, maxLevel: 1, recipe: { stardust: 500_000, meteor: 1_000_000, miteShell: 200_000, starFang: 1_500 }, growth: 1, raises: 'meteors', describe: () => totemText('meteors') },
-  { id: 'riftTotem', name: 'Void Totem', icon: '🗿', sprite: 'custom/028', rarity: 'exalted', once: true, maxLevel: 1, recipe: { timeShard: 20, shade: 5_000_000, void: 500_000, behemothHorn: 3_000 }, growth: 1, raises: 'rift', describe: () => totemText('rift') },
+  { id: 'riftTotem', name: 'Void Totem', icon: '🗿', sprite: 'custom/028', rarity: 'exalted', once: true, maxLevel: 1, recipe: { timeShard: 30, shade: 5_000_000, void: 500_000, behemothHorn: 3_000 }, growth: 1, raises: 'rift', describe: () => totemText('rift') },
   // Time Release: the Time Eater's shards, from bringing it to half its health. Crafting it opens Regression (see Game.craft).
   {
     id: 'timeRelease',

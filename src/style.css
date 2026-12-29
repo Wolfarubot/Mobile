@@ -2963,10 +2963,77 @@ body .filter-reset {
   flex: 1;
   min-width: 0;
 }
-.totem-row .buy {
+.totem-btns {
   flex: none;
-  width: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   max-width: 40%;
+}
+.totem-btns .buy {
+  width: 100%;
+}
+.totem-boost {
+  color: #ff6a5a;
+}
+/* A Totem's charge: how long it can still stand. */
+.totem-charge {
+  position: relative;
+  display: block;
+  margin-top: 5px;
+  height: 18px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--c0);
+}
+.totem-charge i {
+  display: block;
+  height: 100%;
+  background: #c8281e;
+}
+.totem-charge b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: #fff;
+}
+/* An area its Totem has made harder glows red at its edges: its tile, and the battlefield while you're there. (The glow
+   is drawn once and only its opacity changes, which costs next to nothing.) */
+.area-tile.raised {
+  border-color: #ff3b2e;
+}
+.area-tile.raised::after,
+.battle-wrap.totem-raised::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: totem-glow 2s ease-in-out infinite alternate;
+}
+.area-tile.raised::after {
+  box-shadow:
+    0 0 14px 3px rgba(255, 45, 30, 0.95),
+    inset 0 0 14px 3px rgba(255, 45, 30, 0.85);
+}
+.battle-wrap.totem-raised::after {
+  z-index: 1;
+  border: 2px solid rgba(255, 60, 45, 0.9);
+  box-shadow: inset 0 0 26px 6px rgba(255, 35, 20, 0.6);
+}
+@keyframes totem-glow {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .area-tile.raised::after,
+  .battle-wrap.totem-raised::after {
+    animation: none;
+  }
 }
 .totem-row.uncrafted .icon {
   filter: grayscale(1);
@@ -9868,7 +9935,15 @@ body.landscape .modal.over-menu .modal-box {
   border-color: var(--gold);
   box-shadow: 0 0 6px rgba(232, 168, 0, 0.7);
 }
+/* The standing Totem, in red: tap it for its area. */
+.cd-icon.cd-totem {
+  pointer-events: auto;
+  cursor: pointer;
+  border-color: #ff3b2e;
+  box-shadow: 0 0 6px rgba(255, 45, 30, 0.8);
+}
 /* The spent part stays readable: which boost it is matters more as it runs low. */
+.cd-icon.cd-totem .cd-gray,
 .cd-icon.cd-boost .cd-gray {
   filter: grayscale(1) brightness(1.1);
   opacity: 0.75;
