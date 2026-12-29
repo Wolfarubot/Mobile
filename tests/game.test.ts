@@ -3,7 +3,7 @@ import { DEV_FLAGS } from '../src/core/devFlags';
 import { GEAR_CATALOG } from '../src/core/gearCatalog';
 import { GEAR_SPRITES } from '../src/core/gearSprites';
 import { describe, expect, it } from 'vitest';
-import { ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, EFFECT_CAP, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
+import { totemId, unboundId, ARMOR_MIXES, RALLY_BONUS, RALLY_RATE, AREA_STAR_MULT, AREA_WORTH, statShare, worthAt, WORTH_RATE, ARROW_RAIN, EFFECT_CAP, FOCUS_VIEW_SHARE, GUARDIAN_TAP_TAKEN, archetypeValue, WEAPON_ARCHETYPES, weaponArchetype, withArchetype, type WeaponClass, type EnemyId, BOOST_TIERS, areaWalkMult, screenZoom, TRINKET_TYPES, UNBOUND_GEAR, GOLDEN_ODDS, GOLDEN_PER_EMPOWER_LEVEL, EMPOWER_SESSIONS_PER_LEVEL, DIVINE_COOLDOWNS, divineCooldownOf, DIVINE_FREEZE_SEC, DIVINE_PAY, divineOf, RUSH_ASSAULT_TIME, regNode, REGRESSION_LINKS } from '../src/core/balance';
 import {
   areaDef,
   AREAS,
@@ -1715,6 +1715,83 @@ describe('Shops', () => {
     expect(ITEMS.every((it) => it.once)).toBe(true);
     for (const id of ['whetstone', 'gloves', 'splitbow', 'bonemail', 'lance', 'lantern', 'graveWhetstone', 'batwingGloves', 'engine', 'lure', 'pouch', 'idol', 'forestIdol'])
       expect(ITEMS.some((it) => it.id === id)).toBe(false);
+  });
+
+  it("a standing Totem brings an old area's monsters up to the newest area's health and gold", () => {
+    const g = rich();
+    for (const a of ['glade', 'graveyard', 'crypt'] as const) g.state.areas[a].unlocked = true;
+    for (const e of ENEMIES.filter((x) => !x.guardianOnly && ['forest', 'glade', 'crypt'].includes(x.area))) g.state.bestiary[e.id].unlocked = true;
+    // Old monsters at high levels, a few levels on the newest area's.
+    for (const e of areaEnemies('forest')) g.state.bestiary[e.id].empower = 100;
+    for (const e of areaEnemies('crypt')) g.state.bestiary[e.id].empower = 10;
+    // All the health and gold an area's monsters bring a second.
+    const flow = (area: AreaId, k: 'hp' | 'gold') => g.roster(area).reduce((t, e) => t + e.spawnRate * e[k], 0);
+    const was = { hp: flow('forest', 'hp'), gold: flow('forest', 'gold') };
+    const wall = g.guardianHpIn('forest');
+    const unlock = g.unlockCostOf(areaEnemies('forest')[1].id);
+    // Nothing without the Totem; crafting it takes its Guardian's spoils and its monsters' drops.
+    expect(g.setTotem('forest', true)).toBe(false);
+    for (const [m, n] of Object.entries(itemCost(itemDef('forestTotem'), 0))) g.state.materials[m as MaterialId] = n!;
+    expect(g.craft('forestTotem')).toBe(true);
+    expect(flow('forest', 'hp')).toBeCloseTo(was.hp);
+    const sig = g.sampleSig('forest', ['main']);
+    expect(g.setTotem('forest', true)).toBe(true);
+    expect(g.sampleSig('forest', ['main'])).not.toBe(sig);
+    expect(flow('forest', 'hp') / flow('crypt', 'hp')).toBeCloseTo(1, 5);
+    // (Its areas' own perks aside, the gold matches as well.)
+    expect(flow('forest', 'gold') / g.areaPerk('forest').gold / (flow('crypt', 'gold') / g.areaPerk('crypt').gold)).toBeCloseTo(1, 5);
+    // The Guardian, the monsters' prices and what they drop stay the area's own.
+    expect(g.guardianHpIn('forest')).toBe(wall);
+    expect(g.unlockCostOf(areaEnemies('forest')[1].id)).toBe(unlock);
+    expect(g.roster('forest').every((e) => enemyDef(e.id).material === e.material)).toBe(true);
+    // The newest area's monsters grow: so do the raised ones.
+    const before = flow('forest', 'gold');
+    for (const e of areaEnemies('crypt')) g.state.bestiary[e.id].empower = 40;
+    expect(flow('forest', 'gold')).toBeGreaterThan(before * 2);
+    // One at a time: raising another takes the first down. It's all saved, and starts over with a Regression.
+    g.state.items.gladeTotem = 1;
+    expect(g.setTotem('glade', true)).toBe(true);
+    expect(g.state.totems).toEqual(['glade']);
+    expect(flow('forest', 'hp')).toBeCloseTo(was.hp);
+    expect(deserialize(serialize(g.state))!.totems).toEqual(['glade']);
+    expect(regress(g.state, 0).state.totems).toEqual([]);
+    // Not where you're fighting, while an event runs there.
+    expect(g.setTotem('glade', false)).toBe(true);
+    g.state.area = 'forest';
+    (g as unknown as { activeEvent: object }).activeEvent = { id: 'slimeSwarm' };
+    expect(g.canSetTotem('forest', true)).toBe(false);
+    expect(g.canSetTotem('glade', true)).toBe(true);
+  });
+
+  it('every area has a Totem, made of its own Guardian and monster materials; the Rift’s waits for the Unbound areas', () => {
+    for (const a of AREAS) {
+      const it = itemDef(totemId(a.id));
+      expect(it.raises).toBe(a.id);
+      expect(existsSync(`public/icons/${it.sprite}.png`), it.id).toBe(true);
+      const own = new Set(ENEMIES.filter((e) => e.area === a.id).flatMap((e) => enemyDrops(e)));
+      for (const m of Object.keys(it.recipe)) expect(own.has(m as MaterialId), `${it.id}: ${m}`).toBe(true);
+      expect(Object.keys(it.recipe)[0]).toBe(enemyDef(GUARDIAN_ENEMY[a.id]).material);
+    }
+    const g = rich();
+    expect(g.itemOffered('forestTotem')).toBe(true);
+    expect(g.itemOffered('riftTotem')).toBe(false);
+    g.state.regression.tree['unbound-forest'] = 1;
+    expect(new Game(g.state).itemOffered('riftTotem')).toBe(true);
+  });
+
+  it("an Upgrade's material that only drops Unbound any more is paid with its Unbound copy", () => {
+    const s = newGame(0);
+    s.regression.tree['unbound-forest'] = 1;
+    s.regression.tree['unbound-glade'] = 1;
+    const g = new Game(s);
+    for (const m of Object.keys(s.materials) as MaterialId[]) s.materials[m] = 0;
+    expect(Object.keys(g.itemCostNow('pixiePotion'))).toEqual(expect.arrayContaining([unboundId('regalEssence'), unboundId('dust')]));
+    for (const [m, n] of Object.entries(g.itemCostNow('pixiePotion'))) s.materials[m as MaterialId] = n!;
+    expect(g.craft('pixiePotion')).toBe(true);
+    // Another area's, or one you still have enough of, is paid as ever.
+    expect(Object.keys(g.itemCostNow('bonePotion'))).toContain('bone');
+    s.materials.goo = 1e6;
+    expect(Object.keys(g.itemCostNow('forestTotem'))).toContain('goo');
   });
 
   it('Recovery Speed shortens stuns', () => {

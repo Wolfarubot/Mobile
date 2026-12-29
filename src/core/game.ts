@@ -177,6 +177,8 @@ import {
   areaDef,
   areaEnemies,
   AREAS,
+  MAX_TOTEMS,
+  totemId,
   BASE_CRIT_CHANCE,
   BASE_DROP_CHANCE,
   BASE_FIRE_RATE,
@@ -311,6 +313,7 @@ export type GameEvent =
   /** Every part of a piece's feat is done: it can be Prestiged (for its cost). */
   | { type: 'prestigeReady'; gear: GearId }
   | { type: 'travel' }
+  | { type: 'totem'; area: AreaId; up: boolean }
   | { type: 'guardianChallenge' }
   | { type: 'guardianFail' }
   | { type: 'areaUnlocked'; area: AreaId }
@@ -2462,7 +2465,9 @@ export class Game {
 
   /** Something about `area`'s Hunters or monsters changed (null: nowhere that's farmed, e.g. a resting Hunter). */
   private changedIn(area: AreaId | null): void {
-    if (area) this.areaRev.set(area, (this.areaRev.get(area) ?? 0) + 1);
+    if (!area) return;
+    // The best area's monsters set a raised area's too (areaBoost).
+    for (const a of new Set([area, ...(area === this.topArea ? this.state.totems : [])])) this.areaRev.set(a, (this.areaRev.get(a) ?? 0) + 1);
   }
 
   /** A Hunter changed (trained, learned, re-geared): their area's numbers. */
@@ -2870,6 +2875,86 @@ export class Game {
   /** An area's numbers: its own, or its Unbound self's (area 13 and on) once it's Unbound. */
   areaStats(area: AreaId): AreaDef {
     return this.isUnbound(area) ? unboundAreaDef(area) : areaDef(area);
+  }
+
+  // ---- Totems ----
+
+  /** The best area you've opened (the one whose monsters pay the most): what a standing Totem raises its area to. */
+  get topArea(): AreaId {
+    return this.unlockedAreas.reduce((best, a) => (this.areaStats(a).gold > this.areaStats(best).gold ? a : best), 'forest' as AreaId);
+  }
+
+  /** Whether an area's Totem has been crafted. */
+  ownsTotem(area: AreaId): boolean {
+    return this.state.items[totemId(area)] > 0;
+  }
+
+  /** Whether an area's Totem is standing. */
+  totemUp(area: AreaId): boolean {
+    return this.ownsTotem(area) && this.state.totems.includes(area);
+  }
+
+  /** Raises an area's Totem (taking down the one that stood longest if there's no room), or takes it down. */
+  setTotem(area: AreaId, up: boolean): boolean {
+    if (!this.canSetTotem(area, up)) return false;
+    const before = this.state.totems;
+    this.state.totems = this.totemsAfter(area, up);
+    this.rev++;
+    for (const a of new Set([...before, area])) {
+      if (before.includes(a) === this.state.totems.includes(a)) continue;
+      // What was measured there was against the monsters as they were.
+      delete this.state.samples[a];
+      this.changedIn(a);
+      this.emit({ type: 'totem', area: a, up: this.state.totems.includes(a) });
+    }
+    return true;
+  }
+
+  private totemsAfter(area: AreaId, up: boolean): AreaId[] {
+    const rest = this.state.totems.filter((a) => a !== area);
+    return up ? [...rest, area].slice(-MAX_TOTEMS) : rest;
+  }
+
+  /** Not while an event runs where you are, if it would change the monsters there (they're replaced by new ones). */
+  canSetTotem(area: AreaId, up: boolean): boolean {
+    if (!this.ownsTotem(area) || up === this.totemUp(area)) return false;
+    const here = this.state.area;
+    return !this.eventRunning || this.state.totems.includes(here) === this.totemsAfter(area, up).includes(here);
+  }
+
+  /**
+   * How much more health and gold than their own a raised area's monsters have (×1 without its Totem standing): what
+   * brings all the health and gold it sends a second up to the best area's, levels, evolutions and how many monsters
+   * come counted. A team that keeps up there earns the same as in the best area, never more. (The areas' own numbers
+   * wouldn't do: old monsters at high levels pay ×30 the gold for ×7 the health and come ×7 as often, so they'd earn up
+   * to 40 times the best area's.)
+   */
+  areaBoost(area: AreaId): { hp: number; gold: number } {
+    if (!this.totemUp(area) || area === this.topArea) return { hp: 1, gold: 1 };
+    const own = this.areaFlow(area);
+    const top = this.areaFlow(this.topArea);
+    return { hp: Math.max(1, top.hp / own.hp), gold: Math.max(1, top.gold / own.gold) };
+  }
+
+  /** The health and gold an area's unlocked monsters send a second in all, without its Totem, events or buffs. */
+  private areaFlow(area: AreaId): { hp: number; gold: number } {
+    return this.memo('areaFlow', area, () => {
+      const base = this.areaStats(area);
+      const all = areaEnemies(area).filter((e) => !e.guardianOnly);
+      const unlocked = all.filter((e) => this.state.bestiary[e.id].unlocked);
+      const open = unlocked.length ? unlocked : all.slice(0, 1);
+      let hp = 0;
+      let gold = 0;
+      for (const def of open) {
+        const evo = this.evo(def.id);
+        const emp = (stat: 'hp' | 'gold' | 'spawn') => empowerMult(stat, Math.min(this.state.bestiary[def.id].empower, MAX_EMPOWER_SESSIONS));
+        const spawn = def.spawn * emp('spawn') * (1 + evo.spawn) * (isGolem(def) ? GOLEM_SPAWN : 1);
+        hp += spawn * def.hp * emp('hp') * (1 + evo.hp);
+        gold += spawn * def.gold * emp('gold') * (1 + evo.gold);
+      }
+      const horde = this.hordeBonus(area, open.length);
+      return { hp: base.hp * hp * horde, gold: base.gold * gold * horde };
+    });
   }
 
   /** What a material drops as in an area: its Unbound copy there once the area is Unbound. */
@@ -3773,6 +3858,7 @@ export class Game {
   private enemyStatsNow(id: EnemyId, calm: boolean): EnemyStats {
     const def = enemyDef(id);
     const area = this.areaStats(def.area);
+    const boost = this.areaBoost(def.area);
     const b = this.state.bestiary[id];
     // A swarm event here: only its archetype spawns, more of them and faster.
     const ev = !calm && this.activeEvent && def.area === this.state.area ? eventDef(this.activeEvent.id) : null;
@@ -3782,9 +3868,9 @@ export class Game {
     return {
       id,
       archetype: def.archetype,
-      hp: area.hp * def.hp * emp('hp') * (1 + evo.hp) * this.regMult('enemyHp'),
+      hp: area.hp * boost.hp * def.hp * emp('hp') * (1 + evo.hp) * this.regMult('enemyHp'),
       speed: area.speed * areaWalkMult(def.area) * def.speed * emp('speed') * (1 + evo.speed) * swarm.speed,
-      gold: area.gold * def.gold * emp('gold') * (1 + evo.gold) * this.areaPerk(def.area).gold * (1 + BUFF_GOLD * this.buffPower('graveRobbing')) * this.premiumMult('gold') * this.regMult('gold'),
+      gold: area.gold * boost.gold * def.gold * emp('gold') * (1 + evo.gold) * this.areaPerk(def.area).gold * (1 + BUFF_GOLD * this.buffPower('graveRobbing')) * this.premiumMult('gold') * this.regMult('gold'),
       spawnRate: b.unlocked ? Math.max(def.spawn * emp('spawn') * (1 + evo.spawn) * (isGolem(def) ? GOLEM_SPAWN : 1) * swarm.spawn * this.regMult('spawn') * (this.noHymn ? 1 : 1 + BUFF_ALLURE * this.buffPower('pixieSerenade')), swarm.spawn ? (ev?.minSpawn?.[id] ?? 0) : 0) : 0,
       dropChance: BASE_DROP_CHANCE * (isGolem(def) ? GOLEM_DROPS : 1) * emp('drops') * (1 + evo.drops) * (1 + BUFF_KEEN_EYE * this.buffPower('huntingPractice')) * this.premiumMult('drops') * this.regMult('drops'),
       material: this.dropIn(def.material, def.area),
@@ -3801,12 +3887,18 @@ export class Game {
     return this.memo('roster', area, () => this.rosterNow(area));
   }
 
+  /**
+   * A growing horde: from the Restless Graveyard on, every monster unlocked past the first brings more of the whole
+   * area (UNLOCK_SPAWN_BONUS each), so each unlock speeds up the kills toward its Guardian.
+   */
+  private hordeBonus(area: AreaId, unlocked: number): number {
+    return 1 + (AREAS.findIndex((a) => a.id === area) >= 2 ? UNLOCK_SPAWN_BONUS * Math.max(0, unlocked - 1) : 0);
+  }
+
   private rosterNow(area: AreaId): EnemyStats[] {
     const here = areaEnemies(area).filter((e) => this.state.bestiary[e.id].unlocked);
     const list = here.map((e) => this.enemyStats(e.id));
-    // A growing horde: from the Restless Graveyard on, every monster unlocked past the first brings more of the whole
-    // area (UNLOCK_SPAWN_BONUS each), so each unlock speeds up the kills toward its Guardian.
-    const horde = 1 + (AREAS.findIndex((a) => a.id === area) >= 2 ? UNLOCK_SPAWN_BONUS * Math.max(0, here.length - 1) : 0);
+    const horde = this.hordeBonus(area, here.length);
     if (horde > 1) for (const e of list) e.spawnRate *= horde;
     // A swarm brings at least SWARM_SPAWN times the area's usual monsters a second (all of its archetype), however
     // busy the area already is.
@@ -4188,6 +4280,7 @@ export class Game {
       this.completeEvent(`guardian-${s.area}`);
       if (next) {
         s.areas[next].unlocked = true;
+        for (const a of s.totems) this.changedIn(a); // raised to the new area from now on
         this.emit({ type: 'areaUnlocked', area: next });
       } else if (!nextAreaOf(s.area)) {
         // The Time Eater persists (slain for good only with the Unbound Void Rift): its shards craft the Time
@@ -4432,7 +4525,7 @@ export class Game {
    * What a group's background battlefield sample (sampler.ts) depends on, written as the things themselves rather
    * than numbers worked out from them: each Hunter's level (and whether they've ascended), the skills they've
    * learned, the gear they wear (each piece, its stars and its modifiers), the area's monsters (which are unlocked,
-   * their levels and evolutions), the Regression and shop perks, and crafted upgrades. A sample is measured again only when one of
+   * their levels and evolutions), the Regression and shop perks, and the area's Totem. A sample is measured again only when one of
    * these changes; anything else (training that doesn't reach a level, a timed buff, gold) leaves it be.
    */
   sampleSig(area: AreaId, group: Shooter[]): string {
@@ -4448,7 +4541,7 @@ export class Game {
       ];
     });
     const monsters = this.roster(area).map((e) => [e.id, this.monsterLevelInfo(e.id).level, this.state.bestiary[e.id].evo]);
-    return JSON.stringify([SAMPLE_VERSION, hunters, monsters, this.state.regression.tree, this.state.premium, this.state.items]);
+    return JSON.stringify([SAMPLE_VERSION, hunters, monsters, this.state.regression.tree, this.state.premium, this.areaBoost(area)]);
   }
 
   /**
@@ -5146,28 +5239,40 @@ export class Game {
     return this.state.materials[m] > 0 || (this.state.stats.matGained[m] ?? 0) > (this.state.regression.matsAtStart[m] ?? 0);
   }
 
-  /** Whether an Upgrade is on offer in Crafting at all (the Time Release only until Regression is open). */
+  /**
+   * Whether an Upgrade is on offer in Crafting at all (the Time Release only until Regression is open, the Void Rift's
+   * Totem only once there are Unbound areas to raise it to).
+   */
   itemOffered(id: ItemId): boolean {
-    const need = itemDef(id).needsFlag;
-    if (need && !this.hasRegFlag(need) && !(this.state.items[id] > 0)) return false;
-    return id !== 'timeRelease' || !this.state.regression.unlocked || this.state.items[id] > 0;
+    if (this.state.items[id] > 0) return true;
+    const def = itemDef(id);
+    if (def.needsFlag && !this.hasRegFlag(def.needsFlag)) return false;
+    if (def.raises === 'rift' && !AREAS.some((a) => this.isUnbound(a.id))) return false;
+    return id !== 'timeRelease' || !this.state.regression.unlocked;
+  }
+
+  /**
+   * What crafting an Upgrade (or its next star) takes now. A material that only drops in Unbound areas any more is paid
+   * with its Unbound copy, unless you still hold enough of the original.
+   */
+  itemCostNow(id: ItemId): Partial<Record<MaterialId, number>> {
+    const out: Partial<Record<MaterialId, number>> = {};
+    for (const [m, n] of Object.entries(itemCost(itemDef(id), this.state.items[id])) as [MaterialId, number][]) {
+      const from = ENEMIES.filter((e) => enemyDrops(e).includes(m));
+      const gone = from.length > 0 && from.every((e) => this.isUnbound(e.area));
+      out[gone && this.state.materials[m] < n ? unboundId(m as BaseMaterialId) : m] = n;
+    }
+    return out;
   }
 
   canCraft(id: ItemId): boolean {
-    // The Time Release only opens Regression: once it's open, there's nothing for it to do.
-    if (id === 'timeRelease' && this.state.regression.unlocked) return false;
-    const def = itemDef(id);
-    if (def.needsFlag && !this.hasRegFlag(def.needsFlag)) return false;
-    const stars = this.state.items[id];
-    if (stars >= itemMaxStars(def)) return false;
-    const cost = itemCost(def, stars);
-    return (Object.entries(cost) as [MaterialId, number][]).every(([m, n]) => this.state.materials[m] >= n);
+    if (!this.itemOffered(id) || this.state.items[id] >= itemMaxStars(itemDef(id))) return false;
+    return (Object.entries(this.itemCostNow(id)) as [MaterialId, number][]).every(([m, n]) => this.state.materials[m] >= n);
   }
 
   craft(id: ItemId): boolean {
     if (!this.canCraft(id)) return false;
-    const cost = itemCost(itemDef(id), this.state.items[id]);
-    for (const [m, n] of Object.entries(cost) as [MaterialId, number][]) this.state.materials[m] -= n;
+    for (const [m, n] of Object.entries(this.itemCostNow(id)) as [MaterialId, number][]) this.state.materials[m] -= n;
     this.state.items[id]++;
     this.state.stats.upgrades++;
     if (id === 'timeRelease') {

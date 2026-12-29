@@ -6,6 +6,7 @@ import {
   ASCENDED_TREES,
   SLAYER_TREE,
   AREAS,
+  MAX_TOTEMS,
   ENEMIES,
   ENERGY_MAX,
   EVENTS,
@@ -414,6 +415,8 @@ export interface GameState {
   freePlayDay: string;
   /** Call to Arms: a free swarm saved up while you were away, kept until you start one. */
   freeSwarm: boolean;
+  /** The areas whose Totem stands (crafted Upgrades), at most MAX_TOTEMS: raised to your newest area's health and gold. */
+  totems: AreaId[];
   /** Minigame buffs: seconds left of a timed one, charges of a charge one. */
   buffs: Partial<Record<MinigameId, number>>;
   /** Expert buffs (EXPERT_BUFFS): seconds left, the stars of the play that last filled each, and what it's aimed at. */
@@ -569,6 +572,7 @@ export function newGame(now = Date.now()): GameState {
     quests: newQuests(),
     freePlayDay: '',
     freeSwarm: false,
+    totems: [],
     events: Object.fromEntries(EVENTS.map((e) => [e.id, { runs: 0, completed: 0 }])),
     seen: { journal: [], journalFound: [], recipes: [], beasts: [], events: [], gearUid: 3, gearOpened: [], init: true },
     buyAmount: 1,
@@ -1141,6 +1145,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     })(),
     freePlayDay: typeof data.freePlayDay === 'string' ? data.freePlayDay : '',
     freeSwarm: data.freeSwarm === true,
+    totems: Array.isArray(data.totems) ? AREAS.map((a) => a.id).filter((a) => (data.totems as unknown[]).includes(a)).slice(0, MAX_TOTEMS) : [],
     quests: (() => {
       const q = { ...newQuests(), ...((data.quests ?? {}) as Partial<QuestState>) };
       const list = (v: unknown): Quest[] =>

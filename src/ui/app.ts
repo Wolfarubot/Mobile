@@ -97,7 +97,8 @@ import {
   TAP_ABILITIES,
   tapAbilityDef,
   type TapAbilityId,
-  itemCost,
+  totemId,
+  MAX_TOTEMS,
   ITEMS,
   materialDef,
   itemDef,
@@ -228,7 +229,7 @@ import { GainPops } from './gainPops';
 import { EYE_COLORS, HAIR_COLORS, LOOK_BODIES, LOOK_HEADS, SKIN_TONES, headName, partLevel, partName, type LookPart, type MainLook } from '../core/mainLook';
 import { applyMainLook, buildMainSheet } from '../render/mainSheet';
 import { HUNTER_SHEETS } from '../render/hunterSheets';
-import { ACC_TAG_ICONS, TRINKET_TAG_ICONS, ARCHETYPE_TAG_ICONS, ARMOR_TAG_ICONS, DAMAGE_TAG_ICONS, EFFECT_TAG_ICONS, FEATURE_TAG_ICONS, SPECIAL_TAG_ICON, SUMMON_TAG_ICONS, tagIconHtml } from './tagIcons';
+import { ACC_TAG_ICONS, TRINKET_TAG_ICONS, ARCHETYPE_TAG_ICONS, ARMOR_TAG_ICONS, BONUS_TAG_ICONS, DAMAGE_TAG_ICONS, EFFECT_TAG_ICONS, FEATURE_TAG_ICONS, SPECIAL_TAG_ICON, SUMMON_TAG_ICONS, tagIconHtml } from './tagIcons';
 
 type Tab = TabId;
 /** The one-time tips (see App.tips), as the envelope keeps them. */
@@ -295,29 +296,29 @@ interface InvFilter {
 }
 const NO_FILTER: InvFilter = { type: 'all', rarity: 'any', level: 'any', dtype: 'any', bonus: 'any' };
 /** The Bonuses filter: every stat gear can raise, in the order a player thinks of them. */
-const BONUS_FILTERS: Array<{ id: GearStat; name: string; icon: string }> = [
-  { id: 'damage', name: txt('app.BONUS_FILTERS.damage'), icon: '⚔️' },
-  { id: 'rate', name: txt('app.BONUS_FILTERS.attackSpeed'), icon: '⚡' },
-  { id: 'crit', name: txt('app.BONUS_FILTERS.critChance'), icon: '🎯' },
-  { id: 'radius', name: txt('app.BONUS_FILTERS.areaSize'), icon: '💥' },
-  { id: 'range', name: txt('app.BONUS_FILTERS.range'), icon: '📏' },
-  { id: 'pierce', name: txt('app.BONUS_FILTERS.pierce'), icon: '➡️' },
-  { id: 'stun', name: txt('app.BONUS_FILTERS.stunTime'), icon: '💫' },
-  { id: 'guard', name: txt('app.BONUS_FILTERS.shield'), icon: '🛡️' },
-  { id: 'cooldown', name: txt('app.BONUS_FILTERS.abilityCooldowns'), icon: '⏱️' },
-  { id: 'critDamage', name: txt('app.BONUS_FILTERS.critDamage'), icon: '💢' },
-  { id: 'statusChance', name: txt('app.BONUS_FILTERS.statusChance'), icon: '🎲' },
-  { id: 'duration', name: txt('app.BONUS_FILTERS.statusPower'), icon: '⏳' },
-  { id: 'abilityPower', name: txt('app.BONUS_FILTERS.abilityPower'), icon: '✨' },
-  { id: 'meleeDamage', name: txt('app.BONUS_FILTERS.meleeDamage'), icon: '🗡️' },
-  { id: 'bowDamage', name: txt('app.BONUS_FILTERS.bowDamage'), icon: '🏹' },
-  { id: 'gunDamage', name: txt('app.BONUS_FILTERS.gunDamage'), icon: '🔫' },
-  { id: 'magicDamage', name: txt('app.BONUS_FILTERS.magicDamage'), icon: '🪄' },
-  { id: 'gold', name: txt('app.BONUS_FILTERS.gold'), icon: '🪙' },
-  { id: 'drops', name: txt('app.BONUS_FILTERS.drops'), icon: '💎' },
-  { id: 'flurry', name: txt('app.BONUS_FILTERS.flurry'), icon: '🌀' },
-  { id: 'rally', name: txt('app.BONUS_FILTERS.rally'), icon: '✨' },
-  { id: 'knockback', name: txt('app.BONUS_FILTERS.knockback'), icon: '🥊' },
+const BONUS_FILTERS: Array<{ id: keyof typeof BONUS_TAG_ICONS; name: string }> = [
+  { id: 'damage', name: txt('app.BONUS_FILTERS.damage') },
+  { id: 'rate', name: txt('app.BONUS_FILTERS.attackSpeed') },
+  { id: 'crit', name: txt('app.BONUS_FILTERS.critChance') },
+  { id: 'radius', name: txt('app.BONUS_FILTERS.areaSize') },
+  { id: 'range', name: txt('app.BONUS_FILTERS.range') },
+  { id: 'pierce', name: txt('app.BONUS_FILTERS.pierce') },
+  { id: 'stun', name: txt('app.BONUS_FILTERS.stunTime') },
+  { id: 'guard', name: txt('app.BONUS_FILTERS.shield') },
+  { id: 'cooldown', name: txt('app.BONUS_FILTERS.abilityCooldowns') },
+  { id: 'critDamage', name: txt('app.BONUS_FILTERS.critDamage') },
+  { id: 'statusChance', name: txt('app.BONUS_FILTERS.statusChance') },
+  { id: 'duration', name: txt('app.BONUS_FILTERS.statusPower') },
+  { id: 'abilityPower', name: txt('app.BONUS_FILTERS.abilityPower') },
+  { id: 'meleeDamage', name: txt('app.BONUS_FILTERS.meleeDamage') },
+  { id: 'bowDamage', name: txt('app.BONUS_FILTERS.bowDamage') },
+  { id: 'gunDamage', name: txt('app.BONUS_FILTERS.gunDamage') },
+  { id: 'magicDamage', name: txt('app.BONUS_FILTERS.magicDamage') },
+  { id: 'gold', name: txt('app.BONUS_FILTERS.gold') },
+  { id: 'drops', name: txt('app.BONUS_FILTERS.drops') },
+  { id: 'flurry', name: txt('app.BONUS_FILTERS.flurry') },
+  { id: 'rally', name: txt('app.BONUS_FILTERS.rally') },
+  { id: 'knockback', name: txt('app.BONUS_FILTERS.knockback') },
 ];
 /** Does a gear recipe match a filter (its type, rarity, damage type and bonus; stars aside)? */
 const gearMatches = (gd: GearDef, f: InvFilter): boolean =>
@@ -346,7 +347,7 @@ function filterChips(chips: HTMLElement, f: InvFilter, clear: () => void): void 
   }
   if (f.bonus !== 'any') {
     const b = BONUS_FILTERS.find((x) => x.id === f.bonus)!;
-    chips.appendChild(el('span', 'filter-chip', `${b.icon} ${b.name}`));
+    chips.appendChild(el('span', 'filter-chip')).innerHTML = `${tagIconHtml(BONUS_TAG_ICONS[b.id])} ${b.name}`;
   }
   if (filtering({ ...f, type: 'all' })) {
     const btn = el('button', 'filter-clear', txt('app.filterChips.clear'));
@@ -2721,7 +2722,7 @@ export class AppUI {
         tile.classList.toggle('locked', !open);
         tile.classList.toggle('here', g.area === a.id);
         tile.classList.toggle('selected', this.selectedArea === a.id);
-        setHtml(tile, open ? `<i>${a.icon}</i><span>${a.name}</span>${g.area === a.id ? '<b class="you-here">📍</b>' : ''}${this.areaGpsBadge(a.id)}` : '<i>🔒</i><span>???</span>');
+        setHtml(tile, open ? `<i>${a.icon}</i><span>${a.name}</span>${g.area === a.id ? '<b class="you-here">📍</b>' : ''}${g.totemUp(a.id) ? `<b class="totem-up" title="${itemDef(totemId(a.id)).name}">${upgradeIcon(itemDef(totemId(a.id)))}</b>` : ''}${this.areaGpsBadge(a.id)}` : '<i>🔒</i><span>???</span>');
         const here = open ? g.stationedIn(a.id) : [];
         setHtml(slots, Array.from({ length: STATION_CAPACITY }, (_, i) => {
           const h = here[i];
@@ -2735,6 +2736,7 @@ export class AppUI {
     const panel = el('div', 'card area-panel');
     panel.innerHTML = `<h3><span>${a.icon} ${a.name}</span></h3><p>${a.blurb}</p><p class="area-gps-line"></p><div class="monster-icons"></div><p class="area-hint">${txt('app.buildAreas.doubleTapAnArea')}</p>`;
     const gpsLine = $('.area-gps-line', panel);
+    gpsLine.after(this.totemRow(a.id, false));
     this.refreshers.push(() => {
       const gps = this.areaGps(a.id);
       const who = g.area === a.id ? txt('app.buildAreas.youAndTheHunters') : `${txt('app.buildAreas.stationedHunter', { stationedIn: g.stationedIn(a.id).length, s: g.stationedIn(a.id).length === 1 ? '' : 's' })}`;
@@ -2855,6 +2857,8 @@ export class AppUI {
     body.appendChild(mastery);
     const stats = el('div', 'hd-stats');
     body.appendChild(stats);
+
+    body.appendChild(this.totemRow(id, true));
 
     const events = EVENTS.filter((e) => e.area === id && e.kind !== 'rush');
     if (events.length) {
@@ -4342,10 +4346,10 @@ export class AppUI {
           <div class="filter-label">${txt('app.draw.bonuses')}</div>
           <div class="filter-options">
             <button data-bonus="any" class="${f.bonus === 'any' ? 'on' : ''}">${txt('app.draw.any')}</button>
-            ${BONUS_FILTERS.map((b) => `<button data-bonus="${b.id}" class="${f.bonus === b.id ? 'on' : ''}">${b.icon} ${b.name}</button>`).join('')}
+            ${BONUS_FILTERS.map((b) => `<button data-bonus="${b.id}" class="${f.bonus === b.id ? 'on' : ''}">${tagIconHtml(BONUS_TAG_ICONS[b.id])} ${b.name}</button>`).join('')}
           </div>
           ${which === 'equipment'
-              ? `<div class="filter-label">${txt('app.draw.level')}</div>
+              ? `<div class="filter-label">${txt('app.draw.stars')}</div>
           <div class="filter-options">
             ${LEVEL_FILTERS.map((l) => `<button data-level="${l.id}" class="${f.level === l.id ? 'on' : ''}">${starLabel(l.name)}</button>`).join('')}
           </div>`
@@ -4375,6 +4379,60 @@ export class AppUI {
     });
   }
 
+  // ---- Totems ----
+
+  /** Raises an area's Totem, or takes it down. */
+  private toggleTotem(area: AreaId): void {
+    const up = !this.game.totemUp(area);
+    if (!this.game.setTotem(area, up)) return;
+    sfx('craft');
+    this.toast(txt(up ? 'toast.totem.raised' : 'toast.totem.down', { totem: itemDef(totemId(area)).name }));
+    this.refresh();
+  }
+
+  private paintTotemButton(btn: HTMLButtonElement, area: AreaId): void {
+    const up = this.game.totemUp(area);
+    setText(btn, txt(up ? 'app.totem.takeDown' : 'app.totem.raise'));
+    btn.disabled = !this.game.canSetTotem(area, !up);
+  }
+
+  /** What an area's Totem is doing, or what raising it would do. */
+  private totemLine(area: AreaId): string {
+    const g = this.game;
+    if (!g.ownsTotem(area)) return txt('app.totem.notCrafted');
+    const up = g.totemUp(area);
+    if (!g.canSetTotem(area, !up)) return txt('app.totem.busy');
+    if (area === g.topArea) return txt('app.totem.newest');
+    const newest = `<b>${g.areaStats(g.topArea).name}</b>`;
+    if (up) return txt('app.totem.standing', { area: newest });
+    const other = g.state.totems.length >= MAX_TOTEMS ? g.state.totems[0] : null;
+    return `${txt('app.totem.ready', { area: newest })}${other ? ` ${txt('app.totem.swap', { totem: itemDef(totemId(other)).name })}` : ''}`;
+  }
+
+  /**
+   * An area's Totem: its icon, what it does and its button. In the Areas tab only once it's crafted; in the area's
+   * full view also from when its recipe shows (the button then opens the recipe).
+   */
+  private totemRow(area: AreaId, full: boolean): HTMLElement {
+    const g = this.game;
+    const it = itemDef(totemId(area));
+    const row = el('div', 'row totem-row');
+    row.innerHTML = `<div class="icon">${upgradeIcon(it)}</div><div class="info"><div class="name">${it.name}</div><div class="sub"></div></div><button class="buy"></button>`;
+    const btn = $<HTMLButtonElement>('button', row);
+    btn.addEventListener('click', () => (g.ownsTotem(area) ? this.toggleTotem(area) : this.openUpgradeDetail(it)));
+    this.refreshers.push(() => {
+      const owned = g.ownsTotem(area);
+      row.classList.toggle('hidden', !owned && !(full && g.itemOffered(it.id) && this.upgradeShown(it.id)));
+      row.classList.toggle('up', g.totemUp(area));
+      row.classList.toggle('uncrafted', !owned);
+      setHtml($('.sub', row), this.totemLine(area));
+      if (owned) return this.paintTotemButton(btn, area);
+      setText(btn, txt('app.totem.recipe'));
+      btn.disabled = false;
+    });
+    return row;
+  }
+
   /** An Upgrade's current and next effect, with a button to upgrade it. */
   private openUpgradeDetail(it: ItemDef): void {
     const g = this.game;
@@ -4382,13 +4440,16 @@ export class AppUI {
       const lv = g.state.items[it.id];
       const maxed = lv >= itemMaxStars(it);
       const owned = it.once ? (lv ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.notCraftedYet')) : `<span class="stars">${starsHtml(lv)}</span>`;
-      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> ${txt('app.openUpgradeDetail.upgrade', { v: upgradeReach(it), owned })}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once ? 1 : lv))}</b>${maxed || it.once ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${maxed ? '' : `<div class="fc-label">${lv ? txt('app.openUpgradeDetail.upgradeCost') : txt('app.openUpgradeDetail.recipe')}</div><div class="fc-cost">${recipeHtml(g, itemCost(it, lv))}</div>`}`;
+      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> ${txt('app.openUpgradeDetail.upgrade', { v: upgradeReach(it), owned })}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once ? 1 : lv))}</b>${maxed || it.once ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${maxed ? '' : `<div class="fc-label">${lv ? txt('app.openUpgradeDetail.upgradeCost') : txt('app.openUpgradeDetail.recipe')}</div><div class="fc-cost">${recipeHtml(g, g.itemCostNow(it.id))}</div>`}${maxed && it.raises ? `<p>${this.totemLine(it.raises)}</p>` : ''}`;
       const btn = el('button', 'buy', maxed ? (it.once ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.max')) : it.once || !lv ? txt('app.openUpgradeDetail.craft') : txt('app.openUpgradeDetail.upgrade2')) as HTMLButtonElement;
       btn.style.width = '100%';
       btn.disabled = !g.canCraft(it.id);
+      const totem = maxed ? it.raises : undefined;
+      if (totem) this.paintTotemButton(btn, totem);
       btn.addEventListener('click', () => {
-        if (!g.craft(it.id)) return;
-        sfx('craft');
+        if (totem) this.toggleTotem(totem);
+        else if (!g.craft(it.id)) return;
+        else sfx('craft');
         close();
         this.openUpgradeDetail(it);
       });
@@ -4571,8 +4632,7 @@ export class AppUI {
       ${gd ? featureTags(gd, 1, true) : ''}
       <p class="fc-effect"></p>
       <div class="fc-owned"></div>
-      <div class="fc-label">${txt('app.openCraftCard.recipe')}</div>
-      <div class="fc-cost"></div></div>
+      <div class="fc-cost" data-label="${esc(txt('app.openCraftCard.recipe'))}"></div></div>
       <button class="buy fc-craft"></button>
       <button class="fc-grow" aria-label="${txt('app.openCraftCard.expand')}"></button>`;
     $('.fc-close', card).addEventListener('click', () => this.closeFieldCard());
@@ -4593,6 +4653,8 @@ export class AppUI {
     setTimeout(() => document.addEventListener('click', offTap, true));
     const btn = $<HTMLButtonElement>('.fc-craft', card);
     btn.addEventListener('click', () => {
+      // A Totem you've crafted is raised and taken down from here too.
+      if (it?.raises && g.ownsTotem(it.raises)) return this.toggleTotem(it.raises);
       const ok = gd ? g.craftGear(gd.id) : g.craft(it!.id);
       if (!ok) return;
       sfx('craft');
@@ -4635,8 +4697,12 @@ export class AppUI {
                     [`${top}★`, at(top)],
                   ],
             );
-        $('.fc-owned', card).innerHTML = item.once ? (lv ? 'Owned: <b>crafted</b>' : `Owned: <b>${txt('app.update.notCraftedYet')}</b>`) : lv ? `Owned: <b class="stars">${starsHtml(lv)}</b>${maxed ? txt('app.update.max2') : ''}` : `Owned: <b>${txt('app.update.notCraftedYet')}</b>`;
-        $('.fc-cost', card).innerHTML = maxed ? `<p class="fc-done">${item.once ? txt('app.update.crafted') : txt('app.update.fullyUpgraded')}</p>` : recipeHtml(g, itemCost(item, lv));
+        $('.fc-owned', card).innerHTML = `${txt('app.update.owned')} ${!lv ? `<b>${txt('app.update.notCraftedYet')}</b>` : item.once ? `<b>${txt('app.update.crafted')}</b>` : `<b class="stars">${starsHtml(lv)}</b>${maxed ? txt('app.update.max2') : ''}`}`;
+        $('.fc-cost', card).innerHTML = maxed ? `<p class="fc-done">${item.raises ? this.totemLine(item.raises) : item.once ? txt('app.update.crafted') : txt('app.update.fullyUpgraded')}</p>` : recipeHtml(g, g.itemCostNow(item.id));
+        if (maxed && item.raises) {
+          $('.fc-cost', card).dataset.label = txt('app.totem.title');
+          return this.paintTotemButton(btn, item.raises);
+        }
         btn.textContent = maxed ? (item.once ? txt('app.update.crafted') : txt('app.update.max3')) : lv ? txt('app.update.upgrade') : txt('app.update.craft');
         btn.disabled = !g.canCraft(item.id);
       }
@@ -4650,7 +4716,7 @@ export class AppUI {
       const big = g.state.settings.craftCardBig;
       card.classList.toggle('floating', big);
       card.classList.toggle('big', big);
-      grow.setAttribute('aria-label', big ? 'Shrink' : 'Expand');
+      grow.setAttribute('aria-label', txt(big ? 'app.openCraftCard.shrink' : 'app.openCraftCard.expand'));
       (big ? document.body : $('.battle-wrap')).appendChild(card);
     };
     if (g.state.settings.popupPos === 'menu' && document.body.classList.contains('landscape')) {
@@ -6019,11 +6085,13 @@ export class AppUI {
   /**
    * Whether an Upgrade's recipe shows in Crafting: unlike gear (shown once any of its materials turns up), only once
    * you've had every material it needs, enough to craft it. After that it stays (remembered in the save), as it
-   * does once crafted.
+   * does once crafted. A Totem's shows as gear's does, once you've found each of its materials (it takes going back
+   * for its Guardian, so you have to know it's there).
    */
   private upgradeShown(id: (typeof ITEMS)[number]['id']): boolean {
     const key = `upgrade:${id}`;
     if (this.game.state.items[id] > 0 || this.seenSet('recipes').has(key)) return true;
+    if (itemDef(id).raises) return (Object.keys(this.game.itemCostNow(id)) as MaterialId[]).every((m) => this.game.gatheredThisRun(m));
     if (!this.game.canCraft(id)) return false;
     this.markSeen('recipes', key);
     return true;

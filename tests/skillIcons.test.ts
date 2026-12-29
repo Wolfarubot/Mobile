@@ -1,3 +1,4 @@
+import { BONUS_TAG_ICONS, DAMAGE_TAG_ICONS, SPECIAL_TAG_ICON } from '../src/ui/tagIcons';
 import { existsSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { ASCEND_NODE, ASCENDED_TREES, HUNTERS, MAIN_ASCEND_NODE, SKILL_TREES, SLAYER_TREE } from '../src/core/balance';
@@ -33,4 +34,14 @@ it("no icon repeats within a Hunter's two trees", () => {
         }
   }
   expect(repeats).toEqual([]);
+});
+
+it("the Filter's symbols: one for each damage type and bonus, no two alike, all drawn", () => {
+  const all = [...Object.values(DAMAGE_TAG_ICONS), SPECIAL_TAG_ICON, ...Object.values(BONUS_TAG_ICONS)];
+  expect(new Set(all).size).toBe(all.length);
+  // Framed symbols of one set (the status packs' and those made to match them), never item sprites.
+  for (const k of all) {
+    expect(k).toMatch(/^(status\d|custom)\//);
+    expect(existsSync(`public/icons/${k}.png`), k).toBe(true);
+  }
 });

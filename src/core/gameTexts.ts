@@ -286,7 +286,8 @@ section(Gametext, 'game.ITEMS_describe', "Items · describe (ITEMS_describe)", {
     t2hOfflineTime: "+2h offline time",
     t1hOfflineTime: "+1h offline time",
     unlocksRegression: "Unlocks Regression",
-}, { label: 'Text' });
+    totem: "Raised, it brings the monsters of {area} up to the health and gold of your newest area. Only one Totem can stand at a time.",
+}, { vars: { area: "areaDef(area).name" }, label: 'Text' });
 section(Gametext, 'game.EXPERT_BUFFS_pick', "Expert · buffs · pick (EXPERT_BUFFS_pick)", {
     selectAMonsterAs: "Select a monster as the target. All kills against this monster are counted twice for Item Prestige feats.",
     selectAnAreaAs: "Select an area as the target. Every kill there has a {v}% chance to count twice for Item Prestige kill feats.",

@@ -1344,6 +1344,8 @@ export class Field {
     if (lead !== 'main') this.leadCaster.id = lead;
     game.on((e) => {
       if (e.type === 'travel') this.clear();
+      // A Totem raised or taken down here: the monsters still about were the old ones, so new ones take their place.
+      if (e.type === 'totem' && e.area === game.area) this.enemies = this.enemies.filter((en) => en.boss);
       if (e.type === 'guardianFail') this.enemies = this.enemies.filter((en) => !en.boss);
     });
   }

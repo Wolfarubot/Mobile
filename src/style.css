@@ -2935,6 +2935,43 @@ canvas {
 .area-gps-line {
   margin: 4px 0;
 }
+body .filter-reset {
+  font-weight: 900;
+}
+/* A standing Totem, on its area's tile. */
+.area-tile .totem-up {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  line-height: 0;
+}
+.area-tile .totem-up .gi {
+  width: 24px;
+  height: 24px;
+}
+/* An area's Totem: icon, what it does, and the button that raises it. */
+.totem-row {
+  align-items: center;
+  margin-top: 8px;
+  text-align: left;
+}
+.totem-row .icon .gi {
+  width: 40px;
+  height: 40px;
+}
+.totem-row .info {
+  flex: 1;
+  min-width: 0;
+}
+.totem-row .buy {
+  flex: none;
+  width: auto;
+  max-width: 40%;
+}
+.totem-row.uncrafted .icon {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
 .area-tile.big {
   width: 96px;
   flex: none;
@@ -8059,6 +8096,7 @@ body.ui-parchment .merchant-grid .shop-cell button.buy.mc-trade {
    dark text colour that read poorly on their grey). */
 body .filter-options button,
 body .type-cycler button,
+body .filter-reset,
 body .auto-salvage .as-chip {
   color: #fff !important;
   text-shadow: var(--outline) !important;
@@ -8066,6 +8104,8 @@ body .auto-salvage .as-chip {
 /* The Filter and Auto Salvage choices and the font choices: framed like the other buttons, raised (light) when you
    can pick them and pressed in (dark) once picked. */
 body.ui-parchment .filter-options button,
+body.ui-parchment .type-cycler button,
+body.ui-parchment .filter-reset,
 body.ui-parchment .font-option {
   background: var(--c1) padding-box !important;
   border-radius: 0 !important;
@@ -8079,6 +8119,8 @@ body.ui-parchment .font-option {
 body.ui-parchment .filter-options button.on,
 body.ui-parchment .font-option.on,
 body.ui-parchment .filter-options button:active,
+body.ui-parchment .type-cycler button:active,
+body.ui-parchment .filter-reset:active,
 body.ui-parchment .font-option:active {
   border-image: var(--img-btnhi) 3 fill / 8px / 0 stretch !important;
 }
@@ -8241,7 +8283,7 @@ body.landscape.ui-parchment .subtabs button:has(> .btn-ic) {
   display: none;
 }
 .field-card .fc-cost::before {
-  content: 'Recipe';
+  content: attr(data-label);
   display: block;
   font-size: 11px;
   font-weight: 900;

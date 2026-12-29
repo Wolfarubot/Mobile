@@ -573,6 +573,13 @@ section(
 );
 section(
   T,
+  'toast.totem',
+  'Totems',
+  { raised: '{totem} raised!', down: '{totem} taken down' },
+  { vars: { totem: 'the Totem' }, labels: { raised: 'Raised', down: 'Taken down' } },
+);
+section(
+  T,
   'toast.rewards',
   'Rewards & shop',
   { energy: '🗲 +{n} energy', gems: '+{n} Exalted Gems', bought: '{item} bought', noAds: '🚫 Ads removed. Thank you!' },
@@ -1521,7 +1528,7 @@ section(Screens, 'app.draw', "Draw (draw)", {
     damageType: "Damage type",
     bonuses: "Bonuses",
     clearFilters: "Clear filters",
-    level: "Level",
+    stars: "Stars",
     salvagesUnequippedPieceOf: "Salvages {n} unequipped piece{s} of these rarities",
     nothingUnequippedOfThese: "Nothing unequipped of these rarities",
     t1In: "{whole} / {max} · +1 in {v}",
@@ -1623,6 +1630,18 @@ section(Screens, 'app.buildAreas', "Areas (buildAreas)", {
     goldEarned: "Gold earned",
     taps: "Taps",
 }, { vars: { stationedIn: "g.stationedIn(a.id).length", s: "g.stationedIn(a.id).length === 1 ? '' : 's'", who: "who", v: "gps > 0 ? '' : ': its monsters pay almost nothing now'" }, label: 'Text' });
+section(Screens, 'app.totem', 'Totems: raising an area to your newest one', {
+    raise: "Raise Totem",
+    takeDown: "Take down",
+    recipe: "Recipe",
+    title: "Totem",
+    ready: "Raise it, and its monsters match {area} in health and gold.",
+    standing: "Standing: its monsters match {area} in health and gold.",
+    swap: "Raising it takes down the {totem}.",
+    newest: "This is your newest area: its Totem does nothing until you reach the next.",
+    notCrafted: "Not crafted yet",
+    busy: "Finish the event first.",
+}, { vars: { area: "the newest area", totem: "the Totem standing now" }, label: 'Text' });
 section(Screens, 'app.openAreaDetail', "Area detail (openAreaDetail)", {
     close: "Close",
     areas: "Areas",
@@ -1808,12 +1827,14 @@ section(Screens, 'app.openCraftCard', "Craft card (openCraftCard)", {
     close: "Close",
     recipe: "Recipe",
     expand: "Expand",
+    shrink: "Shrink",
     unbound: "Unbound",
     upgrade: "upgrade · {v}",
 }, { vars: { v: "upgradeReach(it!)" }, label: 'Text' });
 section(Screens, 'app.update', "Update (update)", {
     attacksS: "Attacks/s",
     inYourEquipment: "In your equipment:",
+    owned: "Owned:",
     craft: "Craft",
     now: "Now {lv}★",
     next: "Next {v}★",

@@ -65,8 +65,8 @@ export const EMOJI_ICONS: Record<string, string> = {
   // Area icons: all framed ability icons, like the rest of the areas'.
   "🦂": 'ab-alchemist-shaman/058',
   "♾️": 'ab-rogue-warlock/090',
-  // Decay (the damage type): the same crumbling skull as its tag.
-  "🥀": 'ab-paladin-dk/073',
+  // Decay (the damage type): the same hollow face as its tag.
+  "🥀": 'custom/036',
   "🍃": 'nature/018',
   "🍄": 'nature/081',
   "🍖": 'resources1/055',

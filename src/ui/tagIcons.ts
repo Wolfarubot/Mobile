@@ -3,21 +3,49 @@ import { gearIconUrl } from '../render/sprites';
 
 /**
  * The icons on type and feature tags: all framed ability or status icons (public/icons/<pack>/<NNN>.png), never
- * item sprites, so every tag looks alike. Each is picked to match its type's colour where one fits.
+ * item sprites, so every tag looks alike.
  */
+
+/** Damage types: one symbol each, all from the same set and each in its type's colours (tools/icons/elements.py). */
 export const DAMAGE_TAG_ICONS: Record<DamageType, string> = {
-  physical: 'ab-hunter-warrior/060',
-  fire: 'ab-pyro-hydro/009',
-  acid: 'ab-alchemist-shaman/010',
-  frost: 'ab-pyro-hydro/069',
-  radiant: 'ab-priest-bard/047',
-  poison: 'ab-hunter-warrior/043',
-  arcane: 'ab-rogue-warlock/094',
-  decay: 'ab-paladin-dk/073',
-  lightning: 'ab-geo-aero/052',
-  void: 'ab-rogue-warlock/080',
+  physical: 'custom/029',
+  fire: 'custom/030',
+  acid: 'custom/031',
+  frost: 'custom/032',
+  radiant: 'custom/033',
+  poison: 'custom/034',
+  arcane: 'custom/035',
+  decay: 'custom/036',
+  lightning: 'custom/037',
+  void: 'custom/038',
 };
-export const SPECIAL_TAG_ICON = 'ab-engineer-psionic/060';
+export const SPECIAL_TAG_ICON = 'custom/039';
+
+/** The Filter's bonuses: symbols of that same set, all in its red, no two alike. */
+export const BONUS_TAG_ICONS = {
+  damage: 'status5/009',
+  rate: 'status5/091',
+  crit: 'status2/014',
+  radius: 'status2/011',
+  range: 'status3/090',
+  pierce: 'status3/089',
+  stun: 'status5/063',
+  guard: 'status1/021',
+  cooldown: 'status2/005',
+  critDamage: 'status1/081',
+  statusChance: 'status3/062',
+  duration: 'status2/004',
+  abilityPower: 'status5/065',
+  meleeDamage: 'status5/007',
+  bowDamage: 'status5/015',
+  gunDamage: 'custom/040',
+  magicDamage: 'status5/029',
+  gold: 'custom/041',
+  drops: 'status3/093',
+  flurry: 'status3/029',
+  rally: 'status1/014',
+  knockback: 'status4/008',
+} as const;
 
 export const SUMMON_TAG_ICONS: Record<SummonType, string> = {
   beast: 'ab-gunslinger-druid/058',

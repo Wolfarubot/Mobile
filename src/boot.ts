@@ -172,12 +172,12 @@ async function boot(): Promise<void> {
     JSON.stringify(group.map((h) => [game.state.hunters[h], (game.state.equipment[h] ?? []).map((uid) => (uid != null ? (game.gearItem(uid) ?? null) : null))]));
   /**
    * Keeps the observed copy in step with the real save: a Hunter re-equipped, trained or given skills while you
-   * watch fights on with the change at once, and a Hunter stationed there or taken away restarts the view.
+   * watch fights on with the change at once, and a Hunter stationed there or taken away (or its Totem raised) restarts the view.
    */
   const syncObserved = () => {
     if (!obs) return;
     const group = game.stationedIn(obs.area);
-    if (group.join(',') !== obs.group) {
+    if (group.join(',') !== obs.group || obs.game.totemUp(obs.area) !== game.totemUp(obs.area)) {
       observe(obs.area);
       return;
     }
