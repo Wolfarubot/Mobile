@@ -146,6 +146,7 @@ import {
   ENERGY_MAX,
   ENERGY_REGEN,
   eventEnergyCost,
+  IDLE_ENERGY_HOLD,
   EMPOWER_UNLOCK_KILLS,
   empowerMult,
   EMPOWER_GROWTH,
@@ -2468,6 +2469,8 @@ export class Game {
     return `${this.rev}.${this.areaRev.get(area) ?? 0}`;
   }
   private autoAge = 0;
+  /** Seconds before Call to Arms and Daydreams may spend a full energy bar again (set on coming back). */
+  private idleHold = 0;
 
   /** Owns a Regression Tree node. */
   // ---- Item Prestige: one feat per piece (PRESTIGE), its bonus for good; an Unbound copy shares its original's ----
@@ -2933,24 +2936,30 @@ export class Game {
 
   /**
    * Energy that would go to waste (it's full): Call to Arms starts the current area's swarm if it's ready; failing
-   * that, Daydreams spends a play on a random minigame you have, filling its buff as if played at par.
+   * that, Daydreams spends a play on a random minigame you have, filling its buff as if played at par. Neither does
+   * until you've been back from being away for IDLE_ENERGY_HOLD (while away: see applyOffline).
    */
   private idleEnergy(): void {
-    if (this.state.energy < this.energyMax) return;
+    if (this.idleHold > 0 || this.state.energy < this.energyMax) return;
     if (this.hasRegFlag('callToArms') && !this.eventRunning && !this.guardianActive) {
       const swarm = EVENTS.find((e) => e.area === this.state.area && e.kind === 'swarm' && this.eventReady(e.id));
       if (swarm && this.startEvent(swarm.id)) return;
     }
-    if (this.hasRegFlag('daydreams')) {
-      const games = EVENTS.filter((e) => e.kind === 'minigame' && !e.echo && e.minigame && this.eventReady(e.id));
-      if (!games.length) return;
-      const ev = games[Math.floor(this.rng() * games.length)];
-      // A daydream always pays its energy: the Well Rested free play is kept for one you play yourself.
-      if (this.state.energy < eventEnergyCost(ev)) return;
-      this.state.energy -= eventEnergyCost(ev);
-      this.fillBuff(ev.minigame!, ev.id, ev.rewards?.par ?? 1);
-      this.emit({ type: 'daydream', event: ev.id });
-    }
+    const spent = this.daydream(this.state.energy);
+    if (spent) this.state.energy -= eventEnergyCost(spent);
+  }
+
+  /** Daydreams: a play of a random minigame you have, if `energy` pays for it (the caller takes it off). */
+  private daydream(energy: number): EventDef | null {
+    if (!this.hasRegFlag('daydreams')) return null;
+    const games = EVENTS.filter((e) => e.kind === 'minigame' && !e.echo && e.minigame && this.eventReady(e.id));
+    if (!games.length) return null;
+    const ev = games[Math.floor(this.rng() * games.length)];
+    // A daydream always pays its energy: the Well Rested free play is kept for one you play yourself.
+    if (energy < eventEnergyCost(ev)) return null;
+    this.fillBuff(ev.minigame!, ev.id, ev.rewards?.par ?? 1);
+    this.emit({ type: 'daydream', event: ev.id });
+    return ev;
   }
 
   /**
@@ -3879,6 +3888,7 @@ export class Game {
     const s = this.state;
     if (!unseen) this.tickLive(dt);
     this.coolEvents(dt);
+    this.idleHold = Math.max(0, this.idleHold - dt);
     this.autoAge += dt;
     if (this.autoAge >= 2) {
       this.autoAge = 0;
@@ -5186,7 +5196,10 @@ export class Game {
   applyOffline(now = Date.now()): OfflineResult {
     const s = this.state;
     const { away, seconds } = capAway((now - s.lastSeen) / 1000, this.offlineCapSec(), this.offlineLimitless ? LIMITLESS_FLOOR : undefined);
+    // Energy that came in past a full bar (it had nowhere to go).
+    const spare = away / this.energyRegen - Math.max(0, this.energyMax - s.energy);
     this.coolEvents(away);
+    this.idleHold = IDLE_ENERGY_HOLD;
     s.stats.away += seconds;
     const before = markEarnings(s);
     const measured = !!this.measuredRates(s.area, ['main', ...this.helpersHere]);
@@ -5307,6 +5320,10 @@ export class Game {
     if (s.noAds) this.doubleOffline(result);
     this.earningsLog.away(s, before, now, away, seconds, measured);
     result.logged = true;
+    // Daydreams plays once at most while you're away, on that spare energy alone: the bar is still full, as the
+    // notification said. Its buff starts now that you're back.
+    const dreamt = this.daydream(spare);
+    if (dreamt) result.daydream = dreamt.id;
     return result;
   }
 }

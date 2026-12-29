@@ -5975,6 +5975,47 @@ describe('Field', () => {
     expect(d.state.energy).toBeLessThan(d.energyMax);
   });
 
+  it('Daydreams and Call to Arms leave the energy you come back to alone for a while; away, Daydreams plays once at most', () => {
+    const own = (g: Game, flag: string) => (g.state.regression.tree[REGRESSION_TREE.find((n) => n.flag === flag)!.id] = 1);
+    const back = (hours: number, energy: number, flags = ['daydreams', 'callToArms']) => {
+      const g = rich();
+      for (const h of HUNTERS) g.state.hunters[h.id].recruited = true;
+      g.state.areas.forest.kills = 1e9;
+      for (const e of ENEMIES) g.state.bestiary[e.id].kills = 1e9;
+      for (const f of flags) own(g, f);
+      g.state.energy = energy;
+      const now = Date.now();
+      g.state.lastSeen = now - hours * 3600e3;
+      let dreams = 0;
+      g.on((e) => void (dreams += Number(e.type === 'daydream')));
+      const r = g.applyOffline(now);
+      return { g, r, dreams };
+    };
+    // Half an hour a point: an empty bar (5) is full after 2.5 hours, and a minigame's 3 more have spilled at 4.
+    for (const hours of [0.01, 1, 2.6, 3.9]) {
+      const { r, dreams } = back(hours, 0);
+      expect(r.daydream, `${hours} hours`).toBeUndefined();
+      expect(dreams).toBe(0);
+    }
+    for (const hours of [4.1, 12, 72]) {
+      const { g, r, dreams } = back(hours, 0);
+      expect(dreams, `${hours} hours`).toBe(1);
+      expect(eventDef(r.daydream!).kind).toBe('minigame');
+      expect(g.energy).toBe(g.energyMax);
+      expect(Object.values(g.state.buffs).filter((n) => n! > 0)).toHaveLength(1);
+    }
+    // Without the node, nothing plays.
+    expect(back(72, 0, ['callToArms']).dreams).toBe(0);
+    // Back in the game: the full bar isn't touched for ten minutes, then the perks carry on.
+    for (const flag of ['daydreams', 'callToArms']) {
+      const { g } = back(3, 0, [flag]);
+      for (let i = 0; i < 590; i += 10) g.catchUp(10);
+      expect(g.energy, flag).toBe(g.energyMax);
+      for (let i = 0; i < 20; i += 5) g.catchUp(5);
+      expect(g.energy, flag).toBeLessThan(g.energyMax);
+    }
+  });
+
   it('Enhanced Forging makes every other roll free; Timeless Arsenal rolls twice and keeps the better', () => {
     const g = rich();
     g.state.regression.tree[REGRESSION_TREE.find((n) => n.flag === 'freeReroll')!.id] = 1;

@@ -48,4 +48,6 @@ export interface OfflineResult {
   logged?: boolean;
   /** A Stardust charge (Norm's Stampede) doubled the gold and materials. */
   stardust?: boolean;
+  /** The minigame (its event) Daydreams played while you were away. */
+  daydream?: string;
 }

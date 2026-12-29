@@ -192,6 +192,11 @@ export interface EventDef {
 export const ENERGY_MAX = 5;
 /** Seconds for one point of energy to come back. */
 export const ENERGY_REGEN = 30 * 60;
+/**
+ * Back from being away, Call to Arms and Daydreams leave your energy alone for this long (seconds): a full bar (see
+ * notify.ts) is yours to spend first.
+ */
+export const IDLE_ENERGY_HOLD = 10 * 60;
 /** Rewarded ads for energy a day (none once ads are removed). */
 export const ENERGY_ADS_PER_DAY = 3;
 /** With ads removed the bar holds this much and refills to it on its own (the base 5 plus three ads' worth). The
@@ -2089,7 +2094,7 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
   // Forbidden Crypt.
   { name: 'Ancestral Memory', icon: 'resources1/042', desc: `Monsters keep ${KEEP_EMPOWER_SHARE * 100}% of their Empower sessions through every Regression.`, flag: 'keepEmpower' },
   // Shadowy Depths.
-  { name: 'Call to Arms', icon: 'resources1/099', desc: "Energy that would go to waste calls in a fight: while your energy is full, the current area's swarm starts by itself whenever it's ready.", flag: 'callToArms' },
+  { name: 'Call to Arms', icon: 'resources1/099', desc: `Energy that would go to waste calls in a fight: while your energy is full, the current area's swarm starts by itself whenever it's ready. It waits ${IDLE_ENERGY_HOLD / 60} minutes after you come back.`, flag: 'callToArms' },
   // Ember Mines.
   { name: 'Enhanced Forging', icon: 'rpg-items/264', desc: 'Every other Refine or Enchant roll on a piece is free: each roll you pay for earns the next one.', flag: 'freeReroll' },
   // Venom Caverns.
@@ -2097,7 +2102,7 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
   // Frost Peaks.
   { name: 'Impending Doom', icon: 'rpg-items/319', desc: `Every Guardian but the Time Eater has ×${DOOM_MULT} health, and drops ×${DOOM_MULT} the gold and materials.`, flag: 'impendingDoom' },
   // Ascendant Steps.
-  { name: 'Daydreams', icon: 'wands-books/087', desc: 'Energy that would go to waste dreams up a minigame: while your energy is full, it spends a play on a random minigame you have, filling its buff as if played at par.', flag: 'daydreams' },
+  { name: 'Daydreams', icon: 'wands-books/087', desc: `Energy that would go to waste dreams up a minigame: while your energy is full, it spends a play on a random minigame you have, filling its buff as if played at par. It plays once at most while you're away, then waits ${IDLE_ENERGY_HOLD / 60} minutes after you come back.`, flag: 'daydreams' },
   // Cloud Fortress.
   { name: 'Second Station', icon: 'rpg-items/300', desc: `Hunters stationed away from you deal +${SECOND_STATION_DAMAGE * 100}% damage.`, flag: 'fullStation' },
   // Meteor Field.

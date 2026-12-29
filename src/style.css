@@ -1472,6 +1472,8 @@ button {
 .hd-scroll {
   flex: 1;
   overflow-y: auto;
+  /* Up and down only, like the menus: never a sideways slide. */
+  overflow-x: hidden;
   padding: 14px 16px calc(24px + var(--safe-bottom));
 }
 .hd-hero {
@@ -7976,6 +7978,10 @@ body:not(.landscape) .field-card.over-menu {
 }
 
 /* A setting's choices with four long names (Orientation): two to a row. */
+/* A row of choices too wide for the page goes onto a second line. */
+.setting .segmented {
+  flex-wrap: wrap;
+}
 .setting .segmented.two-rows {
   flex-wrap: wrap;
 }
@@ -8129,6 +8135,8 @@ body.ui-parchment .font-option small {
 }
 .settings-cat-body {
   display: grid;
+  /* One column no wider than the page: long labels wrap instead. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin-top: 6px;
 }

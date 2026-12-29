@@ -8872,6 +8872,7 @@ export class AppUI {
        <div class="reward">+🪙 ${fmt(r.gold)}</div>
        ${matsHtml}
        ${r.loot.length ? `<p class="offline-loot">${tx('popup.offline.loot', { n: r.loot.length })}${r.loot.some((l) => l.salvaged) ? ` ${tx('popup.offline.lootSalvaged', { n: r.loot.filter((l) => l.salvaged).length })}` : ''}</p>` : ''}
+       ${r.daydream ? `<p class="offline-loot">${tx('popup.offline.daydream', { game: eventDef(r.daydream).name })}</p>` : ''}
        ${r.knockouts > 0 ? `<p class="ko-tip">${tx('popup.offline.knockouts')}</p>` : ''}
        ${r.doubled ? `<p class="offline-doubled">${tx(this.game.state.noAds ? 'popup.offline.doubledNoAds' : 'popup.offline.doubled')}</p>` : ''}
        <div class="offline-actions"><button class="buy offline-details-btn">${tx('popup.offline.details')}</button>${!r.doubled && r.gold > 0 ? `<button class="buy offline-double-btn">${sprite('things/004')} ${tx('popup.offline.double')}</button>` : ''}</div>`,

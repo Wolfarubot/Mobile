@@ -490,6 +490,7 @@ section(
     capLimitless: 'Full gains up to **{cap}**, then fading to {floor}% at {double} (Limitless Slumber)',
     loot: '🎁 {n} piece{s} of loot',
     lootSalvaged: '({n} auto-salvaged)',
+    daydream: '💭 Daydreams played **{game}** and filled its buff',
     knockouts: '💫 Some Hunters were knocked out while you were away. Tap **Details** to see more.',
     doubledNoAds: '✨ Ads removed: your gold and materials are doubled',
     doubled: '✨ Doubled!',
@@ -499,8 +500,8 @@ section(
   },
   {
     note: 'Coming back to the game after a while away.',
-    vars: { away: 'time away', cap: 'the most time that counts', n: 'pieces', floor: 'the share past twice the cap', double: 'twice the cap' },
-    labels: { away: 'Time away', cap: 'Time cap', capLimitless: 'Time cap (Limitless Slumber)', loot: 'Loot line', lootSalvaged: 'Loot: salvaged', knockouts: 'Knockouts', doubledNoAds: 'Doubled (ads removed)', doubled: 'Doubled (ad)' },
+    vars: { away: 'time away', cap: 'the most time that counts', n: 'pieces', floor: 'the share past twice the cap', double: 'twice the cap', game: 'the minigame' },
+    labels: { away: 'Time away', daydream: 'Daydreams (Regression Tree)', cap: 'Time cap', capLimitless: 'Time cap (Limitless Slumber)', loot: 'Loot line', lootSalvaged: 'Loot: salvaged', knockouts: 'Knockouts', doubledNoAds: 'Doubled (ads removed)', doubled: 'Doubled (ad)' },
   },
 );
 section(
