@@ -4891,16 +4891,21 @@ export class AppUI {
    */
   private energyBar(): HTMLElement {
     const g = this.game;
+    const callToArms = REGRESSION_TREE.find((n) => n.flag === 'callToArms')!.name;
     const bar = el('div', 'energy-bar');
-    bar.innerHTML = `<div class="en-head"><span><b>${txt('app.energyBar.energy')}</b><span class="en-rested hidden">💤 ${tx('event.wellRested.label')}</span></span><span class="en-text"></span></div><div class="en-frame"><canvas></canvas></div>`;
+    bar.innerHTML = `<div class="en-head"><span><b>${txt('app.energyBar.energy')}</b><span class="en-rested hidden">💤 ${tx('event.wellRested.label')}</span><span class="en-rested en-swarm hidden">📯 ${callToArms}</span></span><span class="en-text"></span></div><div class="en-frame"><canvas></canvas></div>`;
     const cv = $<HTMLCanvasElement>('canvas', bar);
     const text = $('.en-text', bar);
     const rested = $('.en-rested', bar);
-    // Well Rested: tapping the bar explains the day's free minigame play.
+    const swarm = $('.en-swarm', bar);
+    // Tapping the bar explains what's free: the day's minigame play (Well Rested), a swarm (Call to Arms).
     bar.addEventListener('click', () => {
-      if (!g.wellRested) return;
+      const lines: string[] = [];
+      if (g.wellRested) lines.push(`<b>💤 ${tx('event.wellRested.tipTitle')}</b><p>${tx('event.wellRested.tipBody')}</p>`);
+      if (g.state.freeSwarm) lines.push(`<b>📯 ${callToArms}</b><p>${tx('event.freeSwarm.tipBody')}</p>`);
+      if (!lines.length) return;
       const tip = el('div', 'feat-tip rested-tip');
-      tip.innerHTML = `<b>💤 ${tx('event.wellRested.tipTitle')}</b><p>${tx('event.wellRested.tipBody')}</p>`;
+      tip.innerHTML = lines.join('');
       document.body.appendChild(tip);
       const r = bar.getBoundingClientRect();
       const left = Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2));
@@ -4910,7 +4915,8 @@ export class AppUI {
     let drawn = '';
     const draw = () => {
       rested.classList.toggle('hidden', !g.wellRested);
-      bar.classList.toggle('rested', g.wellRested);
+      swarm.classList.toggle('hidden', !g.state.freeSwarm);
+      bar.classList.toggle('rested', g.wellRested || g.state.freeSwarm);
       const whole = Math.floor(g.energy + 1e-9);
       const max = g.energyMax;
       const over = whole > max;
@@ -5095,14 +5101,14 @@ export class AppUI {
     return this.energyPips(ev);
   }
 
-  /** A minigame that the day's Well Rested play makes free. */
+  /** A minigame that the day's Well Rested play makes free, or a swarm that Call to Arms saved up. */
   private freePlay(ev: EventDef): boolean {
-    return ev.kind === 'minigame' && this.game.wellRested;
+    return ev.kind === 'minigame' ? this.game.wellRested : ev.kind === 'swarm' && this.game.state.freeSwarm;
   }
 
-  /** An event's cost line: its energy, or Free for a minigame while you're Well Rested. */
+  /** An event's cost line: its energy, or Free (see freePlay). */
   private costLine(ev: EventDef): string {
-    if (this.freePlay(ev)) return `💤 <b>${tx('event.wellRested.free')}</b>`;
+    if (this.freePlay(ev)) return `${ev.kind === 'swarm' ? '📯' : '💤'} <b>${tx('event.wellRested.free')}</b>`;
     return `${txt('app.costLine.cost', { v: this.energyPips(ev) })} <b>${this.game.energyCost(ev.id)}</b> ${txt('ui.costLine.energy')}`;
   }
 
@@ -5115,7 +5121,7 @@ export class AppUI {
     return this.costLine(ev);
   }
 
-  /** Keeps an event's cost (its pips, or its cost line) current as Well Rested comes and goes. */
+  /** Keeps an event's cost (its pips, or its cost line) current as a free play comes and goes. */
   private watchCost(node: HTMLElement, html: () => string, refreshers: Array<() => void> = this.refreshers): void {
     let last = node.innerHTML;
     refreshers.push(() => {
@@ -8872,6 +8878,7 @@ export class AppUI {
        <div class="reward">+🪙 ${fmt(r.gold)}</div>
        ${matsHtml}
        ${r.loot.length ? `<p class="offline-loot">${tx('popup.offline.loot', { n: r.loot.length })}${r.loot.some((l) => l.salvaged) ? ` ${tx('popup.offline.lootSalvaged', { n: r.loot.filter((l) => l.salvaged).length })}` : ''}</p>` : ''}
+       ${r.freeSwarm ? `<p class="offline-loot">${tx('popup.offline.freeSwarm')}</p>` : ''}
        ${r.daydream ? `<p class="offline-loot">${tx('popup.offline.daydream', { game: eventDef(r.daydream).name })}</p>` : ''}
        ${r.knockouts > 0 ? `<p class="ko-tip">${tx('popup.offline.knockouts')}</p>` : ''}
        ${r.doubled ? `<p class="offline-doubled">${tx(this.game.state.noAds ? 'popup.offline.doubledNoAds' : 'popup.offline.doubled')}</p>` : ''}

@@ -405,6 +405,8 @@ export interface GameState {
   quests: QuestState;
   /** Well Rested: the local date (dayKey) the day's free minigame play was last used ('' if never). */
   freePlayDay: string;
+  /** Call to Arms: a free swarm saved up while you were away, kept until you start one. */
+  freeSwarm: boolean;
   /** Minigame buffs: seconds left of a timed one, charges of a charge one. */
   buffs: Partial<Record<MinigameId, number>>;
   /** Expert buffs (EXPERT_BUFFS): seconds left, the stars of the play that last filled each, and what it's aimed at. */
@@ -559,6 +561,7 @@ export function newGame(now = Date.now()): GameState {
     lbRoll: 0,
     quests: newQuests(),
     freePlayDay: '',
+    freeSwarm: false,
     events: Object.fromEntries(EVENTS.map((e) => [e.id, { runs: 0, completed: 0 }])),
     seen: { journal: [], journalFound: [], recipes: [], beasts: [], events: [], gearUid: 3, gearOpened: [], init: true },
     buyAmount: 1,
@@ -1126,6 +1129,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       return { day: typeof m.day === 'string' ? m.day : '', offers: mats(m.offers), traded: mats(m.traded) };
     })(),
     freePlayDay: typeof data.freePlayDay === 'string' ? data.freePlayDay : '',
+    freeSwarm: data.freeSwarm === true,
     quests: (() => {
       const q = { ...newQuests(), ...((data.quests ?? {}) as Partial<QuestState>) };
       const list = (v: unknown): Quest[] =>

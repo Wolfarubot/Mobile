@@ -490,6 +490,7 @@ section(
     capLimitless: 'Full gains up to **{cap}**, then fading to {floor}% at {double} (Limitless Slumber)',
     loot: '🎁 {n} piece{s} of loot',
     lootSalvaged: '({n} auto-salvaged)',
+    freeSwarm: '📯 Call to Arms: your next swarm is **free**',
     daydream: '💭 Daydreams played **{game}** and filled its buff',
     knockouts: '💫 Some Hunters were knocked out while you were away. Tap **Details** to see more.',
     doubledNoAds: '✨ Ads removed: your gold and materials are doubled',
@@ -501,7 +502,7 @@ section(
   {
     note: 'Coming back to the game after a while away.',
     vars: { away: 'time away', cap: 'the most time that counts', n: 'pieces', floor: 'the share past twice the cap', double: 'twice the cap', game: 'the minigame' },
-    labels: { away: 'Time away', daydream: 'Daydreams (Regression Tree)', cap: 'Time cap', capLimitless: 'Time cap (Limitless Slumber)', loot: 'Loot line', lootSalvaged: 'Loot: salvaged', knockouts: 'Knockouts', doubledNoAds: 'Doubled (ads removed)', doubled: 'Doubled (ad)' },
+    labels: { away: 'Time away', freeSwarm: 'Call to Arms (Regression Tree)', daydream: 'Daydreams (Regression Tree)', cap: 'Time cap', capLimitless: 'Time cap (Limitless Slumber)', loot: 'Loot line', lootSalvaged: 'Loot: salvaged', knockouts: 'Knockouts', doubledNoAds: 'Doubled (ads removed)', doubled: 'Doubled (ad)' },
   },
 );
 section(
@@ -869,6 +870,16 @@ section(
   {
     note: 'The free daily minigame play: the note above the energy bar, the cost shown on minigames while it lasts, and the popup from tapping the energy bar.',
     labels: { label: 'Note above the energy bar', free: 'Cost on a minigame', tipTitle: 'Popup title', tipBody: 'Popup text' },
+  },
+);
+section(
+  E,
+  'event.freeSwarm',
+  'Free swarm (Call to Arms)',
+  { tipBody: 'Your energy filled up while you were away, so your next swarm is **free**: it costs no energy. Only one is saved at a time.' },
+  {
+    note: 'The free swarm the Regression Tree node Call to Arms saves up while you are away: the popup from tapping the energy bar.',
+    labels: { tipBody: 'Popup text' },
   },
 );
 section(

@@ -148,6 +148,7 @@ export function regress(old: GameState, now: number): { state: GameState; shards
   s.merchant = copy(old.merchant);
   s.quests = copy(old.quests);
   s.buffs = copy(old.buffs);
+  s.freeSwarm = old.freeSwarm;
   s.echo = copy(old.echo);
   s.blessings = copy(old.blessings);
   s.energy = old.energy;

@@ -356,9 +356,12 @@ export function questText(q: Pick<Quest, 'kind' | 'need' | 'event' | 'stars'>): 
 /** Energy a rewarded ad gives. It can overcharge the bar past ENERGY_MAX (it only refills on its own up to the max). */
 export const ENERGY_AD = 5;
 
+/** Energy a swarm costs. */
+export const SWARM_ENERGY = 1;
+
 export function eventEnergyCost(def: EventDef): number {
   if (def.kind === 'minigame' || def.kind === 'rush') return 3;
-  if (def.kind === 'swarm') return 1;
+  if (def.kind === 'swarm') return SWARM_ENERGY;
   const i = AREAS.findIndex((a) => a.id === def.area);
   return i < 4 ? 1 : i < 8 ? 2 : 3;
 }
@@ -2094,7 +2097,7 @@ const UNBOUND_UNIQUES: Array<Pick<RegNode, 'name' | 'icon' | 'desc' | 'flag'> | 
   // Forbidden Crypt.
   { name: 'Ancestral Memory', icon: 'resources1/042', desc: `Monsters keep ${KEEP_EMPOWER_SHARE * 100}% of their Empower sessions through every Regression.`, flag: 'keepEmpower' },
   // Shadowy Depths.
-  { name: 'Call to Arms', icon: 'resources1/099', desc: `Energy that would go to waste calls in a fight: while your energy is full, the current area's swarm starts by itself whenever it's ready. It waits ${IDLE_ENERGY_HOLD / 60} minutes after you come back.`, flag: 'callToArms' },
+  { name: 'Call to Arms', icon: 'resources1/099', desc: `Energy that would go to waste calls in a fight: while your energy is full, the current area's swarm starts by itself whenever it's ready. While you're away, it saves you one free swarm instead, then waits ${IDLE_ENERGY_HOLD / 60} minutes after you come back.`, flag: 'callToArms' },
   // Ember Mines.
   { name: 'Enhanced Forging', icon: 'rpg-items/264', desc: 'Every other Refine or Enchant roll on a piece is free: each roll you pay for earns the next one.', flag: 'freeReroll' },
   // Venom Caverns.

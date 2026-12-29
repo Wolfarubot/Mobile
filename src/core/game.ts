@@ -147,6 +147,7 @@ import {
   ENERGY_REGEN,
   eventEnergyCost,
   IDLE_ENERGY_HOLD,
+  SWARM_ENERGY,
   EMPOWER_UNLOCK_KILLS,
   empowerMult,
   EMPOWER_GROWTH,
@@ -2210,11 +2211,15 @@ export class Game {
   }
 
   /** Energy an event costs to start. */
-  /** Energy an event costs: a Guardian Challenge costs none while you hold a Giant Slayer charge (Lilith's Icebreaker). */
+  /**
+   * Energy an event costs: a Guardian Challenge costs none while you hold a Giant Slayer charge (Lilith's Icebreaker),
+   * nor does the day's first minigame (Well Rested), nor a swarm Call to Arms saved up while you were away.
+   */
   energyCost(id: string): number {
     const def = eventDef(id);
     if (def.kind === 'guardian' && this.buffLeft('icebreaker') >= 1) return 0;
     if (def.kind === 'minigame' && this.wellRested) return 0;
+    if (def.kind === 'swarm' && this.state.freeSwarm) return 0;
     return eventEnergyCost(def);
   }
 
@@ -2943,7 +2948,8 @@ export class Game {
     if (this.idleHold > 0 || this.state.energy < this.energyMax) return;
     if (this.hasRegFlag('callToArms') && !this.eventRunning && !this.guardianActive) {
       const swarm = EVENTS.find((e) => e.area === this.state.area && e.kind === 'swarm' && this.eventReady(e.id));
-      if (swarm && this.startEvent(swarm.id)) return;
+      // It pays its energy: a free swarm saved up while away is kept for one you start yourself.
+      if (swarm && this.startEvent(swarm.id, true)) return;
     }
     const spent = this.daydream(this.state.energy);
     if (spent) this.state.energy -= eventEnergyCost(spent);
@@ -3280,15 +3286,16 @@ export class Game {
     if (st && st.runs > 0) st.runs--;
   }
 
-  /** Starts an event, travelling to its area first, and spends its energy. */
-  startEvent(id: string): boolean {
+  /** Starts an event, travelling to its area first, and spends its energy (`pays`: even if it could have been free). */
+  startEvent(id: string, pays = false): boolean {
     if (!this.eventReady(id)) return false;
     const def = eventDef(id);
     const st = this.state.events[id];
     // Well Rested: the day's first minigame play is free.
     const free = def.kind === 'minigame' && this.wellRested;
     const before = { energy: this.state.energy, freePlayDay: this.state.freePlayDay };
-    if (!DEV_FLAGS.energy) this.state.energy = Math.max(0, this.state.energy - this.energyCost(id));
+    if (!DEV_FLAGS.energy) this.state.energy = Math.max(0, this.state.energy - (pays ? eventEnergyCost(def) : this.energyCost(id)));
+    if (def.kind === 'swarm' && !pays) this.state.freeSwarm = false;
     if (free) this.state.freePlayDay = dayKey(this.clock());
     if (def.kind === 'minigame') {
       // Played on its own screen; its rewards come from finishMinigame (or cancelMinigame takes it back).
@@ -5197,7 +5204,7 @@ export class Game {
     const s = this.state;
     const { away, seconds } = capAway((now - s.lastSeen) / 1000, this.offlineCapSec(), this.offlineLimitless ? LIMITLESS_FLOOR : undefined);
     // Energy that came in past a full bar (it had nowhere to go).
-    const spare = away / this.energyRegen - Math.max(0, this.energyMax - s.energy);
+    let spare = away / this.energyRegen - Math.max(0, this.energyMax - s.energy);
     this.coolEvents(away);
     this.idleHold = IDLE_ENERGY_HOLD;
     s.stats.away += seconds;
@@ -5320,8 +5327,12 @@ export class Game {
     if (s.noAds) this.doubleOffline(result);
     this.earningsLog.away(s, before, now, away, seconds, measured);
     result.logged = true;
-    // Daydreams plays once at most while you're away, on that spare energy alone: the bar is still full, as the
-    // notification said. Its buff starts now that you're back.
+    // That spare energy is what Call to Arms and Daydreams have while you're away (the bar is still full, as the
+    // notification said): first a free swarm, one saved at most, then one play of a minigame, its buff starting now.
+    if (this.hasRegFlag('callToArms') && !s.freeSwarm && spare >= SWARM_ENERGY) {
+      s.freeSwarm = result.freeSwarm = true;
+      spare -= SWARM_ENERGY;
+    }
     const dreamt = this.daydream(spare);
     if (dreamt) result.daydream = dreamt.id;
     return result;

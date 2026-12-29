@@ -1719,12 +1719,16 @@ button {
 }
 .en-head {
   display: flex;
+  /* Too long for one line (both free plays, in a wordy language), the count goes under the labels. */
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   font-size: 13px;
   margin-bottom: 4px;
 }
 .en-text {
+  margin-left: auto;
+  white-space: nowrap;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1826,6 +1830,8 @@ button {
   cursor: pointer;
 }
 .en-rested {
+  display: inline-block;
+  white-space: nowrap;
   margin-left: 8px;
   font-size: 12px;
   font-weight: 800;

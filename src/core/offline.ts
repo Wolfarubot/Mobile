@@ -50,4 +50,6 @@ export interface OfflineResult {
   stardust?: boolean;
   /** The minigame (its event) Daydreams played while you were away. */
   daydream?: string;
+  /** Call to Arms saved up a free swarm while you were away. */
+  freeSwarm?: boolean;
 }

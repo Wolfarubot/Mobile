@@ -5991,21 +5991,47 @@ describe('Field', () => {
       const r = g.applyOffline(now);
       return { g, r, dreams };
     };
-    // Half an hour a point: an empty bar (5) is full after 2.5 hours, and a minigame's 3 more have spilled at 4.
-    for (const hours of [0.01, 1, 2.6, 3.9]) {
+    // Half an hour a point: an empty bar (5) is full after 2.5 hours, the free swarm's 1 more has spilled at 3 (see
+    // below), and a minigame's 3 more at 4.5.
+    for (const hours of [0.01, 1, 2.6, 4.4]) {
       const { r, dreams } = back(hours, 0);
       expect(r.daydream, `${hours} hours`).toBeUndefined();
       expect(dreams).toBe(0);
     }
-    for (const hours of [4.1, 12, 72]) {
+    for (const hours of [4.6, 12, 72]) {
       const { g, r, dreams } = back(hours, 0);
       expect(dreams, `${hours} hours`).toBe(1);
       expect(eventDef(r.daydream!).kind).toBe('minigame');
       expect(g.energy).toBe(g.energyMax);
       expect(Object.values(g.state.buffs).filter((n) => n! > 0)).toHaveLength(1);
     }
-    // Without the node, nothing plays.
+    // Without the node, nothing plays, and with it alone the swarm's share isn't kept back.
     expect(back(72, 0, ['callToArms']).dreams).toBe(0);
+    expect(back(4.1, 0, ['daydreams']).dreams).toBe(1);
+    // Call to Arms saves up a free swarm: one, once its energy has spilled over a full bar.
+    expect(back(2.9, 0).r.freeSwarm).toBeUndefined();
+    expect(back(72, 0, ['daydreams']).g.state.freeSwarm).toBe(false);
+    const { g: c, r } = back(3.1, 0, ['callToArms']);
+    expect(r.freeSwarm).toBe(true);
+    expect(c.energy).toBe(c.energyMax);
+    c.state.lastSeen = Date.now() - 72 * 3600e3;
+    expect(c.applyOffline().freeSwarm).toBeUndefined(); // still holding the one
+    // It lasts through a save and a Regression, pays for a swarm even with no energy at all, and is then gone.
+    expect(deserialize(serialize(c.state))!.freeSwarm).toBe(true);
+    expect(regress(c.state, 1).state.freeSwarm).toBe(true);
+    c.state.energy = 0;
+    expect(c.energyCost('guardian-forest')).toBeGreaterThan(0);
+    expect(c.energyCost('slimeSwarm')).toBe(0);
+    expect(c.startEvent('slimeSwarm')).toBe(true);
+    expect(c.energy).toBe(0);
+    expect(c.state.freeSwarm).toBe(false);
+    expect(c.energyCost('slimeSwarm')).toBe(1);
+    // A swarm Call to Arms starts by itself pays its energy, and leaves you the free one.
+    const { g: d } = back(3.1, 0, ['callToArms']);
+    for (let i = 0; i < 610; i += 10) d.catchUp(10);
+    expect(d.eventRunning).toBe(true);
+    expect(d.energy).toBeLessThan(d.energyMax);
+    expect(d.state.freeSwarm).toBe(true);
     // Back in the game: the full bar isn't touched for ten minutes, then the perks carry on.
     for (const flag of ['daydreams', 'callToArms']) {
       const { g } = back(3, 0, [flag]);
