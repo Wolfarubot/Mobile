@@ -5499,9 +5499,14 @@ body.mg-open > :not(.minigame, .modal, .toast) {
   transform-origin: 50% 100%;
   background: linear-gradient(to top, rgba(255, 240, 170, 0) 38%, rgba(255, 245, 190, 0.95) 45%, rgba(255, 205, 70, 0));
 }
+/* On black, so it never gets lost over a white card or the snow. */
 .mg-score {
   font-size: 28px;
+  line-height: 1;
   min-width: 2ch;
+  padding: 1px 7px 3px;
+  text-align: center;
+  background: #000;
 }
 .mg-lives {
   display: flex;
