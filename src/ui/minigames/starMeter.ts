@@ -2,7 +2,7 @@ import { buzz } from '../haptics';
 import { sfx } from '../sound';
 
 /**
- * The star rank building up while you play, in the top row of every minigame: a star for each rank (three, or an
+ * The star rank building up while you play, beside the score in every minigame: a star for each rank (three, or an
  * Expert play's five), empty at first. The score fills the next one from left to right; as it's earned, it and every
  * star before it swell, shake and shine together.
  */
@@ -19,7 +19,8 @@ const RAYS = 8;
 
 export function starMeter(host: HTMLElement, at: number[]): (score: number) => void {
   host.classList.add(`of-${at.length}`);
-  host.innerHTML = at.map(() => `<span class="mg-rs"><b></b><i></i></span>`).join('');
+  // Each lies over the one after it, so the ones earned show whole.
+  host.innerHTML = at.map((_, i) => `<span class="mg-rs" style="z-index:${at.length - i}"><b></b><i></i></span>`).join('');
   const stars = [...host.querySelectorAll<HTMLElement>('.mg-rs')];
   let earned = 0;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -146,7 +146,7 @@ export function runMinigame(spec: MinigameSpec): void {
   root.innerHTML = `
     <canvas></canvas>
     <i class="mg-safe"></i>
-    <div class="mg-hud"><div class="mg-left"><span class="mg-score">0</span><span class="mg-lives"></span></div><div class="mg-rankup"></div><button class="mg-quit">${tx('minigame.screen.quit')}</button></div>
+    <div class="mg-hud"><div class="mg-left"><span class="mg-score">0</span><div class="mg-rankup"></div><span class="mg-lives"></span></div><button class="mg-quit">${tx('minigame.screen.quit')}</button></div>
     <div class="mg-intro"><div class="mg-card"><h2>${spec.title}</h2>${spec.intro}<p class="mg-best">${spec.best > 0 ? tx('minigame.screen.best', { score: spec.best }) : ''}</p><div class="mg-end-buttons"><button class="buy secondary-btn mg-cancel">${tx('minigame.screen.cancel')}</button><button class="buy mg-go">${tx('minigame.screen.start')}</button></div></div></div>`;
   document.body.appendChild(root);
   // The screen stays the way round it opened (portrait or landscape) until the game closes.
