@@ -32,7 +32,7 @@ GROW STRONGER, YOUR WAY
 Train your hunters, fill out their skill trees, customize their equipment. Create the perfect adventuring party.
 
 ACTIVE MINIGAMES
-Sort parts on Reginald's conveyor belts, hop across a card table with Ted, shatter falling icicles, form mobs of slime and stampede with Norm, and more. Each one earns gold, materials and powerful buffs for your hunt.
+Build golems in Reginald's workshop, hop across a card table with Ted, ricochet bullets through beholders with Wilhelm, slide down a frozen mountain with Lilith, form mobs of slime and stampede with Norm, and more. Each one earns gold, materials and powerful buffs for your hunt.
 
 PROGRESS WHILE YOU'RE AWAY
 Your hunters keep fighting while you're gone. Come back to gold, loot and materials waiting for you.

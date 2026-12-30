@@ -199,7 +199,6 @@ import { mergeSample, runSample, SAMPLE_KEEP } from '../src/core/sampler';
 import { GATED } from '../src/core/gates';
 import { boardCells, RM_BOARDS } from '../src/ui/minigames/runeMatch';
 import { cardHop, cardPoints, followsOn } from '../src/ui/minigames/cardHop';
-import { sortBin, workbenchSort, WS_TIME } from '../src/ui/minigames/workbenchSort';
 import { dayKey as dayKeyOf, Game, questsDone, weekKey as weekKeyOf } from '../src/core/game';
 import { deserialize, EMPOWER_AMOUNTS, FX_KEYS, newGame as startingGame, SAVE_VERSION, serialize, type GameState } from '../src/core/state';
 
@@ -767,7 +766,7 @@ describe('Hunters', () => {
   it('every Hunter is unlocked in their home area (its events, its monsters), and not all by events', () => {
     for (const h of HUNTERS) {
       const u = h.unlock;
-      // Another Hunter's minigame can bring one in from elsewhere (Kargesh, for Wilhelm's Shooting Gallery), and
+      // Another Hunter's minigame can bring one in from elsewhere (Kargesh, for Wilhelm's Ricochet), and
       // Marceline is freed by the Guardian before her area, so Enchant is ready as you arrive.
       if (h.id === 'enchantress') expect(u).toEqual({ event: 'guardian-caves', times: 1 });
       else if ('event' in u && eventDef(u.event).kind !== 'minigame') expect(eventDef(u.event).area, h.id).toBe(h.area);
@@ -2452,59 +2451,6 @@ describe('Equipment', () => {
         if (i % 4 === 0) game.tap(200, 400);
       }
     }).not.toThrow();
-    expect(lost).toBeGreaterThan(0);
-  });
-
-  it("Reginald's Workbench Sort: each part's bin by type, rarity and element; a minute of play scores and ends", () => {
-    const by = (id: GearId) => gearDef(id);
-    expect(sortBin(by('shortSword'), 'type')).toBe(0);
-    expect(sortBin(by('commonClothes'), 'type')).toBe(1);
-    expect(sortBin(by('mithrilBand'), 'type')).toBe(2);
-    expect(sortBin(by('shortSword'), 'rarity')).toBe(0); // common
-    expect(sortBin(by('prismRing'), 'rarity')).toBe(2); // exalted
-    const fire = GEAR.find((g) => g.damageType === 'fire' && !g.extraTypes?.length)!;
-    expect(sortBin(fire, 'element')).toBe(0);
-    // A minute on a stand-in stage, tapping the bins in turn: parts land (right or wrong), and it ends on time.
-    let t = 0;
-    let score = 0;
-    let lives = 3;
-    let ended = false;
-    const api = {
-      W: 400,
-      H: 760,
-      floor: 760,
-      k: 1,
-      layout: 'portrait' as const,
-      leftHanded: false,
-      expert: false,
-      get t() {
-        return t;
-      },
-      get score() {
-        return score;
-      },
-      get lives() {
-        return lives;
-      },
-      addScore: (n: number) => (score += n),
-      loseLife: () => (lives = Math.max(0, lives - 1)),
-      pop: () => {},
-      end: () => (ended = true),
-      icon: () => false,
-    };
-    const game = workbenchSort(api);
-    let lost = 0;
-    for (let i = 0; t < WS_TIME + 0.1; i++) {
-      t += 1 / 30;
-      game.step(1 / 30);
-      if (i % 20 === 0) game.tap(60 + ((i / 20) % 3) * 133, 700);
-      if (lives < 3) {
-        lost += 3 - lives;
-        lives = 3; // keep playing past the hearts, to run the whole minute
-      }
-    }
-    expect(ended).toBe(true);
-    expect(score).toBeGreaterThan(0);
     expect(lost).toBeGreaterThan(0);
   });
 
@@ -7843,7 +7789,7 @@ describe('Quests', () => {
     g.finishMinigame('huntingPractice', par('huntingPractice'));
     expect(g.state.quests.daily[0].have).toBe(0);
     expect(g.state.quests.weekly.map((q) => q.have)).toEqual([1, 1, 0]);
-    // The named one, through the Rift Echo while it plays Icebreaker.
+    // The named one, through the Rift Echo while it plays Spirit Slide.
     let now = 0;
     setEchoClock(() => now);
     try {

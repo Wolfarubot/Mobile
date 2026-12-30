@@ -3479,7 +3479,7 @@ export const HUNTERS: HunterDef[] = [
     short: 'Refines gear with new stats.',
     unlock: { event: 'shootingGallery', times: 1 },
     ascendedTitle: 'Master Smith',
-    story: "Kargesh keeps a forge deep in the Ember Mines, fed by the heat of the Demon Lord's lair, and makes the guns for Wilhelm's Shooting Gallery. Play a round there, and he'll come to see how they shoot, and bring his anvil to the guild.",
+    story: "Kargesh keeps a forge deep in the Ember Mines, fed by the heat of the Demon Lord's lair, and makes Wilhelm's guns. Play a round of Wilhelm's Ricochet, and he'll come to see how they shoot, and bring his anvil to the guild.",
     ability: 'Unlocks Refine in Equipment: add stat modifiers (attack speed, damage, knockback, piercing, magazine size) to Very Rare and rarer gear. Every 6 seconds, hurls his Forge Hammer: it lands in a fiery shockwave that cracks monsters\' armour and showers sparks. Fights with melee weapons.',
     special: {
       kind: 'hammer',
@@ -4120,6 +4120,8 @@ export interface DivineDef {
   fx: DivineFx;
   /** Its glow. */
   color: string;
+  /** A buff's own picture, playing over every Hunter it reaches (an effect sheet). */
+  bless?: 'phoenix' | 'stonearmor' | 'speedbuff';
 }
 const clear = (pay?: number): DivineEffect => ({ kind: 'clear', ...(pay ? { pay } : {}) });
 const CLEAR_TEXT = `slays every monster on the field for ×${DIVINE_PAY} their gold and materials (a Guardian loses ${DIVINE_GUARDIAN_SHARE * 100}% of its health)`;
@@ -4140,9 +4142,9 @@ export const DIVINES: Record<Exclude<GearTypeKey, 'other'>, DivineDef> = {
   staff: { name: 'Cataclysm', icon: '🌋', fx: 'cataclysm', color: '#ff8a4a', effect: clear(), desc: `The staff's own spell, as wide as the field: it ${CLEAR_TEXT}.` },
   focus: { name: 'Supernova', icon: '🌟', fx: 'nova', color: '#fff0a0', effect: clear(), desc: `The orb swells into a star and bursts across the field: it ${CLEAR_TEXT}.` },
   tome: { name: 'Final Chapter', icon: '📖', fx: 'pages', color: '#c8e0ff', effect: clear(), desc: `Its pages tear free and become a legion of spirits charging across the field: it ${CLEAR_TEXT}.` },
-  light: { name: 'Battle Frenzy', icon: '💨', fx: 'aura', color: '#9ff0b0', effect: { kind: 'buff', stat: 'rate', mult: 3, sec: 20 }, desc: 'A rush of speed: every Hunter attacks ×3 as fast for 20 seconds.' },
-  heavy: { name: 'Retribution', icon: '🛡️', fx: 'aura', color: '#ffcf6a', effect: { kind: 'buff', stat: 'thorns', mult: 10, sec: 20 }, desc: "For 20 seconds, every shield charge that breaks sets off a blast of thorns at ×10 the Hunter's hit around them." },
-  robe: { name: 'Ascension', icon: '🕊️', fx: 'aura', color: '#ffe48a', effect: { kind: 'buff', stat: 'rally', mult: 1, sec: 20 }, desc: "The Hunter rises, glowing: for 20 seconds every Hunter's attacks and specials are all Rallied." },
+  light: { name: 'Battle Frenzy', icon: '💨', fx: 'aura', bless: 'speedbuff', color: '#9ff0b0', effect: { kind: 'buff', stat: 'rate', mult: 3, sec: 20 }, desc: 'A rush of speed: every Hunter attacks ×3 as fast for 20 seconds.' },
+  heavy: { name: 'Retribution', icon: '🛡️', fx: 'aura', bless: 'stonearmor', color: '#ffcf6a', effect: { kind: 'buff', stat: 'thorns', mult: 10, sec: 20 }, desc: "For 20 seconds, every shield charge that breaks sets off a blast of thorns at ×10 the Hunter's hit around them." },
+  robe: { name: 'Ascension', icon: '🕊️', fx: 'aura', bless: 'phoenix', color: '#ffe48a', effect: { kind: 'buff', stat: 'rally', mult: 1, sec: 20 }, desc: "The Hunter rises, glowing: for 20 seconds every Hunter's attacks and specials are all Rallied." },
   shield: { name: 'Bulwark Charge', icon: '🛡️', fx: 'shieldRush', color: '#a8c8ff', effect: clear(), desc: `A giant shield of light rushes across the field: it ${CLEAR_TEXT}.` },
   boots: { name: 'Phantom Step', icon: '👢', fx: 'dash', color: '#d8f0ff', effect: clear(), desc: `The Hunter zigzags across the whole field in a blur: it ${CLEAR_TEXT}.` },
   hood: { name: 'Shadow Legion', icon: '🌑', fx: 'clones', color: '#a68aff', effect: { kind: 'buff', stat: 'damage', mult: 2, sec: 20 }, desc: 'A shadow of every Hunter fights beside them: every Hunter deals ×2 damage for 20 seconds.' },
@@ -4152,7 +4154,7 @@ export const DIVINES: Record<Exclude<GearTypeKey, 'other'>, DivineDef> = {
   talisman: { name: 'Arcane Overflow', icon: '🔯', fx: 'elements', color: '#d0a0ff', effect: clear(), desc: `Every Hunter's magic floods the field: it ${CLEAR_TEXT}.` },
   belt: { name: 'Treasure Rain', icon: '💰', fx: 'coins', color: '#ffd84a', effect: clear(5), desc: `Every monster bursts into coins: it slays them all for ×${DIVINE_PAY * 5} their gold and materials (a Guardian loses ${DIVINE_GUARDIAN_SHARE * 100}% of its health).` },
   ring: { name: 'Fated Strike', icon: '💍', fx: 'aura', color: '#ff8ad8', effect: { kind: 'buff', stat: 'crit', mult: 1, sec: 20 }, desc: 'Every hit from every Hunter is a critical hit for 20 seconds.' },
-  bracers: { name: 'Flurry of Ages', icon: '🦾', fx: 'aura', color: '#8affd8', effect: { kind: 'buff', stat: 'rate', mult: 5, sec: 10 }, desc: 'Every Hunter attacks ×5 as fast for 10 seconds.' },
+  bracers: { name: 'Flurry of Ages', icon: '🦾', fx: 'aura', bless: 'speedbuff', color: '#8affd8', effect: { kind: 'buff', stat: 'rate', mult: 5, sec: 10 }, desc: 'Every Hunter attacks ×5 as fast for 10 seconds.' },
   charm: { name: 'Banishment', icon: '🧿', fx: 'banish', color: '#8ab0ff', effect: { kind: 'bane', sec: 30 }, desc: `Every monster of the charm's bane kind on the field is destroyed for ×${DIVINE_PAY} their gold and materials, and every Hunter deals ×2 damage for 30 seconds.` },
   cloak: { name: 'Eclipse', icon: '🌒', fx: 'eclipse', color: '#7a6aff', effect: { kind: 'buff', stat: 'radius', mult: 3, sec: 15 }, desc: "Night falls: every Hunter's area effects are ×3 as wide for 15 seconds." },
   crown: { name: 'Royal Decree', icon: '👑', fx: 'decree', color: '#ffd84a', effect: clear(), desc: `Every monster kneels and is executed: it ${CLEAR_TEXT}.` },
@@ -6894,12 +6896,14 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
   },
   depths: {
     id: 'shootingGallery',
-    name: "Wilhelm's Shooting Gallery",
+    // (Ricochet, Spirit Slide and Golem Works keep the ids of the games they replaced: buffs, feats and saves go by them.)
+    name: "Wilhelm's Ricochet",
     icon: '🎯',
-    blurb: 'Eyes open in the dark: shoot them before they blink shut, and leave the lanterns be.',
+    blurb: "Bounce Wilhelm's bullets around a cave full of beholders. The more of them one shot goes through, the more each is worth.",
     minigame: 'shootingGallery',
     hunter: 'wilhelm',
-    rewards: { gold: MINIGAME_GOLD, par: 40 },
+    // A casual round scores about 60, a good one 150 and a great one 400, so points past 3 stars pay a fifth of the gold.
+    rewards: { gold: MINIGAME_GOLD, par: 70, past: 0.2 },
   },
   caves: {
     id: 'forgeStrike',
@@ -6926,21 +6930,23 @@ const AREA_MINIGAMES: Partial<Record<AreaId, Omit<EventDef, 'area' | 'kind' | 'u
   },
   peaks: {
     id: 'icebreaker',
-    name: "Lilith's Icebreaker",
-    icon: '🔨',
-    blurb: 'Smash the falling icicles before they reach the camp. Big ones take two blows.',
+    name: "Lilith's Spirit Slide",
+    icon: '👻',
+    blurb: 'Swipe to send Lilith sliding down the frozen mountain, freeing spirits from the ice, with an avalanche close behind.',
     minigame: 'icebreaker',
     hunter: 'haunter',
-    rewards: { gold: MINIGAME_GOLD, par: 40 },
+    // A casual run scores about 150, a good one 250 and a great one 1,200 (it goes on till the hearts run out).
+    rewards: { gold: MINIGAME_GOLD, par: 150, past: 0.2 },
   },
   cliffs: {
     id: 'clockworkTower',
-    name: "Reginald's Workbench Sort",
+    name: "Reginald's Golem Works",
     icon: '⚙️',
-    blurb: 'Gear rides the conveyor across his workbench: tap a bin to sort each part before it falls off the end. The bins sort by type, then rarity, then element.',
+    blurb: "Drop parts into Reginald's case: two alike that touch become the next one up, all the way to a Sky Golem. Don't let the pile stay over the top.",
     minigame: 'clockworkTower',
     hunter: 'artificer',
-    rewards: { gold: MINIGAME_GOLD, par: 35 },
+    // A casual shift scores about 430, a good one 700 and a great one 1,000.
+    rewards: { gold: MINIGAME_GOLD, par: 320, past: 0.2 },
   },
   fortress: {
     id: 'highOrLow',
@@ -7035,7 +7041,7 @@ export const MINIGAME_SPRITES: Record<MinigameId, string> = {
   shootingGallery: 'rpg-items/269',
   forgeStrike: 'resources3/003',
   runeMatch: 'rpg-items/261',
-  icebreaker: 'resources3/005',
+  icebreaker: 'resources3/097',
   clockworkTower: 'custom/002',
   highOrLow: 'rpg-items/287',
   meteorBounce: 'resources3/089',

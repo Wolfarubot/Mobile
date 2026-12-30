@@ -43,5 +43,8 @@ More from the same three packs and the traps pack, one row cut from each sheet w
     gear pulses; flamesphere-grey is the flaming sphere in grey, tinted at runtime for every other element's pulse
   wave (Wave_left-right, right-facing row, in grey): a melee weapon's Elemental Wave, tinted to its element
   bonespikes (Free Magic and Traps, 1 Spikes/3.png): Gideon's Bone Spikes
+  phoenix, phoenixglow, stonearmor, speedbuff, windburst (Ultimate Magic Spells; Magic Summons and Area Spells; Magic
+    School; each cut to one row): the Divine buffs' pictures: Ascension's phoenix and the light behind it, Retribution's
+    stone armor, Battle Frenzy's and Flurry of Ages' runner and the wind at their feet (whitened, tinted at runtime)
 
 turret-base.png, turret-barrel.png: Reginald's Clockwork Turret, drawn for the game in the palette of his sprite (brass legs, steel drum, gold trim, red sight); the barrel is its own image so it can turn to aim.

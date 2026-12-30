@@ -497,7 +497,14 @@ export interface GameState {
   };
 }
 
-export const SAVE_VERSION = 34;
+export const SAVE_VERSION = 35;
+
+/** What Prestige's point feats asked of the games Ricochet, Spirit Slide and Golem Works replaced (v35), by what they ask now. */
+const OLD_POINT_FEATS: Partial<Record<MinigameId, Record<number, number>>> = {
+  shootingGallery: { 1150: 460, 1200: 480, 1250: 500, 1300: 520 },
+  icebreaker: { 2100: 420 },
+  clockworkTower: { 6600: 400 },
+};
 
 /** Things already looked at: Journal entries read, recipes, monsters and events seen, and gear up to a uid. */
 export interface SeenState {
@@ -1131,7 +1138,10 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
             // v33 -> v34: Norm's Stampede pays more points a run than Meteor Bounce did, so the feats counting them ask
             // for 1,500 and 1,600, not 480 and 520: points already counted go up as much (what was met stays met).
             const was = f.kind === 'minigame' && f.game === 'meteorBounce' && f.measure === 'score' ? { 1500: 480, 1600: 520 }[f.count] : undefined;
-            return was && ((data.version as number) ?? 1) < 34 ? Math.round((have * f.count) / was) : have;
+            if (was) return ((data.version as number) ?? 1) < 34 ? Math.round((have * f.count) / was) : have;
+            // v34 -> v35: likewise for the games that took the Shooting Gallery's, Icebreaker's and Workbench Sort's places.
+            const old = f.kind === 'minigame' && f.measure === 'score' ? OLD_POINT_FEATS[f.game]?.[f.count] : undefined;
+            return old && ((data.version as number) ?? 1) < 35 ? Math.round((have * f.count) / old) : have;
           });
           if (parts.some((x) => x > 0)) prog[k] = parts;
         }
@@ -1192,6 +1202,8 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
         const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
         // v31 -> v32: Norm's Stampede took Meteor Bounce's place: its best scores start over (it stays played).
         if (e.id === 'meteorBounce' && saved && ((data.version as number) ?? 1) < 32) saved = { ...saved, played: saved.played === true || num(saved.best) > 0 || num(saved.bestExpert) > 0, best: 0, bestExpert: 0 };
+        // v34 -> v35: likewise Wilhelm's Ricochet, Lilith's Spirit Slide and Reginald's Golem Works.
+        if (e.id in OLD_POINT_FEATS && saved && ((data.version as number) ?? 1) < 35) saved = { ...saved, played: saved.played === true || num(saved.best) > 0 || num(saved.bestExpert) > 0, best: 0, bestExpert: 0 };
         // Older saves didn't count completions: a Guardian with any later area open was beaten at least once.
         const at = AREAS.findIndex((a) => a.id === e.area);
         const beaten = e.kind === 'guardian' && AREAS.some((a, i) => i > at && (data.areas as Record<string, { unlocked?: boolean }> | undefined)?.[a.id]?.unlocked);

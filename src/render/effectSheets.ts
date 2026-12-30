@@ -67,6 +67,14 @@ export const EFFECTS = {
   'flamesphere-grey': { frame: 96, frames: 10, box: [4, 2, 88, 86] },
   wave: { frame: 64, frames: 10, box: [17, 6, 30, 57] },
   bonespikes: { frame: 32, frames: 6, box: [0, 0, 32, 31] },
+  // From CraftPix's "Ultimate Magic Spells", "Magic Summons and Area Spells" and "Magic School" packs: the Divine buffs'
+  // pictures (Ascension's phoenix and the light behind it, Retribution's stone armor, and Battle Frenzy's and Flurry of
+  // Ages' runner with the wind it kicks up, whitened to take their colours).
+  phoenix: { frame: 80, frames: 11, box: [13, 5, 54, 70] },
+  phoenixglow: { frame: 64, frames: 21, box: [10, 9, 43, 43] },
+  stonearmor: { frame: 64, frames: 12, box: [8, 7, 49, 47] },
+  speedbuff: { frame: 64, frames: 12, box: [7, 8, 49, 47] },
+  windburst: { frame: 80, frames: 11, box: [14, 10, 58, 58] },
   /** Worldbreaker's fissures: the Lightning Ball's burst (lightningburst) recoloured dark brown and black. */
   fissure: { frame: 128, frames: 8, box: [18, 21, 90, 77] },
   // Guardian moves' projectiles: the Undead Executioner's shadow wisps and the Beholden Watcher's energy balls.

@@ -2680,34 +2680,34 @@ section("Screens", 'runeMatch.tap', "Tap (tap)", {
 section("Screens", 'runeMatch.draw', "Draw (draw)", {
     rememberThem: "Remember them…",
 }, { label: 'Text' });
-section("Screens", 'shootingGallery.shootingGallery_titleSuffix', "Shooting gallery · title suffix (shootingGallery_titleSuffix)", {
-    eyesLeft: "{v} eyes left",
-}, { vars: { v: "SG_EYES - spawned + targets.filter((o) => o.kind !== 'lantern' && !o.done).lengt" }, label: 'Text' });
-section("Screens", 'workbenchSort.RULE_NAMES', "Rule names (RULE_NAMES)", {
-    sortByType: "Sort by type",
-    sortByRarity: "Sort by rarity",
-    sortByElement: "Sort by element",
-}, { label: 'Text' });
-section("Screens", 'workbenchSort.RARITY_BINS', "Rarity bins (RARITY_BINS)", {
-    common: "Common",
-    rare: "Rare",
-    mythic: "Mythic",
-}, { label: 'Text' });
-section("Screens", 'workbenchSort.ELEMENT_NAMES', "Element names (ELEMENT_NAMES)", {
-    fire: "Fire",
-    frost: "Frost",
-    lightning: "Lightning",
-}, { label: 'Text' });
-section("Screens", 'workbenchSort.step', "Step (step)", {
-    inARow: "×{streak} in a row!",
-    wrongBin: "Wrong bin!",
-}, { vars: { streak: "streak" }, label: 'Text' });
-section("Screens", 'workbenchSort.draw', "Draw (draw)", {
-    weapons: "Weapons",
-    armor: "Armor",
-    accessories: "Accessories",
-    nextInS: "·  next in {left}s",
-}, { vars: { left: "left" }, label: 'Text' });
+section("Screens", 'ricochet', "Wilhelm's Ricochet (ricochet)", {
+    left: "{n} left",
+    drag: "Drag to aim",
+    split: "Split!",
+    oneBullet: "+1 bullet",
+    nice: "Nice shot!",
+    amazing: "Amazing shot!",
+    legendary: "LEGENDARY!",
+    mother: "The mother falls!",
+    cleared: "Nest cleared! +{n} bullets",
+    all: "All {n} of them!",
+}, { vars: { n: "how many" }, label: 'Text' });
+section("Screens", 'spiritSlide', "Lilith's Spirit Slide (spiritSlide)", {
+    metres: "{n} m",
+    swipe: "Swipe to slide",
+    thorns: "Thorns!",
+    thinIce: "Thin ice!",
+    ouch: "Ouch!",
+    avalanche: "Avalanche!",
+}, { vars: { n: "metres down the mountain" }, label: 'Text' });
+section("Screens", 'golemWorks', "Reginald's Golem Works (golemWorks)", {
+    seconds: "{n}s",
+    drag: "Drag, then let go to drop",
+    next: "Next",
+    chain: "Chain ×{n}",
+    shiftOver: "Shift's over!",
+    overflow: "Overflowing!",
+}, { vars: { n: "seconds left, or how many in a row" }, label: 'Text' });
 section("Screens", 'store.REMOVE_ADS', "Remove ads (REMOVE_ADS)", {
     removeAds: "Remove Ads",
 }, { label: 'Text' });

@@ -9,8 +9,8 @@ describe('Leaderboards', () => {
   it('every minigame has a normal and an Expert board, every Boss Rush event one; timed ones are lower-is-better', () => {
     const games = EVENTS.filter((e) => e.kind === 'minigame' && !e.echo);
     for (const ev of games) {
-      // (Norm's Stampede took Meteor Bounce's place, on boards of its own.)
-      const id = ev.minigame === 'meteorBounce' ? 'normStampede' : ev.minigame;
+      // (Games that took another's place have boards of their own.)
+      const id = { meteorBounce: 'normStampede', shootingGallery: 'ricochet', icebreaker: 'spiritSlide', clockworkTower: 'golemWorks' }[ev.minigame as string] ?? ev.minigame;
       expect(boardFor(ev.id)?.id).toBe(id);
       expect(boardFor(ev.id, true)?.id).toBe(`${id}-x`);
     }
@@ -54,10 +54,10 @@ describe('Leaderboards', () => {
   it('the database rules know the same boards and words as the game', () => {
     const rules = readFileSync('firestore.rules', 'utf8');
     const inRules = [...rules.matchAll(/'([\w-]+)': \[(\d+), (\d+), (true|false)\]/g)].map((m) => [m[1], +m[2], +m[3], m[4] === 'true']);
-    // Meteor Bounce's boards stay open for players who haven't updated from 1.5 yet.
-    const retired = ['meteorBounce', 'meteorBounce-x'];
+    // The boards of games since replaced stay open for players who haven't updated yet.
+    const retired = ['meteorBounce', 'shootingGallery', 'icebreaker', 'clockworkTower'].flatMap((id) => [id, `${id}-x`]);
     expect(inRules.filter((b) => !retired.includes(b[0] as string))).toEqual(BOARDS.map((b) => [b.id, b.min, b.max, b.low]));
-    expect(inRules.filter((b) => retired.includes(b[0] as string))).toHaveLength(2);
+    expect(inRules.filter((b) => retired.includes(b[0] as string))).toHaveLength(8);
     const list = (fn: string) => [...rules.match(new RegExp(`function ${fn}\\(\\) \\{\\s*return \\[([^\\]]+)\\]`))![1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
     expect(list('adjectives')).toEqual([...NAME_ADJECTIVES]);
     expect(list('nouns')).toEqual([...NAME_NOUNS]);

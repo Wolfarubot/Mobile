@@ -5601,6 +5601,7 @@ export class AppUI {
       backdrop: mg.backdrop,
       lives: mg.lives,
       best,
+      stars: minigameStars(ev, expert),
       create: mg.create,
       landscape: mg.landscape,
       music: MINIGAME_MUSIC[ev.minigame!],

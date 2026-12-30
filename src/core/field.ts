@@ -1011,6 +1011,8 @@ export type FieldEvent =
   | { type: 'sweep'; x: number; y: number; a: number; arc: number; r: number; color: string; heavy?: boolean; blade?: boolean }
   /** A focus's wave: a ring growing to `r` over `time` seconds. */
   | { type: 'wave'; x: number; y: number; r: number; time: number; color: string; /** Ba'al's: a ring of music notes. */ notes?: boolean }
+  /** A Divine buff reaching a Hunter: its picture plays over them. */
+  | { type: 'bless'; art: 'phoenix' | 'stonearmor' | 'speedbuff'; x: number; y: number; color: string }
   /** The shockwave from your Hunter (at x, y) that breaks the Bound Time Eater's stopped time (BREAK_FREE). */
   | { type: 'breakFree'; x: number; y: number }
   /** A hammer's ground slam: a shockwave ring of radius `r`. */
@@ -6580,6 +6582,10 @@ export class Field {
         const team: Array<{ who: Shooter; x: number; y: number }> = [{ who: this.lead, x: 0, y: 0 }, ...this.helpers.map((h) => ({ who: h.id as Shooter, x: h.x, y: h.y }))];
         team.forEach((m, i) => {
           if (dv.fx === 'overcharge') add(0.2 + i * 0.08, { type: 'beam', x1: m.x, y1: m.y - this.halfH, x2: m.x, y2: m.y, color: col, width: 3, zigzag: true });
+          if (dv.bless) {
+            add(0.2 + i * 0.05, { type: 'bless', art: dv.bless, x: m.x, y: m.y, color: col });
+            return;
+          }
           add(0.25 + i * 0.08, { type: 'rally', who: m.who, x: m.x, y: m.y });
           add(0.35 + i * 0.08, { type: 'nova', x: m.x, y: m.y, r: 60, color: col });
         });

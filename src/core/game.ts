@@ -2239,7 +2239,7 @@ export class Game {
 
   /** Energy an event costs to start. */
   /**
-   * Energy an event costs: a Guardian Challenge costs none while you hold a Giant Slayer charge (Lilith's Icebreaker),
+   * Energy an event costs: a Guardian Challenge costs none while you hold a Giant Slayer charge (Lilith's Spirit Slide),
    * nor does the day's first minigame (Well Rested), nor a swarm (Call to Arms) or minigame (Daydreams) saved up while you were away.
    */
   energyCost(id: string): number {
@@ -4458,7 +4458,7 @@ export class Game {
   }
 
   /**
-   * Wilhelm's Hunt (the Shooting Gallery's Expert buff): Wilhelm slays a Guardian you've beaten, on his own. Its
+   * Wilhelm's Hunt (Ricochet's Expert buff): Wilhelm slays a Guardian you've beaten, on his own. Its
    * bounty and piece drop at once, and it counts toward every Item Prestige feat that asks for that Guardian (worn or not).
    */
   wilhelmHunt(area: AreaId): boolean {

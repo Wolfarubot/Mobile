@@ -5429,13 +5429,79 @@ body.mg-open > :not(.minigame, .modal, .toast) {
   top: calc(8px + var(--safe-top, 0px));
   left: 10px;
   right: 10px;
-  display: flex;
+  /* The stars in the middle, unless the score or Quit needs more room. */
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   pointer-events: none;
   color: #fff;
   font-weight: 900;
   text-shadow: 0 2px 0 #000;
+}
+.mg-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* The star rank building up (starMeter.ts): each star the platformer UI's 13px one, filled from the left. */
+.mg-rankup {
+  display: flex;
+  gap: 5px;
+  /* A soft dark plate, so they read over anything. */
+  margin: -3px 0;
+  padding: 2px 9px 4px;
+  border-radius: 19px;
+  background: rgba(12, 9, 18, 0.5);
+}
+.mg-rs {
+  --rs: 32.5px;
+  position: relative;
+  width: var(--rs);
+  height: var(--rs);
+}
+.mg-rankup.of-5 {
+  gap: 3px;
+}
+.mg-rankup.of-5 .mg-rs {
+  --rs: clamp(20px, 6.7vw, 26px);
+}
+.mg-rs > b,
+.mg-rs > i {
+  position: absolute;
+  inset: 0;
+  background: url('/ui/star-empty.png') center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.mg-rs > b {
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6));
+}
+.mg-rs > i {
+  background-image: url('/ui/star.png');
+  /* Not yet earned: a little dull. */
+  filter: saturate(0.75) brightness(0.86);
+  clip-path: inset(0 calc(100% - var(--f, 0) * 100%) 0 0);
+  transition: clip-path 0.25s ease-out;
+}
+.mg-rs.won > i {
+  clip-path: none;
+  filter: drop-shadow(0 0 3px rgba(255, 214, 90, 0.9)) drop-shadow(0 0 7px rgba(255, 190, 40, 0.55));
+}
+/* The rays behind a star as it's earned. */
+.mg-rs > em {
+  position: absolute;
+  inset: -55%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 150, 0.9) 0, rgba(255, 190, 60, 0.45) 34%, rgba(255, 170, 40, 0) 68%);
+}
+.mg-rs > em u {
+  position: absolute;
+  left: calc(50% - 2px);
+  bottom: 50%;
+  width: 4px;
+  height: 50%;
+  transform-origin: 50% 100%;
+  background: linear-gradient(to top, rgba(255, 240, 170, 0) 38%, rgba(255, 245, 190, 0.95) 45%, rgba(255, 205, 70, 0));
 }
 .mg-score {
   font-size: 28px;
@@ -5457,7 +5523,7 @@ body.mg-open > :not(.minigame, .modal, .toast) {
   background-image: url('/ui/heart-empty.png');
 }
 .mg-quit {
-  margin-left: auto;
+  justify-self: end;
   pointer-events: auto;
   padding: 6px 12px;
   background: var(--c3);
@@ -6722,7 +6788,7 @@ button.pressing:not(:disabled) {
   image-rendering: pixelated;
 }
 
-/* Minigame lives: centred just under the game's title, clear of the score however big it gets. */
+/* Minigame lives: centred just under the game's title (shell.ts sets how far down), clear of the score however big it gets. */
 .mg-lives {
   position: absolute;
   top: 80px;
@@ -8140,9 +8206,10 @@ body.landscape .mg-hud {
   left: calc(10px + max(28px, env(safe-area-inset-left, 0px)));
   right: calc(10px + max(28px, env(safe-area-inset-right, 0px)));
 }
-/* In landscape the hearts sit up in the top row (the stage's art below the title has the room). */
+/* In landscape the hearts sit up in the top row, after the score (the stage's art below the title has the room). */
 body.landscape .mg-lives {
-  top: calc(8px + var(--safe-top, 0px));
+  position: static;
+  transform: none;
 }
 
 /*

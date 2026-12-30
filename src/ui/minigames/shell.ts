@@ -8,6 +8,7 @@ import type { Backdrop } from './backdrops';
 import { gearImage } from '../../render/sprites';
 import { mgArt } from './dpad';
 import { canvasFont } from '../../render/fx';
+import { starMeter } from './starMeter';
 import { tx, txt } from '../../core/textRegistry';
 
 /**
@@ -31,6 +32,8 @@ export interface MinigameApi {
   readonly k: number;
   /** The stage's height to the very bottom of the screen: `H` stops above the phone's bottom bar, shades over the whole scene shouldn't. */
   readonly floor: number;
+  /** How far down the score and Quit button reach (lower on a phone with a camera notch). */
+  readonly top: number;
   /** How the stage is laid out: 'portrait', or the game's landscape layout. */
   readonly layout: 'portrait' | LandscapeLayout;
   /** Settings → Handedness is left (the D-pad goes on the left in a split layout). */
@@ -56,12 +59,23 @@ export interface MinigameGame {
   tap(x: number, y: number): void;
   /** The finger moving while it's down (after its tap), for games that follow it. */
   drag?(x: number, y: number): void;
+  /** The finger lifted (after a tap on the game). */
+  up?(): void;
   /** Shown after the game's title at the top (e.g. the time left). */
   titleSuffix?(): string;
+  /** Where the title goes instead of the middle of the stage at `TITLE_Y`: its middle, and the room it has across. */
+  titleAt?(): { x: number; y: number; w: number };
 }
 
-/** Where the game's title sits, near the top; games keep their own art below `TITLE_Y + 14`. */
-export const TITLE_Y = 72;
+/** The title's place on a screen with no camera notch. */
+const TITLE_TOP = 72;
+/**
+ * Where the game's title sits, near the top (lower on a phone with a camera notch, whose score, stars and Quit are
+ * lower too); games keep their own art below `TITLE_Y + 14`. Set as a game opens: read it then, not as the app loads.
+ */
+export let TITLE_Y = TITLE_TOP;
+/** How much lower everything sits for a notch, in stage units. */
+export const notch = (): number => TITLE_Y - TITLE_TOP;
 
 export interface MinigameSpec {
   title: string;
@@ -80,6 +94,8 @@ export interface MinigameSpec {
   /** Lives to start with (0: none shown; the game ends itself). */
   lives: number;
   best: number;
+  /** The score each star of its rank is earned at (three, or an Expert play's five), for the meter at the top. */
+  stars: number[];
   /** Called on Start with the api; returns the running game. */
   create(api: MinigameApi): MinigameGame;
   /** A Leaderboard button beside Collect: its label, and what picking it does (just before the game closes as Collect does). */
@@ -130,7 +146,7 @@ export function runMinigame(spec: MinigameSpec): void {
   root.innerHTML = `
     <canvas></canvas>
     <i class="mg-safe"></i>
-    <div class="mg-hud"><span class="mg-score">0</span><span class="mg-lives"></span><button class="mg-quit">${tx('minigame.screen.quit')}</button></div>
+    <div class="mg-hud"><div class="mg-left"><span class="mg-score">0</span><span class="mg-lives"></span></div><div class="mg-rankup"></div><button class="mg-quit">${tx('minigame.screen.quit')}</button></div>
     <div class="mg-intro"><div class="mg-card"><h2>${spec.title}</h2>${spec.intro}<p class="mg-best">${spec.best > 0 ? tx('minigame.screen.best', { score: spec.best }) : ''}</p><div class="mg-end-buttons"><button class="buy secondary-btn mg-cancel">${tx('minigame.screen.cancel')}</button><button class="buy mg-go">${tx('minigame.screen.start')}</button></div></div></div>`;
   document.body.appendChild(root);
   // The screen stays the way round it opened (portrait or landscape) until the game closes.
@@ -147,6 +163,7 @@ export function runMinigame(spec: MinigameSpec): void {
   let screenW = 0;
   let screenH = 0;
   let full = 0;
+  let hudTop = 0;
   /** The stage the game plays on (its own units), and where it's drawn: scaled by `scale`, `ox` in from the left. */
   let W = 0;
   let H = 0;
@@ -161,6 +178,8 @@ export function runMinigame(spec: MinigameSpec): void {
     screenW = root.clientWidth;
     full = root.clientHeight;
     screenH = full - safe.offsetHeight;
+    const hud = root.querySelector<HTMLElement>('.mg-hud')!;
+    hudTop = hud.offsetTop + hud.offsetHeight;
     canvas.width = Math.round(screenW * dpr);
     canvas.height = Math.round(full * dpr);
     canvas.style.width = `${screenW}px`;
@@ -182,6 +201,9 @@ export function runMinigame(spec: MinigameSpec): void {
       scale = 1;
       ox = 0;
     }
+    TITLE_Y = Math.max(TITLE_TOP, hudTop / scale + 12);
+    // The hearts go just under it (in landscape they're in the top row).
+    livesEl.style.top = `${TITLE_Y * scale + 16 - hud.offsetTop}px`;
   };
   resize();
   window.addEventListener('resize', resize);
@@ -194,8 +216,10 @@ export function runMinigame(spec: MinigameSpec): void {
   let game: MinigameGame | null = null;
   const pops: Pop[] = [];
   heart(); // Loaded ahead, ready for the first life lost.
+  const fillStars = starMeter(root.querySelector<HTMLElement>('.mg-rankup')!, spec.stars);
   const setHud = () => {
     scoreEl.textContent = String(score);
+    fillStars(score);
     livesEl.innerHTML = spec.lives > 0 ? '<i class="mg-heart"></i>'.repeat(Math.max(0, lives)) + '<i class="mg-heart lost"></i>'.repeat(Math.max(0, spec.lives - lives)) : '';
   };
   setHud();
@@ -209,6 +233,9 @@ export function runMinigame(spec: MinigameSpec): void {
     },
     get floor() {
       return full / scale;
+    },
+    get top() {
+      return hudTop / scale;
     },
     get k() {
       // Its width, or (on a short, wide stage) what a portrait screen of its height would be.
@@ -335,7 +362,12 @@ export function runMinigame(spec: MinigameSpec): void {
     const r = canvas.getBoundingClientRect();
     game.drag((e.clientX - r.left - ox) / scale, (e.clientY - r.top) / scale);
   });
-  for (const t of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(t, (e) => e.pointerId === held && (held = null));
+  for (const t of ['pointerup', 'pointercancel'] as const)
+    canvas.addEventListener(t, (e) => {
+      if (e.pointerId !== held) return;
+      held = null;
+      if (running) game?.up?.();
+    });
 
   let last = performance.now();
   const loop = (now: number) => {
@@ -383,15 +415,19 @@ export function runMinigame(spec: MinigameSpec): void {
       const suffix = game.titleSuffix?.();
       // Plain text: any HTML in the title (a Rift Echo's icon) is for the intro card only.
       const title = spec.title.replace(/<[^>]*>/g, '').replace(/^[^\p{L}]+/u, '').toUpperCase() + (suffix ? ` · ${suffix}` : '');
-      g.font = canvasFont(Math.round(18 * api.k), 700);
+      const at = game.titleAt?.() ?? { x: W / 2, y: TITLE_Y, w: W - 20 };
+      const size = Math.round(18 * api.k);
+      g.font = canvasFont(size, 700);
+      const wide = g.measureText(title).width;
+      if (wide > at.w) g.font = canvasFont(Math.max(10, Math.floor((size * at.w) / wide)), 700);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.lineWidth = 5;
       g.lineJoin = 'round';
       g.strokeStyle = '#000';
-      g.strokeText(title, W / 2, TITLE_Y);
+      g.strokeText(title, at.x, at.y);
       g.fillStyle = '#9ff0a8';
-      g.fillText(title, W / 2, TITLE_Y);
+      g.fillText(title, at.x, at.y);
       g.textBaseline = 'alphabetic';
     }
     g.font = `bold ${Math.round(18 * api.k)}px monospace`;

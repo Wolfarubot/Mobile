@@ -447,6 +447,9 @@ export class BattleView {
         }
         case 'reload':
           break; // drawn each frame as "RELOADING!" (drawReloads)
+        case 'bless':
+          this.blessFx(e);
+          break;
         case 'rally':
           // A Robe's Rally: a golden flare round the Hunter, and a few motes rising off them.
           this.rings.push({ x: e.x, y: e.y, t: 0, r: 26, color: '255,206,84', max: 0.35, fill: true });
@@ -557,7 +560,12 @@ export class BattleView {
     this.quakes = this.quakes.filter((q) => q.t < q.max);
     for (const b of this.blasts) b.t += dt;
     this.blasts = this.blasts.filter((b) => b.t < BLAST_TIME);
-    for (const a of this.anims) a.t += dt;
+    for (const a of this.anims) {
+      a.t += dt;
+      if (a.t < 0) continue;
+      if (a.vx) a.x += a.vx * dt;
+      if (a.vy) a.y += a.vy * dt;
+    }
     this.anims = this.anims.filter((a) => a.start + a.t * a.fps < EFFECTS[a.key].frames);
     this.emitTrails(dt);
     for (const st of this.strikes) st.t += dt;
@@ -2200,6 +2208,29 @@ export class BattleView {
     g.restore();
   }
 
+  /** A Divine buff reaching a Hunter: a phoenix rising in golden light, stone armor closing round them, a runner's flash. */
+  private blessFx(e: Extract<FieldEvent, { type: 'bless' }>): void {
+    const feet = PLAYER_RADIUS * CHAR_SCALE;
+    if (!this.fancy) {
+      this.rings.push({ x: e.x, y: e.y, t: 0, r: 26, color: '255,206,84', max: 0.35, fill: true });
+      this.rings.push({ x: e.x, y: e.y, t: 0, r: 60, color: hexRgb(e.color), max: 0.4 });
+      return;
+    }
+    if (e.art === 'phoenix') {
+      this.anims.push({ key: 'phoenixglow', x: e.x, y: e.y - 18, size: 118, anchor: 'center', fps: 15, t: 0, start: 0, alpha: 0.55, vy: -10 });
+      this.anims.push({ key: 'phoenix', x: e.x, y: e.y + feet, size: 112, anchor: 'bottom', fps: 9, t: -0.12, start: 0, alpha: 1, vy: -26 });
+      this.fx.burst(e.x, e.y, '#ffe48a', 14, 90, 3, -140, true);
+    } else if (e.art === 'stonearmor') {
+      this.anims.push({ key: 'stonearmor', x: e.x, y: e.y - 2, size: 112, anchor: 'center', fps: 9, t: 0, start: 0, alpha: 1 });
+      this.fx.burst(e.x, e.y + feet, '#b98a4a', 12, 110, 4, 300, true);
+    } else {
+      this.anims.push({ key: 'speedbuff', x: e.x, y: e.y - 40, size: 150, anchor: 'center', fps: 10, t: 0, start: 0, alpha: 1, color: e.color });
+      // Wind kicked back past their feet, both ways, as if they'd shot off.
+      for (const side of [0, Math.PI]) this.anims.push({ key: 'windburst', x: e.x + Math.cos(side) * 22, y: e.y + feet - 4, size: 58, anchor: 'center', fps: 14, t: -0.25, start: 2, alpha: 0.9, color: e.color, angle: side || 1e-6, vx: Math.cos(side) * 70 });
+      this.fx.burst(e.x, e.y + feet, e.color, 10, 120, 3, 0, true);
+    }
+  }
+
   /** A monster raised by Raise Dead: its own art, ghostly violet, fading as its time runs out. */
   /** The monster whose art a summon wears, by its look (and, for wisps, its kind). */
   private summonArt(sm: Summon): EnemyId {
@@ -2299,7 +2330,7 @@ export class BattleView {
   /** One playing effect, at its frame. */
   private drawAnim(g: CanvasRenderingContext2D, a: Anim): void {
     const img = effectImage(a.key);
-    if (!img) return;
+    if (!img || a.t < 0) return;
     // A fading one rises to its opacity and falls back over its frames (a half sine).
     const life = (a.t * a.fps) / Math.max(1, EFFECTS[a.key].frames - a.start);
     g.globalAlpha = a.fade ? a.alpha * Math.sin(Math.PI * Math.min(1, Math.max(0, life))) : a.alpha;
@@ -5104,6 +5135,9 @@ interface Anim {
   color?: string;
   /** Turned this far (radians) about its anchor point: a fire spray aimed at its target. */
   angle?: number;
+  /** Moving as it plays (a phoenix rising, wind kicked back), in units a second. */
+  vx?: number;
+  vy?: number;
   /** Fades in and back out over its frames (a gear pulse), rather than showing at full opacity throughout. */
   fade?: boolean;
 }

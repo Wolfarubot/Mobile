@@ -28,11 +28,14 @@ export interface Board {
   max: number;
 }
 
-/** Norm's Stampede took over Meteor Bounce's id, but its scores aren't Meteor Bounce's: it has boards of its own. */
-const boardId = (mg: MinigameId): string => (mg === 'meteorBounce' ? 'normStampede' : mg);
+/** Games that took over another's id, but whose scores aren't the old one's: they have boards of their own. */
+const NEW_BOARDS: Partial<Record<MinigameId, string>> = { shootingGallery: 'ricochet', icebreaker: 'spiritSlide', clockworkTower: 'golemWorks', meteorBounce: 'normStampede' };
+const boardId = (mg: MinigameId): string => NEW_BOARDS[mg] ?? mg;
 
 /** A score past every star by this much is out of reach (the boards' cap). */
 const CAP_OVER_STARS = 20;
+/** Spirit Slide goes on as long as the hearts do, and a good run goes a long way past its stars. */
+const LONG_RUNS: Partial<Record<MinigameId, number>> = { icebreaker: 60 };
 
 function minigameBoards(): Board[] {
   const out: Board[] = [];
@@ -41,7 +44,7 @@ function minigameBoards(): Board[] {
     const top = (expert: boolean) => {
       const par = expert ? (ev.blessing ? ev.blessing.tiers[1] : (ev.rewards?.par ?? 1)) * 2.75 : ev.blessing ? Math.max(...ev.blessing.tiers) : (ev.rewards?.par ?? 1) * 1.5;
       // Rounded up to a round number, so the database rules read cleanly.
-      const cap = par * CAP_OVER_STARS;
+      const cap = par * (LONG_RUNS[ev.minigame!] ?? CAP_OVER_STARS);
       const step = 10 ** Math.floor(Math.log10(cap));
       return Math.ceil(cap / step) * step;
     };
