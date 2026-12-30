@@ -5447,11 +5447,7 @@ body.mg-open > :not(.minigame, .modal, .toast) {
    left and lapping a little over the next. */
 .mg-rankup {
   display: flex;
-  /* A soft dark plate, so they read over anything. */
-  margin: -3px 0;
-  padding: 2px 6px 4px;
-  border-radius: 16px;
-  background: rgba(12, 9, 18, 0.5);
+  margin-left: 3px;
 }
 .mg-rs {
   --rs: 26px;
