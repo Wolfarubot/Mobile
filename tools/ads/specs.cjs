@@ -164,3 +164,33 @@ Object.assign(module.exports, {
     sfx: [['coin', 0.3, 0.8], ['coin', 0.7, 0.8], ['coin', 1.1, 0.8], ['boss-kill', 1.9, 0.7], cut(2.5), ['rpg-magic-earth', 2.8, 1], ['explosion', 4.4, 0.8], cut(5.0), ['rpg-buff-absorb', 5.1, 0.9], ['rpg-magic-fire-explosion', 6.3, 1], ['explosion', 6.9, 0.9], cut(7.5), ['rpg-magic-fire-explosion', 7.9, 0.9], ['explosion', 8.3, 0.9], ['rpg-magic-fire-explosion', 8.8, 0.9], ['boss-kill', 9.5, 0.9], ['coin', 10.4, 0.8]],
   },
 });
+// What 1.6.3 brought (Totems), what 1.7 will, and a question.
+const T0 = 4.2; const totemPic = (n, i, x, y, size) => ({ src: `icons/custom/0${n}.png`, x, y, size, at: T0 + 0.75 + i * 0.12, to: T0 + 2.6 });
+module.exports.totems = {
+  clips: [
+    { s: 'r1', a: 40, b: 120, len: 2.1, z: 1.25, cy: 0.47, kick: 0 },
+    { s: 'tm1', a: 5, b: 75, len: 2.1, flash: 0.4 },
+    { black: true, len: 2.6 },
+    { s: 'tm2', a: 4, b: 28, len: 1.9, v: 0.42, z: 1.7, cx: 0.43, cy: 0.56, flash: 0.4 },
+    { s: 'tm2', a: 29, b: 60, len: 1.2, v: 0.8, z: 1.7, cx: 0.68, cy: 0.56, kick: 0 },
+    { s: 'tm3', a: 20, b: 118, len: 2.8, v: 1.1, flash: 0.6, flashColor: '#ff5a4a', shake: 3 },
+    { s: 'rico4', a: 62, b: 100, len: 1.05, flash: 0.5 }, { s: 'slide', a: 60, b: 100, len: 1.05, flash: 0.4 }, { s: 'golem2', a: 136, b: 170, len: 1.05, flash: 0.4 }, { s: 'serenade', a: 262, b: 298, len: 1.05, flash: 0.4 },
+    { s: 'h3', a: 1, b: 90, len: 2.9, v: 1, z: 1.12, flash: 0.4, grade: 'brightness(.62) saturate(1.1)' },
+  ],
+  pics: [{ src: 'icons/custom/019.png', at: T0, to: T0 + 2.6, size: 230, y: 560, rays: '#5a3fb0' }, totemPic(17, 0, 95, 470, 110), totemPic(24, 1, 445, 470, 110), totemPic(22, 2, 95, 660, 110), totemPic(27, 3, 445, 660, 110)],
+  taps: [{ at: 8.99, x: 375, y: 481 }],
+  caps: [
+    { at: 0.05, to: 2.08, text: 'REMEMBER YOUR\n*OLD *AREAS?', y: 140, size: 54 },
+    { at: 2.12, to: 4.18, text: 'WE MADE THEM\n+MATTER +AGAIN.', y: 140, size: 60 },
+    { at: 4.22, to: 6.78, text: 'NEW IN 1.6.3', y: 120, size: 46 }, { at: 4.35, to: 6.78, text: '*TOTEMS', y: 172, size: 116, slam: true, rot: -2 },
+    { at: 6.82, to: 8.68, text: '!TOUGHER MONSTERS.\n*WAY *MORE *GOLD.', y: 640, size: 43 },
+    { at: 8.72, to: 9.88, text: 'RAISE IT...', y: 640, size: 70 },
+    { at: 9.95, to: 12.68, text: 'NOW YOUR OLD\nAREA PAYS LIKE\nYOUR *NEWEST *ONE.', y: 130, size: 46 },
+    { at: 12.72, to: 13.72, text: 'AND IN *1.7...', y: 150, size: 70, slam: true },
+    { at: 13.78, to: 16.88, text: '*AMAZING UPDATES\nTO *MINIGAMES\nACROSS THE BOARD', y: 130, size: 50 },
+    { at: 16.95, to: 19.8, text: 'WHAT DO YOU\nWANT TO SEE\n*NEXT?', y: 270, size: 60 }, { at: 18.0, to: 19.8, text: '~TELL ~US ~BELOW!', y: 640, size: 50 },
+  ],
+  end: { len: 3, text: 'AVAILABLE *NOW' },
+  music: [{ f: 'long-journey', from: 0, len: 4.2, vol: 0.8, out: 0.05 }, { f: 'battle-theme', from: 10, at: 4.2, vol: 0.85 }],
+  sfx: [['rpg-ui-hover', 0.05, 0.6], cut(2.1), ['explosion', 4.2, 0.9, 0.8], ['rpg-magic-earth', 4.3, 0.9], ['rpg-ui-equip', 4.95, 0.6], ['rpg-ui-equip', 5.07, 0.6, 1.1], ['rpg-ui-equip', 5.19, 0.6, 1.2], ['rpg-ui-equip', 5.31, 0.6, 1.3], cut(6.8), ['coin', 7.5, 0.8], ['rpg-ui-equip', 9.0, 1], ['rpg-buff-atk-buff', 9.1, 1], ['explosion', 9.9, 0.9, 0.8], ['coin', 10.6, 0.7], ['coin', 11.0, 0.7], ['coin', 11.4, 0.7], ['boss-kill', 12.7, 0.9], cut(13.75), cut(14.8), cut(15.85), ['rpg-battle-encounter', 16.9, 0.7], ['rpg-buff-heal', 18.0, 0.7], ['rpg-buff-atk-buff', 19.8, 0.9], ['coin', 20.3, 0.8]],
+};

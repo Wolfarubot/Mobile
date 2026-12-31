@@ -86,3 +86,16 @@ module.exports.golem2 = { preset: 'meteors-end', ui: true, css: SHOW, sec: 6.5, 
 // Ultimates where it's bright enough to see them, a crowd in the way.
 for (const [k, preset, event] of [['focus', 'peaks-end', 'wolfBlizzard'], ['staff', 'graveyard-end', 'nightOfTheDead'], ['belt', 'forest-end', 'slimeSwarm'], ['hammer', 'fortress-end', 'cloudburst'], ['wand', 'glade-end', null]])
   module.exports['u_' + k] = { view: V, preset, sec: 3.2, warm: 10, each: COUNT, save: only('celeste', 'spaceslime'), setup: event ? swarm(event) : undefined, start: `() => { window.__field.previewDivine('${k}'); }` };
+// ---- Totems ----
+// Late in the game, back in the Restless Graveyard: before its Totem goes up (tm1), its page as it's raised (tm2), and after (tm3).
+const totem = (s) => { for (const a of ['forest', 'graveyard']) s.items[a + 'Totem'] = 1; s.totemCharge = { graveyard: 43200 }; s.area = 'graveyard'; };
+const crew = (s) => { totem(s); only('ranger', 'glimmer', 'bard')(s); };
+module.exports.tm1 = { view: V, preset: 'meteors-end', sec: 3, warm: 8, save: crew, each: COUNT };
+module.exports.tm2 = { preset: 'meteors-end', ui: true, sec: 3.4, warm: 2, save: totem, view: [360, 640, 4], css: '.toast{display:block!important}',
+  setup: () => { __ui.openAreaDetail('graveyard'); const b = [...document.querySelectorAll('button')].find((q) => /Raise Totem/.test(q.textContent)); b.scrollIntoView({ block: 'center' }); window.__b = b; },
+  each: (t) => { if (Math.abs(t - 1.2) < 0.017) window.__b.click(); const r = window.__b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; } };
+module.exports.tm3 = { view: V, preset: 'meteors-end', sec: 5, warm: 10, save: crew, each: COUNT, setup: () => { __game.raiseTotem('graveyard'); } };
+// Pixie Serenade, every pixie caught as she lands on her bar.
+module.exports.serenade = { preset: 'meteors-end', ui: true, css: SHOW, sec: 12,
+  patch: { pixieSerenade: ['return {\n\t\ttitleSuffix', `globalThis.__ps = { notes, laneX, lineY };`] }, start: open('pixieSerenade'),
+  each: `(t) => { const P = window.__ps; if (!P) return null; const cv = document.querySelector('.minigame canvas'); for (const n of P.notes) if (!n.hit && !n.tapped && n.y > P.lineY() - 7) { n.tapped = true; for (const e of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(e, { clientX: P.laneX(n.lane), clientY: P.lineY(), pointerId: 5 + n.lane, bubbles: true })); } return [window.__mgApi.score, window.__mgApi.lives, P.notes.length]; }` };
