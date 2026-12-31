@@ -103,3 +103,64 @@ module.exports = {
   g.sfx.push(['boss-kill', t, 0.9], ['coin', t + 0.5, 0.8]);
   const fs = require('fs'); const b = module.exports.boss; const f = process.env.ADS_DIR + '/frames/b4/info.json'; if (fs.existsSync(f)) { const inf = JSON.parse(fs.readFileSync(f)); const dead = inf.find(([i, v]) => i > 60 && v[0] < 0)[0]; const left = inf.find(([i]) => i === dead - 1)[1][1]; const at = 5.05 + (dead - 84) / 30; b.clips[2].len = at - 5.05 + 2.1; b.caps[3].to = at; b.caps.push({ at: at + 0.12, to: at + 2.1, text: `+${left.toFixed(1)} +SECONDS\n+LEFT!`, y: 190, size: 78, slam: true }); for (let s = Math.ceil(left); s <= 5; s++) b.sfx.push(['rpg-ui-hover', at - (s - left), 1]); b.sfx.push(['boss-kill', at, 1], ['explosion', at + 0.05, 1, 0.75], ['explosion', at + 0.4, 0.8], ['rpg-buff-atk-buff', at + 0.15, 0.9], ['boss-kill', at + 2.1, 0.9], ['coin', at + 2.6, 0.8]); b.at = at; }
 }
+// ---- Posts: the next update's minigames, and a vote ----
+const SOON = (name) => ({ len: 3, text: `NEW MINIGAME:\n${name}`, btn: 'COMING SOON', under: 'FREE ON IPHONE & ANDROID' });
+Object.assign(module.exports, {
+  ricochet: {
+    clips: [
+      { s: 'rico4', a: 6, b: 51, len: 1.9, v: 0.8, kick: 0 },
+      { s: 'rico4', a: 52, b: 119, len: 4.6, v: 0.49, shake: 3, shakeFade: 0.8 },
+      { s: 'rico4', a: 119, b: 122, len: 1.7, v: 0.06, flash: 0.35 },
+    ],
+    caps: [
+      { at: 0.05, to: 1.88, text: 'ONE *BULLET.', y: 122, size: 78 },
+      { at: 2.4, to: 4.0, text: 'WAIT FOR IT...', y: 122, size: 62 },
+      { at: 6.55, to: 8.2, text: '*24 !MONSTERS!', y: 122, size: 70, slam: true, rot: 2 },
+    ],
+    end: SOON('*RICOCHET'),
+    music: [{ f: 'dangerous-cave', from: 14, vol: 0.8 }],
+    sfx: [['rpg-ui-hover', 0.05, 0.6], ['explosion', 1.9, 0.9, 1.3], ['rpg-battle-claw', 2.4, 0.7], ['rpg-battle-claw', 2.9, 0.7, 1.05], ['rpg-battle-claw', 3.4, 0.7, 1.1], ['explosion', 3.9, 0.6], ['rpg-battle-claw', 4.4, 0.7, 1.15], ['explosion', 4.9, 0.6], ['rpg-battle-claw', 5.4, 0.7, 1.2], ['explosion', 5.9, 0.7], ['boss-kill', 6.5, 1], ['coin', 7.0, 0.8], ['rpg-buff-atk-buff', 8.2, 0.8]],
+  },
+  slide: {
+    clips: [
+      { s: 'slide', a: 38, b: 124, len: 2.7, v: 1.05, kick: 0 },
+      { s: 'slide', a: 124, b: 204, len: 2.5, v: 1.05 },
+      { s: 'slide', a: 204, b: 300, len: 2.7, v: 1.15 },
+    ],
+    caps: [
+      { at: 0.05, to: 1.3, text: '!RUN.', y: 640, size: 130, slam: true },
+      { at: 1.35, to: 2.7, text: "THAT'S AN\n~AVALANCHE", y: 640, size: 66 },
+      { at: 2.75, to: 5.2, text: "ON ICE, YOU\n~CAN'T ~STOP", y: 640, size: 66 },
+      { at: 5.25, to: 7.85, text: 'PICK A PATH.\n*FAST.', y: 640, size: 66 },
+    ],
+    end: SOON('*SPIRIT *SLIDE'),
+    music: [{ f: 'battle-theme-2', from: 12, vol: 0.85 }],
+    sfx: [['explosion', 0.05, 0.8, 0.7], ['rpg-magic-ice-explosion', 0.6, 0.5], cut(2.7), ['rpg-buff-heal', 3.4, 0.5], cut(5.2), ['rpg-buff-heal', 6.2, 0.5], ['explosion', 7.4, 0.8, 0.7], ['rpg-buff-atk-buff', 7.9, 0.8]],
+  },
+  golem: {
+    clips: [
+      { s: 'golem2', a: 4, b: 56, len: 1.9, v: 0.9, kick: 0 },
+      { s: 'golem2', a: 57, b: 95, len: 2.5, v: 0.5, shake: 3, shakeFade: 0.5 },
+      { s: 'golem2', a: 95, b: 138, len: 1.0, v: 1.4 },
+      { s: 'golem2', a: 138, b: 180, len: 2.4, v: 0.55, shake: 5, shakeFade: 1 },
+    ],
+    caps: [
+      { at: 0.05, to: 1.88, text: 'ONE *GEAR.', y: 180, size: 84 },
+      { at: 2.0, to: 5.35, text: 'WATCH THIS.', y: 180, size: 72 },
+      { at: 5.9, to: 7.8, text: '*8 *IN *A *ROW!', y: 180, size: 72, slam: true, rot: 2 },
+    ],
+    end: SOON('*GOLEM *WORKS'),
+    music: [{ f: 'dwarven-mine', from: 10, vol: 0.8 }],
+    sfx: [['rpg-ui-hover', 0.05, 0.6], ['rpg-ui-equip', 2.0, 0.9], ['rpg-ui-equip', 2.25, 0.9, 1.1], ['explosion', 2.6, 0.5, 1.3], ['explosion', 3.4, 0.6, 1.15], ['explosion', 4.1, 0.8], ['explosion', 5.35, 0.9, 0.9], ['boss-kill', 5.9, 1], ['explosion', 5.95, 1, 0.75], ['coin', 6.5, 0.8], ['rpg-buff-atk-buff', 7.8, 0.8]],
+  },
+  ultimates: {
+    clips: ['belt', 'hammer', 'focus', 'staff'].map((k, i) => ({ s: `u_${k}`, a: 2, b: 96, len: 2.5, v: 1.24, kick: i ? 0.07 : 0, flash: i ? 0.35 : 0, shake: i % 2 ? 3 : 0 })),
+    caps: [
+      { at: 0, to: 2.48, text: 'PICK *ONE\nULTIMATE', y: 640, size: 74 },
+      ...[1, 2, 3, 4].map((n) => ({ at: (n - 1) * 2.5, to: n * 2.5 - 0.02, text: `*${n}`, y: 205, size: 110, slam: true })),
+    ],
+    end: { len: 3, text: 'WHICH ONE?\nCOMMENT *1, *2, *3 OR *4' },
+    music: [{ f: 'battle-theme-4', from: 20, vol: 0.85 }],
+    sfx: [['coin', 0.3, 0.8], ['coin', 0.7, 0.8], ['coin', 1.1, 0.8], ['boss-kill', 1.9, 0.7], cut(2.5), ['rpg-magic-earth', 2.8, 1], ['explosion', 4.4, 0.8], cut(5.0), ['rpg-buff-absorb', 5.1, 0.9], ['rpg-magic-fire-explosion', 6.3, 1], ['explosion', 6.9, 0.9], cut(7.5), ['rpg-magic-fire-explosion', 7.9, 0.9], ['explosion', 8.3, 0.9], ['rpg-magic-fire-explosion', 8.8, 0.9], ['boss-kill', 9.5, 0.9], ['coin', 10.4, 0.8]],
+  },
+});

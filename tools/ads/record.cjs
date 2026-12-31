@@ -10,6 +10,8 @@ const FIELD_ONLY = `#app{padding:0!important;max-width:none!important}#app>:not(
   if (S.save) S.save(save);
   const [w, h, dpr] = S.view || [360, 640, 3];
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  // A scene can reach into a minigame's own workings (to play it well): code put in as its file is served.
+  for (const [file, [find, put]] of Object.entries(S.patch || {})) await p.route(`**/src/ui/minigames/${file}.ts*`, async (r) => { const res = await r.fetch(); const body = await res.text(); if (!body.includes(find)) throw new Error(`${file}: nothing to patch`); await r.fulfill({ response: res, body: body.replace(find, put + find) }); });
   await p.clock.install();
   await p.addInitScript((s) => { localStorage.setItem('CapacitorStorage.monster-horde-save', s); }, JSON.stringify(save));
   await p.goto('http://localhost:5199'); await p.waitForFunction(() => !document.querySelector('#splash') && window.__ui, null, { timeout: 60000, polling: 200 });
@@ -21,7 +23,7 @@ const FIELD_ONLY = `#app{padding:0!important;max-width:none!important}#app>:not(
   await p.evaluate((s) => { let a = s; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }, S.seed || +process.env.SEED || 7);
   if (S.start) await p.evaluate(typeof S.start === 'string' ? `(${S.start})()` : S.start);
   const dir = path.join(OUT, 'frames', name); if (!range) fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-  const n = range ? +range[2] : Math.round(S.sec * 30); let t = 0; const t0 = Date.now(); const info = [];
+  const n = range ? +range[2] : Math.round((+process.env.SEC || S.sec) * 30); let t = 0; const t0 = Date.now(); const info = [];
   for (let i = 1; i <= n; i++) {
     const next = Math.round((i * 1000) / 30); await p.clock.runFor(next - t); t = next;
     if (S.each) { const r = await (typeof S.each === 'string' ? p.evaluate(`(${S.each})(${i / 30})`) : p.evaluate(S.each, i / 30)); if (r !== undefined && r !== null) info.push([i, r]); }
