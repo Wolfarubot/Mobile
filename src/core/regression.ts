@@ -197,6 +197,8 @@ export function regress(old: GameState, now: number): { state: GameState; shards
     if (e.expert) now.expert = true;
     if (e.played) now.played = true;
   }
+  // Ba'al's songs too: the one picked, and their best scores.
+  s.songs = JSON.parse(JSON.stringify(old.songs));
   // Practice Makes Perfect: the Expert buffs carry on too.
   if (owns('keepExpert')) s.expertBuffs = JSON.parse(JSON.stringify(old.expertBuffs));
   // Old Haunts: the first areas start open.

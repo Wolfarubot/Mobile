@@ -207,19 +207,29 @@ describe("the game's audio, stopped by the phone", () => {
 
 describe('Pixie Serenade', () => {
   /** Plays it for a while (nobody tapping), with the song's clock as given, and counts the pixies that slip past. */
-  async function play(sec: number, clock: (t: number) => { pos: number; beat: number } | null) {
+  async function play(sec: number, clock: (t: number) => { pos: number; beat: number } | null, choice = 'magicTemple', bpm = 103) {
     let t = 0;
     let slipped = 0;
-    vi.doMock('../src/ui/music', () => ({ MINIGAME_MUSIC: { pixieSerenade: 'magicTemple' }, trackBeat: () => 60 / 103, setMusicRate: () => {}, musicClock: () => clock(t) }));
+    vi.doMock('../src/ui/music', () => ({ SONG_MUSIC: { magicTemple: 'magicTemple', pyramid: 'pyramid', theEvilOne: 'theEvilOne' }, restartMusic: () => {}, trackBeat: () => 60 / bpm, setMusicRate: () => {}, musicClock: () => clock(t) }));
     vi.stubGlobal('Image', class {});
     const { pixieSerenade } = await import('../src/ui/minigames/pixieSerenade');
-    const api = { W: 400, H: 800, floor: 800, top: 38, k: 1, layout: 'portrait', leftHanded: false, expert: false, get t() { return t; }, score: 0, lives: 3, addScore() {}, loseLife: () => slipped++, pop() {}, end() {}, icon: () => true } as const;
+    const api = { W: 400, H: 800, floor: 800, top: 38, k: 1, layout: 'portrait', leftHanded: false, expert: false, choice, get t() { return t; }, score: 0, lives: 3, addScore() {}, loseLife: () => slipped++, pop() {}, end() {}, icon: () => true } as const;
     const game = pixieSerenade(api);
     for (; t < sec; t += 1 / 60) game.step(1 / 60);
     vi.doUnmock('../src/ui/music');
     return slipped;
   }
   const beat = 60 / 103;
+
+  it('the same goes for the songs with charts of their own', async () => {
+    for (const [song, bpm] of [['pyramid', 104], ['theEvilOne', 151]] as const) {
+      const b = 60 / bpm;
+      const well = await play(20, (t) => ({ pos: t, beat: b }), song, bpm);
+      expect(well, song).toBeGreaterThan(5);
+      for (const clock of [() => ({ pos: 0, beat: b }), () => null, (t: number) => ({ pos: Math.min(t, 6), beat: b }), (t: number) => ({ pos: t < 6 ? t : t < 12 ? 6 : t - 12, beat: b })])
+        expect(Math.abs((await play(20, clock, song, bpm)) - well), song).toBeLessThanOrEqual(3);
+    }
+  });
 
   it('sends as many pixies down with its song stopped, cut off or starting over as with it playing', async () => {
     const well = await play(20, (t) => ({ pos: t, beat }));

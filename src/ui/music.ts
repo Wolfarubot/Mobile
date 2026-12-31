@@ -1,4 +1,4 @@
-import type { AreaId, MinigameId } from '../core/balance';
+import type { AreaId, MinigameId, SongId } from '../core/balance';
 import { nowPlaying, whenAudioStarts } from './sound';
 
 /**
@@ -34,7 +34,8 @@ export type TrackId =
   | 'militaryBase'
   | 'eastTown'
   | 'ancientLibrary'
-  | 'unknownIsland';
+  | 'unknownIsland'
+  | 'pyramid';
 
 /**
  * Each track's file and loop length in seconds (from its MIDI: the last note, to the nearest half beat), and its tempo
@@ -57,7 +58,7 @@ const TRACKS: Record<TrackId, { file: string; loop: number; bpm?: number }> = {
   battleTheme2: { file: 'battle-theme-2', loop: 46.4189 },
   battleTheme3: { file: 'battle-theme-3', loop: 85.0485 },
   battleTheme4: { file: 'battle-theme-4', loop: 85.2175 },
-  theEvilOne: { file: 'the-evil-one', loop: 82.649 },
+  theEvilOne: { file: 'the-evil-one', loop: 82.649, bpm: 151 },
   goofyMonster: { file: 'goofy-monster', loop: 32 },
   peacefulVillage: { file: 'peaceful-village', loop: 85.5445 },
   magicTemple: { file: 'magic-temple', loop: 55.9223, bpm: 103 },
@@ -67,6 +68,7 @@ const TRACKS: Record<TrackId, { file: string; loop: number; bpm?: number }> = {
   eastTown: { file: 'east-town', loop: 58.7755 },
   ancientLibrary: { file: 'ancient-library', loop: 70.3448 },
   unknownIsland: { file: 'unknown-island', loop: 57.0297 },
+  pyramid: { file: 'pyramid', loop: 46.1538, bpm: 104 },
 };
 
 /** Each minigame's own track, while it's open (the battlefield's music comes back after). */
@@ -84,6 +86,9 @@ export const MINIGAME_MUSIC: Record<MinigameId, TrackId> = {
   highOrLow: 'livelyCity',
   meteorBounce: 'travelingTheSky',
 };
+
+/** The Pixie Serenade's songs, when it's not its first. (The Evil One is the Time Eater's too; Pyramid only plays here.) */
+export const SONG_MUSIC: Record<SongId, TrackId> = { magicTemple: 'magicTemple', pyramid: 'pyramid', theEvilOne: 'theEvilOne' };
 
 /** Each area's own track. */
 export const AREA_MUSIC: Record<AreaId, TrackId> = {
@@ -208,7 +213,14 @@ whenAudioStarts((c, out) => {
   update();
 });
 
-function update(): void {
+/** Starts the playing track again from its beginning, at once (a song its game follows note by note). */
+export function restartMusic(): void {
+  if (!playing) return;
+  fadeOut(0.06);
+  update(0.03);
+}
+
+function update(fadeIn = FADE_SEC): void {
   if (!ctx || !bus) return;
   const id = volume <= 0 ? null : wanted;
   if (playing?.id === id) return;
@@ -225,7 +237,7 @@ function update(): void {
   src.loopEnd = Math.min(buf.duration, lead + TRACKS[id].loop);
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_SEC);
+  gain.gain.linearRampToValueAtTime(1, ctx.currentTime + fadeIn);
   src.connect(gain).connect(bus);
   src.start(0, lead);
   // Where the track is: `pos` seconds of it played by the context's time `at`, going at `rate`.
@@ -236,15 +248,15 @@ function update(): void {
   for (const k of buffers.keys()) if (k !== id && !fading.has(k)) buffers.delete(k);
 }
 
-function fadeOut(): void {
+function fadeOut(sec = FADE_SEC): void {
   if (!playing || !ctx) return;
   const { id, src, gain } = playing;
   playing = null;
   fading.add(id);
   gain.gain.cancelScheduledValues(ctx.currentTime);
   gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(0, ctx.currentTime + FADE_SEC);
-  src.stop(ctx.currentTime + FADE_SEC + 0.05);
+  gain.gain.linearRampToValueAtTime(0, ctx.currentTime + sec);
+  src.stop(ctx.currentTime + sec + 0.05);
   src.onended = () => {
     gain.disconnect();
     fading.delete(id);

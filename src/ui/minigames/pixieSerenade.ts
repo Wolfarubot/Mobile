@@ -5,7 +5,9 @@ import { HUNTER_SHEETS } from '../../render/hunterSheets';
 import { SHEETS } from '../../render/monsterSheets';
 import { hunterSheetImage, monsterSheetImage } from '../../render/sprites';
 import { drawFramedBar } from '../../render/hudBars';
-import { MINIGAME_MUSIC, musicClock, setMusicRate, trackBeat } from '../music';
+import { songDef, type SongId } from '../../core/balance';
+import { musicClock, restartMusic, setMusicRate, SONG_MUSIC, trackBeat } from '../music';
+import { CHARTS } from './pixieCharts';
 
 /**
  * Ba'al's Pixie Serenade (the Fey Grove): pixies fly down three cobbled paths, each reaching the bar on a beat of
@@ -15,6 +17,9 @@ import { MINIGAME_MUSIC, musicClock, setMusicRate, trackBeat } from '../music';
  * that slips past, or a tap on a path with no pixie there, costs a heart. Everything on screen is from the asset
  * packs: the paths (CraftPix's path & road tileset), the bars (the event timers' framed bar) and the music notes (the
  * UI packs), the Grove's pixies and Ba'al, who plays from the corner. The Grove's trees and scenery keep to the sides.
+ *
+ * Ba'al has other songs (SONGS), which play from the top as the game starts: their pixies land on the song's own notes
+ * (pixieCharts.ts), the same for everyone, more and more of them as it goes on.
  */
 
 export const PS_INTRO = '<p>Pixies fly down three paths. <b>Tap a path</b> as its pixie reaches the <b>bar</b> across it: 1 point anywhere on the blue cobbles, 2 right on the bar.</p><p>A pixie that slips past, or a tap on an empty path, costs a heart. Ba\'al then has a moment to recover (he flickers) before another can be lost.</p>';
@@ -100,6 +105,14 @@ function pixieOn(halfBeat: number, t: number): boolean {
   return onBeat || Math.random() < Math.min(0.35, (t - 60) * 0.006);
 }
 
+/** How much of a song's chart is in play, by seconds played: its first stage, then each of the next joining it. */
+export const songStage = (t: number): number => (t < 15 ? 0 : t < 35 ? 1 : t < 60 ? 2 : 3);
+/** The path a song's pixie takes on a half-beat of its loop at a stage, or null if none lands on it. */
+export function chartPath(chart: string, halfBeat: number, stage: number): number | null {
+  const n = chart.charCodeAt(((halfBeat % chart.length) + chart.length) % chart.length) - 97;
+  return n < 0 || n >= (stage + 1) * 3 ? null : n % 3;
+}
+
 export function pixieSerenade(api: MinigameApi): MinigameGame {
   /** Each pixie reaches the bar at `at` (seconds into the song), falling `v` pixels per second of song. */
   const notes: Array<{ lane: number; y: number; at: number; v: number; hit: boolean; phase: number; pop?: number }> = [];
@@ -107,7 +120,10 @@ export function pixieSerenade(api: MinigameApi): MinigameGame {
   const press = [0, 0, 0];
   /** The pixie sheet turned pure white (a caught pixie flashes white before it vanishes), made once it's loaded. */
   let whitePixies: HTMLCanvasElement | null = null;
-  const track = MINIGAME_MUSIC.pixieSerenade;
+  const song = (api.choice as SongId | undefined) ?? 'magicTemple';
+  const track = SONG_MUSIC[song];
+  const chart = CHARTS[track];
+  if (chart) restartMusic();
   const beat = trackBeat(track) ?? 0.6;
   /** Where the song is: the music's own clock while it plays, otherwise counted here (music off or loading). */
   let clock = 0;
@@ -203,6 +219,7 @@ export function pixieSerenade(api: MinigameApi): MinigameGame {
   };
 
   return {
+    titleSuffix: () => songDef(song).name.toUpperCase(),
     tap(x) {
       // The nearest path (a tap well off to the side of them all does nothing).
       let lane = 0;
@@ -254,8 +271,14 @@ export function pixieSerenade(api: MinigameApi): MinigameGame {
       const fall = (lineY() + 20) / v;
       if (nextHalf < 0) nextHalf = Math.ceil((clock + fall) / half);
       for (; nextHalf * half <= clock + fall; nextHalf++) {
-        if (!pixieOn(nextHalf, api.t + (api.expert ? 45 : 0))) continue;
+        const t = api.t + (api.expert ? 45 : 0);
         const at = nextHalf * half;
+        if (chart) {
+          const lane = chartPath(chart, nextHalf, songStage(t));
+          if (lane !== null) notes.push({ lane, y: -20, at, v, hit: false, phase: Math.random() * 10 });
+          continue;
+        }
+        if (!pixieOn(nextHalf, t)) continue;
         // Not the same path twice in quick succession.
         let lane = Math.floor(Math.random() * 3);
         if (lane === lastLane && at - lastAt < beat * 0.75) lane = (lane + 1 + Math.floor(Math.random() * 2)) % 3;

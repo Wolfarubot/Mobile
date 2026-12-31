@@ -40,6 +40,8 @@ export interface MinigameApi {
   readonly leftHanded: boolean;
   /** The Expert version (its area Unbound): quicker and harder, for bigger rewards. Each game speeds itself up. */
   readonly expert: boolean;
+  /** What was picked on the intro card, in a game with something to pick (the Pixie Serenade's song). */
+  readonly choice?: string;
   /** Seconds since Start. */
   readonly t: number;
   readonly score: number;
@@ -96,6 +98,11 @@ export interface MinigameSpec {
   best: number;
   /** The score each star of its rank is earned at (three, or an Expert play's five), for the meter at the top. */
   stars: number[];
+  /**
+   * Something to pick on the intro card before Start (the Pixie Serenade's song): each with its own best, stars and
+   * music, which plays as it's picked.
+   */
+  choices?: { label: string; pick: string; items: Array<{ id: string; html: string; locked: boolean; best: number; stars: number[]; music: TrackId }>; onPick: (id: string) => void };
   /** Called on Start with the api; returns the running game. */
   create(api: MinigameApi): MinigameGame;
   /** A Leaderboard button beside Collect: its label, and what picking it does (just before the game closes as Collect does). */
@@ -143,16 +150,18 @@ interface Pop {
 export function runMinigame(spec: MinigameSpec): void {
   const root = document.createElement('div');
   root.className = 'minigame';
+  const { choices } = spec;
+  let choice = choices?.items.find((c) => c.id === choices.pick && !c.locked) ?? choices?.items[0];
   root.innerHTML = `
     <canvas></canvas>
     <i class="mg-safe"></i>
     <div class="mg-hud"><div class="mg-left"><span class="mg-score">0</span><div class="mg-rankup"></div><span class="mg-lives"></span></div><button class="mg-quit">${tx('minigame.screen.quit')}</button></div>
-    <div class="mg-intro"><div class="mg-card"><h2>${spec.title}</h2>${spec.intro}<p class="mg-best">${spec.best > 0 ? tx('minigame.screen.best', { score: spec.best }) : ''}</p><div class="mg-end-buttons"><button class="buy secondary-btn mg-cancel">${tx('minigame.screen.cancel')}</button><button class="buy mg-go">${tx('minigame.screen.start')}</button></div></div></div>`;
+    <div class="mg-intro"><div class="mg-card"><h2>${spec.title}</h2>${spec.intro}${choices ? `<div class="mg-choices"><b>${choices.label}</b>${choices.items.map((c) => `<button type="button" class="mg-choice" data-id="${c.id}" ${c.locked ? 'disabled' : ''}>${c.html}</button>`).join('')}</div>` : ''}<p class="mg-best"></p><div class="mg-end-buttons"><button class="buy secondary-btn mg-cancel">${tx('minigame.screen.cancel')}</button><button class="buy mg-go">${tx('minigame.screen.start')}</button></div></div></div>`;
   document.body.appendChild(root);
   // The screen stays the way round it opened (portrait or landscape) until the game closes.
   holdOrientation();
   // Its own music, and quiet from the battlefield behind it.
-  if (spec.music) overrideMusic(spec.music);
+  if (choice || spec.music) overrideMusic(choice?.music ?? spec.music!);
   setBattleSfx(false);
   const canvas = root.querySelector('canvas')!;
   const g = canvas.getContext('2d')!;
@@ -216,7 +225,23 @@ export function runMinigame(spec: MinigameSpec): void {
   let game: MinigameGame | null = null;
   const pops: Pop[] = [];
   heart(); // Loaded ahead, ready for the first life lost.
-  const fillStars = starMeter(root.querySelector<HTMLElement>('.mg-rankup')!, spec.stars);
+  let fillStars = (_: number) => {};
+  /** The best score and the stars to earn: the game's, or what's picked's. */
+  const setUp = () => {
+    const best = choice?.best ?? spec.best;
+    root.querySelector('.mg-best')!.innerHTML = best > 0 ? tx('minigame.screen.best', { score: best }) : '';
+    fillStars = starMeter(root.querySelector<HTMLElement>('.mg-rankup')!, choice?.stars ?? spec.stars);
+    root.querySelectorAll<HTMLElement>('.mg-choice').forEach((b) => b.classList.toggle('on', b.dataset.id === choice?.id));
+  };
+  setUp();
+  root.querySelectorAll<HTMLElement>('.mg-choice').forEach((b) =>
+    b.addEventListener('click', () => {
+      choice = choices!.items.find((c) => c.id === b.dataset.id)!;
+      overrideMusic(choice.music);
+      choices!.onPick(choice.id);
+      setUp();
+    }),
+  );
   const setHud = () => {
     scoreEl.textContent = String(score);
     fillStars(score);
@@ -246,6 +271,9 @@ export function runMinigame(spec: MinigameSpec): void {
     },
     leftHanded,
     expert: !!spec.expert,
+    get choice() {
+      return choice?.id;
+    },
     get t() {
       return t;
     },

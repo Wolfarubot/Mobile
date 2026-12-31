@@ -14,7 +14,8 @@ describe('Leaderboards', () => {
       expect(boardFor(ev.id)?.id).toBe(id);
       expect(boardFor(ev.id, true)?.id).toBe(`${id}-x`);
     }
-    expect(BOARDS).toHaveLength(games.length * 2 + 3);
+    // Ba'al's other two songs have a pair each too.
+    expect(BOARDS).toHaveLength(games.length * 2 + 4 + 3);
     expect(boardFor('rushTimeAttack')).toMatchObject({ low: true, min: 12 });
     expect(boardFor('rushTagTeam')).toMatchObject({ low: true });
     expect(boardFor('rushAssault')).toMatchObject({ low: false });

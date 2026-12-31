@@ -235,7 +235,7 @@ async function boot(): Promise<void> {
   initLeaderboards({ state: () => game.state, save });
   initDevAccount();
   game.on((e) => {
-    if (e.type === 'score') submitScore(e.event, e.expert, e.score);
+    if (e.type === 'score') submitScore(e.event, e.expert, e.score, e.song);
   });
   // Rewarded ads (the app only): the consent message where needed and the first ads load a moment after start-up,
   // unless ads were removed.

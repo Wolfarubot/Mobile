@@ -7143,10 +7143,33 @@ export const MINIGAME_STAR_PAR = [0.5, 1, 1.5];
 export const EXPERT_STAR_PAR = [0.75, 1.25, 1.75, 2.25, 2.75];
 
 /**
+ * The songs of Ba'al's Pixie Serenade: each has star scores, best scores and leaderboards of its own, and opens with an
+ * area (staying open through a Regression). `par` is set so the same player does about as well on each of them. Magic
+ * Temple is the first one: its scores are the event's own.
+ */
+export type SongId = 'magicTemple' | 'pyramid' | 'theEvilOne';
+export interface SongDef {
+  id: SongId;
+  name: string;
+  /** The area that opens it. */
+  area: AreaId;
+  level: 'medium' | 'hard' | 'veryHard';
+  par: number;
+}
+export const SONGS: SongDef[] = [
+  { id: 'magicTemple', name: 'Magic Temple', area: 'glade', level: 'medium', par: 60 },
+  { id: 'pyramid', name: 'Pyramid', area: 'crypt', level: 'hard', par: 55 },
+  { id: 'theEvilOne', name: 'The Evil One', area: 'caves', level: 'veryHard', par: 55 },
+];
+export const songDef = (id: SongId): SongDef => SONGS.find((s) => s.id === id) ?? SONGS[0];
+/** A minigame play's par score: its song's, in the Pixie Serenade. */
+export const parOf = (def: EventDef, song?: SongId): number => (song && def.minigame === 'pixieSerenade' ? songDef(song).par : (def.rewards?.par ?? 1));
+
+/**
  * The scores that earn each star in a minigame: its blessing tiers for the ones that bless Refine or Enchant,
  * otherwise a share of par (3 stars is where its timed buff stops growing); an Expert play, five (EXPERT_STAR_PAR).
  */
-export function minigameStars(def: EventDef, expert = false): number[] {
+export function minigameStars(def: EventDef, expert = false, song?: SongId): number[] {
   // Every star's score ends in 5 or 0 (the nearest such, at least 5, each at least 5 past the last).
   const fives = (xs: number[]) => {
     const out: number[] = [];
@@ -7154,11 +7177,11 @@ export function minigameStars(def: EventDef, expert = false): number[] {
     return out;
   };
   if (expert) {
-    const par = def.blessing ? def.blessing.tiers[1] : (def.rewards?.par ?? 1);
+    const par = def.blessing ? def.blessing.tiers[1] : parOf(def, song);
     return fives(EXPERT_STAR_PAR.map((k) => par * k));
   }
   if (def.blessing) return fives(def.blessing.tiers);
-  const par = def.rewards?.par ?? 1;
+  const par = parOf(def, song);
   return fives(MINIGAME_STAR_PAR.map((k) => par * k));
 }
 
@@ -7237,6 +7260,7 @@ editableData('Hunters', 'hunter', HUNTERS.map((h) => [h.id, h, `${h.name} the ${
 editableData('Hunters', 'tap', TAP_ABILITIES.map((t) => [t.id, t, 'Tap abilities']), { name: 'Name', desc: 'Description' });
 editableData('Materials', 'material', MATERIALS.map((m) => [m.id, m, m.name]), { name: 'Name', desc: 'Description' });
 editableData('Events', 'event', EVENTS.map((e) => [e.id, e, `${areaName(e.area)} · ${e.name}`]), { name: 'Name', blurb: 'Description' });
+editableData('Events', 'song', SONGS.map((s) => [s.id, s, `Pixie Serenade song · ${s.name}`]), { name: 'Name' });
 editableData('Events', 'buff', textRec(MINIGAME_BUFFS, (b) => `Minigame buff · ${b.name}`), { name: 'Name', desc: 'Description' });
 editableData('Combat', 'damage', textRec(DAMAGE_TYPES, () => 'Damage types'), { name: 'Name', simple: 'Status effect (tooltip)', effect: 'Status effect (advanced tooltip)' });
 editableData('Combat', 'weapon', textRec(WEAPON_CLASSES, (w) => `Weapon type · ${w.name}`), { name: 'Name', simple: 'Description', describe: 'Description (Advanced Info)' });

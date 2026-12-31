@@ -155,6 +155,9 @@ import {
   UNIQUE_EFFECTS,
   type GearEffect,
   minigameStars,
+  SONGS,
+  songDef,
+  type SongId,
   BOSS_MATERIAL_DROP,
   GUARDIAN_GOLD_MULT,
   GUARDIAN_TIME,
@@ -204,7 +207,7 @@ import { buzz, setHaptics } from './haptics';
 import { applyOrientation } from './orientation';
 import { checkDevAccount } from './devAccount';
 import { perfOn, setPerfOn } from './perfMeter';
-import { AREA_MUSIC, GUARDIAN_MUSIC, MINIGAME_MUSIC, playMusic, setMusicVolume, SWARM_MUSIC } from './music';
+import { AREA_MUSIC, GUARDIAN_MUSIC, MINIGAME_MUSIC, SONG_MUSIC, playMusic, setMusicVolume, SWARM_MUSIC } from './music';
 import { audioStatus, battleSfx, pressSound, setSfxVolume, sfx } from './sound';
 import { JOURNAL, type JournalEntry } from '../core/journal';
 import { App as CapApp } from '@capacitor/app';
@@ -707,6 +710,9 @@ export class AppUI {
       // (Nor while a full-screen page covers the battlefield: nobody would see them.)
       if (e.type === 'gains' && !game.guardianActive && game.state.settings.pickups && !this.battleHidden()) for (const [m, n] of Object.entries(e.materials) as [MaterialId, number][]) pops.add(m, n);
       if (e.type === 'travel' || e.type === 'guardianChallenge') pops.clear();
+      // Ba'al learns a new song (once they've joined, and only the first time you get there).
+      const learnt = e.type === 'areaUnlocked' && game.eventUnlocked('pixieSerenade') && game.state.regression.runs === 0 && SONGS.find((s) => s.area === e.area && s.id !== 'magicTemple');
+      if (learnt) this.toast(txt('song.learnt', { song: learnt.name, game: eventDef('pixieSerenade').name }));
       if (e.type === 'areaUnlocked' || e.type === 'unlock') sfx('unlock');
       else if (e.type === 'recruit') sfx('recruit');
       else if (e.type === 'eventComplete' || e.type === 'finalGuardian') sfx('eventWon');
@@ -5292,8 +5298,24 @@ export class AppUI {
     return card;
   }
 
+  /** The song a Pixie Serenade play (or the Rift Echo's, while that's its game) is on; undefined for the other games. */
+  private songOf(ev: EventDef): SongId | undefined {
+    return ev.minigame === 'pixieSerenade' ? this.game.songPick : undefined;
+  }
+
+  /** A song on a list of them: its name, how hard it is and your stars on it (or what opens it). */
+  private songHtml(id: SongId, expert: boolean): string {
+    const g = this.game;
+    const song = songDef(id);
+    if (!g.songOpen(id)) return `<span class="sg-name">🔒 ${song.name}</span><small>${txt('song.locked', { area: areaDef(song.area).name })}</small>`;
+    const best = g.songBest(id, expert);
+    return `<span class="sg-name">${song.name}</span><small>${txt(`song.${song.level}`)}</small>${rankStars(g.starsFor('pixieSerenade', best, expert, id), expert ? 5 : 3)}`;
+  }
+
   /** A minigame's best score: the Rift Echo shows the hour's game's own best (its scores count there too). */
   private bestScore(ev: EventDef): number {
+    const song = this.songOf(ev);
+    if (song) return this.game.songBest(song);
     const id = ev.echo ? homeEvent(ev.minigame!).id : ev.id;
     return this.game.state.events[id]?.best ?? 0;
   }
@@ -5456,18 +5478,36 @@ export class AppUI {
     const g = this.game;
     const mg = ev.minigame!;
     const buff = MINIGAME_BUFFS[mg];
+    // Ba'al's songs: tap one to play it next; the rest of the page is about it.
+    if (this.songOf(ev)) {
+      body.appendChild(sectionTitle(txt('song.title')));
+      const songs = el('div', 'card ed-songs');
+      body.appendChild(songs);
+      const draw = () => {
+        setHtml(songs, SONGS.map(({ id }) => `<button type="button" class="mg-choice${id === g.songPick ? ' on' : ''}" data-id="${id}" ${g.songOpen(id) ? '' : 'disabled'}>${this.songHtml(id, g.playsExpert(ev.id))}</button>`).join(''));
+      };
+      songs.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('.mg-choice');
+        if (!b || b.hasAttribute('disabled')) return;
+        g.pickSong(b.dataset.id as SongId);
+        this.hooks.save();
+        for (const f of refreshers) f();
+      });
+      refreshers.push(draw);
+    }
     const best = el('div', 'card ed-best');
     body.appendChild(best);
     refreshers.push(() => {
       const b = this.bestScore(ev);
-      const be = g.state.events[ev.echo ? homeEvent(ev.minigame!).id : ev.id]?.bestExpert ?? 0;
+      const song = this.songOf(ev);
+      const be = song ? g.songBest(song, true) : (g.state.events[ev.echo ? homeEvent(ev.minigame!).id : ev.id]?.bestExpert ?? 0);
       // Best Score: just the score until Expert opens, then a Normal row and an Expert row.
       const row = (label: string, v: number, stars: number, of?: number) =>
         `<div class="ed-best-row">${label ? `<span>${label}</span>` : ''}<b>${v > 0 ? fmt(v) : tx('event.card.notPlayed')}</b>${rankStars(stars, of)}</div>`;
-      const normal = row('', b, b > 0 ? g.starsFor(ev.id, b) : 0);
+      const normal = row('', b, b > 0 ? g.starsFor(ev.id, b, false, song) : 0);
       setHtml(best, `<div class="ed-best-head">${tx('event.detail.best')}</div>${
         g.expertUnlocked(ev.id)
-          ? row(tx('event.expert.normal'), b, b > 0 ? g.starsFor(ev.id, b) : 0) + row(tx('event.expert.best'), be, be > 0 ? g.starsFor(ev.id, be, true) : 0, 5)
+          ? row(tx('event.expert.normal'), b, b > 0 ? g.starsFor(ev.id, b, false, song) : 0) + row(tx('event.expert.best'), be, be > 0 ? g.starsFor(ev.id, be, true, song) : 0, 5)
           : normal
       }`);
     });
@@ -5501,13 +5541,14 @@ export class AppUI {
     // Each version's ranks in one card: the score for each star, then the gold a play pays from the first star's
     // score to the top star's (it keeps growing with every point past that).
     const rankCard = (into: HTMLElement, expert: boolean) => {
-      const scores = minigameStars(ev, expert);
       const of = expert ? 5 : 3;
       const card = el('div', 'card ed-text ed-ranks');
       into.appendChild(card);
       refreshers.push(() => {
-        const lo = g.minigameReward(ev.id, scores[0], expert);
-        const hi = g.minigameReward(ev.id, scores[scores.length - 1], expert);
+        const song = this.songOf(ev);
+        const scores = minigameStars(ev, expert, song);
+        const lo = g.minigameReward(ev.id, scores[0], expert, song);
+        const hi = g.minigameReward(ev.id, scores[scores.length - 1], expert, song);
         const html = `<ul>${scores.map((sc, i) => `<li>${rankStars(i + 1, of)} ${tx('event.detail.points', { score: fmt(sc) })}</li>`).join('')}</ul><p class="ed-gold">${tx('event.detail.goldRange', { low: `🪙 ${fmt(lo.gold)}`, high: `🪙 ${fmt(hi.gold)}`, top: `${of}★` })}</p>${lo.away ? `<p class="ed-gold">${tx('event.detail.awayRange', { low: span(lo.away), high: span(hi.away ?? 0), top: `${of}★` })}</p>` : ''}`;
         if (card.innerHTML !== html) card.innerHTML = html;
       });
@@ -5584,6 +5625,7 @@ export class AppUI {
     // A Rift Echo play keeps this hour's game to the end, even if the hour turns while it's on.
     if (ev.echo) pinEcho(ev.minigame!);
     this.refresh();
+    const songs = !!this.songOf(ev);
     const best = expert ? (g.state.events[ev.echo ? homeEvent(ev.minigame!).id : ev.id]?.bestExpert ?? 0) : this.bestScore(ev);
     const bless = ev.blessing;
     let played: Played | null = null;
@@ -5602,32 +5644,45 @@ export class AppUI {
       lives: mg.lives,
       best,
       stars: minigameStars(ev, expert),
+      choices: songs
+        ? {
+            label: txt('song.title'),
+            pick: g.songPick,
+            items: SONGS.map(({ id }) => ({ id, html: this.songHtml(id, expert), locked: !g.songOpen(id), best: g.songBest(id, expert), stars: minigameStars(ev, expert, id), music: SONG_MUSIC[id] })),
+            onPick: (id) => {
+              g.pickSong(id as SongId);
+              this.hooks.save();
+            },
+          }
+        : undefined,
       create: mg.create,
       landscape: mg.landscape,
       music: MINIGAME_MUSIC[ev.minigame!],
       onEnd: (score) => {
         this.beforeMinigamePays();
+        const song = songs ? g.songPick : undefined;
+        const was = song ? g.songBest(song, expert) : best;
         const before = g.buffLeft(ev.minigame!);
-        const r = g.finishMinigame(ev.id, score, expert, true);
+        const r = g.finishMinigame(ev.id, score, expert, true, song);
         const buff = MINIGAME_BUFFS[ev.minigame!];
         const gained = g.buffLeft(ev.minigame!) - before;
         const buffLine = gained > 0 ? `<p class="mg-bless">${txt('app.playMinigame_onEnd.now', { v: eventGlyph(ev), name: buff.name, v2: buff.kind === 'timed' ? fmtTime(gained) : `${Math.round(gained)} charge${Math.round(gained) > 1 ? 's' : ''}`, v3: this.buffAmount(ev.minigame!) })}</p>` : '';
         const xb = expert ? EXPERT_BUFFS[ev.minigame!] : undefined;
-        const xs = g.starsFor(ev.id, score, expert);
+        const xs = g.starsFor(ev.id, score, expert, song);
         const xNow = !xb ? '' : xb.kind === 'timed' ? ` ${txt('app.playMinigame_onEnd.now2', { xs, v: fmtTime(g.expertLeft(ev.minigame!)) })}` : xb.kind === 'charges' ? `${txt('app.playMinigame_onEnd.charge', { v: g.expertCharges(ev.minigame!), s: g.expertCharges(ev.minigame!) === 1 ? '' : 's' })}` : '';
         const xLine = xb && xs > 0 ? `<p class="mg-bless">${eventGlyph(ev)} ${xb.name}${xNow}: ${xb.desc(xs)}</p>` : '';
-        const record = `<p class="mg-stars">${rankStars(xs, expert ? 5 : 3)}</p>${score > best && best > 0 ? `<p class="mg-best">${tx('minigame.screen.newBest')}</p>` : ''}`;
+        const record = `<p class="mg-stars">${rankStars(xs, expert ? 5 : 3)}</p>${score > was && was > 0 ? `<p class="mg-best">${tx('minigame.screen.newBest')}</p>` : ''}`;
         const tier = g.blessingFor(ev.id, score);
         const held = bless ? g.state.blessings[bless.kind] : 0;
         const blessed = bless && tier > 0 ? `<p class="mg-bless">${txt('app.playMinigame_onEnd.blessedYourRollExtra', { v: bless.kind === 'refine' ? txt('app.playMinigame_onEnd.refines') : txt('app.playMinigame_onEnd.enchants'), held, s: held > 1 ? 's' : '', v3: Math.round(g.perfectChance(held) * 100) })}</p>` : '';
         // Where this score places on the leaderboards (once it's gone up, when uploads are on).
         const home = ev.echo ? homeEvent(ev.minigame!).id : ev.id;
-        played = { home, expert, score, ev, aim: !!xb?.target && xs > 0, hunt: !!r.hunt };
+        played = { home, expert, score, ev, song, aim: !!xb?.target && xs > 0, hunt: !!r.hunt };
         let ranks = '';
         if (score > 0 && ACCOUNTS_READY) {
           const note = uploadsOn() && !signedIn() ? `<br><small>${tx('leaderboard.signInPlay')}</small>` : g.state.settings.lbUpload === false ? `<br><small>${tx('leaderboard.offPlay')}</small>` : '';
           ranks = `<p class="mg-bless mg-rank"><span></span>${note}</p>`;
-          void scoreRanks(home, expert, score).then((rk) => {
+          void scoreRanks(home, expert, score, song).then((rk) => {
             const line = document.querySelector('.mg-rank span');
             if (line && rk) line.innerHTML = this.rankLine(rk, true);
           });
@@ -5657,7 +5712,7 @@ export class AppUI {
    */
   private afterMinigame(played: Played | null, board: boolean): void {
     const go = () => {
-      if (board && played) this.openLeaderboards(boardFor(played.home, played.expert)?.id);
+      if (board && played) this.openLeaderboards(boardFor(played.home, played.expert, played.song)?.id);
     };
     const next = () => {
       if (ACCOUNTS_READY && played && played.score > 0 && this.game.state.settings.lbUpload === null) return this.askUploads(go);
@@ -6314,7 +6369,7 @@ export class AppUI {
   /** The board an event's 🏆 opens: the Expert one when Expert is what Play plays; the Rift Echo, the hour's game's. */
   private boardOfEvent(ev: EventDef): string | undefined {
     const home = ev.echo ? homeEvent(echoGame()) : ev;
-    return boardFor(home.id, ev.kind === 'minigame' && this.game.playsExpert(ev.id))?.id;
+    return boardFor(home.id, ev.kind === 'minigame' && this.game.playsExpert(ev.id), this.songOf(home))?.id;
   }
 
   /**
@@ -6370,7 +6425,7 @@ export class AppUI {
     // The games on offer: each minigame played at least once, ever (one entry for its two boards; never-played games
     // stay hidden, and a Regression doesn't hide them again), then Boss Rush once it's open.
     const rushOpen = g.hasRegFlag('bossRush') || BOARDS.some((b) => b.low && g.state.events[b.event]?.best);
-    const bases = BOARDS.filter((b) => !b.expert && (eventDef(b.event).kind === 'rush' ? rushOpen : !!g.state.events[b.event]?.played));
+    const bases = BOARDS.filter((b) => !b.expert && !b.song && (eventDef(b.event).kind === 'rush' ? rushOpen : !!g.state.events[b.event]?.played));
     // Expert boards only once that game's Expert version is open.
     const expertOk = (b: Board) => !b.expert || g.expertUnlocked(b.event);
     const asked = boardDef(boardId ?? '');
@@ -6416,18 +6471,29 @@ export class AppUI {
 
     const drawPick = () => {
       const base = cur.expert ? cur.id.slice(0, -2) : cur.id;
+      // Ba'al's songs each have boards of their own (those open to you, or played).
+      const songs = eventDef(cur.event).minigame === 'pixieSerenade' ? SONGS.filter((s) => g.songOpen(s.id)) : [];
+      const song = cur.song ?? 'magicTemple';
       const mg = !!eventDef(cur.event).minigame && g.expertUnlocked(cur.event);
       // The game: its icon and name, an arrow to the list of games (lbGamePicker).
       const icon = this.eventIcon(eventDef(cur.event), 'ec-icon');
       pick.innerHTML = `<button type="button" class="lb-game">${icon.html}<b class="lb-game-name">${esc(eventDef(cur.event).name)}</b><span class="lb-arrow">›</span></button>
+        ${songs.length > 1 ? `<div class="segmented lb-songs">${songs.map((s) => `<button type="button" data-s="${s.id}" class="${s.id === song ? 'on' : ''}">${s.name}</button>`).join('')}</div>` : ''}
         ${mg ? `<div class="segmented lb-mode"><button type="button" data-x="0" class="${cur.expert ? '' : 'on'}">${tx('leaderboard.normal')}</button><button type="button" data-x="1" class="${cur.expert ? 'on' : ''}">${tx('leaderboard.expert')}</button></div>` : ''}
         <div class="subtabs lb-periods">${(['day', 'week', 'all'] as Period[]).map((p) => `<button type="button" data-p="${p}" class="${p === per ? 'on' : ''}">${tx(`leaderboard.${p}`)}</button>`).join('')}</div>
         <small class="lb-resets"></small>`;
       icon.draw($('.lb-game', pick));
       $('.lb-game', pick).addEventListener('click', () =>
-        this.lbGamePicker(bases, base, (id) => {
+        this.lbGamePicker(bases, cur.song ? boardFor(cur.event)!.id : base, (id) => {
           const x = boardDef(`${id}-x`);
           cur = boardDef(cur.expert && x && expertOk(x) ? `${id}-x` : id)!;
+          drawPick();
+          void drawList();
+        }),
+      );
+      pick.querySelectorAll<HTMLElement>('.lb-songs button').forEach((b) =>
+        b.addEventListener('click', () => {
+          cur = boardFor(cur.event, cur.expert, b.dataset.s as SongId)!;
           drawPick();
           void drawList();
         }),
@@ -9785,7 +9851,7 @@ function rankStars(n: number, of = 3): string {
 
 
 /** A finished minigame play, for what follows it closing (its target pick, the leaderboard question, its board). */
-type Played = { home: string; expert: boolean; score: number; ev: EventDef; aim: boolean; hunt: boolean };
+type Played = { home: string; expert: boolean; score: number; song?: SongId; ev: EventDef; aim: boolean; hunt: boolean };
 
 /** A minigame's pay: its gold, and paid in offline gains, how long of them and the most of what they brought. */
 function rewardText(r: MinigamePay): string {

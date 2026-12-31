@@ -142,6 +142,9 @@ import {
   homeEvent,
   MINIGAME_BUFFS,
   minigameStars,
+  parOf,
+  songDef,
+  type SongId,
   type MinigameId,
   ENERGY_MAX,
   ENERGY_REGEN,
@@ -343,7 +346,7 @@ export type GameEvent =
   /** Materials a kill on the field dropped (for the battlefield's pick-up pop-ups). */
   | { type: 'gains'; materials: Partial<Record<MaterialId, number>> }
   /** A finished minigame play or Boss Rush, for the leaderboards: its score (a time in seconds, for a timed rush). */
-  | { type: 'score'; event: string; expert: boolean; score: number };
+  | { type: 'score'; event: string; expert: boolean; score: number; /** The Pixie Serenade's song. */ song?: SongId };
 
 /** Wilhelm's two weapon slots: 'long' is his primary weapon, 'short' the secondary he fires while it reloads. */
 /** Which of a Hunter's skill trees: their first, or the one they grow after ascending. */
@@ -2280,13 +2283,13 @@ export class Game {
   }
 
   /** What a play of a minigame adds to its buff for a score (nothing for a score of 0). */
-  buffGain(mg: MinigameId, id: string, score: number, expert = false): number {
+  buffGain(mg: MinigameId, id: string, score: number, expert = false, song?: SongId): number {
     const b = MINIGAME_BUFFS[mg];
     const def = eventDef(id);
-    const par = def.rewards?.par ?? 1;
+    const par = parOf(def, song);
     if (score <= 0) return 0;
     // An Expert play fills more: as a normal play at 1 to 3 stars, then on up to ×3 at 5.
-    const k = expert ? Math.max(0.5, 0.5 * (1 + this.starsFor(id, score, true))) : Math.max(0.5, Math.min(1.5, score / par));
+    const k = expert ? Math.max(0.5, 0.5 * (1 + this.starsFor(id, score, true, song))) : Math.max(0.5, Math.min(1.5, score / par));
     // The Rift Echo: twice the time, or twice the charges.
     const echo = def.echo ? ECHO_MULT : 1;
     if (b.kind === 'timed') return b.per * k * this.premiumMult('buffTime') * echo;
@@ -2296,8 +2299,8 @@ export class Game {
     return (Math.max(1, Math.round(b.per * k)) + extra) * echo;
   }
 
-  private fillBuff(mg: MinigameId, id: string, score: number, expert = false): void {
-    const add = this.buffGain(mg, id, score, expert);
+  private fillBuff(mg: MinigameId, id: string, score: number, expert = false, song?: SongId): void {
+    const add = this.buffGain(mg, id, score, expert, song);
     if (add <= 0) return;
     // A Rift Echo play can fill a tank to twice its usual cap, and a timed one works at double strength for its time.
     const echo = eventDef(id).echo;
@@ -3619,19 +3622,20 @@ export class Game {
    * instead (`away` seconds of them, materials and all: see finishMinigame). Points past the top star's score pay a
    * `past` share, in a game that sets one (Norm's Stampede, whose runs go on for minutes).
    */
-  minigameReward(id: string, score: number, expert = false): { gold: number; away?: number } {
+  minigameReward(id: string, score: number, expert = false, song?: SongId): { gold: number; away?: number } {
     const def = eventDef(id);
     const r = def.rewards;
     if (!r || score <= 0) return { gold: 0 };
     const ex = expert ? EXPERT_MULT : 1;
-    const stars = minigameStars(def, expert);
+    const par = parOf(def, song);
+    const stars = minigameStars(def, expert, song);
     const over = Math.max(0, score - stars[stars.length - 1]);
     const points = score - over * (1 - (r.past ?? 1));
     const top = this.unlockedAreas[this.unlockedAreas.length - 1];
-    const floor = Math.max(this.areaStats(def.area).gold, this.areaStats(top).gold) * GUARDIAN_GOLD_MULT * r.gold * points;
-    const income = this.goldPerSecond() * (def.area === top ? MINIGAME_INCOME_NEW : MINIGAME_INCOME) * (points / r.par);
+    const floor = Math.max(this.areaStats(def.area).gold, this.areaStats(top).gold) * GUARDIAN_GOLD_MULT * r.gold * points * (r.par / par);
+    const income = this.goldPerSecond() * (def.area === top ? MINIGAME_INCOME_NEW : MINIGAME_INCOME) * (points / par);
     const mult = (def.echo ? ECHO_MULT : 1) * ex;
-    const away = MINIGAME_AWAY * (points / r.par) * mult;
+    const away = MINIGAME_AWAY * (points / par) * mult;
     const gains = this.goldPerSecond() * OFFLINE_EFFICIENCY * this.dream * away;
     const gold = Math.max(floor, income) * mult;
     return gains > gold ? { gold: gains, away } : { gold };
@@ -3728,8 +3732,30 @@ export class Game {
   private earningsLog = new EarningsLog();
 
   /** Stars (0 to 3) a minigame score earns. */
-  starsFor(id: string, score: number, expert = false): number {
-    return score > 0 ? minigameStars(eventDef(id), expert).filter((t) => score >= t).length : 0;
+  starsFor(id: string, score: number, expert = false, song?: SongId): number {
+    return score > 0 ? minigameStars(eventDef(id), expert, song).filter((t) => score >= t).length : 0;
+  }
+
+  // ---- Ba'al's songs (the Pixie Serenade's) ----
+
+  /** A song's open once you've reached its area, in this run or one before (you've been everywhere once you regress). */
+  songOpen(id: SongId): boolean {
+    return id === 'magicTemple' || this.state.regression.runs > 0 || this.isAreaUnlocked(songDef(id).area);
+  }
+
+  /** The song the next Pixie Serenade plays: the last one picked. */
+  get songPick(): SongId {
+    return this.songOpen(this.state.songs.pick) ? this.state.songs.pick : 'magicTemple';
+  }
+
+  pickSong(id: SongId): void {
+    if (this.songOpen(id)) this.state.songs.pick = id;
+  }
+
+  /** A song's best score (0 if never played). */
+  songBest(id: SongId, expert = false): number {
+    const st = this.state.events[homeEvent('pixieSerenade').id];
+    return (id === 'magicTemple' ? (expert ? st?.bestExpert : st?.best) : this.state.songs[expert ? 'bestExpert' : 'best'][id]) ?? 0;
   }
 
   // ---- Expert buffs (EXPERT_BUFFS): earned by Expert plays, on top of the minigame's own buff ----
@@ -3846,9 +3872,10 @@ export class Game {
    * `pickHunt`: Wilhelm's Hunt waits for its Guardian to be picked (the game screen asks once it closes, then calls
    * wilhelmHunt); otherwise it goes after the one picked last. `hunt` says it's waiting.
    */
-  finishMinigame(id: string, score: number, expert = false, pickHunt = false): MinigamePay {
+  finishMinigame(id: string, score: number, expert = false, pickHunt = false, songPlayed?: SongId): MinigamePay {
     this.minigameStart = null;
-    const reward: MinigamePay = this.minigameReward(id, score, expert);
+    const song = eventDef(id).minigame === 'pixieSerenade' ? (songPlayed ?? 'magicTemple') : undefined;
+    const reward: MinigamePay = this.minigameReward(id, score, expert, song);
     let hunt = false;
     const s = this.state;
     if (reward.away) Object.assign(reward, this.skipTime(reward.away));
@@ -3858,11 +3885,11 @@ export class Game {
     }
     if (score > 0) {
       this.completeEvent(id);
-      this.questEvent(id, this.starsFor(id, score, expert));
+      this.questEvent(id, this.starsFor(id, score, expert, song));
     }
     // Item Prestige: every play counts toward the minigame feats (its plays, stars and points), whatever's worn.
     const mgDef = eventDef(id);
-    if (mgDef.minigame) this.prestigeMinigame(mgDef.minigame, this.starsFor(id, score, expert), score);
+    if (mgDef.minigame) this.prestigeMinigame(mgDef.minigame, this.starsFor(id, score, expert, song), score);
     // Kargesh's and Marceline's minigames: a blessing on the next Refine / Enchant, by score (the better one stays).
     const def = eventDef(id);
     if (def.blessing) {
@@ -3870,10 +3897,10 @@ export class Game {
       if (tier > 0) s.blessings[def.blessing.kind] = Math.max(this.blessingCharges(def.blessing.kind) > 0 ? s.blessings[def.blessing.kind] : 0, tier);
     }
     const blessed = def.minigame ? this.buffLeft(def.minigame) : 0;
-    if (def.minigame) this.fillBuff(def.minigame, id, score, expert);
+    if (def.minigame) this.fillBuff(def.minigame, id, score, expert, song);
     // An Expert play also earns its Expert buff, by its stars (a timed one: the latest play's stars set its strength).
     const eb = def.minigame && expert ? EXPERT_BUFFS[def.minigame] : undefined;
-    const xs = eb ? this.starsFor(id, score, true) : 0;
+    const xs = eb ? this.starsFor(id, score, true, song) : 0;
     if (eb && xs > 0) {
       const mg = def.minigame!;
       if (eb.kind === 'timed') s.expertBuffs[mg] = { left: Math.min(EXPERT_BUFF_CAP, this.expertLeft(mg) + EXPERT_BUFF_PER * xs), stars: xs };
@@ -3882,12 +3909,20 @@ export class Game {
         else this.wilhelmHunt(this.expertTarget(mg) as AreaId);
       }
       // Immaculate Blessings: as many of the blessing's charges as the play earned.
-      else if (def.blessing) this.addExpertCharges(mg, Math.max(this.buffGain(mg, id, score, expert), this.buffLeft(mg) - blessed));
+      else if (def.blessing) this.addExpertCharges(mg, Math.max(this.buffGain(mg, id, score, expert, song), this.buffLeft(mg) - blessed));
       else this.addExpertCharges(mg, mg === 'highOrLow' ? EXPERT_LUCKY_CHARGES * xs : EXPERT_CHARGES[xs]);
     }
-    if (score > 0) this.emit({ type: 'score', event: def.echo && def.minigame ? homeEvent(def.minigame).id : id, expert, score });
+    if (score > 0) this.emit({ type: 'score', event: def.echo && def.minigame ? homeEvent(def.minigame).id : id, expert, score, ...(song ? { song } : {}) });
     const st = s.events[id];
     if (st) st.played = true;
+    // Every song but the first keeps its own best scores.
+    if (song && song !== 'magicTemple') {
+      const best = s.songs[expert ? 'bestExpert' : 'best'];
+      if (score > 0) best[song] = Math.max(best[song] ?? 0, score);
+      if (def.echo) s.events[homeEvent('pixieSerenade').id].played = true;
+      if (hunt) reward.hunt = true;
+      return reward;
+    }
     if (st && expert) st.bestExpert = Math.max(st.bestExpert ?? 0, score);
     else if (st) st.best = Math.max(st.best ?? 0, score);
     // A Rift Echo score is also that game's own score (its best and star rank).

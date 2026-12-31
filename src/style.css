@@ -1896,6 +1896,87 @@ button {
   font-size: 1.15em;
   margin: 0 0 6px;
 }
+/* Something to pick (the Pixie Serenade's songs), on the intro card and its Details page: a row for each. */
+.mg-choices,
+.ed-songs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mg-choices {
+  margin: 8px 0 6px;
+}
+.mg-choice {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--fg);
+  background: var(--c3);
+  border: 2px solid var(--line);
+  cursor: pointer;
+}
+.mg-choice .sg-name {
+  font-weight: 800;
+}
+.mg-choice small {
+  color: inherit;
+  opacity: 0.8;
+}
+.mg-choice.on {
+  border-color: var(--gold, #ffd84a);
+  box-shadow: inset 0 0 0 1px var(--gold, #ffd84a), 0 0 8px rgba(255, 205, 70, 0.55);
+}
+.mg-choice:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.mg-choice:disabled small {
+  grid-column: 2 / 4;
+}
+/* On the smallest phones, a tighter card. */
+@media (max-height: 640px) and (orientation: portrait) {
+  .mg-card:has(.mg-choices) {
+    padding: 10px 12px;
+    gap: 5px;
+  }
+  .mg-choices {
+    margin: 2px 0;
+    gap: 4px;
+  }
+  .mg-choice {
+    min-height: 38px;
+    padding: 3px 8px;
+  }
+}
+/* On a short, wide screen: side by side, in a wider card. */
+body.landscape .mg-card:has(.mg-choices) {
+  max-width: 660px;
+}
+body.landscape .mg-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 6px 0 2px;
+}
+body.landscape .mg-choices > b {
+  grid-column: 1 / 4;
+}
+body.landscape .mg-choices .mg-choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px 8px;
+  padding: 4px 6px;
+  text-align: center;
+}
+body.landscape .mg-choices .sg-name {
+  flex: 1 0 100%;
+}
 /* The Expert switch beside Play (once the area is Unbound): dim while off; gold, glowing, while on. */
 .ev-foot .ev-expert {
   min-width: 0;
@@ -5447,6 +5528,8 @@ body.mg-open > :not(.minigame, .modal, .toast) {
    left and lapping a little over the next. */
 .mg-rankup {
   display: flex;
+  /* (Its stars' own order stays its own: they don't rise over the cards.) */
+  isolation: isolate;
   margin-left: 3px;
 }
 .mg-rs {

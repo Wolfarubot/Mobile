@@ -10,7 +10,7 @@
  *
  * Pure data and maths: the online side is src/ui/leaderboard.ts.
  */
-import { EVENTS, eventDef, type MinigameId } from './balance';
+import { EVENTS, eventDef, type MinigameId, parOf, SONGS, type SongId } from './balance';
 
 export type Period = 'day' | 'week' | 'all';
 export const PERIODS: Period[] = ['day', 'week', 'all'];
@@ -26,11 +26,16 @@ export interface Board {
   /** The bounds a score must sit in to be accepted. */
   min: number;
   max: number;
+  /** The Pixie Serenade's song it's for (its first song's boards are the game's own, from before it had others). */
+  song?: SongId;
 }
 
 /** Games that took over another's id, but whose scores aren't the old one's: they have boards of their own. */
 const NEW_BOARDS: Partial<Record<MinigameId, string>> = { shootingGallery: 'ricochet', icebreaker: 'spiritSlide', clockworkTower: 'golemWorks', meteorBounce: 'normStampede' };
 const boardId = (mg: MinigameId): string => NEW_BOARDS[mg] ?? mg;
+
+/** The other songs' boards. */
+const SONG_BOARDS: Partial<Record<SongId, string>> = { pyramid: 'pixiePyramid', theEvilOne: 'pixieEvilOne' };
 
 /** A score past every star by this much is out of reach (the boards' cap). */
 const CAP_OVER_STARS = 20;
@@ -41,8 +46,8 @@ function minigameBoards(): Board[] {
   const out: Board[] = [];
   for (const ev of EVENTS) {
     if (ev.kind !== 'minigame' || ev.echo || !ev.minigame) continue;
-    const top = (expert: boolean) => {
-      const par = expert ? (ev.blessing ? ev.blessing.tiers[1] : (ev.rewards?.par ?? 1)) * 2.75 : ev.blessing ? Math.max(...ev.blessing.tiers) : (ev.rewards?.par ?? 1) * 1.5;
+    const top = (expert: boolean, song?: SongId) => {
+      const par = expert ? (ev.blessing ? ev.blessing.tiers[1] : parOf(ev, song)) * 2.75 : ev.blessing ? Math.max(...ev.blessing.tiers) : parOf(ev, song) * 1.5;
       // Rounded up to a round number, so the database rules read cleanly.
       const cap = par * (LONG_RUNS[ev.minigame!] ?? CAP_OVER_STARS);
       const step = 10 ** Math.floor(Math.log10(cap));
@@ -51,6 +56,11 @@ function minigameBoards(): Board[] {
     const id = boardId(ev.minigame);
     out.push({ id, event: ev.id, expert: false, low: false, min: 1, max: top(false) });
     out.push({ id: `${id}-x`, event: ev.id, expert: true, low: false, min: 1, max: top(true) });
+    if (ev.minigame !== 'pixieSerenade') continue;
+    for (const { id: song } of SONGS) {
+      const sid = SONG_BOARDS[song];
+      if (sid) for (const expert of [false, true]) out.push({ id: expert ? `${sid}-x` : sid, event: ev.id, expert, low: false, min: 1, max: top(expert, song), song });
+    }
   }
   return out;
 }
@@ -69,11 +79,12 @@ const BY_ID = new Map(BOARDS.map((b) => [b.id, b]));
 export const boardDef = (id: string): Board | undefined => BY_ID.get(id);
 
 /** The board a finished play goes on: a minigame's (the Rift Echo's go on the game it's playing), or a Boss Rush event's. */
-export function boardFor(eventId: string, expert = false): Board | undefined {
+export function boardFor(eventId: string, expert = false, song?: SongId): Board | undefined {
   const ev = eventDef(eventId);
   if (ev?.kind === 'rush') return BY_ID.get(ev.id);
   if (ev?.kind !== 'minigame' || !ev.minigame) return undefined;
-  return BY_ID.get(expert ? `${boardId(ev.minigame)}-x` : boardId(ev.minigame));
+  const id = (song && ev.minigame === 'pixieSerenade' && SONG_BOARDS[song]) || boardId(ev.minigame);
+  return BY_ID.get(expert ? `${id}-x` : id);
 }
 
 /** A minigame's two boards. */

@@ -12,6 +12,8 @@ import {
   EVENTS,
   MINIGAME_BUFFS,
   type MinigameId,
+  SONGS,
+  type SongId,
   type Quest,
   PREMIUM_IDS,
   BOOST_IDS,
@@ -430,6 +432,8 @@ export interface GameState {
   expertBuffs: Partial<Record<MinigameId, { left: number; stars: number }>>;
   /** Divine abilities: seconds until each piece's is ready (by its uid), and the pieces held for a tap. */
   divine: { cd: Record<string, number>; hold: number[] };
+  /** The Pixie Serenade's songs: the one last picked, and the best scores on each but Magic Temple (whose are the event's). */
+  songs: { pick: SongId; best: Partial<Record<SongId, number>>; bestExpert: Partial<Record<SongId, number>> };
   /** What each aimable Expert buff is aimed at (a monster, or an area), kept between plays. */
   expertTargets: Partial<Record<MinigameId, string>>;
   /** Seconds a timed buff works at double strength (from a Rift Echo play). */
@@ -571,6 +575,7 @@ export function newGame(now = Date.now()): GameState {
     buffs: {},
     expertBuffs: {},
     divine: { cd: {}, hold: [] },
+    songs: { pick: 'magicTemple', best: {}, bestExpert: {} },
     expertTargets: {},
     echo: {},
     gems: 0,
@@ -1039,6 +1044,14 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       for (const [k, v] of Object.entries(d.cd ?? {})) if (typeof v === 'number' && Number.isFinite(v) && v > 0) cd[k] = v;
       const hold = Array.isArray(d.hold) ? d.hold.filter((u): u is number => typeof u === 'number') : [];
       return { cd, hold };
+    })(),
+    songs: (() => {
+      const s = (data.songs ?? {}) as { pick?: unknown; best?: unknown; bestExpert?: unknown };
+      const bests = (v: unknown) => Object.fromEntries(SONGS.flatMap(({ id }) => {
+        const n = (v as Record<string, unknown> | undefined)?.[id];
+        return id !== 'magicTemple' && typeof n === 'number' && Number.isFinite(n) && n > 0 ? [[id, n]] : [];
+      })) as Partial<Record<SongId, number>>;
+      return { pick: SONGS.find((d) => d.id === s.pick)?.id ?? 'magicTemple', best: bests(s.best), bestExpert: bests(s.bestExpert) };
     })(),
     expertTargets: (() => {
       const b = (data.expertTargets ?? {}) as Record<string, unknown>;

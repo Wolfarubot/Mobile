@@ -15,7 +15,7 @@ import { txt } from '../core/textRegistry';
 import './texts';
 import { ACCOUNTS_READY, currentUser, firebaseApp, onAccountChange, onBeforeDelete } from './account';
 import { BOARDS, PERIODS, boardDef, boardFor, boardKey, boardName, better, periodEnds, periodKey, validScore, type Board, type Period } from '../core/leaderboards';
-import { eventDef } from '../core/balance';
+import { eventDef, songDef, type SongId } from '../core/balance';
 import type { GameState } from '../core/state';
 
 /** How many places a board shows. */
@@ -61,7 +61,7 @@ export const uploadsOn = (): boolean => hooks?.state().settings.lbUpload === tru
 export const onBoards = (): boolean => signedIn() && uploadsOn();
 
 /** Plays finished while uploads were off or undecided this session (each board's best), sent if they're turned on. */
-const held = new Map<string, { eventId: string; expert: boolean; score: number }>();
+const held = new Map<string, { eventId: string; expert: boolean; score: number; song?: SongId }>();
 
 /** Your name on the boards (null while signed out). */
 export function myBoardName(): string | null {
@@ -138,13 +138,13 @@ async function put(uid: string, board: Board, period: Period, score: number, for
 }
 
 /** A finished play (from the game's 'score' event): up on every board period it beats. */
-export function submitScore(eventId: string, expert: boolean, score: number): void {
+export function submitScore(eventId: string, expert: boolean, score: number, song?: SongId): void {
   const uid = uidNow();
-  const board = boardFor(eventId, expert);
+  const board = boardFor(eventId, expert, song);
   if (!board || !validScore(board, score)) return;
   if (!uid || !uploadsOn()) {
     const h = held.get(board.id);
-    if (!h || better(board, score, h.score)) held.set(board.id, { eventId, expert, score });
+    if (!h || better(board, score, h.score)) held.set(board.id, { eventId, expert, score, song });
     return;
   }
   const before = pending.get(board.id) ?? Promise.resolve();
@@ -159,7 +159,7 @@ function savedBests(s: GameState): Array<[Board, number]> {
   const out: Array<[Board, number]> = [];
   for (const b of BOARDS) {
     const st = s.events[b.event];
-    const v = b.expert ? st?.bestExpert : st?.best;
+    const v = b.song ? s.songs[b.expert ? 'bestExpert' : 'best'][b.song] : b.expert ? st?.bestExpert : st?.best;
     if (typeof v === 'number' && Number.isFinite(v) && validScore(b, Math.round(v))) out.push([b, Math.round(v)]);
   }
   return out;
@@ -169,7 +169,7 @@ function savedBests(s: GameState): Array<[Board, number]> {
 async function backfill(uid: string): Promise<void> {
   if (!uploadsOn()) return;
   // Plays from this session before uploads were on (or before signing in): today's and this week's boards too.
-  for (const [, h] of held) submitScore(h.eventId, h.expert, h.score);
+  for (const [, h] of held) submitScore(h.eventId, h.expert, h.score, h.song);
   held.clear();
   for (const [b, v] of savedBests(hooks!.state())) await put(uid, b, 'all', v).catch(() => false);
 }
@@ -184,8 +184,8 @@ export function setUploads(on: boolean): void {
 }
 
 /** Where a score places on a board today, this week and all-time (your own entry counts only if it's better). */
-export async function scoreRanks(eventId: string, expert: boolean, score: number): Promise<Record<Period, number> | null> {
-  const board = boardFor(eventId, expert);
+export async function scoreRanks(eventId: string, expert: boolean, score: number, song?: SongId): Promise<Record<Period, number> | null> {
+  const board = boardFor(eventId, expert, song);
   if (!board || !ACCOUNTS_READY || !validScore(board, score)) return null;
   await pending.get(board.id)?.catch(() => {});
   const { fs, db } = await store();
@@ -257,7 +257,7 @@ export async function loadBoard(boardId: string, period: Period): Promise<BoardV
 export function boardTitle(boardId: string): string {
   const b = boardDef(boardId);
   if (!b) return boardId;
-  return `${eventDef(b.event).name}${b.expert ? txt('leaderboard.boardTitle.expert') : ''}`;
+  return `${eventDef(b.event).name}${b.song ? ` · ${songDef(b.song).name}` : ''}${b.expert ? txt('leaderboard.boardTitle.expert') : ''}`;
 }
 
 /** Starts the boards: backfills an account's records when it signs in on this device. */

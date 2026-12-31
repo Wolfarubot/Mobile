@@ -2680,6 +2680,14 @@ section("Screens", 'runeMatch.tap', "Tap (tap)", {
 section("Screens", 'runeMatch.draw', "Draw (draw)", {
     rememberThem: "Remember them…",
 }, { label: 'Text' });
+section("Screens", 'song', "Ba'al's songs (song)", {
+    title: "Song",
+    medium: "Medium",
+    hard: "Hard",
+    veryHard: "Very hard",
+    locked: "Reach the {area}",
+    learnt: "🎵 New song for {game}: {song}!",
+}, { vars: { area: "the area that opens it", game: "Ba'al's Pixie Serenade", song: "the song's name" }, label: 'Text' });
 section("Screens", 'ricochet', "Wilhelm's Ricochet (ricochet)", {
     left: "{n} left",
     drag: "Drag to aim",
