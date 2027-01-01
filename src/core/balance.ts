@@ -159,7 +159,7 @@ export interface EventDef {
   unlockArchetype?: Archetype;
   /** Seconds it lasts (a Guardian gives you GUARDIAN_TIME once it appears). */
   duration: number;
-  /** Swarm: the damage types it can be harnessed for: surviving it gives one Attunement, of the one picked. */
+  /** Swarm: the damage types it can be harnessed for: surviving it finishes one Attunement of theirs. */
   holds?: DamageType[];
   /** Swarm: only this archetype spawns, with spawn rate and speed multiplied. */
   archetype?: Archetype;
@@ -6736,8 +6736,9 @@ export const totemId = (area: AreaId, unbound = false): ItemId | null => (area =
 /** The most of one Attunement you can hold. */
 export const MAX_ATTUNEMENTS = 99;
 /**
- * An Attunement: one for each damage type, harnessed by surviving a swarm in an area that holds it (see AREA_SWARMS) and
- * used up on one weapon, which takes on its type in place of its own (see pieceDef).
+ * An Attunement: one for each damage type. Crafted (from the drops of the first area whose swarm holds its element, once that
+ * swarm is open), then finished by harnessing the element: surviving a swarm that holds it (see AREA_SWARMS). Then it's used
+ * up on one weapon, which takes on its type in place of its own (see pieceDef).
  */
 export interface AttunementDef {
   id: `${DamageType}Attunement`;
@@ -6745,20 +6746,22 @@ export interface AttunementDef {
   name: string;
   icon: string;
   sprite: string;
+  rarity: Rarity;
+  recipe: Partial<Record<BaseMaterialId, number>>;
 }
-const attunement = (attunes: DamageType, name: string, sprite: string): AttunementDef => ({ id: `${attunes}Attunement`, attunes, name, icon: '🔮', sprite: `rpg-items/${sprite}` });
-/** In the order their areas come. */
+const attunement = (attunes: DamageType, name: string, sprite: string, rarity: Rarity, recipe: AttunementDef['recipe']): AttunementDef => ({ id: `${attunes}Attunement`, attunes, name, icon: '🔮', sprite: `rpg-items/${sprite}`, rarity, recipe });
+/** In the order their areas come. Each takes a few minutes' hunting there (the swarm's energy is the real cost). */
 export const ATTUNEMENTS: readonly AttunementDef[] = [
-  attunement('fire', 'Fire Attunement', '138'),
-  attunement('acid', 'Acid Attunement', '058'),
-  attunement('physical', 'Physical Attunement', '118'),
-  attunement('decay', 'Decay Attunement', '158'),
-  attunement('radiant', 'Radiant Attunement', '218'),
-  attunement('void', 'Void Attunement', '198'),
-  attunement('lightning', 'Lightning Attunement', '258'),
-  attunement('frost', 'Frost Attunement', '038'),
-  attunement('poison', 'Poison Attunement', '178'),
-  attunement('arcane', 'Arcane Attunement', '238'),
+  attunement('fire', 'Fire Attunement', '138', 'common', { goo: 20, twig: 10 }),
+  attunement('acid', 'Acid Attunement', '058', 'common', { goo: 25, scrap: 6 }),
+  attunement('physical', 'Physical Attunement', '118', 'common', { beastBone: 6, bearClaw: 4 }),
+  attunement('decay', 'Decay Attunement', '158', 'uncommon', { spore: 24, thorn: 6 }),
+  attunement('radiant', 'Radiant Attunement', '218', 'uncommon', { dust: 12, unicornHorn: 3 }),
+  attunement('void', 'Void Attunement', '198', 'rare', { undeadFeather: 60, string: 20 }),
+  attunement('lightning', 'Lightning Attunement', '258', 'veryRare', { darkClaw: 120, gloom: 40 }),
+  attunement('frost', 'Frost Attunement', '038', 'veryRare', { demonBone: 120, demonWing: 50 }),
+  attunement('poison', 'Poison Attunement', '178', 'legendary', { ore: 160, scale: 30 }),
+  attunement('arcane', 'Arcane Attunement', '238', 'exotic', { fur: 250, frost: 60 }),
 ];
 export const attunementDef = (type: DamageType): AttunementDef => ATTUNEMENTS.find((a) => a.attunes === type)!;
 
@@ -6895,8 +6898,8 @@ export function starsFromLevel(levels: number[], level: number, recipe: Partial<
  * fast, at least SWARM_SPAWN times as many a second as the area usually has (and at least 10 a second of its first
  * monster). It unlocks after slaying that many of
  * them there, and its Guardian Challenge waits until it has been survived once.
- * Surviving one harnesses one Attunement, of the type picked among the two or three it `holds` (Game.harnessPick): some are
- * for the monsters about, some for the areas ahead, so nobody has to go far back for one. Every Guardian is weak to one harnessed in its area or before.
+ * Surviving one harnesses the element of one Attunement you've crafted, of the two or three types it `holds` (Game.harness): some
+ * are for the monsters about, some for the areas ahead, so nobody has to go far back for one. Every Guardian is weak to one harnessed in its area or before.
  */
 /** A swarm brings at least this many times the monsters a second its area usually has (all of its archetype). */
 export const SWARM_SPAWN = 3;
@@ -6910,7 +6913,7 @@ const AREA_SWARMS: Record<AreaId, { id: string; name: string; icon: string; arch
   mines: { id: 'koboldRaid', name: 'Kobold Raid', icon: '⛏️', archetype: 'humanoid', blurb: 'Every kobold in the Caverns comes yipping out at once. Survive against them for 60 seconds.', unlockKills: 125_000, holds: ['acid', 'poison'] },
   peaks: { id: 'wolfBlizzard', name: 'Wolf Blizzard', icon: '🐺', archetype: 'beast', blurb: 'Ice wolves and yetis howl down the mountain in a blizzard. Survive against them for 60 seconds.', unlockKills: 265_000, holds: ['arcane', 'frost'] },
   cliffs: { id: 'harpyStorm', name: 'Harpy Storm', icon: '🪶', archetype: 'beast', blurb: 'Harpies, owls and griffins dive from the sky. Survive against them for 60 seconds.', unlockKills: 68_000, holds: ['radiant', 'lightning'] },
-  fortress: { id: 'cloudburst', name: 'Cloudburst', icon: '☁️', archetype: 'slime', blurb: 'The clouds break open and cloudlings rain down. Survive against them for 60 seconds.', unlockKills: 125_000, holds: ['radiant', 'arcane'] },
+  fortress: { id: 'cloudburst', name: 'Cloudburst', icon: '☁️', archetype: 'slime', blurb: 'The clouds break open and cloudlings rain down. Survive against them for 60 seconds.', unlockKills: 125_000, holds: ['radiant', 'acid'] },
   meteors: { id: 'meteorShower', name: 'Meteor Shower', icon: '☄️', archetype: 'elemental', blurb: 'A meteor shower sends meteorites and comet wisps crashing in. Survive against them for 60 seconds.', unlockKills: 115_000, holds: ['frost', 'radiant'] },
   rift: { id: 'shadowTide', name: 'Shadow Tide', icon: '🌀', archetype: 'slime', blurb: 'The Rift spills over with shadow slimes. Survive against them for 60 seconds.', unlockKills: 480_000, holds: ['radiant', 'arcane'] },
 };

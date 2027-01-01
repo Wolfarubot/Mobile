@@ -11,12 +11,14 @@ import {
   areaEnemies,
   attunable,
   enemyDef,
+  enemyDrops,
   gearArea,
   gearDef,
   gearTypes,
   pieceDef,
   typeMult,
   type DamageType,
+  type MaterialId,
 } from '../src/core/balance';
 import { Game } from '../src/core/game';
 import { deserialize, newGame, serialize } from '../src/core/state';
@@ -50,7 +52,7 @@ describe('Attunements', () => {
       mines: ['acid', 'poison'],
       peaks: ['arcane', 'frost'],
       cliffs: ['radiant', 'lightning'],
-      fortress: ['radiant', 'arcane'],
+      fortress: ['radiant', 'acid'],
       meteors: ['frost', 'radiant'],
       rift: ['radiant', 'arcane'],
     });
@@ -72,42 +74,56 @@ describe('Attunements', () => {
     expect(missing).toBeLessThanOrEqual(1);
   });
 
-  it('are harnessed by surviving a swarm, and open Modify', () => {
+  it('are crafted once a swarm with their element is open, from the first area that has one', () => {
+    for (const a of ATTUNEMENTS) {
+      const first = AREAS.find((ar) => EVENTS.some((e) => e.area === ar.id && e.holds?.includes(a.attunes)))!;
+      const drops = areaEnemies(first.id).flatMap((e) => enemyDrops(e));
+      for (const m of Object.keys(a.recipe) as MaterialId[]) expect(drops, `${m} for ${a.id}`).toContain(m);
+    }
     const g = new Game(newGame(0), () => 0.5);
     const uid = armed(g, 'slimeSword');
+    Object.assign(g.state.materials, { goo: 65, twig: 20, scrap: 6 });
+    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid), g.canCraftAttunement('fire')]).toEqual([false, false, false, false]);
     g.state.bestiary.greenSlime.kills = 1000;
-    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid)]).toEqual([false, false, false]);
-    expect(g.swarmFor('fire')?.id).toBe('slimeSwarm');
-    expect(g.swarmFor('void')).toBeNull();
-    const got: DamageType[] = [];
-    g.on((e) => e.type === 'harnessed' && got.push(e.element));
-    expect(g.startEvent('slimeSwarm')).toBe(true);
-    for (let i = 0; i < 59; i++) g.tick(1);
-    expect(g.attunementsHeld('fire')).toBe(0);
-    for (let i = 0; i < 2; i++) g.tick(1);
-    // One Attunement: the swarm's first element until another is picked.
-    expect(got).toEqual(['fire']);
-    expect(g.state.attunements).toEqual({ fire: 1 });
-    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid)]).toEqual([true, true, true]);
-    const again = () => {
+    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid), g.canCraftAttunement('fire')]).toEqual([true, true, true, true]);
+    expect(g.attunementKnown('void')).toBe(false);
+    expect(g.craftAttunement('void')).toBe(false);
+    expect(g.craftAttunement('fire')).toBe(true);
+    expect([g.state.materials.goo, g.state.materials.twig]).toEqual([45, 10]);
+    // Crafted, but not ready until its element is harnessed.
+    expect([g.unharnessed('fire'), g.attunementsHeld('fire')]).toEqual([1, 0]);
+    expect(g.attune(uid, 'fire')).toBe(false);
+    expect(g.swarmsFor('fire').map((e) => e.id)).toEqual(['slimeSwarm']);
+    expect(g.canCraftAttunement('physical')).toBe(false);
+  });
+
+  it('are finished one a swarm, with an element picked from those crafted', () => {
+    const g = new Game(newGame(0), () => 0.5);
+    g.state.bestiary.greenSlime.kills = 1000;
+    const swarm = () => {
       g.state.energy = 5;
       expect(g.startEvent('slimeSwarm')).toBe(true);
       for (let i = 0; i < 61; i++) g.tick(1);
     };
-    // (Not one it doesn't hold.)
-    g.pickHarness('slimeSwarm', 'acid');
-    g.pickHarness('slimeSwarm', 'void');
-    expect(deserialize(serialize(g.state))!.harnessPick).toEqual({ slimeSwarm: 'acid' });
-    again();
-    expect(g.state.attunements).toEqual({ fire: 1, acid: 1 });
-    // No more than MAX_ATTUNEMENTS of one: another of its elements then, or none.
-    g.state.attunements.acid = MAX_ATTUNEMENTS;
-    again();
-    expect(g.state.attunements).toEqual({ fire: 2, acid: MAX_ATTUNEMENTS });
-    g.state.attunements = { fire: MAX_ATTUNEMENTS, acid: MAX_ATTUNEMENTS, physical: MAX_ATTUNEMENTS };
-    got.length = 0;
-    again();
-    expect(got).toEqual([]);
+    // Nothing crafted: nothing to harness.
+    swarm();
+    expect(g.state.harnessing).toEqual([]);
+    g.state.unharnessed = { fire: 1, acid: 2, void: 1 };
+    expect(g.harnessable('slimeSwarm')).toEqual(['fire', 'acid']);
+    expect(g.harness('slimeSwarm', 'fire')).toBe(false); // not survived yet
+    swarm();
+    expect(g.state.harnessing).toEqual(['slimeSwarm']);
+    // The pop-up waits, through a save.
+    const back = deserialize(serialize(g.state))!;
+    expect([back.harnessing, back.unharnessed]).toEqual([['slimeSwarm'], { fire: 1, acid: 2, void: 1 }]);
+    expect(g.harness('slimeSwarm', 'void')).toBe(false);
+    expect(g.harness('slimeSwarm', 'acid')).toBe(true);
+    expect([g.attunementsHeld('acid'), g.unharnessed('acid'), g.unharnessed('fire')]).toEqual([1, 1, 1]);
+    expect(g.harness('slimeSwarm', 'fire')).toBe(false); // one a swarm
+    // You can't hold more than MAX_ATTUNEMENTS of one, ready or not.
+    Object.assign(g.state.materials, { goo: 1000, twig: 1000 });
+    g.state.attunements.fire = MAX_ATTUNEMENTS - 1;
+    expect(g.craftAttunement('fire')).toBe(false);
   });
 
   it('turn a weapon Physical too, and a Physical one back to itself', () => {
@@ -167,7 +183,7 @@ describe('Attunements', () => {
   it('need the Attunement held, a weapon, and a type it isn’t already', () => {
     const g = new Game(newGame(0), () => 0.5);
     const uid = armed(g, 'slimeSword');
-    g.state.stats.swarms = 1;
+    g.state.bestiary.greenSlime.kills = 1000;
     expect(g.attune(uid, 'fire')).toBe(false);
     g.state.attunements.fire = 3;
     expect(g.attune(uid, 'fire')).toBe(true);

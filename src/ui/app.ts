@@ -102,6 +102,7 @@ import {
   attunable,
   pieceDef,
   attunementDef,
+  type AttunementDef,
   TOTEM_WIN_SEC,
   ITEMS,
   materialDef,
@@ -241,7 +242,7 @@ import { ACC_TAG_ICONS, TRINKET_TAG_ICONS, ARCHETYPE_TAG_ICONS, ARMOR_TAG_ICONS,
 
 type Tab = TabId;
 /** The one-time tips (see App.tips), as the envelope keeps them. */
-type TipId = 'events' | 'train' | 'wolf' | 'craft' | 'empower' | 'minigames' | 'quests' | 'feedback' | 'quickTrain' | 'salvage' | 'unbound' | 'attune';
+type TipId = 'events' | 'train' | 'wolf' | 'craft' | 'empower' | 'minigames' | 'quests' | 'feedback' | 'quickTrain' | 'salvage' | 'unbound';
 /** What treeView needs to draw and drive a skill or evolution tree. */
 interface TreeAdapter {
   nodes: TreeNode[];
@@ -752,7 +753,6 @@ export class AppUI {
         void scoreRanks(e.event, false, e.score).then((rk) => rk && this.toast(`${name}: ${this.rankLine(rk)}`));
       }
       else if (e.type === 'eventStart' || e.type === 'eventEnd' || e.type === 'guardianFail') this.refresh();
-      else if (e.type === 'harnessed') this.toast(txt('toast.attune.harnessed', { item: `${upgradeIcon(attunementDef(e.element))} <b>${attunementDef(e.element).name}</b>`, n: game.attunementsHeld(e.element) }), true);
       else if (e.type === 'swarmPaid') {
         this.toast(txt('toast.swarmPaid', { gold: `🪙 ${fmt(e.gold)}`, time: span(e.away) }));
         this.lootQuietUntil = performance.now() + 3000; // loot joins the pick-ups instead of covering it
@@ -917,7 +917,9 @@ export class AppUI {
     // First time here since the area became Unbound: shown once the battlefield can be seen, between events.
     if (fieldSeen && g.newlyUnbound && !g.eventRunning && !this.hooks.observing() && !this.revealing) this.unboundReveal();
     const tipReady = s.flags.welcome && !this.revealing && !this.preloading && !this.modalClose && !this.detail && performance.now() - this.lastPopup >= POPUP_GAP_MS;
-    if (tipReady) this.tips().find((t) => t.ready())?.show(false);
+    // A swarm survived with an Attunement to finish: pick its element before anything else.
+    if (g.state.harnessing.length && !this.modalClose && !this.detail && !this.picker && !this.preloading && !document.body.classList.contains('mg-open')) this.showHarness(g.state.harnessing[0]);
+    else if (tipReady) this.tips().find((t) => t.ready())?.show(false);
     // The envelope: tips that came due while you were away.
     const mailBtn = $('#mailBtn');
     mailBtn.classList.toggle('hidden', !s.mailbox.length);
@@ -2599,9 +2601,8 @@ export class AppUI {
     let slot: number | null = waiting?.slot ?? null;
     let last: number | null = null; // the slot just filled
     let anim: 'shake' | 'reveal' | null = null;
-    // The Attune screen: open or not, and the type picked there.
+    // The Elemental Attunement screen: open or not.
     let attuning = false;
-    let type: DamageType | null = null;
     const weapon = g.attuneOpen && attunable(gearDef(item.base));
     this.showSheet(txt('app.openModify.modify'), (body, closeSheet) => {
       const box = body.closest('.modal-box') as HTMLElement;
@@ -2622,13 +2623,13 @@ export class AppUI {
         buttons.innerHTML = '';
         const closeBtn = el('button', 'secondary', txt('app.draw.close'));
         buttons.appendChild(closeBtn);
-        if (attuning) return void this.attuneScreen({ uid, item, title, body, name, closeBtn, type, pick: (t) => ((type = t), draw()), done: () => ((gd = pieceDef(item)), (attuning = false), (type = null), draw(), this.sparkleName(body, gd)), back: () => ((attuning = false), draw()) });
+        if (attuning) return void this.elementScreen({ uid, item, title, body, name, closeBtn, done: () => ((gd = pieceDef(item)), (attuning = false), draw(), this.sparkleName(body, gd)), back: () => ((attuning = false), draw()) });
         if (screen === 'main') {
           title.textContent = txt('app.draw.modify2');
           body.innerHTML = `
             ${name}
             <p class="mod-item-sub"><b class="rarity-tag" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd)} · <span class="stars">${starsHtml(item.stars)}</span></p>
-            ${weapon ? `<div class="mod-type">${gearTypes(gd).map(damageTypeHtml).join('')}<button class="buy" data-attune>${txt('app.attune.action')}</button></div>` : ''}
+            ${weapon ? `<div class="filter-label">${txt('app.attune.element')}</div>${elementCard('button', gearTypes(gd)[0], 'open', '<b class="el-go">›</b>', 'data-attune')}` : ''}
             <div class="mod-slots${slots.length ? '' : ' hidden'}"><div class="filter-label">${txt('app.draw.modifiers')}</div>${slots
               .map((m, i) => {
                 const perfect = !!m && modPerfect(m);
@@ -2773,39 +2774,23 @@ export class AppUI {
   }
 
   /**
-   * Modify's Attune screen: a weapon's own type and each Attunement you hold or know how to make, how the one picked does
-   * against the monsters where the weapon fights, and the button that uses it up on the weapon (making one first if you
-   * hold none).
+   * Modify's Elemental Attunement screen: the weapon's element with Attune beside it, and every element you can craft (and
+   * the one it was made with) below. Attune lights up what can be done with each: an Attunement ready glows in its
+   * element's colour (tap it, and it's used), one you have the materials for glows silver over a dark card (tap to craft
+   * it), one crafted waits in its colour for a swarm (tap for which), and the rest stay dark (tap for what they take).
+   * Before that, tapping one says how it does where the weapon is fighting.
    */
-  private attuneScreen(o: { uid: number; item: GearItem; title: HTMLElement; body: HTMLElement; name: string; closeBtn: HTMLElement; type: DamageType | null; pick: (t: DamageType | null) => void; done: () => void; back: () => void }): void {
+  private elementScreen(o: { uid: number; item: GearItem; title: HTMLElement; body: HTMLElement; name: string; closeBtn: HTMLElement; done: () => void; back: () => void }): void {
     const g = this.game;
-    const { uid, item, type, body } = o;
+    const { uid, item, body } = o;
     const made = gearTypes(gearDef(item.base))[0];
     const now = gearTypes(pieceDef(item))[0];
     const who = g.wearerOf(uid)?.who;
     const area = who && who !== 'main' ? (g.areaOfHunter(who as Shooter) ?? g.area) : g.area;
-    o.title.textContent = txt('app.attune.action');
+    o.title.textContent = txt('app.attune.title');
     o.closeBtn.addEventListener('click', o.back);
-    const known = ATTUNEMENTS.filter((a) => a.attunes !== made && (g.attunementsHeld(a.attunes) > 0 || g.swarmFor(a.attunes))).map((a) => a.attunes);
-    const best = g.bestAttunement(item, known, area);
-    const at = type ?? now;
-    const chip = (t: DamageType) => {
-      const held = t === made ? '' : `<small>×${g.attunementsHeld(t)}</small>`;
-      const tag = t === best ? `<em>${txt('app.attune.best')}</em>` : t === made ? `<em class="made">${txt('app.attune.made')}</em>` : '';
-      return `<button type="button" class="attune-pick${t === at ? ' on' : ''}" data-t="${t}" aria-pressed="${t === at}" style="--dc:${DAMAGE_TYPES[t].color}">${dtIcon(t)} ${DAMAGE_TYPES[t].name}${held}${tag}</button>`;
-    };
-    const m = g.matchup([at], area);
-    const attuned = item.attuned ? DAMAGE_TYPES[item.attuned].name : '';
-    body.innerHTML = `
-      ${o.name}
-      <p class="mod-what">${txt('app.attune.what')}</p>
-      <div class="filter-label">${txt('app.attune.pick')}</div>
-      <div class="attune-picks">${[made, ...known].map(chip).join('')}</div>
-      ${known.length ? '' : `<p class="refine-note">${txt('app.attune.noneYet')}</p>`}
-      ${m.of ? `<p class="attune-line">${txt('app.attune.weakHere', { area: g.areaStats(area).name, n: m.strong, of: m.of, type: DAMAGE_TYPES[at].name })}${m.resisted ? ` ${txt('app.attune.resistHere', { r: m.resisted })}` : ''}</p>` : ''}`;
-    body.querySelectorAll<HTMLButtonElement>('.attune-pick').forEach((b) => b.addEventListener('click', () => o.pick(b.dataset.t as DamageType)));
-    if (at === now) return;
-    const go = el('button', 'buy attune-go') as HTMLButtonElement;
+    let armed = false;
+    let seen: DamageType = now;
     const finish = (said: 'toast.attune.done' | 'toast.attune.back') => {
       sfx('craft');
       this.hooks.save();
@@ -2813,38 +2798,135 @@ export class AppUI {
       this.toast(txt(said, { item: pieceDef(item).name }));
       this.refresh();
     };
-    if (at === made) {
-      // Back as it was made.
-      body.insertAdjacentHTML('beforeend', `<p class="attune-line">${txt('app.attune.backNote', { type: attuned })}</p>`);
-      go.textContent = txt('app.attune.back', { type: DAMAGE_TYPES[made].name });
-      go.addEventListener('click', () => g.clearAttunement(uid) && finish('toast.attune.back'));
-    } else {
-      const it = attunementDef(at);
-      const held = g.attunementsHeld(at);
-      // None held: the swarm to fight for one (`known` has only types whose swarm is open, or held).
-      const swarm = g.swarmFor(at);
-      if (attuned) body.insertAdjacentHTML('beforeend', `<p class="attune-line">${txt('app.attune.lose', { type: attuned })}</p>`);
-      const src = el('div', 'fc-cost mod-cost');
-      src.innerHTML = held
-        ? `<span class="mod-free">${upgradeIcon(it)} ${txt('app.attune.held', { item: it.name, n: held })}</span>`
-        : `<p class="attune-line">${upgradeIcon(it)} ${swarm ? txt('app.attune.from', { item: it.name, event: swarm.name, area: g.areaStats(swarm.area).name }) : ''}</p>`;
-      body.appendChild(src);
-      go.textContent = txt(held ? 'app.attune.action' : 'app.attune.goSwarm');
-      go.addEventListener('click', () => {
-        if (held) {
-          if (g.attune(uid, at)) finish('toast.attune.done');
-          return;
-        }
-        if (!swarm) return;
-        // (With this element picked there.)
-        g.pickHarness(swarm.id, at);
-        this.modalClose?.();
-        this.closePicker();
-        this.openEventDetail(swarm);
+    const draw = () => {
+      const types = ATTUNEMENTS.map((a) => a.attunes).filter((t) => t !== now && (t === made || g.attunementKnown(t)));
+      const best = g.bestAttunement(item, types, area);
+      const state = (t: DamageType) => (t === made || g.attunementsHeld(t) ? 'ready' : g.unharnessed(t) ? 'wait' : g.canCraftAttunement(t) ? 'craft' : 'short');
+      const note = { ready: '', wait: txt('app.attune.stateHarness'), craft: txt('app.attune.stateCraft'), short: txt('app.attune.stateShort') };
+      const card = (t: DamageType) => {
+        const st = state(t);
+        const held = g.attunementsHeld(t);
+        const word = t === made ? txt('app.attune.made') : armed ? note[st] : '';
+        return elementCard('button', t, `${armed ? `armed ${st}` : ''}${!armed && t === seen ? ' seen' : ''}`, `${held ? `<b class="el-n">×${held}</b>` : ''}${t === best ? `<em>${txt('app.attune.best')}</em>` : ''}`, `data-t="${t}"`, word);
+      };
+      const m = g.matchup([seen], area);
+      body.innerHTML = `
+        ${o.name}
+        <div class="el-now">${elementCard('div', now, 'chosen', '', '', txt(item.attuned ? 'app.attune.attuned' : 'app.attune.made'))}<button class="buy${armed ? ' secondary-btn' : ''} el-attune"${types.length ? '' : ' disabled'}>${txt(armed ? 'app.draw.cancel' : 'app.attune.action')}</button></div>
+        <div class="filter-label">${txt(armed ? 'app.attune.pick' : 'app.attune.elements')}</div>
+        <div class="el-grid">${types.map(card).join('')}</div>
+        ${types.length ? '' : `<p class="refine-note">${txt('app.attune.noneYet')}</p>`}
+        <p class="attune-line">${armed ? txt(item.attuned ? 'app.attune.armedLose' : 'app.attune.armed', { type: item.attuned ? DAMAGE_TYPES[item.attuned].name : '' }) : `${txt('app.attune.weakHere', { area: g.areaStats(area).name, n: m.strong, of: m.of, type: DAMAGE_TYPES[seen].name })}${m.resisted ? ` ${txt('app.attune.resistHere', { r: m.resisted })}` : ''}`}</p>`;
+      $('.el-attune', body).addEventListener('click', () => {
+        armed = !armed;
+        draw();
       });
+      body.querySelectorAll<HTMLButtonElement>('.el-grid .el-card').forEach((b) =>
+        b.addEventListener('click', () => {
+          const t = b.dataset.t as DamageType;
+          if (!armed) {
+            seen = t;
+            return draw();
+          }
+          if (t === made) return void (g.clearAttunement(uid) && finish('toast.attune.back'));
+          const st = state(t);
+          if (st === 'ready') return void (g.attune(uid, t) && finish('toast.attune.done'));
+          if (st === 'wait') return this.askHarness(t, draw);
+          // To craft: what it takes, and the button.
+          const wrap = el('div', 'mod-confirm-wrap');
+          wrap.innerHTML = `<div class="modal-box mod-confirm"><h2>${upgradeIcon(attunementDef(t))} ${attunementDef(t).name}</h2><p>${txt('app.attune.cardText', { type: DAMAGE_TYPES[t].name })}</p><div class="fc-cost mod-cost">${recipeHtml(g, g.attunementCost(t))}</div><div class="buttons"><button class="secondary mc-cancel">${txt('app.draw.cancel')}</button><button class="buy mc-ok"${st === 'craft' ? '' : ' disabled'}>${txt('app.update.craft')}</button></div></div>`;
+          $('.mc-cancel', wrap).addEventListener('click', () => wrap.remove());
+          $('.mc-ok', wrap).addEventListener('click', () => {
+            if (!g.craftAttunement(t)) return;
+            sfx('craft');
+            this.hooks.save();
+            wrap.remove();
+            draw();
+            this.askHarness(t, draw);
+          });
+          this.modal.appendChild(wrap);
+        }),
+      );
+    };
+    draw();
+  }
+
+  /**
+   * An Attunement crafted: its element has to be harnessed from a swarm. The swarms that hold it, to go to one, or Not now.
+   * `over`: laid over the Modify window, which is redrawn (and stays) if you choose Not now.
+   */
+  private askHarness(type: DamageType, over?: () => void): void {
+    const g = this.game;
+    const a = attunementDef(type);
+    const wrap = over ? el('div', 'mod-confirm-wrap') : this.modal;
+    const swarms = g.swarmsFor(type);
+    wrap.innerHTML = `<div class="modal-box harness-ask"><h2>${upgradeIcon(a)} ${a.name}</h2><p>${txt('app.harness.ask', { element: `<b style="color:${DAMAGE_TYPES[type].color}" class="el-word">${DAMAGE_TYPES[type].name}</b>` })}</p><div class="swarm-list"></div><div class="buttons"><button class="secondary">${txt('app.harness.notNow')}</button></div></div>`;
+    const close = () => {
+      if (over) {
+        wrap.remove();
+        return over();
+      }
+      this.modal.classList.add('hidden');
+      this.modalClose = null;
+      this.refresh();
+    };
+    const list = $('.swarm-list', wrap);
+    for (const ev of swarms) {
+      const b = el('button', 'swarm-opt') as HTMLButtonElement;
+      const icon = this.eventIcon(ev, 'ec-icon');
+      b.innerHTML = `${icon.html}<span><b>${ev.name}</b><small>${areaDef(ev.area).name}</small></span>${this.energyPips(ev)}<b class="el-go">›</b>`;
+      icon.draw(b);
+      elementFrame(b, [type]);
+      b.addEventListener('click', () => {
+        this.modalClose?.();
+        this.modal.classList.add('hidden');
+        this.modalClose = null;
+        this.closeFieldCard();
+        this.closePicker();
+        if (this.detail) this.dropDetail();
+        this.selectedEvent = ev.id;
+        this.setTab('events', true);
+      });
+      list.appendChild(b);
     }
-    // Beside Close, always in view.
-    o.closeBtn.before(go);
+    $('.buttons button', wrap).addEventListener('click', close);
+    if (over) return void this.modal.appendChild(wrap);
+    this.placePopup();
+    this.modalClose = close;
+    this.modal.classList.remove('hidden');
+  }
+
+  /** A swarm survived: pick which of the Attunements you've crafted its element finishes. */
+  private showHarness(id: string): void {
+    const g = this.game;
+    const types = g.harnessable(id);
+    if (!types.length) return void (g.state.harnessing = g.state.harnessing.filter((x) => x !== id));
+    this.showModal(
+      `<h2>${txt('app.harness.title')}</h2><p>${txt(types.length > 1 ? 'app.harness.pick' : 'app.harness.one', { event: eventDef(id).name })}</p><div class="el-grid harness-grid">${types.map((t) => elementCard('button', t, 'armed ready', `<b class="el-n">×${g.unharnessed(t)}</b>`, `data-t="${t}"`)).join('')}</div>`,
+      [],
+    );
+    this.modal.querySelectorAll<HTMLButtonElement>('.harness-grid .el-card').forEach((b) =>
+      b.addEventListener('click', () => {
+        const t = b.dataset.t as DamageType;
+        if (!g.harness(id, t)) return;
+        sfx('craft');
+        this.hooks.save();
+        const a = attunementDef(t);
+        this.showModal(`<h2>${upgradeIcon(a)} ${txt('app.harness.done', { item: a.name })}</h2><div class="el-grid harness-grid one">${elementCard('div', t, 'armed ready', `<b class="el-n">×${g.attunementsHeld(t)}</b>`)}</div><p>${txt('app.harness.use')}</p>`, [
+          { label: txt('app.harness.close'), secondary: true },
+          {
+            label: txt('app.harness.go'),
+            action: () => {
+              this.invSub = 'equipment';
+              this.modifyMode = true;
+              this.goTo('inventory');
+            },
+          },
+        ]);
+        const made = this.modal.querySelector<HTMLElement>('.harness-grid .el-card');
+        if (made && !matchMedia('(prefers-reduced-motion: reduce)').matches) revealWithPixels(made, [DAMAGE_TYPES[t].color, '#ffffff', DAMAGE_TYPES[t].color], -1, () => undefined);
+      }),
+    );
   }
 
   /** A weapon just attuned: its new name writes itself in, shedding its new type's sparks. */
@@ -3102,7 +3184,7 @@ export class AppUI {
     for (const e of areaEnemies(id)) {
       const known = g.state.bestiary[e.id].unlocked;
       const row = el('div', `row${known ? '' : ' locked'}`);
-      row.innerHTML = `<canvas class="portrait"></canvas><div class="info"><div class="name">${known ? e.name : '???'}${beastSub(e)}</div><div class="drop">${known ? dropsText(e, true, g.isUnbound(e.area)) : `${txt('app.openAreaDetail.drops', { v: gemHtml(e.material) })} <b>???</b>`}</div><div class="sub">${known ? e.blurb : txt('app.openAreaDetail.unlockItInThe')}</div>${known ? affinityHtml(e, true) : ''}</div>`;
+      row.innerHTML = `<canvas class="portrait"></canvas><div class="info"><div class="name">${known ? e.name : '???'}${beastSub(e, '', known)}</div><div class="drop">${known ? dropsText(e, true, g.isUnbound(e.area)) : `${txt('app.openAreaDetail.drops', { v: gemHtml(e.material) })} <b>???</b>`}</div><div class="sub">${known ? e.blurb : txt('app.openAreaDetail.unlockItInThe')}</div>${known ? affinityHtml(e, true) : ''}</div>`;
       // A monster you've unlocked opens its full view.
       if (known) {
         row.classList.add('tappable');
@@ -3781,7 +3863,6 @@ export class AppUI {
         <div class="info"><div class="card-corner"></div><div class="name"></div><div class="blurb">${def.blurb}</div>${unboundLine(g, def)}</div>
       </div>
       ${dropHtml(def, false, g.isUnbound(def.area))}
-      ${affinityHtml(def, true)}
       <div class="beast-actions"></div>`;
     parent.appendChild(card);
     queuePortrait($<HTMLCanvasElement>('canvas', card), def.id);
@@ -4797,6 +4878,7 @@ export class AppUI {
     const buildUpgrades = () => {
       upgrades.innerHTML = '';
       upTiles = [];
+      const attune = ATTUNEMENTS.filter((a) => g.attunementKnown(a.attunes));
       // Upgrades have no rarity, damage type or gear bonus: those filters (or a gear type) hide them.
       const f = this.craftFilter;
       if (!((f.type === 'all' || f.type === 'upgrades') && f.rarity === 'any' && f.dtype === 'any' && f.bonus === 'any')) return;
@@ -4804,10 +4886,25 @@ export class AppUI {
         [txt('app.buildUpgrades.availableUpgrades'), ITEMS.filter((it) => g.state.items[it.id] < itemMaxStars(it) && g.itemOffered(it.id) && this.upgradeShown(it.id) && !(it.id === timeItem.id && featured()))],
         [txt('app.buildUpgrades.completedUpgrades'), ITEMS.filter((it) => g.state.items[it.id] >= itemMaxStars(it))],
       ] as const) {
-        if (!list.length) continue;
+        // (Attunements are always there to craft: as many as you like, each used up on a weapon.)
+        const first = title === txt('app.buildUpgrades.availableUpgrades') ? attune : [];
+        if (!list.length && !first.length) continue;
         upgrades.appendChild(sectionTitle(title));
         const grid = el('div', 'craft-grid');
         upgrades.appendChild(grid);
+        for (const a of first) {
+          const tile = el('button', 'craft-tile rar') as HTMLButtonElement;
+          tile.style.setProperty('--rc', RARITIES[a.rarity].color);
+          tile.innerHTML = `<i>${upgradeIcon(a)}</i><em></em>`;
+          tile.title = a.name;
+          tile.addEventListener('click', () => this.openCraftCard({ attune: a }));
+          grid.appendChild(tile);
+          upTiles.push({
+            tile,
+            ready: () => (elementFrame(tile, g.unharnessed(a.attunes) ? [a.attunes] : []), g.canCraftAttunement(a.attunes)),
+            badge: () => (g.attunementsHeld(a.attunes) ? `×${g.attunementsHeld(a.attunes)}` : ''),
+          });
+        }
         for (const it of list) {
           const tile = el('button', `craft-tile rar${it.unboundOf ? ' ubg' : ''}`) as HTMLButtonElement;
           tile.style.setProperty('--rc', RARITIES[it.rarity].color);
@@ -4825,7 +4922,7 @@ export class AppUI {
     };
     this.refreshers.push(() => {
       buildGear();
-      const k = JSON.stringify(this.craftFilter) + ITEMS.map((it) => (g.state.items[it.id] >= itemMaxStars(it) ? 1 : g.itemOffered(it.id) && this.upgradeShown(it.id) ? 2 : 0)).join('');
+      const k = JSON.stringify(this.craftFilter) + ATTUNEMENTS.map((a) => (g.attunementKnown(a.attunes) ? 1 : 0)).join('') + ITEMS.map((it) => (g.state.items[it.id] >= itemMaxStars(it) ? 1 : g.itemOffered(it.id) && this.upgradeShown(it.id) ? 2 : 0)).join('');
       if (k !== crafted) {
         crafted = k;
         buildUpgrades();
@@ -4846,19 +4943,22 @@ export class AppUI {
    * A recipe's card over the Battle Field: the item's details, its recipe with what you hold, how many you
    * own, and a Craft (or Upgrade) button. It stays open so you can craft again.
    */
-  private openCraftCard(what: { gear: GearDef } | { item: ItemDef }): void {
+  private openCraftCard(what: { gear: GearDef } | { item: ItemDef } | { attune: AttunementDef }): void {
     const g = this.game;
     this.closeFieldCard();
     const gd = 'gear' in what ? what.gear : null;
     const it = 'item' in what ? what.item : null;
+    const am = 'attune' in what ? what.attune : null;
+    const def = (gd ?? it ?? am)!;
+    const unbound = !am && !!(gd ?? it)!.unboundOf;
     // One with a line of story (the Time Release) runs it across the whole card, the recipe below.
     const card = el('div', `field-card${it?.flavor ? ' fc-story' : ''}`);
-    const name = gd ? gd.name : it!.name;
+    const name = def.name;
     card.innerHTML = `
       <button class="fc-close" aria-label="${txt('app.openCraftCard.close')}"><span class="close-x"></span></button>
-      <div class="fc-scroll"><div class="fc-head"><i class="fc-icon${(gd ?? it)!.unboundOf ? ' ubg' : ''}" style="--rc:${gd ? gearColor(gd.id) : RARITIES[it!.rarity].color}">${gd ? gearIcon(gd) : upgradeIcon(it!)}</i><div>
-        <h3${(gd ?? it)!.unboundOf ? ' class="ub-name"' : ''}>${name}</h3>
-        <small>${gd ? `<b class="fc-rarity" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd).toLowerCase()}${gd.unboundOf ? ` · <span class="ub-tag">${txt('app.openCraftCard.unbound')}</span>` : ''}` : `<b class="fc-rarity" style="--rc:${RARITIES[it!.rarity].color}">${RARITIES[it!.rarity].name}</b> ${txt('app.openCraftCard.upgrade', { v: upgradeReach(it!) })}${it!.unboundOf ? ` · <span class="ub-tag">${txt('app.openCraftCard.unbound')}</span>` : ''}`}</small>
+      <div class="fc-scroll"><div class="fc-head"><i class="fc-icon${unbound ? ' ubg' : ''}" style="--rc:${gd ? gearColor(gd.id) : RARITIES[def.rarity].color}">${gd ? gearIcon(gd) : upgradeIcon((it ?? am)!)}</i><div>
+        <h3${unbound ? ' class="ub-name"' : ''}>${name}</h3>
+        <small>${gd ? `<b class="fc-rarity" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd).toLowerCase()}${gd.unboundOf ? ` · <span class="ub-tag">${txt('app.openCraftCard.unbound')}</span>` : ''}` : `<b class="fc-rarity" style="--rc:${RARITIES[def.rarity].color}">${RARITIES[def.rarity].name}</b> ${txt('app.openCraftCard.upgrade', { v: am ? txt('app.upgradeReach.oneUse') : upgradeReach(it!) })}${unbound ? ` · <span class="ub-tag">${txt('app.openCraftCard.unbound')}</span>` : ''}`}</small>
       </div></div>
       ${gd ? featureTags(gd, 1, true) : ''}
       <p class="fc-effect"></p>
@@ -4886,6 +4986,14 @@ export class AppUI {
     btn.addEventListener('click', () => {
       // A Totem you've crafted is raised and taken down from here too.
       if (it?.raises && g.ownsTotem(it.raises)) return this.useTotem(it.raises);
+      if (am) {
+        if (!g.craftAttunement(am.attunes)) return;
+        sfx('craft');
+        this.hooks.save();
+        bumpCard(btn);
+        this.refresh();
+        return this.askHarness(am.attunes);
+      }
       const ok = gd ? g.craftGear(gd.id) : g.craft(it!.id);
       if (!ok) return;
       sfx('craft');
@@ -4912,6 +5020,13 @@ export class AppUI {
         $('.fc-cost', card).innerHTML = recipeHtml(g, gearCost(gd, 0));
         btn.textContent = txt('app.update.craft');
         btn.disabled = !g.canCraftGear(gd.id);
+      } else if (am) {
+        const t = am.attunes;
+        $('.fc-effect', card).innerHTML = `<b>${txt('app.attune.cardText', { type: DAMAGE_TYPES[t].name })}</b>`;
+        $('.fc-owned', card).innerHTML = `${txt('app.attune.ready')} <b>${g.attunementsHeld(t)}</b> · ${txt('app.attune.toHarness')} <b>${g.unharnessed(t)}</b>`;
+        $('.fc-cost', card).innerHTML = recipeHtml(g, g.attunementCost(t));
+        btn.textContent = txt('app.update.craft');
+        btn.disabled = !g.canCraftAttunement(t);
       } else {
         const item = it!;
         const lv = g.state.items[item.id];
@@ -5451,6 +5566,8 @@ export class AppUI {
       tile.classList.toggle('ready', g.eventReady(ev.id) && !running);
       tile.classList.toggle('live', running);
       tile.classList.toggle('unavailable', unlocked && g.eventRunning && !running);
+      // A swarm you've crafted an Attunement for wears its element's colour.
+      if (ev.holds) elementFrame(tile, unlocked ? g.harnessable(ev.id) : []);
     });
     return tile;
   }
@@ -5473,7 +5590,7 @@ export class AppUI {
     icon.draw(card);
     card.querySelector('.ev-board')?.addEventListener('click', () => this.openLeaderboards(this.boardOfEvent(ev)));
     this.watchCost($('.ev-cost', card), () => this.cardCost(ev));
-    if (ev.holds?.length) $('.ev-foot', card).before(this.harnessPicker(ev, this.refreshers));
+    if (ev.holds?.length) $('.ev-foot', card).before(this.swarmElements(ev, this.refreshers));
     $('.ev-details', card).addEventListener('click', () => this.openEventDetail(ev));
     this.wireEventButton(ev, card, $<HTMLButtonElement>('.ev-go', card), $('.ev-status', card), this.refreshers, () => {
       if (ev.kind !== 'minigame') return this.eventRewards(ev).join(' · ');
@@ -5511,27 +5628,14 @@ export class AppUI {
     return tx('event.echo.now', { game: `${eventGlyph(home)} <b>${home.name}</b>`, time: fmtTime(echoChangesIn(Date.now()) / 1000) });
   }
 
-  /** A swarm's elements, to pick which one surviving it harnesses, with how many Attunements you hold of each. */
-  private harnessPicker(ev: EventDef, refreshers: Array<() => void>): HTMLElement {
+  /** A swarm's elements, those you've crafted an Attunement for lit. */
+  private swarmElements(ev: EventDef, refreshers: Array<() => void>): HTMLElement {
     const g = this.game;
-    const row = el('div', 'harness-pick');
-    row.innerHTML = `<b>${txt('app.eventRewards.harness')}</b>${ev.holds!.map((t) => `<button type="button" class="attune-pick" data-t="${t}" style="--dc:${DAMAGE_TYPES[t].color}">${dtIcon(t)} ${DAMAGE_TYPES[t].name}<small></small></button>`).join('')}`;
-    const btns = [...row.querySelectorAll<HTMLButtonElement>('.attune-pick')];
-    for (const b of btns)
-      b.addEventListener('click', () => {
-        g.pickHarness(ev.id, b.dataset.t as DamageType);
-        this.hooks.save();
-        draw();
-      });
+    const row = el('div', 'swarm-els');
     const draw = () => {
       row.hidden = !g.eventUnlocked(ev.id);
-      for (const b of btns) {
-        const t = b.dataset.t as DamageType;
-        const on = g.harnessPick(ev.id) === t;
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', String(on));
-        setText(b.querySelector('small')!, `×${g.attunementsHeld(t)}`);
-      }
+      const ready = g.harnessable(ev.id);
+      setHtml(row, `<b>${txt('app.eventRewards.elements')}</b>${ev.holds!.map((t) => `<span class="sw-el${ready.includes(t) ? ' on' : ''}" style="--dc:${DAMAGE_TYPES[t].color}">${dtIcon(t)} ${DAMAGE_TYPES[t].name}</span>`).join('')}`);
     };
     draw();
     refreshers.push(draw);
@@ -5672,7 +5776,7 @@ export class AppUI {
       }
       for (const h of g.huntersUnlockedBy(ev.id)) lines.push(`${wearerIcon(h)} ${tx('event.detail.joins', { hunter: `<b>${txt('game.hunterName.titled', { name: hunterDef(h).name, title: hunterDef(h).title })}</b>`, how: unlockText(g, hunterDef(h)).replace(/^./, (c) => c.toLowerCase()) })}`);
       box.innerHTML = lines.map((l) => `<p>${l}</p>`).join('');
-      if (ev.holds?.length) box.prepend(this.harnessPicker(ev, refreshers));
+      if (ev.holds?.length) box.prepend(this.swarmElements(ev, refreshers));
       body.appendChild(box);
       const done = g.eventCompletions(ev.id);
       if (done > 0) body.appendChild(el('p', 'hd-note', txt('event.detail.completed', { n: fmt(done) })));
@@ -6156,7 +6260,6 @@ export class AppUI {
       { id: 'quests', title: txt('popup.quests.title'), ready: () => !s.flags.questsIntro && g.questsOpen, mark: () => g.openQuestLog(), show: (r) => this.showQuestsIntro(r) },
       { id: 'quickTrain', title: txt('popup.quickTrain.title'), ready: () => !s.flags.quickTrainIntro && this.firstAtLevel(QUICK_TRAIN_TIP_LEVEL), mark: () => (s.flags.quickTrainIntro = true), show: (r) => this.showQuickTrainIntro(r) },
       { id: 'salvage', title: txt('popup.salvageTip.title'), ready: () => !s.flags.salvageIntro && g.autoSalvageOpen && s.inventory.length >= SALVAGE_TIP_ITEMS, mark: () => (s.flags.salvageIntro = true), show: (r) => this.showSalvageIntro(r) },
-      { id: 'attune', title: txt('popup.attuneTip.title'), ready: () => !s.flags.attuneIntro && ATTUNEMENTS.some((a) => g.attunementsHeld(a.attunes) > 0), mark: () => (s.flags.attuneIntro = true), show: (r) => this.showAttuneIntro(r) },
       { id: 'unbound', title: txt('popup.unbound.title'), ready: () => !s.flags.unboundIntro && s.regression.ubEntered.includes('forest'), mark: () => (s.flags.unboundIntro = true), show: (r) => this.showUnboundIntro(r) },
       // An announcement for everyone (a new player gets it once past their first training tip).
       { id: 'feedback', title: txt('popup.feedback.title'), ready: () => !s.flags.feedbackIntro && s.flags.trainIntro, mark: () => (s.flags.feedbackIntro = true), show: (r) => this.showFeedbackIntro(r) },
@@ -6365,23 +6468,6 @@ export class AppUI {
         label: txt('popup.salvageTip.go'),
         action: () => {
           this.invSub = 'equipment';
-          this.goTo('inventory');
-        },
-      },
-    ]);
-  }
-
-  /** Shown once, with the first Attunement harnessed: what it's for, and where Modify is. */
-  private showAttuneIntro(replay = false): void {
-    if (!replay) this.game.state.flags.attuneIntro = true;
-    const held = ATTUNEMENTS.find((a) => this.game.attunementsHeld(a.attunes) > 0) ?? ATTUNEMENTS[0];
-    this.showModal(`<h2>${upgradeIcon(held)} ${tx('popup.attuneTip.title')}</h2>${txp('popup.attuneTip.body')}`, [
-      { label: txt('popup.attuneTip.later'), secondary: true },
-      {
-        label: txt('popup.attuneTip.go'),
-        action: () => {
-          this.invSub = 'equipment';
-          this.modifyMode = true;
           this.goTo('inventory');
         },
       },
@@ -10212,9 +10298,15 @@ function dropsText(e: EnemyDef, rarity = true, unbound = false): string {
 }
 
 /** A monster's tags: Flying (passes over the scenery) and Ranged (shoots from afar). */
-/** The row under a monster's name: its type (icon and name), then its Flying / Ranged tags and anything `extra`. */
-function beastSub(def: EnemyDef, extra = ''): string {
-  return `<div class="beast-sub"><span class="archetype">${tagIconHtml(ARCHETYPE_TAG_ICONS[def.archetype])} ${ARCHETYPES[def.archetype].name}</span>${beastTags(def)}${extra}</div>`;
+/** The row under a monster's name: its type (icon and name), then its Flying / Ranged tags, what it's weak to and resists (`affinity`), and anything `extra`. */
+function beastSub(def: EnemyDef, extra = '', affinity = true): string {
+  return `<div class="beast-sub fit"><span class="archetype">${tagIconHtml(ARCHETYPE_TAG_ICONS[def.archetype])} ${ARCHETYPES[def.archetype].name}</span>${beastTags(def)}${affinity ? affinityTags(def) : ''}</div>${extra ? `<div class="beast-sub">${extra}</div>` : ''}`;
+}
+
+/** What a monster is weak to and what it resists, as icons to go beside its type. */
+function affinityTags(def: EnemyDef): string {
+  const group = (label: string, cls: string, types: DamageType[]) => (types.length ? `<span class="aff-in ${cls}" title="${esc(`${label}: ${types.map((t) => DAMAGE_TYPES[t].name).join(', ')}`)}"><b><span>${label}</span><i>${cls === 'weak' ? '▲' : '▼'}</i></b>${types.map(damageTypeChip).join('')}</span>` : '');
+  return group(txt('app.affinityHtml.weak'), 'weak', def.weak) + group(txt('app.affinityHtml.resists'), 'resist', def.resist);
 }
 
 function beastTags(def: EnemyDef): string {
@@ -10287,7 +10379,7 @@ function damageTypeChip(t: DamageType): string {
   return `<span class="dtype-tag" style="--dc:${d.color}" title="${d.name}"><span class="ic">${tagIconHtml(DAMAGE_TAG_ICONS[t])}</span><span class="dt-name">${d.name}</span></span>`;
 }
 
-/** Shows a compact affinity row with names if it fits on one line, else icons only. */
+/** Shows a compact affinity row (or a monster card's tags) with its words if it fits on one line, else icons only. */
 function fitAffinities(rows: HTMLElement[]): void {
   // All the writes, then all the reads, then the writes again: one layout for the lot, not one per row.
   for (const row of rows) row.classList.remove('icons');
@@ -10301,7 +10393,7 @@ function fitAffinities(rows: HTMLElement[]): void {
  */
 const affinityResize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver((entries) => fitAffinities(entries.map((e) => e.target as HTMLElement))) : null;
 function refitAffinities(): void {
-  fitAffinities(Array.from(document.querySelectorAll<HTMLElement>('.affinities.compact')));
+  fitAffinities(Array.from(document.querySelectorAll<HTMLElement>('.affinities.compact, .beast-sub.fit')));
 }
 /**
  * The square of an icon that holds its visible pixels (icons carry transparent margins), as fractions of its size,
@@ -10398,7 +10490,7 @@ if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined')
     for (const m of muts)
       m.addedNodes.forEach((n) => {
         if (!(n instanceof HTMLElement)) return;
-        const rows = n.matches('.affinities.compact') ? [n] : Array.from(n.querySelectorAll<HTMLElement>('.affinities.compact'));
+        const rows = n.matches('.affinities.compact, .beast-sub.fit') ? [n] : Array.from(n.querySelectorAll<HTMLElement>('.affinities.compact, .beast-sub.fit'));
         if (affinityResize) rows.forEach((row) => affinityResize.observe(row));
         else fitAffinities(rows);
       });
@@ -10499,6 +10591,24 @@ function revealWithPixels(box: HTMLElement, palette: string[], fall: 1 | -1, don
   };
   box.style.clipPath = 'inset(-6px 100% -6px -6px)';
   requestAnimationFrame(step);
+}
+
+/** An element on a card the size of a modifier slot: its icon and name (a word `under` it), then whatever goes at its end. */
+function elementCard(tag: 'button' | 'div', t: DamageType, cls: string, end = '', attrs = '', under = ''): string {
+  return `<${tag}${tag === 'button' ? ' type="button"' : ''} class="el-card ${cls}" style="--dc:${DAMAGE_TYPES[t].color}" ${attrs}>${dtIcon(t)}<span>${DAMAGE_TYPES[t].name}${under ? `<small>${under}</small>` : ''}</span>${end}</${tag}>`;
+}
+
+/** Frames a tile in the colours of these elements, drifting through them like the Unbound frame through its own (none: no frame). */
+function elementFrame(tile: HTMLElement, types: readonly DamageType[]): void {
+  const key = types.join();
+  if ((tile.dataset.els ?? '') === key) return;
+  tile.dataset.els = key;
+  tile.classList.toggle('el-frame', types.length > 0);
+  const c = types.map((t) => DAMAGE_TYPES[t].color);
+  // (One alone shimmers between its own light and dark.)
+  const stops = c.length > 1 ? [...c, c[0]] : c.length ? [c[0], `color-mix(in srgb, ${c[0]} 45%, #fff)`, c[0], `color-mix(in srgb, ${c[0]} 60%, #000)`, c[0]] : [];
+  tile.style.setProperty('--elc', c[0] ?? '');
+  tile.style.setProperty('--elg', stops.length ? `linear-gradient(135deg, ${stops.join(', ')})` : '');
 }
 
 /**

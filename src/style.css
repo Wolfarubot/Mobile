@@ -5449,10 +5449,6 @@ body.ui-parchment .hunter-dock .buy {
   border-width: 8px !important;
   border-image: var(--img-btn) 3 fill / 8px / 0 stretch !important;
 }
-/* The pinned monster card leaves its weaknesses to the full view. */
-.hunter-dock .beast .affinities {
-  display: none;
-}
 /* Bestiary tiles: the monster's portrait in place of an icon. */
 .beast-tile .bt-portrait {
   width: 44px;
@@ -9314,7 +9310,8 @@ body .title-row .quick-type .cyc-cur {
 .ub {
   position: relative;
 }
-.ub::before {
+.ub::before,
+.el-frame::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -9523,6 +9520,19 @@ body .title-row .quick-type .cyc-cur {
 .beast-sub .archetype { margin-left:0; display:inline-flex; align-items:center; gap:3px; white-space:nowrap; }
 .beast-sub .beast-tag { margin-left:0; }
 .beast-sub small { font-size:10px; }
+/* What it's weak to and resists, beside its type: their icons alone (the full view names them), all on one line. Where a
+   language's words don't fit, Weak and Resists give way to an arrow up and down (fitAffinities). */
+.beast-sub.fit { flex-wrap:nowrap; overflow:hidden; gap:3px 5px; }
+.beast-sub.fit > * { flex:none; }
+.aff-in { display:inline-flex; align-items:center; gap:2px; white-space:nowrap; }
+.aff-in > b { padding:0 3px; font-size:9px; line-height:14px; letter-spacing:0.02em; text-transform:uppercase; color:#fff; background:#2f8a3c; }
+.aff-in.resist > b { background:#a8322a; }
+.aff-in > b i { display:none; font-style:normal; }
+.beast-sub.icons .aff-in > b i { display:inline; }
+.beast-sub.icons .aff-in > b span { display:none; }
+.aff-in .dtype-tag { margin:0; padding:1px; line-height:0; }
+.aff-in .dtype-tag .ic { margin:0; width:15px; height:15px; }
+.aff-in .dt-name { display:none; }
 
 /* ---- Modify, in two screens (no scrolling): the title and the piece's name centred, framed slots, empty choice boxes ---- */
 .modify-sheet > h2 {
@@ -9540,7 +9550,7 @@ body .title-row .quick-type .cyc-cur {
   overflow: hidden;
   text-overflow: ellipsis;
   /* (In a short window its row would give way first, cutting the name in half: the sheet scrolls instead.) */
-  min-height: 1.2em;
+  min-height: 1.5em;
 }
 .modify-sheet .mod-item-sub {
   text-align: center;
@@ -11345,39 +11355,267 @@ body.ub-shaking #app {
 .attune-pick em.made {
   background: #cfc8b4;
 }
-/* A swarm's elements: pick the one to harness, on its card and its Details page. */
-.harness-pick {
+/* ---- Elements: the frame a swarm wears in the colours of what it can be harnessed for, and elements' cards ---- */
+.el-frame {
+  position: relative;
+}
+.el-frame::before {
+  background: var(--elg) 0 0 / 300% 300%;
+  padding: 4px;
+  animation-duration: 9s;
+  animation-timing-function: steps(36);
+  border-radius: 0;
+}
+.event-tile.el-frame,
+.swarm-opt.el-frame {
+  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--elc, #fff) 70%, transparent);
+}
+.swarm-els {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 4px 6px;
   margin: 4px 0 6px;
-}
-.harness-pick[hidden] {
-  display: none;
-}
-.harness-pick > b {
-  flex: none;
   font-size: 12px;
 }
-.harness-pick .attune-pick {
-  flex: 1 1 0;
-  min-width: fit-content;
-  min-height: 32px;
-  padding: 2px 6px;
+.swarm-els[hidden] {
+  display: none;
 }
-.modify-sheet .buttons:has(.attune-go) {
+.sw-el {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 3px;
+  border: 2px solid color-mix(in srgb, var(--dc) 45%, #201a12);
+  background: #2b2620;
+  color: #b9b2a2;
+}
+.sw-el.on {
+  border-color: var(--dc);
+  background: color-mix(in srgb, var(--dc) 45%, #2b2620);
+  color: #fff;
+}
+/* An element's card: the size of a modifier slot. */
+.el-card {
+  position: relative;
   display: flex;
+  align-items: center;
   gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 3px solid color-mix(in srgb, var(--dc) 65%, #1a140e);
+  background: color-mix(in srgb, var(--dc) 38%, #2b2620);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
 }
-.modify-sheet .buttons:has(.attune-go) > button {
-  flex: 1 1 0;
+button.el-card {
+  cursor: pointer;
+}
+/* (In Modify, just as tall as the slots under it.) */
+.modify-sheet .el-card[data-attune] {
+  min-height: 38px;
+  padding-block: 4px;
+}
+.el-card > img,
+.el-card > .gi,
+.el-card > canvas {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.el-card > span {
+  flex: 1 1 auto;
   min-width: 0;
+}
+.el-card > span > small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 13px;
+  opacity: 0.9;
+}
+.el-n {
+  flex: none;
+  font-size: 13px;
+}
+.el-card > em {
+  position: absolute;
+  right: -3px;
+  top: -8px;
+  padding: 0 4px;
+  background: #ffcf40;
+  color: #2a1c00;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 14px;
+}
+.el-go {
+  flex: none;
+  font-size: 24px;
+  line-height: 1;
+}
+.el-now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 8px;
+  align-items: stretch;
+}
+.el-now .buy {
   width: auto;
   margin: 0;
 }
-.modify-sheet .buttons > .attune-go {
-  flex-grow: 1.5 !important;
+.el-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 8px;
+  padding: 3px 0;
+}
+/* Two to a row: narrower, so a long name still fits beside its icon. */
+.el-grid .el-card {
+  gap: 6px;
+  padding: 5px 7px;
+  font-size: 14px;
+}
+.el-grid .el-card > span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px), (max-height: 430px) {
+  .el-grid .el-card {
+    gap: 5px;
+    padding: 4px 5px;
+    font-size: 13px;
+  }
+  .el-grid .el-card > span > small {
+    font-size: 10px;
+    line-height: 12px;
+  }
+}
+.el-grid.one {
+  grid-template-columns: minmax(0, 200px);
+  justify-content: center;
+}
+.el-card.seen {
+  border-color: #fff3c4;
+}
+/* Attune tapped: what can be done with each. */
+.el-card.armed.ready {
+  border-color: var(--dc);
+  background: color-mix(in srgb, var(--dc) 55%, #2b2620);
+  animation: el-glow 1.4s steps(7) infinite alternate;
+}
+@keyframes el-glow {
+  from {
+    box-shadow: 0 0 3px 0 var(--dc);
+  }
+  to {
+    box-shadow: 0 0 13px 4px var(--dc), inset 0 0 10px color-mix(in srgb, var(--dc) 70%, #fff);
+  }
+}
+.el-card.armed.craft,
+.el-card.armed.short,
+.el-card.armed.wait {
+  background: color-mix(in srgb, var(--dc) 12%, #17130f);
+  color: #a8a294;
+}
+.el-card.armed.craft > img,
+.el-card.armed.short > img,
+.el-card.armed.wait > img {
+  opacity: 0.55;
+}
+.el-card.armed.short {
+  border-color: #38322a;
+}
+.el-card.armed.short > * {
+  opacity: 0.6;
+}
+/* Silver: crafted, its element still to be harnessed. A bright metal rim with a sheen passing along it, and its glow. */
+.el-card.armed.wait {
+  border-color: transparent;
+  color: #e9edf2;
+  background:
+    linear-gradient(color-mix(in srgb, var(--dc) 12%, #17130f) 0 0) padding-box,
+    linear-gradient(100deg, #8d99a6 0%, #ffffff 18%, #9aa6b3 36%, #eef3f8 50%, #8d99a6 64%, #ffffff 82%, #8d99a6 100%) border-box;
+  background-size: 100% 100%, 250% 100%;
+  animation: el-silver 2.4s steps(24) infinite;
+}
+@keyframes el-silver {
+  0% {
+    background-position: 0 0, 0 0;
+    box-shadow: 0 0 0 1px #4d5661, 0 0 5px 1px #93a1b0;
+  }
+  50% {
+    box-shadow: 0 0 0 1px #4d5661, 0 0 12px 4px #8fa0b3;
+  }
+  100% {
+    background-position: 0 0, -250% 0;
+    box-shadow: 0 0 0 1px #4d5661, 0 0 5px 1px #93a1b0;
+  }
+}
+/* Dashed in its colour: still to craft, and you've the materials. */
+.el-card.armed.craft {
+  border-style: dashed;
+  border-color: var(--dc);
+  color: #dfe3e8;
+}
+.el-word {
+  text-shadow: var(--outline);
+}
+/* A swarm to harness from, on the pop-up after crafting. */
+.swarm-list {
+  display: grid;
+  gap: 9px;
+  margin: 8px 0 4px;
+}
+.swarm-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 7px 12px;
+  border: 4px solid #1a140e;
+  background: #3a2f26;
+  color: #f4eedd;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.swarm-opt canvas.ec-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.swarm-opt > span:not(.ev-pips) {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+}
+.swarm-opt b {
+  font-size: 15px;
+}
+.swarm-opt small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-card.armed.ready,
+  .el-card.armed.wait,
+  .el-frame::before {
+    animation: none;
+  }
+  .el-card.armed.ready {
+    box-shadow: 0 0 10px 3px var(--dc);
+  }
+  .el-card.armed.wait {
+    box-shadow: 0 0 0 1px #4d5661, 0 0 9px 2px #8fa0b3;
+  }
 }
 .attune-line {
   margin: 6px 0 0;

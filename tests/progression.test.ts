@@ -115,25 +115,25 @@ function botShop(game: Game, t: number, memo: { lastChallenge: number; lastHeavy
   // Every Upgrade the moment its materials are in.
   for (const it of ITEMS) while (game.craft(it.id as ItemId));
   // Each weapon worn attuned to what does best where it's fighting, if that's worth an Attunement (a tenth more damage;
-  // SIM_NO_ATTUNE: none ever is). Short of one, the swarm that holds it is fought for it (wherever it is), keeping enough
-  // energy back for the Guardian here.
+  // SIM_NO_ATTUNE: none ever is). Short of one, it's crafted and its element harnessed from a swarm (wherever it is), keeping
+  // enough energy back for the Guardian here.
   if (!process.env.SIM_NO_ATTUNE) {
+    for (const id of [...s.harnessing]) game.harness(id, game.harnessable(id)[0]);
     let want: DamageType | null = null;
     for (const who of ['main' as const, ...HUNTERS.filter((h) => s.hunters[h.id].recruited).map((h) => h.id)]) {
       const area = who === 'main' ? game.area : game.areaOfHunter(who);
       if (!area) continue;
       for (const it of game.equipped(who)) {
         if (!it || !attunable(gearDef(it.base))) continue;
-        const can = ATTUNEMENTS.map((a) => a.attunes).filter((t) => game.attunementsHeld(t) > 0 || game.swarmFor(t));
+        const can = ATTUNEMENTS.map((a) => a.attunes).filter((e) => game.attunementsHeld(e) > 0 || game.unharnessed(e) > 0 || game.canCraftAttunement(e));
         const type = game.bestAttunement(it, can, area);
         if (!type || game.matchup([type], area).average < 1.1 * game.matchup(gearTypes(pieceDef(it)), area).average) continue;
         if (game.attunementsHeld(type) > 0) game.attune(it.uid, type);
         else want ??= type;
       }
     }
-    const swarm = want && game.swarmFor(want);
-    if (want && swarm && game.eventReady(swarm.id) && s.energy >= 1 + eventEnergyCost(eventDef(`guardian-${game.area}`)) && t - memo.lastChallenge > 60) {
-      game.pickHarness(swarm.id, want);
+    const swarm = want && game.swarmsFor(want).find((e) => game.eventReady(e.id));
+    if (want && swarm && s.energy >= 1 + eventEnergyCost(eventDef(`guardian-${game.area}`)) && t - memo.lastChallenge > 60 && (game.unharnessed(want) > 0 || game.craftAttunement(want))) {
       game.startEvent(swarm.id);
       memo.lastChallenge = t;
     }
@@ -505,10 +505,13 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
   g.on((e) => {
     if (e.type === 'finalGuardian' && beaten === null) beaten = now;
   });
-  // When each Attunement is harnessed.
-  g.on((e) => {
-    if (e.type === 'harnessed') log(`  ${e.element} harnessed (day ${(now / 86400).toFixed(2)}, in ${g.state.area})`);
-  });
+  // When each Attunement is finished.
+  const harness = g.harness.bind(g);
+  g.harness = (id, type) => {
+    const ok = harness(id, type);
+    if (ok) log(`  ${type} harnessed (day ${(now / 86400).toFixed(2)}, ${eventDef(id).name})`);
+    return ok;
+  };
   const days = Number(process.env.SIM_DAYS ?? 150);
   const sessions: Array<[number, number]> = [[0, 40 * 60]];
   for (let d = 0; d < days; d++) sessions.push([d * 24 * H + 14 * H, 15 * 60], [d * 24 * H + 19 * H, 10 * 60], [d * 24 * H + 24 * H, 20 * 60]);

@@ -307,6 +307,7 @@ import {
   pieceDef,
   attunable,
   ATTUNEMENTS,
+  attunementDef,
   MAX_ATTUNEMENTS,
 } from './balance';
 import { EarningsLog, markEarnings } from './earnings';
@@ -337,8 +338,6 @@ export type GameEvent =
   | { type: 'eventStart'; event: string }
   /** Daydreams spent waiting energy on a minigame's buff (as if played at par). */
   | { type: 'daydream'; event: string }
-  /** A swarm survived harnessed an Attunement of this element. */
-  | { type: 'harnessed'; element: DamageType }
   /** A swarm survived paid `away` seconds of its area's offline gains. */
   | { type: 'swarmPaid'; event: string; away: number; gold: number; materials: Partial<Record<MaterialId, number>> }
   | { type: 'eventEnd'; event: string }
@@ -3621,7 +3620,8 @@ export class Game {
     // A swarm survived: Untouchable feats of the Hunters it never stunned, and its pay.
     if (completed && eventDef(id).kind === 'swarm') {
       this.prestigeUntouched(eventDef(id).area, this.untouchedHere());
-      this.harness(id);
+      // (Its element is picked in a pop-up, for one of the Attunements crafted.)
+      if (this.harnessable(id).length) this.state.harnessing.push(id);
       const away = this.swarmAway;
       if (away) this.emit({ type: 'swarmPaid', event: id, away, ...this.skipTime(away, true) });
     }
@@ -5426,8 +5426,12 @@ export class Game {
    * with its Unbound copy, unless you still hold enough of the original.
    */
   itemCostNow(id: ItemId): Partial<Record<MaterialId, number>> {
+    return this.costNow(itemCost(itemDef(id), this.state.items[id]));
+  }
+
+  private costNow(recipe: Partial<Record<MaterialId, number>>): Partial<Record<MaterialId, number>> {
     const out: Partial<Record<MaterialId, number>> = {};
-    for (const [m, n] of Object.entries(itemCost(itemDef(id), this.state.items[id])) as [MaterialId, number][]) {
+    for (const [m, n] of Object.entries(recipe) as [MaterialId, number][]) {
       const from = ENEMIES.filter((e) => enemyDrops(e).includes(m));
       const gone = from.length > 0 && from.every((e) => this.isUnbound(e.area));
       out[gone && this.state.materials[m] < n ? unboundId(m as BaseMaterialId) : m] = n;
@@ -5455,39 +5459,64 @@ export class Game {
 
   // ---- Attunements ----
 
-  /** Attuning (and Modify with it) opens with the first swarm survived, in this run or one before. */
+  /** Attuning (and Modify with it) opens with the first swarm, whose elements are the first Attunements you can craft. */
   get attuneOpen(): boolean {
-    return this.state.stats.swarms > 0 || ATTUNEMENTS.some((a) => this.attunementsHeld(a.attunes) > 0);
+    return ATTUNEMENTS.some((a) => this.attunementKnown(a.attunes));
   }
 
-  /** How many Attunements of a type you hold. */
+  /** Attunements of a type ready to use: crafted and harnessed. */
   attunementsHeld(type: DamageType): number {
     return this.state.attunements[type] ?? 0;
   }
 
-  /** The swarm to fight for a type's Attunement, of those you've opened: the one where you are, else the furthest along. */
-  swarmFor(type: DamageType): EventDef | null {
-    const open = EVENTS.filter((e) => e.holds?.includes(type) && this.eventUnlocked(e.id));
-    return open.find((e) => e.area === this.state.area) ?? open[open.length - 1] ?? null;
+  /** Attunements of a type crafted, whose element is still to be harnessed from a swarm. */
+  unharnessed(type: DamageType): number {
+    return this.state.unharnessed[type] ?? 0;
   }
 
-  /** The element a swarm gives when survived: the one picked, or its first. */
-  harnessPick(id: string): DamageType | null {
-    const holds = eventDef(id).holds ?? [];
-    const t = this.state.harnessPick[id];
-    return holds.includes(t) ? t : (holds[0] ?? null);
+  /** The swarms you've opened that hold a type: the one where you are first, then the furthest along. */
+  swarmsFor(type: DamageType): EventDef[] {
+    const open = EVENTS.filter((e) => e.holds?.includes(type) && this.eventUnlocked(e.id)).reverse();
+    return open.sort((a, b) => Number(b.area === this.state.area) - Number(a.area === this.state.area));
   }
 
-  pickHarness(id: string, type: DamageType): void {
-    if (eventDef(id).holds?.includes(type)) this.state.harnessPick[id] = type;
+  /** Can this type's Attunement be crafted at all: a swarm that holds its element is open (or you've some already)? */
+  attunementKnown(type: DamageType): boolean {
+    return this.attunementsHeld(type) > 0 || this.unharnessed(type) > 0 || this.swarmsFor(type).length > 0;
   }
 
-  /** A swarm survived: one Attunement, of the element picked (another it holds if you can't hold more of that). */
-  private harness(id: string): void {
-    const type = [this.harnessPick(id), ...(eventDef(id).holds ?? [])].find((t) => t && this.attunementsHeld(t) < MAX_ATTUNEMENTS);
-    if (!type) return;
+  attunementCost(type: DamageType): Partial<Record<MaterialId, number>> {
+    return this.costNow(attunementDef(type).recipe);
+  }
+
+  canCraftAttunement(type: DamageType): boolean {
+    if (!this.attunementKnown(type) || this.attunementsHeld(type) + this.unharnessed(type) >= MAX_ATTUNEMENTS) return false;
+    return (Object.entries(this.attunementCost(type)) as [MaterialId, number][]).every(([m, n]) => this.state.materials[m] >= n);
+  }
+
+  /** Crafts one, for its element to be harnessed from a swarm. */
+  craftAttunement(type: DamageType): boolean {
+    if (!this.canCraftAttunement(type)) return false;
+    for (const [m, n] of Object.entries(this.attunementCost(type)) as [MaterialId, number][]) this.state.materials[m] -= n;
+    this.state.unharnessed[type] = this.unharnessed(type) + 1;
+    this.rev++;
+    return true;
+  }
+
+  /** The elements a swarm could be harnessed for now: those it holds that you've an Attunement crafted for. */
+  harnessable(id: string): DamageType[] {
+    return (eventDef(id).holds ?? []).filter((t) => this.unharnessed(t) > 0);
+  }
+
+  /** Finishes an Attunement with the element of a swarm you've survived (state.harnessing). */
+  harness(id: string, type: DamageType): boolean {
+    const i = this.state.harnessing.indexOf(id);
+    if (i < 0 || !this.harnessable(id).includes(type)) return false;
+    this.state.harnessing.splice(i, 1);
+    this.state.unharnessed[type] = this.unharnessed(type) - 1;
     this.state.attunements[type] = this.attunementsHeld(type) + 1;
-    this.emit({ type: 'harnessed', element: type });
+    this.rev++;
+    return true;
   }
 
   /** Whether a weapon could take on a type (any but the specials, and not the type it is now). */

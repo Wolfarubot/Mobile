@@ -278,10 +278,12 @@ export interface GameState {
   hunters: Record<HunterId, HunterState>;
   materials: Record<MaterialId, number>;
   items: Record<ItemId, number>;
-  /** Attunements held, by damage type: harnessed from swarms, used up on weapons. */
+  /** Attunements ready to use, by damage type: crafted, and their element harnessed from a swarm. Used up on weapons. */
   attunements: Partial<Record<DamageType, number>>;
-  /** The element picked to harness from each swarm, by its event (its first until one is picked). */
-  harnessPick: Record<string, DamageType>;
+  /** Attunements crafted, still to be harnessed from a swarm. */
+  unharnessed: Partial<Record<DamageType, number>>;
+  /** Swarms survived whose element is still to be picked (the pop-up waits for you). */
+  harnessing: string[];
   /** Every crafted piece of gear, equipped or not. */
   inventory: GearItem[];
   /**
@@ -399,7 +401,6 @@ export interface GameState {
     quickTrainIntro: boolean;
     /** The tip on salvaging (Mass Salvage and Auto Salvage), shown once 100 pieces fill the inventory. */
     salvageIntro: boolean;
-    attuneIntro: boolean;
     /** The tip on Unbound areas, shown once the Unbound Woods is yours. */
     unboundIntro: boolean;
     /** The first time a piece's Salvage button is pressed: what salvaging does. */
@@ -569,7 +570,8 @@ export function newGame(now = Date.now()): GameState {
     materials: zeroes([...MATERIALS, ...UNBOUND_MATERIALS]),
     items: zeroes(ITEMS),
     attunements: {},
-    harnessPick: {},
+    unharnessed: {},
+    harnessing: [],
     // Starting gear: a Training Sword and Common Garb on your Hunter, and a Training Bow and Training Wand to try.
     inventory: [
       { uid: 1, base: 'shortSword', stars: 1 },
@@ -583,7 +585,7 @@ export function newGame(now = Date.now()): GameState {
     lastSeen: now,
     samples: {},
     settings: { leftHanded: false, name: '', look: { ...DEFAULT_LOOK }, tabOrder: [...TAB_IDS], font: 'terminal', dps: true, dpsCorner: 'tr', pickups: true, pickupCorner: 'bl', lootPopups: true, notifyOffline: true, notifyEnergy: true, lbUpload: null, hudPos: 'bottom', cooldowns: true, cooldownPos: 'top', reloads: true, reloadPos: 'above', reloadStyle: 'fancy', summonText: false, cooldownStyle: 'fancy', advancedTips: false, maxTrainPopup: true, salvageConfirm: true, autoSkillPopup: true, leaveUnboundPopup: true, autoEvoPopup: true, autoSalvage: [], fx: allFx(), aoeStyle: 'fancy', uiStyle: 'parchment', clarity: 'low', haptics: 'medium', orientation: 'rotate', fps: 'auto', textSize: 'medium', popupPos: 'menu', wornCardFull: true, craftCardBig: false, audio: defaultAudio() },
-    flags: { eventsIntro: false, welcome: false, trainIntro: false, empowerIntro: false, craftIntro: false, wolfIntro: false, minigameIntro: false, questsIntro: false, feedbackIntro: false, quickTrainIntro: false, salvageIntro: false, attuneIntro: false, unboundIntro: false, salvageExplained: false },
+    flags: { eventsIntro: false, welcome: false, trainIntro: false, empowerIntro: false, craftIntro: false, wolfIntro: false, minigameIntro: false, questsIntro: false, feedbackIntro: false, quickTrainIntro: false, salvageIntro: false, unboundIntro: false, salvageExplained: false },
     blessings: { refine: 0, enchant: 0 },
     energy: ENERGY_MAX,
     buffs: {},
@@ -735,6 +737,12 @@ function cleanRanks(nodes: ReadonlyArray<{ id: string; maxRank: number }>, saved
 }
 
 /** Parses a save, filling in fields missing from older versions. Returns null if unusable. */
+/** Attunement counts from a save: known types, whole and within what you can hold. */
+function parseAttunements(data: unknown): Partial<Record<DamageType, number>> {
+  const held = (data ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(ATTUNEMENTS.map((a) => [a.attunes, Math.min(MAX_ATTUNEMENTS, Math.max(0, Math.floor(Number(held[a.attunes]) || 0)))] as const).filter(([, n]) => n > 0));
+}
+
 /** Upgrades: old saves hold levels (converted to stars, refunding the levels above); newer ones hold stars. */
 function convertItems(state: GameState, oldLevels: boolean): void {
   for (const it of ITEMS) {
@@ -921,10 +929,9 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     hunters: mergeRecord(base.hunters, data.hunters),
     materials: mergeNumbers(base.materials, data.materials),
     items: mergeNumbers(base.items, data.items),
-    harnessPick: Object.fromEntries(EVENTS.flatMap((e) => { const t = (data.harnessPick as Record<string, DamageType> | undefined)?.[e.id]; return t && e.holds?.includes(t) ? [[e.id, t] as const] : []; })),
-    attunements: Object.fromEntries(
-      ATTUNEMENTS.map((a) => [a.attunes, Math.min(MAX_ATTUNEMENTS, Math.max(0, Math.floor(Number((data.attunements as Partial<Record<DamageType, number>> | undefined)?.[a.attunes]) || 0)))] as const).filter(([, n]) => n > 0),
-    ),
+    attunements: parseAttunements(data.attunements),
+    unharnessed: parseAttunements(data.unharnessed),
+    harnessing: Array.isArray(data.harnessing) ? data.harnessing.filter((id) => EVENTS.some((e) => e.id === id && e.holds)) : [],
     stats,
     empowerAmount: EMPOWER_AMOUNTS.includes(data.empowerAmount as BuyAmount) ? (data.empowerAmount as BuyAmount) : 1,
     mailbox: Array.isArray(data.mailbox) ? (data.mailbox as unknown[]).filter((x): x is string => typeof x === 'string') : [],
@@ -1008,7 +1015,6 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       quickTrainIntro: !!(data.flags as { quickTrainIntro?: unknown } | undefined)?.quickTrainIntro,
       unboundIntro: !!(data.flags as { unboundIntro?: unknown } | undefined)?.unboundIntro,
       salvageIntro: !!(data.flags as { salvageIntro?: unknown } | undefined)?.salvageIntro,
-      attuneIntro: !!(data.flags as { attuneIntro?: unknown } | undefined)?.attuneIntro,
       salvageExplained: !!(data.flags as { salvageExplained?: unknown } | undefined)?.salvageExplained,
     },
     seen: (() => {

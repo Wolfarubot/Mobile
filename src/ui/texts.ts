@@ -392,18 +392,6 @@ section(
 );
 section(
   P,
-  'popup.attuneTip',
-  'Tip: Attunements',
-  {
-    title: 'Element harnessed!',
-    body: "Every area's swarm holds elements of its own. Pick one on the swarm's card, survive, and you harness it as an **Attunement**.\n\nUse it from a weapon's **Modify** menu (🛠️) to turn all of its damage into that element, and hit monsters where they're weak. Each Attunement is used up on the weapon it changes.",
-    later: 'Got it',
-    go: 'Show me',
-  },
-  { note: 'Shown once, with the first Attunement harnessed.' },
-);
-section(
-  P,
   'popup.unbound',
   'Tip: Unbound areas',
   {
@@ -594,8 +582,8 @@ section(
   T,
   'toast.attune',
   'Attunements',
-  { done: '{item} attuned', back: '{item} is back as it was made', harnessed: '{item} harnessed! You have {n}' },
-  { vars: { item: 'the weapon, or the Attunement', n: 'how many you hold' }, labels: { done: 'Attuned', back: 'Changed back', harnessed: 'A swarm survived' } },
+  { done: '{item} attuned', back: '{item} is back as it was made' },
+  { vars: { item: 'the weapon' }, labels: { done: 'Attuned', back: 'Changed back' } },
 );
 section(
   T,
@@ -966,7 +954,7 @@ section(
     totem: 'Every win charges the **{totem}** by {hours} hours, up to {max}.',
     time: 'You have {time} seconds to bring it down once it appears.',
     swarm: 'It lasts {time} seconds. Everything slain drops loot as usual, so twice the monsters means twice the gold and materials.',
-    swarmHolds: "Surviving it harnesses the element you pick as an Attunement. Use it from a weapon's Modify menu to change all of its damage to that type.",
+    swarmHolds: 'Surviving it harnesses one of its elements, for an Attunement you have crafted.',
     swarmAway: 'Surviving it also pays **{time}** of offline gains from the {area}, gold and materials.',
     joins: '{hunter} joins after {how}.',
     completed: 'Completed {n} time{s}.',
@@ -1389,6 +1377,7 @@ section(Screens, 'app.filterChips', "Filter chips (filterChips)", {
 }, { label: 'Text' });
 section(Screens, 'app.upgradeReach', "Upgrade reach (upgradeReach)", {
     craftedOnce: "crafted once",
+    oneUse: "used up on one weapon",
     temporary: "temporary",
     worksInEveryArea: "works in every area",
 }, { label: 'Text' });
@@ -1671,23 +1660,39 @@ section(Screens, 'app.buildAreas', "Areas (buildAreas)", {
     goldEarned: "Gold earned",
     taps: "Taps",
 }, { vars: { stationedIn: "g.stationedIn(a.id).length", s: "g.stationedIn(a.id).length === 1 ? '' : 's'", who: "who", v: "gps > 0 ? '' : ': its monsters pay almost nothing now'" }, label: 'Text' });
-section(Screens, 'app.attune', 'Modify: attuning a weapon to another damage type', {
+section(Screens, 'app.attune', 'Modify: a weapon\'s element, and attuning it to another', {
+    title: "Elemental Attunement",
+    element: "Element",
+    elements: "Elements",
     action: "Attune",
-    what: "Uses up an Attunement to change all of this weapon's damage to its type.",
-    pick: "Pick a damage type",
-    made: "As made",
+    pick: "Pick an element",
+    made: "Original",
+    attuned: "Attuned",
     best: "Best here",
+    stateHarness: "Needs a swarm",
+    stateCraft: "Ready to craft",
+    stateShort: "Need materials",
     weakHere: "{area}: {n} of {of} monsters are weak to {type}.",
     resistHere: "{r} resist it.",
-    held: "{item}: you have {n}",
-    lose: "The {type} Attunement on it now will be lost.",
-    back: "Change back to {type}",
-    backNote: "Free. The {type} Attunement on it now will be lost.",
-    from: "Survive the {event} ({area}) to harness one.",
-    goSwarm: "Go to the swarm",
-    noneYet: "Every area's swarm holds elements of its own. Survive one to harness the element you pick.",
+    armed: "All of this weapon's damage becomes the element you pick.",
+    armedLose: "All of this weapon's damage becomes the element you pick. Its {type} Attunement will be lost.",
+    noneYet: "Unlock an area's swarm to craft Attunements of its elements.",
     tag: "Attuned: {type}",
-}, { vars: { area: "the area", n: "how many", of: "how many you've unlocked there", r: "how many monsters", type: "a damage type's name", item: "the Attunement", event: "the swarm's name" }, label: 'Text' });
+    cardText: "Changes all of one weapon's damage to {type}. Once crafted, harness its element from a swarm of monsters.",
+    ready: "Ready:",
+    toHarness: "To harness:",
+}, { vars: { area: "the area", n: "how many", of: "how many you've unlocked there", r: "how many monsters", type: "a damage type's name" }, label: 'Text' });
+section(Screens, 'app.harness', 'Harnessing an element from a swarm', {
+    ask: "The {element} element must be harnessed from a swarm of monsters. Choose a swarm:",
+    notNow: "Not now",
+    title: "Harness an element",
+    pick: "You survived the {event}! Choose the element to harness.",
+    one: "You survived the {event}! Harness its element to finish your Attunement.",
+    done: "{item} ready!",
+    use: "Use it from a weapon's Modify menu.",
+    close: "Done",
+    go: "Attune a weapon",
+}, { vars: { element: "a damage type's name", event: "the swarm's name", item: "the Attunement" }, label: 'Text' });
 section(Screens, 'app.totem', 'Totems: raising an area to your newest one', {
     raise: "Raise Totem",
     takeDown: "Take down",
@@ -1953,7 +1958,7 @@ section(Screens, 'app.eventRewards', "Event rewards (eventRewards)", {
     eachGuardianItsBounty: "each Guardian: ×{rUSH_SPOILS} its bounty",
     aGuardianBountyOf: "a Guardian bounty of gold and materials",
     chargesTotem: "{hours} hours of charge for the {totem}",
-    harness: "Harness:",
+    elements: "Elements:",
     offlineGains: "{time} of its area's offline gains",
     theJoins: "{v} {hunterDef} the {hunterDef2} joins",
 }, { vars: { rUSH_SPOILS: "RUSH_SPOILS", v: "wearerIcon(h)", hunterDef: "hunterDef(h).name", hunterDef2: "hunterDef(h).title", hours: "hours a win adds", totem: "the area's Totem", time: "how long" }, label: 'Text' });
