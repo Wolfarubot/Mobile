@@ -337,7 +337,7 @@ export type GameEvent =
   | { type: 'eventStart'; event: string }
   /** Daydreams spent waiting energy on a minigame's buff (as if played at par). */
   | { type: 'daydream'; event: string }
-  /** A swarm survived harnessed an Attunement of its element. */
+  /** A swarm survived harnessed an Attunement of this element. */
   | { type: 'harnessed'; element: DamageType }
   /** A swarm survived paid `away` seconds of its area's offline gains. */
   | { type: 'swarmPaid'; event: string; away: number; gold: number; materials: Partial<Record<MaterialId, number>> }
@@ -3621,7 +3621,7 @@ export class Game {
     // A swarm survived: Untouchable feats of the Hunters it never stunned, and its pay.
     if (completed && eventDef(id).kind === 'swarm') {
       this.prestigeUntouched(eventDef(id).area, this.untouchedHere());
-      this.harness(eventDef(id).holds ?? []);
+      this.harness(id);
       const away = this.swarmAway;
       if (away) this.emit({ type: 'swarmPaid', event: id, away, ...this.skipTime(away, true) });
     }
@@ -5471,13 +5471,23 @@ export class Game {
     return open.find((e) => e.area === this.state.area) ?? open[open.length - 1] ?? null;
   }
 
-  /** A swarm survived: an Attunement of each type it holds (up to MAX_ATTUNEMENTS of one). */
-  private harness(types: readonly DamageType[]): void {
-    for (const type of types) {
-      if (this.attunementsHeld(type) >= MAX_ATTUNEMENTS) continue;
-      this.state.attunements[type] = this.attunementsHeld(type) + 1;
-      this.emit({ type: 'harnessed', element: type });
-    }
+  /** The element a swarm gives when survived: the one picked, or its first. */
+  harnessPick(id: string): DamageType | null {
+    const holds = eventDef(id).holds ?? [];
+    const t = this.state.harnessPick[id];
+    return holds.includes(t) ? t : (holds[0] ?? null);
+  }
+
+  pickHarness(id: string, type: DamageType): void {
+    if (eventDef(id).holds?.includes(type)) this.state.harnessPick[id] = type;
+  }
+
+  /** A swarm survived: one Attunement, of the element picked (another it holds if you can't hold more of that). */
+  private harness(id: string): void {
+    const type = [this.harnessPick(id), ...(eventDef(id).holds ?? [])].find((t) => t && this.attunementsHeld(t) < MAX_ATTUNEMENTS);
+    if (!type) return;
+    this.state.attunements[type] = this.attunementsHeld(type) + 1;
+    this.emit({ type: 'harnessed', element: type });
   }
 
   /** Whether a weapon could take on a type (any but the specials, and not the type it is now). */

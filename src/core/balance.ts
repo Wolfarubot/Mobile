@@ -159,7 +159,7 @@ export interface EventDef {
   unlockArchetype?: Archetype;
   /** Seconds it lasts (a Guardian gives you GUARDIAN_TIME once it appears). */
   duration: number;
-  /** Swarm: the damage types whose Attunements surviving it harnesses (one of each). */
+  /** Swarm: the damage types it can be harnessed for: surviving it gives one Attunement, of the one picked. */
   holds?: DamageType[];
   /** Swarm: only this archetype spawns, with spawn rate and speed multiplied. */
   archetype?: Archetype;
@@ -6750,15 +6750,15 @@ const attunement = (attunes: DamageType, name: string, sprite: string): Attuneme
 /** In the order their areas come. */
 export const ATTUNEMENTS: readonly AttunementDef[] = [
   attunement('fire', 'Fire Attunement', '138'),
+  attunement('acid', 'Acid Attunement', '058'),
+  attunement('physical', 'Physical Attunement', '118'),
   attunement('decay', 'Decay Attunement', '158'),
   attunement('radiant', 'Radiant Attunement', '218'),
-  attunement('physical', 'Physical Attunement', '118'),
+  attunement('void', 'Void Attunement', '198'),
   attunement('lightning', 'Lightning Attunement', '258'),
   attunement('frost', 'Frost Attunement', '038'),
-  attunement('acid', 'Acid Attunement', '058'),
-  attunement('arcane', 'Arcane Attunement', '238'),
-  attunement('void', 'Void Attunement', '198'),
   attunement('poison', 'Poison Attunement', '178'),
+  attunement('arcane', 'Arcane Attunement', '238'),
 ];
 export const attunementDef = (type: DamageType): AttunementDef => ATTUNEMENTS.find((a) => a.attunes === type)!;
 
@@ -6895,23 +6895,22 @@ export function starsFromLevel(levels: number[], level: number, recipe: Partial<
  * fast, at least SWARM_SPAWN times as many a second as the area usually has (and at least 10 a second of its first
  * monster). It unlocks after slaying that many of
  * them there, and its Guardian Challenge waits until it has been survived once.
- * Surviving one harnesses an Attunement of each type it `holds`: one each in the first ten areas, all ten between them, and
- * two in the last two. Each is a weakness of that area's Guardian, which the swarm comes before (the Steps' Void aside: it's
- * the Griffin's, and the Cloud Fortress's).
+ * Surviving one harnesses one Attunement, of the type picked among the two or three it `holds` (Game.harnessPick): some are
+ * for the monsters about, some for the areas ahead, so nobody has to go far back for one. Every Guardian is weak to one harnessed in its area or before.
  */
 /** A swarm brings at least this many times the monsters a second its area usually has (all of its archetype). */
 export const SWARM_SPAWN = 3;
 const AREA_SWARMS: Record<AreaId, { id: string; name: string; icon: string; archetype: Archetype; blurb: string; unlockKills: number; holds: DamageType[] }> = {
-  forest: { id: 'slimeSwarm', name: 'Slime Swarm', icon: '🟢', archetype: 'slime', blurb: 'A massive swarm of Slimes invades the forest. Survive against them for 60 seconds.', unlockKills: 1000, holds: ['fire'] },
-  glade: { id: 'sporeBloom', name: 'Spore Bloom', icon: '🍄', archetype: 'plant', blurb: 'The grove bursts into bloom as walking mushrooms and man traps pour in. Survive against them for 60 seconds.', unlockKills: 15_000, holds: ['decay'] },
-  graveyard: { id: 'nightOfTheDead', name: 'Night of the Dead', icon: '💀', archetype: 'undead', blurb: 'The graves empty as skeletons, zombies and wraiths rise. Survive against them for 60 seconds.', unlockKills: 70_000, holds: ['radiant'] },
-  crypt: { id: 'carrionFlock', name: 'Carrion Flock', icon: '🐦', archetype: 'beast', blurb: 'A black cloud of carrion crows descends. Survive against them for 60 seconds.', unlockKills: 52_000, holds: ['physical'] },
-  depths: { id: 'gloomSwarm', name: 'Gloom Swarm', icon: '🌑', archetype: 'beast', blurb: 'Gloomcrawlers and duskmoths boil up from the dark. Survive against them for 60 seconds.', unlockKills: 100_000, holds: ['lightning'] },
-  caves: { id: 'demonSurge', name: 'Demon Surge', icon: '😈', archetype: 'demon', blurb: 'The mines break open onto the pit, and imps and hellhounds pour out. Survive against them for 60 seconds.', unlockKills: 140_000, holds: ['frost'] },
-  mines: { id: 'koboldRaid', name: 'Kobold Raid', icon: '⛏️', archetype: 'humanoid', blurb: 'Every kobold in the Caverns comes yipping out at once. Survive against them for 60 seconds.', unlockKills: 125_000, holds: ['acid'] },
-  peaks: { id: 'wolfBlizzard', name: 'Wolf Blizzard', icon: '🐺', archetype: 'beast', blurb: 'Ice wolves and yetis howl down the mountain in a blizzard. Survive against them for 60 seconds.', unlockKills: 265_000, holds: ['arcane'] },
-  cliffs: { id: 'harpyStorm', name: 'Harpy Storm', icon: '🪶', archetype: 'beast', blurb: 'Harpies, owls and griffins dive from the sky. Survive against them for 60 seconds.', unlockKills: 68_000, holds: ['void'] },
-  fortress: { id: 'cloudburst', name: 'Cloudburst', icon: '☁️', archetype: 'slime', blurb: 'The clouds break open and cloudlings rain down. Survive against them for 60 seconds.', unlockKills: 125_000, holds: ['poison'] },
+  forest: { id: 'slimeSwarm', name: 'Slime Swarm', icon: '🟢', archetype: 'slime', blurb: 'A massive swarm of Slimes invades the forest. Survive against them for 60 seconds.', unlockKills: 1000, holds: ['fire', 'acid', 'physical'] },
+  glade: { id: 'sporeBloom', name: 'Spore Bloom', icon: '🍄', archetype: 'plant', blurb: 'The grove bursts into bloom as walking mushrooms and man traps pour in. Survive against them for 60 seconds.', unlockKills: 15_000, holds: ['decay', 'radiant'] },
+  graveyard: { id: 'nightOfTheDead', name: 'Night of the Dead', icon: '💀', archetype: 'undead', blurb: 'The graves empty as skeletons, zombies and wraiths rise. Survive against them for 60 seconds.', unlockKills: 70_000, holds: ['decay', 'physical'] },
+  crypt: { id: 'carrionFlock', name: 'Carrion Flock', icon: '🐦', archetype: 'beast', blurb: 'A black cloud of carrion crows descends. Survive against them for 60 seconds.', unlockKills: 52_000, holds: ['physical', 'void'] },
+  depths: { id: 'gloomSwarm', name: 'Gloom Swarm', icon: '🌑', archetype: 'beast', blurb: 'Gloomcrawlers and duskmoths boil up from the dark. Survive against them for 60 seconds.', unlockKills: 100_000, holds: ['void', 'lightning'] },
+  caves: { id: 'demonSurge', name: 'Demon Surge', icon: '😈', archetype: 'demon', blurb: 'The mines break open onto the pit, and imps and hellhounds pour out. Survive against them for 60 seconds.', unlockKills: 140_000, holds: ['fire', 'frost'] },
+  mines: { id: 'koboldRaid', name: 'Kobold Raid', icon: '⛏️', archetype: 'humanoid', blurb: 'Every kobold in the Caverns comes yipping out at once. Survive against them for 60 seconds.', unlockKills: 125_000, holds: ['acid', 'poison'] },
+  peaks: { id: 'wolfBlizzard', name: 'Wolf Blizzard', icon: '🐺', archetype: 'beast', blurb: 'Ice wolves and yetis howl down the mountain in a blizzard. Survive against them for 60 seconds.', unlockKills: 265_000, holds: ['arcane', 'frost'] },
+  cliffs: { id: 'harpyStorm', name: 'Harpy Storm', icon: '🪶', archetype: 'beast', blurb: 'Harpies, owls and griffins dive from the sky. Survive against them for 60 seconds.', unlockKills: 68_000, holds: ['radiant', 'lightning'] },
+  fortress: { id: 'cloudburst', name: 'Cloudburst', icon: '☁️', archetype: 'slime', blurb: 'The clouds break open and cloudlings rain down. Survive against them for 60 seconds.', unlockKills: 125_000, holds: ['radiant', 'arcane'] },
   meteors: { id: 'meteorShower', name: 'Meteor Shower', icon: '☄️', archetype: 'elemental', blurb: 'A meteor shower sends meteorites and comet wisps crashing in. Survive against them for 60 seconds.', unlockKills: 115_000, holds: ['frost', 'radiant'] },
   rift: { id: 'shadowTide', name: 'Shadow Tide', icon: '🌀', archetype: 'slime', blurb: 'The Rift spills over with shadow slimes. Survive against them for 60 seconds.', unlockKills: 480_000, holds: ['radiant', 'arcane'] },
 };

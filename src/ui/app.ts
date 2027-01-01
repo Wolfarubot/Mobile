@@ -2836,6 +2836,8 @@ export class AppUI {
           return;
         }
         if (!swarm) return;
+        // (With this element picked there.)
+        g.pickHarness(swarm.id, at);
         this.modalClose?.();
         this.closePicker();
         this.openEventDetail(swarm);
@@ -5471,6 +5473,7 @@ export class AppUI {
     icon.draw(card);
     card.querySelector('.ev-board')?.addEventListener('click', () => this.openLeaderboards(this.boardOfEvent(ev)));
     this.watchCost($('.ev-cost', card), () => this.cardCost(ev));
+    if (ev.holds?.length) $('.ev-foot', card).before(this.harnessPicker(ev, this.refreshers));
     $('.ev-details', card).addEventListener('click', () => this.openEventDetail(ev));
     this.wireEventButton(ev, card, $<HTMLButtonElement>('.ev-go', card), $('.ev-status', card), this.refreshers, () => {
       if (ev.kind !== 'minigame') return this.eventRewards(ev).join(' · ');
@@ -5508,6 +5511,33 @@ export class AppUI {
     return tx('event.echo.now', { game: `${eventGlyph(home)} <b>${home.name}</b>`, time: fmtTime(echoChangesIn(Date.now()) / 1000) });
   }
 
+  /** A swarm's elements, to pick which one surviving it harnesses, with how many Attunements you hold of each. */
+  private harnessPicker(ev: EventDef, refreshers: Array<() => void>): HTMLElement {
+    const g = this.game;
+    const row = el('div', 'harness-pick');
+    row.innerHTML = `<b>${txt('app.eventRewards.harness')}</b>${ev.holds!.map((t) => `<button type="button" class="attune-pick" data-t="${t}" style="--dc:${DAMAGE_TYPES[t].color}">${dtIcon(t)} ${DAMAGE_TYPES[t].name}<small></small></button>`).join('')}`;
+    const btns = [...row.querySelectorAll<HTMLButtonElement>('.attune-pick')];
+    for (const b of btns)
+      b.addEventListener('click', () => {
+        g.pickHarness(ev.id, b.dataset.t as DamageType);
+        this.hooks.save();
+        draw();
+      });
+    const draw = () => {
+      row.hidden = !g.eventUnlocked(ev.id);
+      for (const b of btns) {
+        const t = b.dataset.t as DamageType;
+        const on = g.harnessPick(ev.id) === t;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+        setText(b.querySelector('small')!, `×${g.attunementsHeld(t)}`);
+      }
+    };
+    draw();
+    refreshers.push(draw);
+    return row;
+  }
+
   /** What finishing an event gives, in short (a Guardian's unlock or bounty, the Hunters it brings). */
   private eventRewards(ev: EventDef): string[] {
     const g = this.game;
@@ -5521,7 +5551,6 @@ export class AppUI {
       return rewards;
     }
     if (ev.kind === 'guardian') rewards.push(next && !g.isAreaUnlocked(next.id) ? `${txt('ui.eventRewards.unlocks', { name: next.name })}` : txt('app.eventRewards.aGuardianBountyOf'));
-    for (const t of ev.holds ?? []) rewards.push(txt('app.eventRewards.harnesses', { item: `${upgradeIcon(attunementDef(t))} ${attunementDef(t).name}`, n: g.attunementsHeld(t) }));
     if (ev.kind === 'swarm' && g.swarmAway) rewards.push(txt('app.eventRewards.offlineGains', { time: span(g.swarmAway) }));
     if (ev.kind === 'guardian' && g.ownsTotem(ev.area)) rewards.push(txt('app.eventRewards.chargesTotem', { totem: g.totemOf(ev.area)!.name, hours: TOTEM_WIN_SEC / 3600 }));
     for (const h of g.huntersUnlockedBy(ev.id)) rewards.push(`${txt('app.eventRewards.theJoins', { v: wearerIcon(h), hunterDef: hunterDef(h).name, hunterDef2: hunterDef(h).title })}`);
@@ -5637,12 +5666,13 @@ export class AppUI {
         if (g.ownsTotem(ev.area)) lines.push(tx('event.detail.totem', { totem: g.totemOf(ev.area)!.name, hours: TOTEM_WIN_SEC / 3600, max: TOTEM_MAX_SEC / 3600 }));
         lines.push(tx('event.detail.time', { time: GUARDIAN_TIME }));
       } else {
-        for (const t of ev.holds ?? []) lines.push(tx('event.detail.swarmHolds', { item: `${upgradeIcon(attunementDef(t))} <b>${attunementDef(t).name}</b>`, n: g.attunementsHeld(t) }));
+        if (ev.holds?.length) lines.push(tx('event.detail.swarmHolds'));
         lines.push(tx('event.detail.swarm', { time: ev.duration }));
         if (g.swarmAway) lines.push(tx('event.detail.swarmAway', { time: span(g.swarmAway), area: areaDef(ev.area).name }));
       }
       for (const h of g.huntersUnlockedBy(ev.id)) lines.push(`${wearerIcon(h)} ${tx('event.detail.joins', { hunter: `<b>${txt('game.hunterName.titled', { name: hunterDef(h).name, title: hunterDef(h).title })}</b>`, how: unlockText(g, hunterDef(h)).replace(/^./, (c) => c.toLowerCase()) })}`);
       box.innerHTML = lines.map((l) => `<p>${l}</p>`).join('');
+      if (ev.holds?.length) box.prepend(this.harnessPicker(ev, refreshers));
       body.appendChild(box);
       const done = g.eventCompletions(ev.id);
       if (done > 0) body.appendChild(el('p', 'hd-note', txt('event.detail.completed', { n: fmt(done) })));

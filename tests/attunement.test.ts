@@ -36,28 +36,40 @@ const armed = (g: Game, id: string) => {
 };
 
 describe('Attunements', () => {
-  it('are one for each damage type, held by the swarms: one each in the first ten areas, two in the last two', () => {
+  it('are one for each damage type, held by the swarms', () => {
     const all = ATTUNEMENTS.map((a) => a.attunes);
     expect([...all].sort()).toEqual(Object.keys(DAMAGE_TYPES).sort());
-    const holds = AREAS.map((a) => EVENTS.find((e) => e.area === a.id && e.kind === 'swarm')!.holds!);
-    expect(holds.slice(0, 10).flat()).toEqual(all);
-    expect(holds.slice(10).map((h) => h.length)).toEqual([2, 2]);
+    const holds = Object.fromEntries(AREAS.map((a) => [a.id, EVENTS.find((e) => e.area === a.id && e.kind === 'swarm')!.holds!]));
+    expect(holds).toEqual({
+      forest: ['fire', 'acid', 'physical'],
+      glade: ['decay', 'radiant'],
+      graveyard: ['decay', 'physical'],
+      crypt: ['physical', 'void'],
+      depths: ['void', 'lightning'],
+      caves: ['fire', 'frost'],
+      mines: ['acid', 'poison'],
+      peaks: ['arcane', 'frost'],
+      cliffs: ['radiant', 'lightning'],
+      fortress: ['radiant', 'arcane'],
+      meteors: ['frost', 'radiant'],
+      rift: ['radiant', 'arcane'],
+    });
+    // The Attune screen lists them in the order they're first met.
+    expect(all).toEqual([...new Set(Object.values(holds).flat())]);
   });
 
-  it('give nearly every monster a weakness you can hit in its own area, and every Guardian one the swarms up to it hold', () => {
+  it('give nearly every monster a weakness you can hit by its area, and every Guardian one harnessed by then', () => {
     const made = (i: number) => new Set<DamageType>(GEAR.filter((d) => !d.starter && d.weaponClass && gearArea(d) === i + 1).flatMap(gearTypes));
     const holds = AREAS.map((a) => EVENTS.find((e) => e.area === a.id && e.kind === 'swarm')!.holds!);
     let missing = 0;
     AREAS.forEach((a, i) => {
-      const can = new Set([...made(i), ...holds.slice(0, i + 1).flat()]);
+      const harnessed = new Set(holds.slice(0, i + 1).flat());
+      const can = new Set([...made(i), ...harnessed]);
       for (const e of areaEnemies(a.id)) if (!e.weak.some((t) => can.has(t))) missing++;
-      const boss = enemyDef(GUARDIAN_ENEMY[a.id]).weak;
-      expect(boss.some((t) => holds.slice(0, i + 1).flat().includes(t)), `${a.id}'s Guardian`).toBe(true);
-      // Each is worth having where it's harnessed: a weakness of the Guardian (which the swarm comes before) or of a monster.
-      for (const t of holds[i]) expect(boss.includes(t) || areaEnemies(a.id).some((e) => e.weak.includes(t)), `${t} in ${a.id}`).toBe(true);
+      expect(enemyDef(GUARDIAN_ENEMY[a.id]).weak.some((t) => harnessed.has(t)), `${a.id}'s Guardian`).toBe(true);
     });
     // (29 of 77 had none without them.)
-    expect(missing).toBeLessThanOrEqual(3);
+    expect(missing).toBeLessThanOrEqual(1);
   });
 
   it('are harnessed by surviving a swarm, and open Modify', () => {
@@ -73,15 +85,29 @@ describe('Attunements', () => {
     for (let i = 0; i < 59; i++) g.tick(1);
     expect(g.attunementsHeld('fire')).toBe(0);
     for (let i = 0; i < 2; i++) g.tick(1);
+    // One Attunement: the swarm's first element until another is picked.
     expect(got).toEqual(['fire']);
-    expect(g.attunementsHeld('fire')).toBe(1);
+    expect(g.state.attunements).toEqual({ fire: 1 });
     expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid)]).toEqual([true, true, true]);
-    // No more than MAX_ATTUNEMENTS of one.
-    g.state.attunements.fire = MAX_ATTUNEMENTS;
-    g.state.energy = 5;
-    expect(g.startEvent('slimeSwarm')).toBe(true);
-    for (let i = 0; i < 61; i++) g.tick(1);
-    expect(g.attunementsHeld('fire')).toBe(MAX_ATTUNEMENTS);
+    const again = () => {
+      g.state.energy = 5;
+      expect(g.startEvent('slimeSwarm')).toBe(true);
+      for (let i = 0; i < 61; i++) g.tick(1);
+    };
+    // (Not one it doesn't hold.)
+    g.pickHarness('slimeSwarm', 'acid');
+    g.pickHarness('slimeSwarm', 'void');
+    expect(deserialize(serialize(g.state))!.harnessPick).toEqual({ slimeSwarm: 'acid' });
+    again();
+    expect(g.state.attunements).toEqual({ fire: 1, acid: 1 });
+    // No more than MAX_ATTUNEMENTS of one: another of its elements then, or none.
+    g.state.attunements.acid = MAX_ATTUNEMENTS;
+    again();
+    expect(g.state.attunements).toEqual({ fire: 2, acid: MAX_ATTUNEMENTS });
+    g.state.attunements = { fire: MAX_ATTUNEMENTS, acid: MAX_ATTUNEMENTS, physical: MAX_ATTUNEMENTS };
+    got.length = 0;
+    again();
+    expect(got).toEqual([]);
   });
 
   it('turn a weapon Physical too, and a Physical one back to itself', () => {

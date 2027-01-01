@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { EVENTS, AREAS, ENEMIES, enemyUnlockCost, gearDef, HUNTERS, ITEMS, RARITIES, REGRESSION_TREE, STATION_EFFICIENCY, type AreaId, type Rarity, type HunterId, type ItemId,
+import { EVENTS, AREAS, ENEMIES, enemyUnlockCost, gearDef, HUNTERS, ITEMS, RARITIES, REGRESSION_TREE, STATION_EFFICIENCY, type AreaId,
+  type DamageType, type Rarity, type HunterId, type ItemId,
   eventEnergyCost,
   eventDef,
   ATTUNEMENTS,
@@ -117,7 +118,7 @@ function botShop(game: Game, t: number, memo: { lastChallenge: number; lastHeavy
   // SIM_NO_ATTUNE: none ever is). Short of one, the swarm that holds it is fought for it (wherever it is), keeping enough
   // energy back for the Guardian here.
   if (!process.env.SIM_NO_ATTUNE) {
-    let want: string | null = null;
+    let want: DamageType | null = null;
     for (const who of ['main' as const, ...HUNTERS.filter((h) => s.hunters[h.id].recruited).map((h) => h.id)]) {
       const area = who === 'main' ? game.area : game.areaOfHunter(who);
       if (!area) continue;
@@ -127,11 +128,13 @@ function botShop(game: Game, t: number, memo: { lastChallenge: number; lastHeavy
         const type = game.bestAttunement(it, can, area);
         if (!type || game.matchup([type], area).average < 1.1 * game.matchup(gearTypes(pieceDef(it)), area).average) continue;
         if (game.attunementsHeld(type) > 0) game.attune(it.uid, type);
-        else want ??= game.swarmFor(type)?.id ?? null;
+        else want ??= type;
       }
     }
-    if (want && game.eventReady(want) && s.energy >= 1 + eventEnergyCost(eventDef(`guardian-${game.area}`)) && t - memo.lastChallenge > 60) {
-      game.startEvent(want);
+    const swarm = want && game.swarmFor(want);
+    if (want && swarm && game.eventReady(swarm.id) && s.energy >= 1 + eventEnergyCost(eventDef(`guardian-${game.area}`)) && t - memo.lastChallenge > 60) {
+      game.pickHarness(swarm.id, want);
+      game.startEvent(swarm.id);
       memo.lastChallenge = t;
     }
   }
@@ -504,7 +507,7 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
   });
   // When each Attunement is harnessed.
   g.on((e) => {
-    if (e.type === 'harnessed') log(`  ${e.element} harnessed (day ${(now / 86400).toFixed(2)}, in ${g.state.area}; ${g.attunementsHeld(e.element)} held)`);
+    if (e.type === 'harnessed') log(`  ${e.element} harnessed (day ${(now / 86400).toFixed(2)}, in ${g.state.area})`);
   });
   const days = Number(process.env.SIM_DAYS ?? 150);
   const sessions: Array<[number, number]> = [[0, 40 * 60]];

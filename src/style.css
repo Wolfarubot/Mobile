@@ -11345,6 +11345,27 @@ body.ub-shaking #app {
 .attune-pick em.made {
   background: #cfc8b4;
 }
+/* A swarm's elements: pick the one to harness, on its card and its Details page. */
+.harness-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 6px;
+}
+.harness-pick[hidden] {
+  display: none;
+}
+.harness-pick > b {
+  flex: none;
+  font-size: 12px;
+}
+.harness-pick .attune-pick {
+  flex: 1 1 0;
+  min-width: fit-content;
+  min-height: 32px;
+  padding: 2px 6px;
+}
 .modify-sheet .buttons:has(.attune-go) {
   display: flex;
   gap: 8px;

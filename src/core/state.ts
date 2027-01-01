@@ -280,6 +280,8 @@ export interface GameState {
   items: Record<ItemId, number>;
   /** Attunements held, by damage type: harnessed from swarms, used up on weapons. */
   attunements: Partial<Record<DamageType, number>>;
+  /** The element picked to harness from each swarm, by its event (its first until one is picked). */
+  harnessPick: Record<string, DamageType>;
   /** Every crafted piece of gear, equipped or not. */
   inventory: GearItem[];
   /**
@@ -567,6 +569,7 @@ export function newGame(now = Date.now()): GameState {
     materials: zeroes([...MATERIALS, ...UNBOUND_MATERIALS]),
     items: zeroes(ITEMS),
     attunements: {},
+    harnessPick: {},
     // Starting gear: a Training Sword and Common Garb on your Hunter, and a Training Bow and Training Wand to try.
     inventory: [
       { uid: 1, base: 'shortSword', stars: 1 },
@@ -918,6 +921,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
     hunters: mergeRecord(base.hunters, data.hunters),
     materials: mergeNumbers(base.materials, data.materials),
     items: mergeNumbers(base.items, data.items),
+    harnessPick: Object.fromEntries(EVENTS.flatMap((e) => { const t = (data.harnessPick as Record<string, DamageType> | undefined)?.[e.id]; return t && e.holds?.includes(t) ? [[e.id, t] as const] : []; })),
     attunements: Object.fromEntries(
       ATTUNEMENTS.map((a) => [a.attunes, Math.min(MAX_ATTUNEMENTS, Math.max(0, Math.floor(Number((data.attunements as Partial<Record<DamageType, number>> | undefined)?.[a.attunes]) || 0)))] as const).filter(([, n]) => n > 0),
     ),
