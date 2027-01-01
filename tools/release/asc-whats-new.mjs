@@ -11,7 +11,7 @@ const BUNDLE_ID = 'com.variettestudios.pockethunter';
 const DRY = process.argv.includes('--dry-run');
 const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 } = process.env;
 if (!ASC_KEY_ID || !ASC_ISSUER_ID || !ASC_KEY_P8) throw new Error('The ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 secrets must all be set.');
-const { version, whatsNew } = JSON.parse(readFileSync(new URL('../../store/appstore-whats-new.json', import.meta.url), 'utf8'));
+const { version, whatsNew, leave = [] } = JSON.parse(readFileSync(new URL('../../store/appstore-whats-new.json', import.meta.url), 'utf8'));
 
 const b64 = (x) => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
 function token() {
@@ -44,6 +44,8 @@ let set = 0, same = 0;
 const noText = [];
 for (const loc of locs) {
   const locale = loc.attributes.locale;
+  // Languages in `leave` were written in App Store Connect itself: shown, never changed.
+  if (leave.includes(locale)) { console.log(`${locale} left as it is: ${JSON.stringify(loc.attributes.whatsNew)}`); continue; }
   const text = whatsNew[locale];
   if (!text) { noText.push(locale); continue; }
   if (loc.attributes.whatsNew === text) { same++; continue; }
