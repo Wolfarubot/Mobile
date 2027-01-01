@@ -9539,6 +9539,8 @@ body .title-row .quick-type .cyc-cur {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* (In a short window its row would give way first, cutting the name in half: the sheet scrolls instead.) */
+  min-height: 1.2em;
 }
 .modify-sheet .mod-item-sub {
   text-align: center;

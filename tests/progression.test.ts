@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EVENTS, AREAS, ENEMIES, enemyUnlockCost, gearDef, HUNTERS, ITEMS, RARITIES, REGRESSION_TREE, STATION_EFFICIENCY, type AreaId, type Rarity, type HunterId, type ItemId,
-  itemDef,
+  eventEnergyCost,
   eventDef,
   ATTUNEMENTS,
   attunable,
@@ -69,7 +69,9 @@ function botShop(game: Game, t: number, memo: { lastChallenge: number; lastHeavy
   }
   // Guardian: challenge when ready (retry every 60s); after winning, move to the newest area.
   // SIM_NO_CHALLENGE: never challenge (to stay in an area, levelling and gearing up).
-  if (!process.env.SIM_NO_CHALLENGE && game.guardianReady && !game.eventRunning && t - memo.lastChallenge > 60) {
+  // (Not again in an older area it's only back in for a swarm's Attunement.)
+  const errand = game.eventCompletions(`guardian-${game.area}`) > 0 && game.area !== game.unlockedAreas[game.unlockedAreas.length - 1] && !game.isUnbound(game.area);
+  if (!process.env.SIM_NO_CHALLENGE && !errand && game.guardianReady && !game.eventRunning && t - memo.lastChallenge > 60) {
     game.challengeGuardian();
     memo.lastChallenge = t;
   }
@@ -110,20 +112,29 @@ function botShop(game: Game, t: number, memo: { lastChallenge: number; lastHeavy
   botSkills(game);
   botMonsters(game);
   // Every Upgrade the moment its materials are in.
-  for (const it of ITEMS) if (!it.attunes) while (game.craft(it.id as ItemId));
+  for (const it of ITEMS) while (game.craft(it.id as ItemId));
   // Each weapon worn attuned to what does best where it's fighting, if that's worth an Attunement (a tenth more damage;
-  // SIM_NO_ATTUNE: none ever is).
-  if (!process.env.SIM_NO_ATTUNE)
+  // SIM_NO_ATTUNE: none ever is). Short of one, the swarm that holds it is fought for it (wherever it is), keeping enough
+  // energy back for the Guardian here.
+  if (!process.env.SIM_NO_ATTUNE) {
+    let want: string | null = null;
     for (const who of ['main' as const, ...HUNTERS.filter((h) => s.hunters[h.id].recruited).map((h) => h.id)]) {
       const area = who === 'main' ? game.area : game.areaOfHunter(who);
       if (!area) continue;
       for (const it of game.equipped(who)) {
-        const can = it ? ATTUNEMENTS.filter((a) => s.items[a.id] > 0 || game.canCraft(a.id)).map((a) => a.attunes) : [];
-        const type = it && attunable(gearDef(it.base)) ? game.bestAttunement(it, can, area) : null;
-        if (!it || !type || game.matchup([type], area).average < 1.1 * game.matchup(gearTypes(pieceDef(it)), area).average) continue;
-        if (s.items[`${type}Attunement`] > 0 || game.craft(`${type}Attunement`)) game.attune(it.uid, type);
+        if (!it || !attunable(gearDef(it.base))) continue;
+        const can = ATTUNEMENTS.map((a) => a.attunes).filter((t) => game.attunementsHeld(t) > 0 || game.swarmFor(t));
+        const type = game.bestAttunement(it, can, area);
+        if (!type || game.matchup([type], area).average < 1.1 * game.matchup(gearTypes(pieceDef(it)), area).average) continue;
+        if (game.attunementsHeld(type) > 0) game.attune(it.uid, type);
+        else want ??= game.swarmFor(type)?.id ?? null;
       }
     }
+    if (want && game.eventReady(want) && s.energy >= 1 + eventEnergyCost(eventDef(`guardian-${game.area}`)) && t - memo.lastChallenge > 60) {
+      game.startEvent(want);
+      memo.lastChallenge = t;
+    }
+  }
   // Crafting gear and re-stationing Hunters are slow to work out, and a player does them now and then:
   // once a minute while playing (and on every return).
   if (memo.lastHeavy !== undefined && t - memo.lastHeavy < 60 && t >= memo.lastHeavy) return;
@@ -491,13 +502,10 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
   g.on((e) => {
     if (e.type === 'finalGuardian' && beaten === null) beaten = now;
   });
-  // When each Attunement is crafted (they're meant to come early in their area).
-  const craft = g.craft.bind(g);
-  g.craft = (id) => {
-    const ok = craft(id);
-    if (ok && itemDef(id).attunes) log(`  ${itemDef(id).name} crafted (day ${(now / 86400).toFixed(1)}, in ${g.state.area}, ${Math.round(g.eventProgress(`guardian-${g.state.area}` as never) / eventDef(`guardian-${g.state.area}` as never).unlockKills * 100)}% to its Guardian)`);
-    return ok;
-  };
+  // When each Attunement is harnessed.
+  g.on((e) => {
+    if (e.type === 'harnessed') log(`  ${e.element} harnessed (day ${(now / 86400).toFixed(2)}, in ${g.state.area}; ${g.attunementsHeld(e.element)} held)`);
+  });
   const days = Number(process.env.SIM_DAYS ?? 150);
   const sessions: Array<[number, number]> = [[0, 40 * 60]];
   for (let d = 0; d < days; d++) sessions.push([d * 24 * H + 14 * H, 15 * 60], [d * 24 * H + 19 * H, 10 * 60], [d * 24 * H + 24 * H, 20 * 60]);

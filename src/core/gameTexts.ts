@@ -283,6 +283,7 @@ section(Gametext, 'game.describeEffect', "Describe effect (describeEffect)", {
     potionEverySecondsGain: "Potion: every {cooldown} seconds, gain {v} for {duration} seconds.",
 }, { vars: { dmg: "dmg", v: "Math.round(effectChance(e, stars, def) * 100)", cooldown: "e.cooldown", count: "e.count", name: "e.name", v2: "SUMMON_TYPES[e.type].name", duration: "e.duration", v3: "SUMMON_TYPES[e.type].verb", targets: "e.targets" }, label: 'Text' });
 section(Gametext, 'game.attunedName', "An attuned weapon's name, by damage type", {
+    physical: "Serrated {weapon}",
     fire: "Burning {weapon}",
     frost: "Frozen {weapon}",
     lightning: "Shocking {weapon}",
@@ -298,9 +299,8 @@ section(Gametext, 'game.ITEMS_describe', "Items · describe (ITEMS_describe)", {
     t1hOfflineTime: "+1h offline time",
     unlocksRegression: "Unlocks Regression",
     totem: "Defeat the Guardian of {area} to charge it. While it stands, the monsters there have the health and gold of your newest area. Only one Totem can stand at a time, and it crumbles once its charge runs out.",
-    attunement: "Attunes one weapon to {type}: all its damage becomes {type}. Use it from the weapon's Modify menu. Each one is used up on the weapon it changes.",
     totemUnbound: "Defeat the Unbound Guardian of {area} to charge it. While it stands, the monsters there have the health and gold of your newest Unbound area. Only one Totem can stand at a time, and it crumbles once its charge runs out.",
-}, { vars: { area: "areaDef(area).name", type: "a damage type's name" }, label: 'Text' });
+}, { vars: { area: "areaDef(area).name" }, label: 'Text' });
 section(Gametext, 'game.EXPERT_BUFFS_pick', "Expert · buffs · pick (EXPERT_BUFFS_pick)", {
     selectAMonsterAs: "Select a monster as the target. All kills against this monster are counted twice for Item Prestige feats.",
     selectAnAreaAs: "Select an area as the target. Every kill there has a {v}% chance to count twice for Item Prestige kill feats.",

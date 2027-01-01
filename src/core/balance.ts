@@ -159,6 +159,8 @@ export interface EventDef {
   unlockArchetype?: Archetype;
   /** Seconds it lasts (a Guardian gives you GUARDIAN_TIME once it appears). */
   duration: number;
+  /** Swarm: the damage types whose Attunements surviving it harnesses (one of each). */
+  holds?: DamageType[];
   /** Swarm: only this archetype spawns, with spawn rate and speed multiplied. */
   archetype?: Archetype;
   spawnMult?: number;
@@ -6659,12 +6661,9 @@ export type ItemId =
   | 'fortressElixir'
   | 'meteorsElixir'
   | 'riftElixir'
-  | `${AttuneType}Attunement`
   | `${TotemArea}Totem`
   | `u_${TotemArea}Totem`;
 
-/** The damage types a weapon can be attuned to: all but Physical. */
-export type AttuneType = Exclude<DamageType, 'physical'>;
 /**
  * The least chance an attuned weapon's hits have of bringing its new type's status effect (Burn, Chill...): a weapon with a
  * status chance of its own keeps that if it's higher.
@@ -6677,7 +6676,7 @@ const ATTUNED_DEFS = new Map<string, GearDef>();
  * A piece as it is: its gear's own definition, or for an attuned weapon that of its new type: all its damage is that type's
  * (an infusion still splits it, as it would any weapon's), and its name says so ("Burning Longbow").
  */
-export function pieceDef(it: { base: GearId; attuned?: AttuneType }): GearDef {
+export function pieceDef(it: { base: GearId; attuned?: DamageType }): GearDef {
   const d = gearDef(it.base);
   if (!it.attuned || !attunable(d)) return d;
   const key = `${it.base}:${it.attuned}`;
@@ -6717,11 +6716,6 @@ export interface ItemDef {
   describe: (level: number) => string;
   /** Offered (and craftable) only with the Regression node that has this switch. */
   needsFlag?: 'potionPotion';
-  /**
-   * An Attunement: the damage type it gives a weapon (GearItem.attuned). It isn't kept like other Upgrades: you can hold
-   * up to MAX_ATTUNEMENTS, and each is used up on the weapon it changes.
-   */
-  attunes?: AttuneType;
   /** A Totem: the older area it raises to the health and gold of the best area of its kind, original or Unbound (Game.areaBoost). */
   raises?: TotemArea;
   /** An Unbound area's Totem: the original it copies. */
@@ -6742,21 +6736,31 @@ export const totemId = (area: AreaId, unbound = false): ItemId | null => (area =
 /** The most of one Attunement you can hold. */
 export const MAX_ATTUNEMENTS = 99;
 /**
- * An Attunement, crafted from its area's first monsters' drops (so it's there while you're still hunting in the area) and
+ * An Attunement: one for each damage type, harnessed by surviving a swarm in an area that holds it (see AREA_SWARMS) and
  * used up on one weapon, which takes on its type in place of its own (see pieceDef).
  */
-const attunement = (type: AttuneType, name: string, sprite: string, rarity: Rarity, recipe: ItemDef['recipe']): ItemDef => ({
-  id: `${type}Attunement`,
-  name,
-  icon: '🔮',
-  sprite: `rpg-items/${sprite}`,
-  rarity,
-  maxLevel: 1,
-  recipe,
-  growth: 1,
-  attunes: type,
-  describe: () => txt('game.ITEMS_describe.attunement', { type: DAMAGE_TYPES[type].name }),
-});
+export interface AttunementDef {
+  id: `${DamageType}Attunement`;
+  attunes: DamageType;
+  name: string;
+  icon: string;
+  sprite: string;
+}
+const attunement = (attunes: DamageType, name: string, sprite: string): AttunementDef => ({ id: `${attunes}Attunement`, attunes, name, icon: '🔮', sprite: `rpg-items/${sprite}` });
+/** In the order their areas come. */
+export const ATTUNEMENTS: readonly AttunementDef[] = [
+  attunement('fire', 'Fire Attunement', '138'),
+  attunement('decay', 'Decay Attunement', '158'),
+  attunement('radiant', 'Radiant Attunement', '218'),
+  attunement('physical', 'Physical Attunement', '118'),
+  attunement('lightning', 'Lightning Attunement', '258'),
+  attunement('frost', 'Frost Attunement', '038'),
+  attunement('acid', 'Acid Attunement', '058'),
+  attunement('arcane', 'Arcane Attunement', '238'),
+  attunement('void', 'Void Attunement', '198'),
+  attunement('poison', 'Poison Attunement', '178'),
+];
+export const attunementDef = (type: DamageType): AttunementDef => ATTUNEMENTS.find((a) => a.attunes === type)!;
 
 const totemText = (area: AreaId): string => txt('game.ITEMS_describe.totem', { area: areaDef(area).name });
 
@@ -6816,17 +6820,6 @@ export const ITEMS: ItemDef[] = [
   { id: 'fortressElixir', name: 'Cloud Elixir', icon: '🧪', sprite: 'rpg-items/225', rarity: 'relic', once: true, maxLevel: 1, recipe: { feather: 51_200_000, thunder: 25_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
   { id: 'meteorsElixir', name: 'Meteor Elixir', icon: '🧪', sprite: 'rpg-items/139', rarity: 'artifact', once: true, maxLevel: 1, recipe: { stardust: 102_400_000, meteor: 51_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
   { id: 'riftElixir', name: 'Void Elixir', icon: '🧪', sprite: 'rpg-items/243', rarity: 'exalted', once: true, maxLevel: 1, recipe: { shade: 204_800_000, void: 102_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
-  // Attunements: one apiece on a weapon; each where its type is first wanted and no weapon made there has it (the Fey Grove has nothing that hits any
-  // of its monsters' weaknesses; most of the Ember Mines' monsters resist Fire and are weak to Frost).
-  attunement('fire', 'Fire Attunement', '138', 'uncommon', { spore: 60, dust: 12 }),
-  attunement('decay', 'Decay Attunement', '158', 'uncommon', { spore: 60, enchantedBone: 10, unicornHorn: 3 }),
-  attunement('radiant', 'Radiant Attunement', '218', 'rare', { bone: 800, flesh: 400 }),
-  attunement('arcane', 'Arcane Attunement', '238', 'rare', { undeadFeather: 600, string: 300 }),
-  attunement('lightning', 'Lightning Attunement', '258', 'veryRare', { darkClaw: 6_000, gloom: 2_000 }),
-  attunement('frost', 'Frost Attunement', '038', 'veryRare', { demonBone: 4_000, demonWing: 1_500 }),
-  attunement('acid', 'Acid Attunement', '058', 'legendary', { ore: 4_000, scale: 1_000 }),
-  attunement('void', 'Void Attunement', '198', 'exotic', { plume: 6_000, owlFeather: 2_000 }),
-  attunement('poison', 'Poison Attunement', '178', 'relic', { feather: 4_000, thunderPlume: 2_000 }),
   // Totems: one an area, from its Guardian's spoils and a lot of its monsters' drops. Its Guardian, beaten, charges it
   // (TOTEM_WIN_SEC a win); raised, it runs its charge down, and the area's monsters bring the health and gold of the best
   // area you've opened meanwhile (one stands at a time). Its charge spent, it's gone: another has to be crafted and
@@ -6873,10 +6866,8 @@ export function itemLevels(item: ItemDef): number[] {
   return out;
 }
 
-/** The Attunements, in the order their areas come. */
-export const ATTUNEMENTS: ReadonlyArray<ItemDef & { attunes: AttuneType }> = ITEMS.filter((it): it is ItemDef & { attunes: AttuneType } => !!it.attunes);
 /** The stars an Upgrade goes up to: 5, or 1 for one crafted once (a Totem: one at a time, until its charge is spent). */
-export const itemMaxStars = (item: ItemDef): number => (item.once ? 1 : item.attunes ? MAX_ATTUNEMENTS : MAX_STARS);
+export const itemMaxStars = (item: ItemDef): number => (item.once ? 1 : MAX_STARS);
 
 /** An Upgrade's strength at a star count. */
 export const itemLevel = (item: ItemDef, stars: number): number => itemLevels(item)[Math.max(0, Math.min(MAX_STARS, stars))];
@@ -6884,8 +6875,6 @@ export const itemLevel = (item: ItemDef, stars: number): number => itemLevels(it
 /** Materials to go from `stars` to `stars + 1` (0 = crafting it). */
 export function itemCost(item: ItemDef, stars: number): Partial<Record<MaterialId, number>> {
   if (item.starCosts) return {...item.starCosts[stars] };
-  // (An Attunement costs the same however many you hold.)
-  if (item.attunes) return { ...item.recipe };
   const levels = itemLevels(item);
   const step = starStep(levels[stars], levels[stars + 1]);
   return stepsCost(item.recipe, item.growth, step, step + 1);
@@ -6906,22 +6895,25 @@ export function starsFromLevel(levels: number[], level: number, recipe: Partial<
  * fast, at least SWARM_SPAWN times as many a second as the area usually has (and at least 10 a second of its first
  * monster). It unlocks after slaying that many of
  * them there, and its Guardian Challenge waits until it has been survived once.
+ * Surviving one harnesses an Attunement of each type it `holds`: one each in the first ten areas, all ten between them, and
+ * two in the last two. Each is a weakness of that area's Guardian, which the swarm comes before (the Steps' Void aside: it's
+ * the Griffin's, and the Cloud Fortress's).
  */
 /** A swarm brings at least this many times the monsters a second its area usually has (all of its archetype). */
 export const SWARM_SPAWN = 3;
-const AREA_SWARMS: Record<AreaId, { id: string; name: string; icon: string; archetype: Archetype; blurb: string; unlockKills: number }> = {
-  forest: { id: 'slimeSwarm', name: 'Slime Swarm', icon: '🟢', archetype: 'slime', blurb: 'A massive swarm of Slimes invades the forest. Survive against them for 60 seconds.', unlockKills: 1000 },
-  glade: { id: 'sporeBloom', name: 'Spore Bloom', icon: '🍄', archetype: 'plant', blurb: 'The grove bursts into bloom as walking mushrooms and man traps pour in. Survive against them for 60 seconds.', unlockKills: 15_000 },
-  graveyard: { id: 'nightOfTheDead', name: 'Night of the Dead', icon: '💀', archetype: 'undead', blurb: 'The graves empty as skeletons, zombies and wraiths rise. Survive against them for 60 seconds.', unlockKills: 70_000 },
-  crypt: { id: 'carrionFlock', name: 'Carrion Flock', icon: '🐦', archetype: 'beast', blurb: 'A black cloud of carrion crows descends. Survive against them for 60 seconds.', unlockKills: 52_000 },
-  depths: { id: 'gloomSwarm', name: 'Gloom Swarm', icon: '🌑', archetype: 'beast', blurb: 'Gloomcrawlers and duskmoths boil up from the dark. Survive against them for 60 seconds.', unlockKills: 100_000 },
-  caves: { id: 'demonSurge', name: 'Demon Surge', icon: '😈', archetype: 'demon', blurb: 'The mines break open onto the pit, and imps and hellhounds pour out. Survive against them for 60 seconds.', unlockKills: 140_000 },
-  mines: { id: 'koboldRaid', name: 'Kobold Raid', icon: '⛏️', archetype: 'humanoid', blurb: 'Every kobold in the Caverns comes yipping out at once. Survive against them for 60 seconds.', unlockKills: 125_000 },
-  peaks: { id: 'wolfBlizzard', name: 'Wolf Blizzard', icon: '🐺', archetype: 'beast', blurb: 'Ice wolves and yetis howl down the mountain in a blizzard. Survive against them for 60 seconds.', unlockKills: 265_000 },
-  cliffs: { id: 'harpyStorm', name: 'Harpy Storm', icon: '🪶', archetype: 'beast', blurb: 'Harpies, owls and griffins dive from the sky. Survive against them for 60 seconds.', unlockKills: 68_000 },
-  fortress: { id: 'cloudburst', name: 'Cloudburst', icon: '☁️', archetype: 'slime', blurb: 'The clouds break open and cloudlings rain down. Survive against them for 60 seconds.', unlockKills: 125_000 },
-  meteors: { id: 'meteorShower', name: 'Meteor Shower', icon: '☄️', archetype: 'elemental', blurb: 'A meteor shower sends meteorites and comet wisps crashing in. Survive against them for 60 seconds.', unlockKills: 115_000 },
-  rift: { id: 'shadowTide', name: 'Shadow Tide', icon: '🌀', archetype: 'slime', blurb: 'The Rift spills over with shadow slimes. Survive against them for 60 seconds.', unlockKills: 480_000 },
+const AREA_SWARMS: Record<AreaId, { id: string; name: string; icon: string; archetype: Archetype; blurb: string; unlockKills: number; holds: DamageType[] }> = {
+  forest: { id: 'slimeSwarm', name: 'Slime Swarm', icon: '🟢', archetype: 'slime', blurb: 'A massive swarm of Slimes invades the forest. Survive against them for 60 seconds.', unlockKills: 1000, holds: ['fire'] },
+  glade: { id: 'sporeBloom', name: 'Spore Bloom', icon: '🍄', archetype: 'plant', blurb: 'The grove bursts into bloom as walking mushrooms and man traps pour in. Survive against them for 60 seconds.', unlockKills: 15_000, holds: ['decay'] },
+  graveyard: { id: 'nightOfTheDead', name: 'Night of the Dead', icon: '💀', archetype: 'undead', blurb: 'The graves empty as skeletons, zombies and wraiths rise. Survive against them for 60 seconds.', unlockKills: 70_000, holds: ['radiant'] },
+  crypt: { id: 'carrionFlock', name: 'Carrion Flock', icon: '🐦', archetype: 'beast', blurb: 'A black cloud of carrion crows descends. Survive against them for 60 seconds.', unlockKills: 52_000, holds: ['physical'] },
+  depths: { id: 'gloomSwarm', name: 'Gloom Swarm', icon: '🌑', archetype: 'beast', blurb: 'Gloomcrawlers and duskmoths boil up from the dark. Survive against them for 60 seconds.', unlockKills: 100_000, holds: ['lightning'] },
+  caves: { id: 'demonSurge', name: 'Demon Surge', icon: '😈', archetype: 'demon', blurb: 'The mines break open onto the pit, and imps and hellhounds pour out. Survive against them for 60 seconds.', unlockKills: 140_000, holds: ['frost'] },
+  mines: { id: 'koboldRaid', name: 'Kobold Raid', icon: '⛏️', archetype: 'humanoid', blurb: 'Every kobold in the Caverns comes yipping out at once. Survive against them for 60 seconds.', unlockKills: 125_000, holds: ['acid'] },
+  peaks: { id: 'wolfBlizzard', name: 'Wolf Blizzard', icon: '🐺', archetype: 'beast', blurb: 'Ice wolves and yetis howl down the mountain in a blizzard. Survive against them for 60 seconds.', unlockKills: 265_000, holds: ['arcane'] },
+  cliffs: { id: 'harpyStorm', name: 'Harpy Storm', icon: '🪶', archetype: 'beast', blurb: 'Harpies, owls and griffins dive from the sky. Survive against them for 60 seconds.', unlockKills: 68_000, holds: ['void'] },
+  fortress: { id: 'cloudburst', name: 'Cloudburst', icon: '☁️', archetype: 'slime', blurb: 'The clouds break open and cloudlings rain down. Survive against them for 60 seconds.', unlockKills: 125_000, holds: ['poison'] },
+  meteors: { id: 'meteorShower', name: 'Meteor Shower', icon: '☄️', archetype: 'elemental', blurb: 'A meteor shower sends meteorites and comet wisps crashing in. Survive against them for 60 seconds.', unlockKills: 115_000, holds: ['frost', 'radiant'] },
+  rift: { id: 'shadowTide', name: 'Shadow Tide', icon: '🌀', archetype: 'slime', blurb: 'The Rift spills over with shadow slimes. Survive against them for 60 seconds.', unlockKills: 480_000, holds: ['radiant', 'arcane'] },
 };
 
 /** Minigames by area (more to come): the third event, opened by recruiting the Hunter who stars in it. */
@@ -7205,6 +7197,7 @@ export const EVENTS: EventDef[] = AREAS.flatMap((a): EventDef[] => {
       unlockArchetype: sw.archetype,
       duration: 60,
       archetype: sw.archetype,
+      holds: sw.holds,
       spawnMult: 2,
       speedMult: 2,
       minSpawn: { [first.id]: 10 },
@@ -7430,6 +7423,7 @@ editableTree('Gear', 'enchant', ENCHANTS, { name: 'Name' }, () => 'Enchantments'
 editableTree('Gear', 'refine', REFINES, { name: 'Name' }, () => 'Refines');
 editableTree('Gear', 'special', { special: SPECIAL_TYPE }, { name: 'Name' }, () => 'Gear kinds');
 editableTree('Items', 'item', ITEMS, { name: 'Name', flavor: 'Flavour' }, () => 'Items');
+editableData('Items', 'item', ATTUNEMENTS.map((a) => [a.id, a, 'Attunements']), { name: 'Name' });
 editableTree('Shop', 'boost', BOOSTS, { name: 'Name' }, () => 'Boosts');
 editableTree('Events', 'expertBuff', EXPERT_BUFFS, { name: 'Name' }, () => 'Expert buffs');
 registerPlurals('Plurals', /^(monster|archetype|weapon|armor|acc|trinket|material|summon)\.[^.]+\.name$|^gear\.[^.]+\.summon\.name$/);

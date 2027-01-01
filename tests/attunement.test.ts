@@ -1,12 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, ATTUNEMENTS, ATTUNE_PROC, GEAR, GUARDIAN_ENEMY, MAX_ATTUNEMENTS, itemCost, itemMaxStars, areaEnemies, attunable, enemyDef, enemyDrops, gearArea, gearDef, gearTypes, itemDef, pieceDef, typeMult, type DamageType, type MaterialId } from '../src/core/balance';
+import {
+  AREAS,
+  ATTUNEMENTS,
+  ATTUNE_PROC,
+  DAMAGE_TYPES,
+  EVENTS,
+  GEAR,
+  GUARDIAN_ENEMY,
+  MAX_ATTUNEMENTS,
+  areaEnemies,
+  attunable,
+  enemyDef,
+  gearArea,
+  gearDef,
+  gearTypes,
+  pieceDef,
+  typeMult,
+  type DamageType,
+} from '../src/core/balance';
 import { Game } from '../src/core/game';
 import { deserialize, newGame, serialize } from '../src/core/state';
 
 const game = () => {
   const g = new Game(newGame(0), () => 0.5);
   g.state.areas.glade.unlocked = true;
-  for (const a of ATTUNEMENTS) g.state.items[a.id] = 2;
+  for (const a of ATTUNEMENTS) g.state.attunements[a.attunes] = 2;
   return g;
 };
 /** A weapon of your own, in your hands. */
@@ -18,28 +36,63 @@ const armed = (g: Game, id: string) => {
 };
 
 describe('Attunements', () => {
-  it('are one Upgrade a damage type but Physical, from monsters of one area, and you can hold several', () => {
-    expect(ATTUNEMENTS.map((a) => a.attunes).sort()).toEqual(['acid', 'arcane', 'decay', 'fire', 'frost', 'lightning', 'poison', 'radiant', 'void']);
-    for (const a of ATTUNEMENTS) {
-      expect(a.once, a.id).toBeUndefined();
-      expect(itemMaxStars(a), a.id).toBe(MAX_ATTUNEMENTS);
-      expect(itemCost(a, 5), a.id).toEqual(a.recipe);
-      const areas = (Object.keys(a.recipe) as MaterialId[]).map((m) => AREAS.filter((ar) => areaEnemies(ar.id).some((e) => enemyDrops(e).includes(m))).map((ar) => ar.id));
-      expect(AREAS.some((ar) => areas.every((l) => l.includes(ar.id))), a.id).toBe(true);
-    }
+  it('are one for each damage type, held by the swarms: one each in the first ten areas, two in the last two', () => {
+    const all = ATTUNEMENTS.map((a) => a.attunes);
+    expect([...all].sort()).toEqual(Object.keys(DAMAGE_TYPES).sort());
+    const holds = AREAS.map((a) => EVENTS.find((e) => e.area === a.id && e.kind === 'swarm')!.holds!);
+    expect(holds.slice(0, 10).flat()).toEqual(all);
+    expect(holds.slice(10).map((h) => h.length)).toEqual([2, 2]);
   });
 
-  it('give nearly every monster a weakness you can hit in its own area, and every Guardian', () => {
+  it('give nearly every monster a weakness you can hit in its own area, and every Guardian one the swarms up to it hold', () => {
     const made = (i: number) => new Set<DamageType>(GEAR.filter((d) => !d.starter && d.weaponClass && gearArea(d) === i + 1).flatMap(gearTypes));
-    const at = (id: string) => AREAS.findIndex((ar) => areaEnemies(ar.id).some((e) => (Object.keys(itemDef(id as never).recipe) as MaterialId[]).every((m) => areaEnemies(ar.id).some((x) => enemyDrops(x).includes(m))) && e));
+    const holds = AREAS.map((a) => EVENTS.find((e) => e.area === a.id && e.kind === 'swarm')!.holds!);
     let missing = 0;
     AREAS.forEach((a, i) => {
-      const can = new Set([...made(i), ...ATTUNEMENTS.filter((x) => at(x.id) <= i).map((x) => x.attunes)]);
+      const can = new Set([...made(i), ...holds.slice(0, i + 1).flat()]);
       for (const e of areaEnemies(a.id)) if (!e.weak.some((t) => can.has(t))) missing++;
-      expect(enemyDef(GUARDIAN_ENEMY[a.id]).weak.some((t) => can.has(t)), `${a.id}'s Guardian`).toBe(true);
+      const boss = enemyDef(GUARDIAN_ENEMY[a.id]).weak;
+      expect(boss.some((t) => holds.slice(0, i + 1).flat().includes(t)), `${a.id}'s Guardian`).toBe(true);
+      // Each is worth having where it's harnessed: a weakness of the Guardian (which the swarm comes before) or of a monster.
+      for (const t of holds[i]) expect(boss.includes(t) || areaEnemies(a.id).some((e) => e.weak.includes(t)), `${t} in ${a.id}`).toBe(true);
     });
     // (29 of 77 had none without them.)
     expect(missing).toBeLessThanOrEqual(3);
+  });
+
+  it('are harnessed by surviving a swarm, and open Modify', () => {
+    const g = new Game(newGame(0), () => 0.5);
+    const uid = armed(g, 'slimeSword');
+    g.state.bestiary.greenSlime.kills = 1000;
+    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid)]).toEqual([false, false, false]);
+    expect(g.swarmFor('fire')?.id).toBe('slimeSwarm');
+    expect(g.swarmFor('void')).toBeNull();
+    const got: DamageType[] = [];
+    g.on((e) => e.type === 'harnessed' && got.push(e.element));
+    expect(g.startEvent('slimeSwarm')).toBe(true);
+    for (let i = 0; i < 59; i++) g.tick(1);
+    expect(g.attunementsHeld('fire')).toBe(0);
+    for (let i = 0; i < 2; i++) g.tick(1);
+    expect(got).toEqual(['fire']);
+    expect(g.attunementsHeld('fire')).toBe(1);
+    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid)]).toEqual([true, true, true]);
+    // No more than MAX_ATTUNEMENTS of one.
+    g.state.attunements.fire = MAX_ATTUNEMENTS;
+    g.state.energy = 5;
+    expect(g.startEvent('slimeSwarm')).toBe(true);
+    for (let i = 0; i < 61; i++) g.tick(1);
+    expect(g.attunementsHeld('fire')).toBe(MAX_ATTUNEMENTS);
+  });
+
+  it('turn a weapon Physical too, and a Physical one back to itself', () => {
+    const g = game();
+    const uid = armed(g, 'sparkWand');
+    expect(g.attune(uid, 'physical')).toBe(true);
+    expect(g.damageTypesOf('main')).toEqual(['physical']);
+    expect(pieceDef(g.gearItem(uid)!).name).toBe(`Serrated ${gearDef('sparkWand').name}`);
+    expect(g.procFor('main', 'physical')).toBeGreaterThanOrEqual(ATTUNE_PROC);
+    const sword = armed(g, 'slimeSword');
+    expect(g.attune(sword, 'physical')).toBe(false);
   });
 
   it('are used up turning all of one weapon’s damage to their type; going back is free', () => {
@@ -85,15 +138,12 @@ describe('Attunements', () => {
     expect(g.damageTypesOf('main')).toEqual(['frost', 'void']);
   });
 
-  it('need the Attunement crafted, a weapon, and a type it isn’t already', () => {
+  it('need the Attunement held, a weapon, and a type it isn’t already', () => {
     const g = new Game(newGame(0), () => 0.5);
     const uid = armed(g, 'slimeSword');
-    // Modify opens with the Fey Grove.
-    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid)]).toEqual([false, false, false]);
-    g.state.areas.glade.unlocked = true;
-    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid)]).toEqual([true, true, true]);
+    g.state.stats.swarms = 1;
     expect(g.attune(uid, 'fire')).toBe(false);
-    g.state.items.fireAttunement = 3;
+    g.state.attunements.fire = 3;
     expect(g.attune(uid, 'fire')).toBe(true);
     expect(g.attunementsHeld('fire')).toBe(2);
     const armor = g.state.nextGearUid++;
@@ -119,12 +169,12 @@ describe('Attunements', () => {
 
   it('are kept with the save, and a made-up type is dropped', () => {
     const g = game();
-    g.state.items.voidAttunement = 40;
+    g.state.attunements.void = 40;
     const uid = armed(g, 'slimeSword');
     g.attune(uid, 'acid');
     const back = deserialize(serialize(g.state))!;
     expect(back.inventory.find((it) => it.uid === uid)!.attuned).toBe('acid');
-    expect(back.items.voidAttunement).toBe(40);
+    expect(back.attunements.void).toBe(40);
     const raw = JSON.parse(serialize(g.state));
     (raw.state ?? raw).inventory.find((it: { uid: number }) => it.uid === uid).attuned = 'cheese';
     expect(deserialize(JSON.stringify(raw))!.inventory.find((it) => it.uid === uid)!.attuned).toBeUndefined();

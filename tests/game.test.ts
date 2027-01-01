@@ -1728,8 +1728,7 @@ describe('Shops', () => {
     expect(g.state.materials.dust).toBe(0);
     expect(g.shotDamage('alchemist')).toBe(helperDmg);
     expect(g.shooterRate('alchemist')).toBe(rate);
-    // (Attunements aside: as many as you like, each used up on a weapon.)
-    expect(ITEMS.every((it) => it.once || it.attunes)).toBe(true);
+    expect(ITEMS.every((it) => it.once)).toBe(true);
     for (const id of ['whetstone', 'gloves', 'splitbow', 'bonemail', 'lance', 'lantern', 'graveWhetstone', 'batwingGloves', 'engine', 'lure', 'pouch', 'idol', 'forestIdol'])
       expect(ITEMS.some((it) => it.id === id)).toBe(false);
   });
@@ -7313,7 +7312,7 @@ describe('Saves', () => {
     s.flags.eventsIntro = true;
     const back = deserialize(serialize(s))!;
     expect(back.settings).toEqual({ leftHanded: true, name: 'Wolfa', look: { head: 's1', body: 's1', skin: 'golden', hair: 'natural', eyes: 'blue' }, tabOrder: ['hunters', 'inventory', 'beasts', 'events', 'areas'], font: 'terminal', dps: true, dpsCorner: 'tr', pickups: true, pickupCorner: 'bl', lootPopups: true, notifyOffline: true, notifyEnergy: true, lbUpload: null, hudPos: 'bottom', cooldowns: true, cooldownPos: 'top', reloads: true, reloadPos: 'above', reloadStyle: 'fancy', summonText: false, cooldownStyle: 'fancy', advancedTips: false, maxTrainPopup: true, salvageConfirm: true, autoSkillPopup: true, leaveUnboundPopup: true, autoEvoPopup: true, autoSalvage: [], fx: Object.fromEntries(FX_KEYS.map((k) => [k, true])), aoeStyle: 'fancy', uiStyle: 'parchment', clarity: 'low', haptics: 'medium', orientation: 'rotate', fps: 'auto', textSize: 'medium', popupPos: 'menu', craftCardBig: false, wornCardFull: true, audio: { on: true, musicOn: true, sfxOn: true, master: 80, music: 70, sfx: 80 } });
-    expect(back.flags).toEqual({ eventsIntro: true, welcome: false, trainIntro: false, empowerIntro: false, craftIntro: false, wolfIntro: false, minigameIntro: false, questsIntro: false, feedbackIntro: false, quickTrainIntro: false, salvageIntro: false, unboundIntro: false, salvageExplained: false });
+    expect(back.flags).toEqual({ eventsIntro: true, welcome: false, trainIntro: false, empowerIntro: false, craftIntro: false, wolfIntro: false, minigameIntro: false, questsIntro: false, feedbackIntro: false, quickTrainIntro: false, salvageIntro: false, attuneIntro: false, unboundIntro: false, salvageExplained: false });
     const old = JSON.parse(serialize(newGame(0)));
     delete old.settings;
     delete old.flags;

@@ -392,6 +392,18 @@ section(
 );
 section(
   P,
+  'popup.attuneTip',
+  'Tip: Attunements',
+  {
+    title: 'Element harnessed!',
+    body: "Every area's swarm holds an element. Survive it, and you harness that element as an **Attunement**.\n\nUse one from a weapon's **Modify** menu (🛠️) to turn all of its damage into that element, and hit monsters where they're weak. Each Attunement is used up on the weapon it changes.",
+    later: 'Got it',
+    go: 'Show me',
+  },
+  { note: 'Shown once, with the first Attunement harnessed.' },
+);
+section(
+  P,
   'popup.unbound',
   'Tip: Unbound areas',
   {
@@ -582,8 +594,8 @@ section(
   T,
   'toast.attune',
   'Attunements',
-  { done: '{item} attuned', back: '{item} is back as it was made' },
-  { vars: { item: 'the weapon' }, labels: { done: 'Attuned', back: 'Changed back' } },
+  { done: '{item} attuned', back: '{item} is back as it was made', harnessed: '{item} harnessed! You have {n}' },
+  { vars: { item: 'the weapon, or the Attunement', n: 'how many you hold' }, labels: { done: 'Attuned', back: 'Changed back', harnessed: 'A swarm survived' } },
 );
 section(
   T,
@@ -954,6 +966,7 @@ section(
     totem: 'Every win charges the **{totem}** by {hours} hours, up to {max}.',
     time: 'You have {time} seconds to bring it down once it appears.',
     swarm: 'It lasts {time} seconds. Everything slain drops loot as usual, so twice the monsters means twice the gold and materials.',
+    swarmHolds: "Surviving it harnesses its element: {item} (you have {n}). Use it from a weapon's Modify menu to change all of its damage to that type.",
     swarmAway: 'Surviving it also pays **{time}** of offline gains from the {area}, gold and materials.',
     joins: '{hunter} joins after {how}.',
     completed: 'Completed {n} time{s}.',
@@ -972,7 +985,7 @@ section(
   },
   {
     note: "An event's Details page.",
-    vars: { low: 'gold at 1★', high: 'gold at the top star', top: 'the top star (3★ or 5★)', hunter: 'the Hunter', area: 'an area', gold: 'bounty gold', material: 'its material', time: 'seconds', totem: "the area's Totem", hours: 'hours a win adds', max: 'the most hours it holds', how: 'how they unlock', n: 'times', score: 'score', par: 'par score', new: 'e.g. 1 h', old: 'e.g. 20 min', list: 'the drop rates', what: 'Refine or Enchant' },
+    vars: { low: 'gold at 1★', high: 'gold at the top star', top: 'the top star (3★ or 5★)', hunter: 'the Hunter', item: 'the Attunement', area: 'an area', gold: 'bounty gold', material: 'its material', time: 'seconds', totem: "the area's Totem", hours: 'hours a win adds', max: 'the most hours it holds', how: 'how they unlock', n: 'times', score: 'score', par: 'par score', new: 'e.g. 1 h', old: 'e.g. 20 min', list: 'the drop rates', what: 'Refine or Enchant' },
     labels: { with: 'Who and where', rewards: 'Heading', opens: 'Guardian: opens', opened: 'Guardian: opened', bounty: 'Guardian: bounty', totem: "Guardian: its Totem's charge", time: 'Guardian: time', swarm: 'Swarm', swarmAway: 'Swarm: its offline gains', awayRange: 'Ranks: pay in offline gains (times)', joins: 'Hunter joins', completed: 'Times completed', best: 'Best Score heading', ranks: 'Heading', ranksNote: 'Ranks note', normal: 'Normal ranks heading (once Expert is open)', expert: 'Expert ranks heading', expertNote: 'Expert ranks note', points: 'Rank score', goldRange: 'Gold range under the ranks', blessingNote: 'Blessing note', slayerNote: 'Giant Slayer note', stardustNote: 'Stardust note' },
   },
 );
@@ -1376,7 +1389,6 @@ section(Screens, 'app.filterChips', "Filter chips (filterChips)", {
 }, { label: 'Text' });
 section(Screens, 'app.upgradeReach', "Upgrade reach (upgradeReach)", {
     craftedOnce: "crafted once",
-    oneUse: "used up on one weapon",
     temporary: "temporary",
     worksInEveryArea: "works in every area",
 }, { label: 'Text' });
@@ -1671,10 +1683,11 @@ section(Screens, 'app.attune', 'Modify: attuning a weapon to another damage type
     lose: "The {type} Attunement on it now will be lost.",
     back: "Change back to {type}",
     backNote: "Free. The {type} Attunement on it now will be lost.",
-    craftGo: "Craft and attune",
-    noneYet: "Attunements show up here once you've found everything they're made from.",
+    from: "Survive the {event} ({area}) to harness one.",
+    goSwarm: "Go to the swarm",
+    noneYet: "Every area's swarm holds an element. Survive one to harness it.",
     tag: "Attuned: {type}",
-}, { vars: { area: "the area", n: "how many", of: "how many you've unlocked there", r: "how many monsters", type: "a damage type's name", item: "the Attunement" }, label: 'Text' });
+}, { vars: { area: "the area", n: "how many", of: "how many you've unlocked there", r: "how many monsters", type: "a damage type's name", item: "the Attunement", event: "the swarm's name" }, label: 'Text' });
 section(Screens, 'app.totem', 'Totems: raising an area to your newest one', {
     raise: "Raise Totem",
     takeDown: "Take down",
@@ -1940,6 +1953,7 @@ section(Screens, 'app.eventRewards', "Event rewards (eventRewards)", {
     eachGuardianItsBounty: "each Guardian: ×{rUSH_SPOILS} its bounty",
     aGuardianBountyOf: "a Guardian bounty of gold and materials",
     chargesTotem: "{hours} hours of charge for the {totem}",
+    harnesses: "+1 {item} (you have {n})",
     offlineGains: "{time} of its area's offline gains",
     theJoins: "{v} {hunterDef} the {hunterDef2} joins",
 }, { vars: { rUSH_SPOILS: "RUSH_SPOILS", v: "wearerIcon(h)", hunterDef: "hunterDef(h).name", hunterDef2: "hunterDef(h).title", hours: "hours a win adds", totem: "the area's Totem", time: "how long" }, label: 'Text' });

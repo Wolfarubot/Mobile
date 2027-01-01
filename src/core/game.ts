@@ -306,7 +306,8 @@ import {
   UNLOCK_SPAWN_BONUS,
   pieceDef,
   attunable,
-  type AttuneType,
+  ATTUNEMENTS,
+  MAX_ATTUNEMENTS,
 } from './balance';
 import { EarningsLog, markEarnings } from './earnings';
 import { capAway, type OfflineResult } from './offline';
@@ -336,6 +337,8 @@ export type GameEvent =
   | { type: 'eventStart'; event: string }
   /** Daydreams spent waiting energy on a minigame's buff (as if played at par). */
   | { type: 'daydream'; event: string }
+  /** A swarm survived harnessed an Attunement of its element. */
+  | { type: 'harnessed'; element: DamageType }
   /** A swarm survived paid `away` seconds of its area's offline gains. */
   | { type: 'swarmPaid'; event: string; away: number; gold: number; materials: Partial<Record<MaterialId, number>> }
   | { type: 'eventEnd'; event: string }
@@ -3618,6 +3621,7 @@ export class Game {
     // A swarm survived: Untouchable feats of the Hunters it never stunned, and its pay.
     if (completed && eventDef(id).kind === 'swarm') {
       this.prestigeUntouched(eventDef(id).area, this.untouchedHere());
+      this.harness(eventDef(id).holds ?? []);
       const away = this.swarmAway;
       if (away) this.emit({ type: 'swarmPaid', event: id, away, ...this.skipTime(away, true) });
     }
@@ -5451,27 +5455,42 @@ export class Game {
 
   // ---- Attunements ----
 
-  /** Attuning opens in the Fey Grove, where the first Attunements are made. */
+  /** Attuning (and Modify with it) opens with the first swarm survived, in this run or one before. */
   get attuneOpen(): boolean {
-    return this.isAreaUnlocked('glade');
+    return this.state.stats.swarms > 0 || ATTUNEMENTS.some((a) => this.attunementsHeld(a.attunes) > 0);
   }
 
   /** How many Attunements of a type you hold. */
-  attunementsHeld(type: AttuneType): number {
-    return this.state.items[`${type}Attunement`] ?? 0;
+  attunementsHeld(type: DamageType): number {
+    return this.state.attunements[type] ?? 0;
+  }
+
+  /** The swarm to fight for a type's Attunement, of those you've opened: the one where you are, else the furthest along. */
+  swarmFor(type: DamageType): EventDef | null {
+    const open = EVENTS.filter((e) => e.holds?.includes(type) && this.eventUnlocked(e.id));
+    return open.find((e) => e.area === this.state.area) ?? open[open.length - 1] ?? null;
+  }
+
+  /** A swarm survived: an Attunement of each type it holds (up to MAX_ATTUNEMENTS of one). */
+  private harness(types: readonly DamageType[]): void {
+    for (const type of types) {
+      if (this.attunementsHeld(type) >= MAX_ATTUNEMENTS) continue;
+      this.state.attunements[type] = this.attunementsHeld(type) + 1;
+      this.emit({ type: 'harnessed', element: type });
+    }
   }
 
   /** Whether a weapon could take on a type (any but the specials, and not the type it is now). */
-  canTakeOn(uid: number, type: AttuneType): boolean {
+  canTakeOn(uid: number, type: DamageType): boolean {
     const item = this.gearItem(uid);
     return !!item && this.attuneOpen && attunable(gearDef(item.base)) && !gearTypes(pieceDef(item)).includes(type);
   }
 
   /** Uses up an Attunement on a weapon: all its damage is that type from then on (see pieceDef). */
-  attune(uid: number, type: AttuneType): boolean {
+  attune(uid: number, type: DamageType): boolean {
     if (!this.canTakeOn(uid, type) || this.attunementsHeld(type) < 1) return false;
     const item = this.gearItem(uid)!;
-    this.state.items[`${type}Attunement`]--;
+    this.state.attunements[type] = this.attunementsHeld(type) - 1;
     // (Its own type again: just as it was made.)
     if (gearTypes(gearDef(item.base)).includes(type)) delete item.attuned;
     else item.attuned = type;
@@ -5510,9 +5529,9 @@ export class Game {
   }
 
   /** The type of `from` that would help a weapon most in an area; null if it does best as it is. */
-  bestAttunement(item: GearItem, from: readonly AttuneType[], area: AreaId = this.state.area): AttuneType | null {
+  bestAttunement(item: GearItem, from: readonly DamageType[], area: AreaId = this.state.area): DamageType | null {
     const now = gearTypes(pieceDef(item));
-    let best: AttuneType | null = null;
+    let best: DamageType | null = null;
     let most = this.matchup(now, area).average + 1e-6;
     for (const t of from) {
       const m = now.includes(t) ? 0 : this.matchup([t], area).average;

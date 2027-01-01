@@ -101,7 +101,7 @@ import {
   ATTUNEMENTS,
   attunable,
   pieceDef,
-  type AttuneType,
+  attunementDef,
   TOTEM_WIN_SEC,
   ITEMS,
   materialDef,
@@ -241,7 +241,7 @@ import { ACC_TAG_ICONS, TRINKET_TAG_ICONS, ARCHETYPE_TAG_ICONS, ARMOR_TAG_ICONS,
 
 type Tab = TabId;
 /** The one-time tips (see App.tips), as the envelope keeps them. */
-type TipId = 'events' | 'train' | 'wolf' | 'craft' | 'empower' | 'minigames' | 'quests' | 'feedback' | 'quickTrain' | 'salvage' | 'unbound';
+type TipId = 'events' | 'train' | 'wolf' | 'craft' | 'empower' | 'minigames' | 'quests' | 'feedback' | 'quickTrain' | 'salvage' | 'unbound' | 'attune';
 /** What treeView needs to draw and drive a skill or evolution tree. */
 interface TreeAdapter {
   nodes: TreeNode[];
@@ -391,7 +391,7 @@ const PERSISTS_POPUP_DELAY = 2000;
 
 /** An Upgrade's name, in the Unbound rainbow for an Unbound area's Totem. */
 const itemName = (it: ItemDef): string => (it.unboundOf ? `<span class="ub-name">${it.name}</span>` : it.name);
-const upgradeReach = (it: ItemDef): string => (it.attunes ? txt('app.upgradeReach.oneUse') : it.raises ? txt('app.upgradeReach.temporary') : it.once ? txt('app.upgradeReach.craftedOnce') : txt('app.upgradeReach.worksInEveryArea'));
+const upgradeReach = (it: ItemDef): string => (it.raises ? txt('app.upgradeReach.temporary') : it.once ? txt('app.upgradeReach.craftedOnce') : txt('app.upgradeReach.worksInEveryArea'));
 
 /** A star rank for inside a `.stars` element: filled stars, then the rest dimmed. */
 /** A piece's stars: the drawn star (public/ui/star.png), gold for each it has, grey for the rest up to MAX_STARS. */
@@ -406,7 +406,7 @@ const nodeIcon = (t: { spriteTree: string }, n: TreeNode, cls = 'gi'): string =>
   return url ? `<img class="${cls}" src="${url}" alt="">` : n.icon;
 };
 /** An Upgrade's icon: its pixel sprite if it has one (the Energy Potions), otherwise its emoji. */
-const upgradeIcon = (it: ItemDef): string => {
+const upgradeIcon = (it: Pick<ItemDef, 'icon' | 'sprite'>): string => {
   const url = it.sprite ? gearIconUrl(it.sprite) : null;
   return url ? `<img class="gi" src="${url}" alt="">` : it.icon;
 };
@@ -752,6 +752,7 @@ export class AppUI {
         void scoreRanks(e.event, false, e.score).then((rk) => rk && this.toast(`${name}: ${this.rankLine(rk)}`));
       }
       else if (e.type === 'eventStart' || e.type === 'eventEnd' || e.type === 'guardianFail') this.refresh();
+      else if (e.type === 'harnessed') this.toast(txt('toast.attune.harnessed', { item: `${upgradeIcon(attunementDef(e.element))} <b>${attunementDef(e.element).name}</b>`, n: game.attunementsHeld(e.element) }), true);
       else if (e.type === 'swarmPaid') {
         this.toast(txt('toast.swarmPaid', { gold: `🪙 ${fmt(e.gold)}`, time: span(e.away) }));
         this.lootQuietUntil = performance.now() + 3000; // loot joins the pick-ups instead of covering it
@@ -2115,6 +2116,8 @@ export class AppUI {
             if (!g.equip(who, i, item.uid)) return;
             selected = prev?.uid ?? null; // keep the old piece in view for comparison
             render();
+            const card = view.querySelectorAll('.pk-equipped > .pk-slot')[group.indexOf(i)]?.querySelector<HTMLElement>('.gear-card');
+            if (card) landGear(card, prev ? view.querySelector<HTMLElement>('.pk-inspect .gear-card') : null, gearColor(item.base));
           });
           row.appendChild(btn);
         }
@@ -2598,7 +2601,7 @@ export class AppUI {
     let anim: 'shake' | 'reveal' | null = null;
     // The Attune screen: open or not, and the type picked there.
     let attuning = false;
-    let type: AttuneType | null = null;
+    let type: DamageType | null = null;
     const weapon = g.attuneOpen && attunable(gearDef(item.base));
     this.showSheet(txt('app.openModify.modify'), (body, closeSheet) => {
       const box = body.closest('.modal-box') as HTMLElement;
@@ -2774,7 +2777,7 @@ export class AppUI {
    * against the monsters where the weapon fights, and the button that uses it up on the weapon (making one first if you
    * hold none).
    */
-  private attuneScreen(o: { uid: number; item: GearItem; title: HTMLElement; body: HTMLElement; name: string; closeBtn: HTMLElement; type: AttuneType | null; pick: (t: AttuneType | null) => void; done: () => void; back: () => void }): void {
+  private attuneScreen(o: { uid: number; item: GearItem; title: HTMLElement; body: HTMLElement; name: string; closeBtn: HTMLElement; type: DamageType | null; pick: (t: DamageType | null) => void; done: () => void; back: () => void }): void {
     const g = this.game;
     const { uid, item, type, body } = o;
     const made = gearTypes(gearDef(item.base))[0];
@@ -2783,11 +2786,11 @@ export class AppUI {
     const area = who && who !== 'main' ? (g.areaOfHunter(who as Shooter) ?? g.area) : g.area;
     o.title.textContent = txt('app.attune.action');
     o.closeBtn.addEventListener('click', o.back);
-    const known = ATTUNEMENTS.filter((a) => a.attunes !== made && (g.attunementsHeld(a.attunes) > 0 || (g.itemOffered(a.id) && this.upgradeShown(a.id)))).map((a) => a.attunes);
+    const known = ATTUNEMENTS.filter((a) => a.attunes !== made && (g.attunementsHeld(a.attunes) > 0 || g.swarmFor(a.attunes))).map((a) => a.attunes);
     const best = g.bestAttunement(item, known, area);
-    const at = type ?? (now as AttuneType);
+    const at = type ?? now;
     const chip = (t: DamageType) => {
-      const held = t === made ? '' : `<small>×${g.attunementsHeld(t as AttuneType)}</small>`;
+      const held = t === made ? '' : `<small>×${g.attunementsHeld(t)}</small>`;
       const tag = t === best ? `<em>${txt('app.attune.best')}</em>` : t === made ? `<em class="made">${txt('app.attune.made')}</em>` : '';
       return `<button type="button" class="attune-pick${t === at ? ' on' : ''}" data-t="${t}" aria-pressed="${t === at}" style="--dc:${DAMAGE_TYPES[t].color}">${dtIcon(t)} ${DAMAGE_TYPES[t].name}${held}${tag}</button>`;
     };
@@ -2800,7 +2803,7 @@ export class AppUI {
       <div class="attune-picks">${[made, ...known].map(chip).join('')}</div>
       ${known.length ? '' : `<p class="refine-note">${txt('app.attune.noneYet')}</p>`}
       ${m.of ? `<p class="attune-line">${txt('app.attune.weakHere', { area: g.areaStats(area).name, n: m.strong, of: m.of, type: DAMAGE_TYPES[at].name })}${m.resisted ? ` ${txt('app.attune.resistHere', { r: m.resisted })}` : ''}</p>` : ''}`;
-    body.querySelectorAll<HTMLButtonElement>('.attune-pick').forEach((b) => b.addEventListener('click', () => o.pick(b.dataset.t as AttuneType)));
+    body.querySelectorAll<HTMLButtonElement>('.attune-pick').forEach((b) => b.addEventListener('click', () => o.pick(b.dataset.t as DamageType)));
     if (at === now) return;
     const go = el('button', 'buy attune-go') as HTMLButtonElement;
     const finish = (said: 'toast.attune.done' | 'toast.attune.back') => {
@@ -2816,17 +2819,26 @@ export class AppUI {
       go.textContent = txt('app.attune.back', { type: DAMAGE_TYPES[made].name });
       go.addEventListener('click', () => g.clearAttunement(uid) && finish('toast.attune.back'));
     } else {
-      const it = itemDef(`${at}Attunement`);
+      const it = attunementDef(at);
       const held = g.attunementsHeld(at);
+      // None held: the swarm to fight for one (`known` has only types whose swarm is open, or held).
+      const swarm = g.swarmFor(at);
       if (attuned) body.insertAdjacentHTML('beforeend', `<p class="attune-line">${txt('app.attune.lose', { type: attuned })}</p>`);
-      const cost = el('div', 'fc-cost mod-cost');
-      cost.innerHTML = held ? `<span class="mod-free">${upgradeIcon(it)} ${txt('app.attune.held', { item: it.name, n: held })}</span>` : recipeHtml(g, g.itemCostNow(it.id));
-      body.appendChild(cost);
-      go.textContent = txt(held ? 'app.attune.action' : 'app.attune.craftGo');
-      go.disabled = !held && !g.canCraft(it.id);
+      const src = el('div', 'fc-cost mod-cost');
+      src.innerHTML = held
+        ? `<span class="mod-free">${upgradeIcon(it)} ${txt('app.attune.held', { item: it.name, n: held })}</span>`
+        : `<p class="attune-line">${upgradeIcon(it)} ${swarm ? txt('app.attune.from', { item: it.name, event: swarm.name, area: g.areaStats(swarm.area).name }) : ''}</p>`;
+      body.appendChild(src);
+      go.textContent = txt(held ? 'app.attune.action' : 'app.attune.goSwarm');
       go.addEventListener('click', () => {
-        if (!g.attunementsHeld(at) && !g.craft(it.id)) return;
-        if (g.attune(uid, at)) finish('toast.attune.done');
+        if (held) {
+          if (g.attune(uid, at)) finish('toast.attune.done');
+          return;
+        }
+        if (!swarm) return;
+        this.modalClose?.();
+        this.closePicker();
+        this.openEventDetail(swarm);
       });
     }
     // Beside Close, always in view.
@@ -4374,7 +4386,7 @@ export class AppUI {
             ...upgrades.map((it) => () => {
               const tile = el('button', 'inv-tile upgrade rar') as HTMLButtonElement;
               tile.style.setProperty('--rc', RARITIES[it.rarity].color);
-              tile.innerHTML = `<i>${upgradeIcon(it)}</i><span>${it.name}</span><small class="stars">${it.attunes ? `×${g.state.items[it.id]}` : it.once ? txt('app.buildGearList.crafted') : starsHtml(g.state.items[it.id])}</small><em>⛺</em>`;
+              tile.innerHTML = `<i>${upgradeIcon(it)}</i><span>${it.name}</span><small class="stars">${it.once ? txt('app.buildGearList.crafted') : starsHtml(g.state.items[it.id])}</small><em>⛺</em>`;
               tile.addEventListener('click', () => this.openUpgradeDetail(it));
               return tile;
             }),
@@ -4571,14 +4583,6 @@ export class AppUI {
     });
   }
 
-  // ---- Attunements ----
-
-  /** How many of the monsters here are weak to an Attunement's type. */
-  private attuneLine(type: AttuneType): string {
-    const m = this.game.matchup([type]);
-    return txt('app.attune.weakHere', { area: this.game.areaStats(this.game.area).name, n: m.strong, of: m.of, type: DAMAGE_TYPES[type].name });
-  }
-
   // ---- Totems ----
 
   /** A Totem's button, by its state (see paintTotemButton): takes it down, raises it, or opens the Guardian Challenge that charges it. */
@@ -4661,14 +4665,13 @@ export class AppUI {
     this.showSheet(`${upgradeIcon(it)} ${itemName(it)}`, (body, close) => {
       const lv = g.state.items[it.id];
       const maxed = lv >= itemMaxStars(it);
-      const owned = it.attunes ? `×${lv}` : it.once ? (lv ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.notCraftedYet')) : `<span class="stars">${starsHtml(lv)}</span>`;
-      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> ${txt('app.openUpgradeDetail.upgrade', { v: upgradeReach(it), owned })}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once || it.attunes ? 1 : lv))}</b>${maxed || it.once || it.attunes ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${maxed ? '' : `<div class="fc-label">${lv ? txt('app.openUpgradeDetail.upgradeCost') : txt('app.openUpgradeDetail.recipe')}</div><div class="fc-cost">${recipeHtml(g, g.itemCostNow(it.id))}</div>`}${maxed && it.raises ? `<div class="totem-line">${this.totemLine(it.raises)}</div>` : ''}`;
-      const btn = el('button', 'buy', maxed ? (it.once ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.max')) : it.once || it.attunes || !lv ? txt('app.openUpgradeDetail.craft') : txt('app.openUpgradeDetail.upgrade2')) as HTMLButtonElement;
+      const owned = it.once ? (lv ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.notCraftedYet')) : `<span class="stars">${starsHtml(lv)}</span>`;
+      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> ${txt('app.openUpgradeDetail.upgrade', { v: upgradeReach(it), owned })}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once ? 1 : lv))}</b>${maxed || it.once ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${maxed ? '' : `<div class="fc-label">${lv ? txt('app.openUpgradeDetail.upgradeCost') : txt('app.openUpgradeDetail.recipe')}</div><div class="fc-cost">${recipeHtml(g, g.itemCostNow(it.id))}</div>`}${maxed && it.raises ? `<div class="totem-line">${this.totemLine(it.raises)}</div>` : ''}`;
+      const btn = el('button', 'buy', maxed ? (it.once ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.max')) : it.once || !lv ? txt('app.openUpgradeDetail.craft') : txt('app.openUpgradeDetail.upgrade2')) as HTMLButtonElement;
       btn.style.width = '100%';
       btn.disabled = !g.canCraft(it.id);
       const totem = maxed ? it.raises : undefined;
       if (totem) this.paintTotemButton(btn, totem);
-      if (it.attunes) body.insertAdjacentHTML('beforeend', `<p class="attune-line">${this.attuneLine(it.attunes)}</p>`);
       btn.addEventListener('click', () => {
         if (totem) {
           close();
@@ -4813,7 +4816,7 @@ export class AppUI {
           upTiles.push({
             tile,
             ready: () => g.canCraft(it.id) || g.state.items[it.id] >= itemMaxStars(it),
-            badge: () => (g.state.items[it.id] ? (it.attunes ? `×${g.state.items[it.id]}` : it.once ? '✓' : `${g.state.items[it.id]}★`) : ''),
+            badge: () => (g.state.items[it.id] ? (it.once ? '✓' : `${g.state.items[it.id]}★`) : ''),
           });
         }
       }
@@ -4886,7 +4889,7 @@ export class AppUI {
       sfx('craft');
       // Gear can be equipped straight away from the message; Upgrades (idols, potions) can't.
       if (typeof ok === 'object' && gd) this.toastEquip(txt('toast.gear.crafted', { item: gd.name }), ok.uid);
-      else this.toast(gd ? txt('toast.gear.crafted', { item: gd.name }) : g.state.items[it!.id] > 1 && !it!.attunes ? txt('toast.gear.upgraded', { item: it!.name, stars: g.state.items[it!.id] }) : txt('toast.gear.crafted', { item: it!.name }));
+      else this.toast(gd ? txt('toast.gear.crafted', { item: gd.name }) : g.state.items[it!.id] > 1 ? txt('toast.gear.upgraded', { item: it!.name, stars: g.state.items[it!.id] }) : txt('toast.gear.crafted', { item: it!.name }));
       bumpCard(btn);
       this.refresh();
     });
@@ -4913,8 +4916,8 @@ export class AppUI {
         const maxed = lv >= itemMaxStars(item);
         const at = (stars: number) => item.describe(itemLevel(item, stars));
         const top = itemMaxStars(item);
-        $('.fc-effect', card).innerHTML = item.once || item.attunes
-          ? `${item.flavor ? `<span class="fc-flavor">${item.flavor}</span>` : ''}<b>${at(1)}</b>${item.attunes ? `<br><span class="attune-line">${this.attuneLine(item.attunes)}</span>` : ''}`
+        $('.fc-effect', card).innerHTML = item.once
+          ? `${item.flavor ? `<span class="fc-flavor">${item.flavor}</span>` : ''}<b>${at(1)}</b>`
           : lineTable(
               lv
                 ? [[`${txt('app.update.now', { lv })}`, at(lv)], ...(maxed ? [] : ([[`${txt('app.update.next', { v: lv + 1 })}`, at(lv + 1)]] as Array<[string, string]>)), ...(lv + 1 < top ? ([[`${txt('app.update.max', { top })}`, at(top)]] as Array<[string, string]>) : [])]
@@ -4923,13 +4926,13 @@ export class AppUI {
                     [`${top}★`, at(top)],
                   ],
             );
-        $('.fc-owned', card).innerHTML = `${txt('app.update.owned')} ${item.attunes ? `<b>${lv}</b>` : !lv ? `<b>${txt('app.update.notCraftedYet')}</b>` : item.once ? `<b>${txt('app.update.crafted')}</b>` : `<b class="stars">${starsHtml(lv)}</b>${maxed ? txt('app.update.max2') : ''}`}`;
+        $('.fc-owned', card).innerHTML = `${txt('app.update.owned')} ${!lv ? `<b>${txt('app.update.notCraftedYet')}</b>` : item.once ? `<b>${txt('app.update.crafted')}</b>` : `<b class="stars">${starsHtml(lv)}</b>${maxed ? txt('app.update.max2') : ''}`}`;
         $('.fc-cost', card).innerHTML = maxed ? `<p class="fc-done">${item.raises ? this.totemLine(item.raises) : item.once ? txt('app.update.crafted') : txt('app.update.fullyUpgraded')}</p>` : recipeHtml(g, g.itemCostNow(item.id));
         if (maxed && item.raises) {
           $('.fc-cost', card).dataset.label = txt('app.totem.title');
           return this.paintTotemButton(btn, item.raises);
         }
-        btn.textContent = maxed ? (item.once ? txt('app.update.crafted') : txt('app.update.max3')) : lv && !item.attunes ? txt('app.update.upgrade') : txt('app.update.craft');
+        btn.textContent = maxed ? (item.once ? txt('app.update.crafted') : txt('app.update.max3')) : lv ? txt('app.update.upgrade') : txt('app.update.craft');
         btn.disabled = !g.canCraft(item.id);
       }
     };
@@ -5518,6 +5521,7 @@ export class AppUI {
       return rewards;
     }
     if (ev.kind === 'guardian') rewards.push(next && !g.isAreaUnlocked(next.id) ? `${txt('ui.eventRewards.unlocks', { name: next.name })}` : txt('app.eventRewards.aGuardianBountyOf'));
+    for (const t of ev.holds ?? []) rewards.push(txt('app.eventRewards.harnesses', { item: `${upgradeIcon(attunementDef(t))} ${attunementDef(t).name}`, n: g.attunementsHeld(t) }));
     if (ev.kind === 'swarm' && g.swarmAway) rewards.push(txt('app.eventRewards.offlineGains', { time: span(g.swarmAway) }));
     if (ev.kind === 'guardian' && g.ownsTotem(ev.area)) rewards.push(txt('app.eventRewards.chargesTotem', { totem: g.totemOf(ev.area)!.name, hours: TOTEM_WIN_SEC / 3600 }));
     for (const h of g.huntersUnlockedBy(ev.id)) rewards.push(`${txt('app.eventRewards.theJoins', { v: wearerIcon(h), hunterDef: hunterDef(h).name, hunterDef2: hunterDef(h).title })}`);
@@ -5633,6 +5637,7 @@ export class AppUI {
         if (g.ownsTotem(ev.area)) lines.push(tx('event.detail.totem', { totem: g.totemOf(ev.area)!.name, hours: TOTEM_WIN_SEC / 3600, max: TOTEM_MAX_SEC / 3600 }));
         lines.push(tx('event.detail.time', { time: GUARDIAN_TIME }));
       } else {
+        for (const t of ev.holds ?? []) lines.push(tx('event.detail.swarmHolds', { item: `${upgradeIcon(attunementDef(t))} <b>${attunementDef(t).name}</b>`, n: g.attunementsHeld(t) }));
         lines.push(tx('event.detail.swarm', { time: ev.duration }));
         if (g.swarmAway) lines.push(tx('event.detail.swarmAway', { time: span(g.swarmAway), area: areaDef(ev.area).name }));
       }
@@ -6121,6 +6126,7 @@ export class AppUI {
       { id: 'quests', title: txt('popup.quests.title'), ready: () => !s.flags.questsIntro && g.questsOpen, mark: () => g.openQuestLog(), show: (r) => this.showQuestsIntro(r) },
       { id: 'quickTrain', title: txt('popup.quickTrain.title'), ready: () => !s.flags.quickTrainIntro && this.firstAtLevel(QUICK_TRAIN_TIP_LEVEL), mark: () => (s.flags.quickTrainIntro = true), show: (r) => this.showQuickTrainIntro(r) },
       { id: 'salvage', title: txt('popup.salvageTip.title'), ready: () => !s.flags.salvageIntro && g.autoSalvageOpen && s.inventory.length >= SALVAGE_TIP_ITEMS, mark: () => (s.flags.salvageIntro = true), show: (r) => this.showSalvageIntro(r) },
+      { id: 'attune', title: txt('popup.attuneTip.title'), ready: () => !s.flags.attuneIntro && ATTUNEMENTS.some((a) => g.attunementsHeld(a.attunes) > 0), mark: () => (s.flags.attuneIntro = true), show: (r) => this.showAttuneIntro(r) },
       { id: 'unbound', title: txt('popup.unbound.title'), ready: () => !s.flags.unboundIntro && s.regression.ubEntered.includes('forest'), mark: () => (s.flags.unboundIntro = true), show: (r) => this.showUnboundIntro(r) },
       // An announcement for everyone (a new player gets it once past their first training tip).
       { id: 'feedback', title: txt('popup.feedback.title'), ready: () => !s.flags.feedbackIntro && s.flags.trainIntro, mark: () => (s.flags.feedbackIntro = true), show: (r) => this.showFeedbackIntro(r) },
@@ -6329,6 +6335,23 @@ export class AppUI {
         label: txt('popup.salvageTip.go'),
         action: () => {
           this.invSub = 'equipment';
+          this.goTo('inventory');
+        },
+      },
+    ]);
+  }
+
+  /** Shown once, with the first Attunement harnessed: what it's for, and where Modify is. */
+  private showAttuneIntro(replay = false): void {
+    if (!replay) this.game.state.flags.attuneIntro = true;
+    const held = ATTUNEMENTS.find((a) => this.game.attunementsHeld(a.attunes) > 0) ?? ATTUNEMENTS[0];
+    this.showModal(`<h2>${upgradeIcon(held)} ${tx('popup.attuneTip.title')}</h2>${txp('popup.attuneTip.body')}`, [
+      { label: txt('popup.attuneTip.later'), secondary: true },
+      {
+        label: txt('popup.attuneTip.go'),
+        action: () => {
+          this.invSub = 'equipment';
+          this.modifyMode = true;
           this.goTo('inventory');
         },
       },
@@ -10446,6 +10469,37 @@ function revealWithPixels(box: HTMLElement, palette: string[], fall: 1 | -1, don
   };
   box.style.clipPath = 'inset(-6px 100% -6px -6px)';
   requestAnimationFrame(step);
+}
+
+/**
+ * A piece of gear swapped for another lands on its card: its icon squashes and springs back with a flash and a few sparks
+ * in its rarity's colour, and the card's text slides in. What it took the place of lands the same way, flash and sparks
+ * aside. (Two pieces of one rarity look much alike, so without it a swap is easy to miss.)
+ */
+function landGear(worn: HTMLElement, off: HTMLElement | null, color: string): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const land = (card: HTMLElement, delay: number) => {
+    const icon = card.querySelector<HTMLElement>('.gc-head i');
+    icon?.animate([{ transform: 'scale(1.35, 0.7)' }, { transform: 'scale(0.85, 1.2)', offset: 0.4 }, { transform: 'none' }], { duration: 240 });
+    const rows = card.querySelectorAll<HTMLElement>('.gc-head > div, .gc-full > *:not(:has(.st-row)), .gc-full .st-row, .gc-stats > *');
+    rows.forEach((e, i) =>
+      e.animate([{ transform: 'translateX(22px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 190, delay: delay + Math.min(i, 12) * 26, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)', fill: 'backwards' }),
+    );
+    return icon;
+  };
+  const icon = land(worn, 0);
+  if (off) land(off, 40);
+  worn.animate([{ boxShadow: `0 0 0 0 #fff, 0 0 0 0 ${color}` }, { boxShadow: `0 0 0 4px #fff, 0 0 26px 8px ${color}`, offset: 0.25 }, { boxShadow: `0 0 0 8px #fff0, 0 0 30px 12px transparent` }], { duration: 460 });
+  if (!icon) return;
+  const at = icon.getBoundingClientRect();
+  for (let i = 0; i < 16; i++) {
+    const px = el('i', 'roll-px over-page');
+    Object.assign(px.style, { left: `${at.left + at.width / 2}px`, top: `${at.top + at.height / 2}px`, width: '6px', height: '6px', background: i % 3 ? color : '#ffffff' });
+    document.body.appendChild(px);
+    const a = Math.random() * Math.PI * 2;
+    const far = 60 * (0.35 + Math.random() * 0.65);
+    px.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * far}px, ${Math.sin(a) * far * 0.6 + 18}px)`, opacity: 0 }], { duration: 420 + Math.random() * 260, easing: 'cubic-bezier(0.1, 0.7, 0.4, 1)' }).onfinish = () => px.remove();
+  }
 }
 
 /** A modifier in words, with its icon (its rolled value on this piece). */
