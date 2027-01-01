@@ -1,6 +1,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { EVENTS, AREAS, ENEMIES, enemyUnlockCost, gearDef, HUNTERS, ITEMS, RARITIES, REGRESSION_TREE, STATION_EFFICIENCY, type AreaId, type Rarity, type HunterId, type ItemId } from '../src/core/balance';
+import { EVENTS, AREAS, ENEMIES, enemyUnlockCost, gearDef, HUNTERS, ITEMS, RARITIES, REGRESSION_TREE, STATION_EFFICIENCY, type AreaId, type Rarity, type HunterId, type ItemId,
+  itemDef,
+  eventDef,
+} from '../src/core/balance';
 import { Field } from '../src/core/field';
 import { Game, type Shooter } from '../src/core/game';
 import { mergeSample, runSample, sameGroup, SAMPLE_SETTLED } from '../src/core/sampler';
@@ -104,6 +107,12 @@ function botShop(game: Game, t: number, memo: { lastChallenge: number; lastHeavy
   botMonsters(game);
   // Every Upgrade the moment its materials are in.
   for (const it of ITEMS) while (game.craft(it.id as ItemId));
+  // Each weapon worn attuned to what does best where it's fighting (SIM_NO_ATTUNE: none ever is).
+  if (!process.env.SIM_NO_ATTUNE)
+    for (const who of ['main' as const, ...HUNTERS.filter((h) => s.hunters[h.id].recruited).map((h) => h.id)]) {
+      const area = who === 'main' ? game.area : game.areaOfHunter(who);
+      if (area) for (const it of game.equipped(who)) if (it) game.attune(it.uid, game.bestAttunement(gearDef(it.base), area));
+    }
   // Crafting gear and re-stationing Hunters are slow to work out, and a player does them now and then:
   // once a minute while playing (and on every return).
   if (memo.lastHeavy !== undefined && t - memo.lastHeavy < 60 && t >= memo.lastHeavy) return;
@@ -471,6 +480,13 @@ it.runIf(!!process.env.SIM_FULL)('full game: a typical player beats the Time Eat
   g.on((e) => {
     if (e.type === 'finalGuardian' && beaten === null) beaten = now;
   });
+  // When each Attunement is crafted (they're meant to come early in their area).
+  const craft = g.craft.bind(g);
+  g.craft = (id) => {
+    const ok = craft(id);
+    if (ok && itemDef(id).attunes) log(`  ${itemDef(id).name} crafted (day ${(now / 86400).toFixed(1)}, in ${g.state.area}, ${Math.round(g.eventProgress(`guardian-${g.state.area}` as never) / eventDef(`guardian-${g.state.area}` as never).unlockKills * 100)}% to its Guardian)`);
+    return ok;
+  };
   const days = Number(process.env.SIM_DAYS ?? 150);
   const sessions: Array<[number, number]> = [[0, 40 * 60]];
   for (let d = 0; d < days; d++) sessions.push([d * 24 * H + 14 * H, 15 * 60], [d * 24 * H + 19 * H, 10 * 60], [d * 24 * H + 24 * H, 20 * 60]);

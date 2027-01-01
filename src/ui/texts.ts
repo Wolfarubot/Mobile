@@ -1651,6 +1651,14 @@ section(Screens, 'app.buildAreas', "Areas (buildAreas)", {
     goldEarned: "Gold earned",
     taps: "Taps",
 }, { vars: { stationedIn: "g.stationedIn(a.id).length", s: "g.stationedIn(a.id).length === 1 ? '' : 's'", who: "who", v: "gps > 0 ? '' : ': its monsters pay almost nothing now'" }, label: 'Text' });
+section(Screens, 'app.attune', 'Attunements: changing a weapon\'s damage to another type', {
+    title: "Attunement",
+    best: "Best here",
+    howTo: "Craft an Attunement in Crafting to change this weapon's damage to another type.",
+    matchup: "{area}: strong against {n} of {of} monsters, resisted by {r}.",
+    weakHere: "{area}: {n} of {of} monsters are weak to {type}.",
+    tag: "Attuned: {type}",
+}, { vars: { area: "the area", n: "how many monsters", of: "how many you've unlocked there", r: "how many resist it", type: "a damage type's name" }, label: 'Text' });
 section(Screens, 'app.totem', 'Totems: raising an area to your newest one', {
     raise: "Raise Totem",
     takeDown: "Take down",

@@ -6659,8 +6659,38 @@ export type ItemId =
   | 'fortressElixir'
   | 'meteorsElixir'
   | 'riftElixir'
+  | `${AttuneType}Attunement`
   | `${TotemArea}Totem`
   | `u_${TotemArea}Totem`;
+
+/** The damage types a weapon can be attuned to: all but Physical. */
+export type AttuneType = Exclude<DamageType, 'physical'>;
+/**
+ * The least chance an attuned weapon's hits have of bringing its new type's status effect (Burn, Chill...): a weapon with a
+ * status chance of its own keeps that if it's higher.
+ */
+export const ATTUNE_PROC = 0.1;
+/** Whether a weapon can be attuned: any but the specials, whose damage types are what they are. */
+export const attunable = (def: GearDef): boolean => !!def.weaponClass && !def.special && !def.perShot;
+const ATTUNED_DEFS = new Map<string, GearDef>();
+/**
+ * A piece as it is: its gear's own definition, or for an attuned weapon that of its new type: all its damage is that type's
+ * (an infusion still splits it, as it would any weapon's), and its name says so ("Burning Longbow").
+ */
+export function pieceDef(it: { base: GearId; attuned?: AttuneType }): GearDef {
+  const d = gearDef(it.base);
+  if (!it.attuned || !attunable(d)) return d;
+  const key = `${it.base}:${it.attuned}`;
+  let as = ATTUNED_DEFS.get(key);
+  if (!as) {
+    const type = it.attuned;
+    as = { ...d, damageType: type, proc: Math.max(d.proc ?? 0, ATTUNE_PROC) };
+    // (Looked up each time: names follow the language.)
+    Object.defineProperty(as, 'name', { enumerable: true, get: () => txt(`game.attunedName.${type}`, { weapon: d.name }) });
+    ATTUNED_DEFS.set(key, as);
+  }
+  return as;
+}
 
 export interface ItemDef {
   id: ItemId;
@@ -6687,6 +6717,8 @@ export interface ItemDef {
   describe: (level: number) => string;
   /** Offered (and craftable) only with the Regression node that has this switch. */
   needsFlag?: 'potionPotion';
+  /** An Attunement: the damage type any weapon can take on once it's crafted (GearItem.attuned). */
+  attunes?: AttuneType;
   /** A Totem: the older area it raises to the health and gold of the best area of its kind, original or Unbound (Game.areaBoost). */
   raises?: TotemArea;
   /** An Unbound area's Totem: the original it copies. */
@@ -6703,6 +6735,24 @@ export const TOTEM_MAX_SEC = 12 * 3600;
 
 /** An area's Totem: its original's, or its Unbound self's (none for the Void Rift). */
 export const totemId = (area: AreaId, unbound = false): ItemId | null => (area === 'rift' ? null : unbound ? `u_${area}Totem` : `${area}Totem`);
+
+/**
+ * An Attunement, crafted once from its area's first monsters' drops (so it's there while you're still hunting in the area):
+ * from then on any weapon can take on its type in place of its own, and go back, as often as you like (see pieceDef).
+ */
+const attunement = (type: AttuneType, name: string, sprite: string, rarity: Rarity, recipe: ItemDef['recipe']): ItemDef => ({
+  id: `${type}Attunement`,
+  name,
+  icon: '🔮',
+  sprite: `rpg-items/${sprite}`,
+  rarity,
+  once: true,
+  maxLevel: 1,
+  recipe,
+  growth: 1,
+  attunes: type,
+  describe: () => txt('game.ITEMS_describe.attunement', { type: DAMAGE_TYPES[type].name }),
+});
 
 const totemText = (area: AreaId): string => txt('game.ITEMS_describe.totem', { area: areaDef(area).name });
 
@@ -6762,6 +6812,17 @@ export const ITEMS: ItemDef[] = [
   { id: 'fortressElixir', name: 'Cloud Elixir', icon: '🧪', sprite: 'rpg-items/225', rarity: 'relic', once: true, maxLevel: 1, recipe: { feather: 51_200_000, thunder: 25_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
   { id: 'meteorsElixir', name: 'Meteor Elixir', icon: '🧪', sprite: 'rpg-items/139', rarity: 'artifact', once: true, maxLevel: 1, recipe: { stardust: 102_400_000, meteor: 51_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
   { id: 'riftElixir', name: 'Void Elixir', icon: '🧪', sprite: 'rpg-items/243', rarity: 'exalted', once: true, maxLevel: 1, recipe: { shade: 204_800_000, void: 102_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
+  // Attunements: each where its type is first wanted and no weapon made there has it (the Fey Grove has nothing that hits any
+  // of its monsters' weaknesses; most of the Ember Mines' monsters resist Fire and are weak to Frost).
+  attunement('fire', 'Fire Attunement', '138', 'uncommon', { spore: 300, dust: 60 }),
+  attunement('decay', 'Decay Attunement', '158', 'uncommon', { spore: 300, enchantedBone: 50, unicornHorn: 15 }),
+  attunement('radiant', 'Radiant Attunement', '218', 'rare', { bone: 8_000, flesh: 4_000 }),
+  attunement('arcane', 'Arcane Attunement', '238', 'rare', { undeadFeather: 5_000, string: 2_500 }),
+  attunement('lightning', 'Lightning Attunement', '258', 'veryRare', { darkClaw: 40_000, gloom: 12_000 }),
+  attunement('frost', 'Frost Attunement', '038', 'veryRare', { demonBone: 40_000, demonWing: 15_000 }),
+  attunement('acid', 'Acid Attunement', '058', 'legendary', { ore: 40_000, scale: 8_000 }),
+  attunement('void', 'Void Attunement', '198', 'exotic', { plume: 60_000, owlFeather: 20_000 }),
+  attunement('poison', 'Poison Attunement', '178', 'relic', { feather: 40_000, thunderPlume: 20_000 }),
   // Totems: one an area, from its Guardian's spoils and a lot of its monsters' drops. Its Guardian, beaten, charges it
   // (TOTEM_WIN_SEC a win); raised, it runs its charge down, and the area's monsters bring the health and gold of the best
   // area you've opened meanwhile (one stands at a time). Its charge spent, it's gone: another has to be crafted and
@@ -6808,6 +6869,8 @@ export function itemLevels(item: ItemDef): number[] {
   return out;
 }
 
+/** The Attunements, in the order their areas come. */
+export const ATTUNEMENTS: ReadonlyArray<ItemDef & { attunes: AttuneType }> = ITEMS.filter((it): it is ItemDef & { attunes: AttuneType } => !!it.attunes);
 /** The stars an Upgrade goes up to: 5, or 1 for one crafted once (a Totem: one at a time, until its charge is spent). */
 export const itemMaxStars = (item: ItemDef): number => (item.once ? 1 : MAX_STARS);
 

@@ -1,6 +1,10 @@
 import { cleanEarnings, type EarnEntry } from './earnings';
 import { PRESTIGE } from './prestige';
-import { EXPERT_BUFFS, EXPERT_BUFF_CAP, EXPERT_STAR_PAR } from './balance';
+import { EXPERT_BUFFS, EXPERT_BUFF_CAP, EXPERT_STAR_PAR,
+  ATTUNEMENTS,
+  attunable,
+  type AttuneType,
+} from './balance';
 import { DEFAULT_LOOK, readLook, type MainLook } from './mainLook';
 import {
   ASCENDED_TREES,
@@ -153,6 +157,8 @@ export interface GearItem {
   stars: number;
   /** Modifier slots (Very Rare and up, see MOD_SLOTS): each empty (null) or holding a modifier. */
   mods?: Array<GearMod | null>;
+  /** The damage type it's attuned to (an Attunement you've crafted), in place of its own: see pieceDef. */
+  attuned?: AttuneType;
   /** A paid-for roll waiting on you to pick one of its choices (kept if you close the window). */
   pending?: PendingMod;
   /**
@@ -1292,6 +1298,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
               item.mods = Array.from({ length: slots }, (_, i) => parseMod(g.mods![i]));
             const inv = parseInvested(g.invested);
             if (inv) item.invested = inv;
+            if (ATTUNEMENTS.some((a) => a.attunes === g.attuned) && attunable(gearDef(g.base))) item.attuned = g.attuned;
             if (g.freeRoll === true) item.freeRoll = true;
             if (g.freeStar === true) item.freeStar = true;
             return item;

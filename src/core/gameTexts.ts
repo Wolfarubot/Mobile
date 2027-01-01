@@ -282,13 +282,25 @@ section(Gametext, 'game.describeEffect', "Describe effect (describeEffect)", {
     everySecondsDamage: "{v}: every {cooldown} seconds, {v2} ({dmg} damage).",
     potionEverySecondsGain: "Potion: every {cooldown} seconds, gain {v} for {duration} seconds.",
 }, { vars: { dmg: "dmg", v: "Math.round(effectChance(e, stars, def) * 100)", cooldown: "e.cooldown", count: "e.count", name: "e.name", v2: "SUMMON_TYPES[e.type].name", duration: "e.duration", v3: "SUMMON_TYPES[e.type].verb", targets: "e.targets" }, label: 'Text' });
+section(Gametext, 'game.attunedName', "An attuned weapon's name, by damage type", {
+    fire: "Burning {weapon}",
+    frost: "Frozen {weapon}",
+    lightning: "Charged {weapon}",
+    radiant: "Holy {weapon}",
+    arcane: "Mystic {weapon}",
+    acid: "Corrosive {weapon}",
+    poison: "Venomous {weapon}",
+    decay: "Withering {weapon}",
+    void: "Voidbound {weapon}",
+}, { vars: { weapon: "the weapon's own name" }, label: 'Text' });
 section(Gametext, 'game.ITEMS_describe', "Items · describe (ITEMS_describe)", {
     t2hOfflineTime: "+2h offline time",
     t1hOfflineTime: "+1h offline time",
     unlocksRegression: "Unlocks Regression",
     totem: "Defeat the Guardian of {area} to charge it. While it stands, the monsters there have the health and gold of your newest area. Only one Totem can stand at a time, and it crumbles once its charge runs out.",
+    attunement: "Lets you attune a weapon to {type}: all its damage becomes {type}. Tap a weapon in Equipment to attune it, and change it back whenever you like.",
     totemUnbound: "Defeat the Unbound Guardian of {area} to charge it. While it stands, the monsters there have the health and gold of your newest Unbound area. Only one Totem can stand at a time, and it crumbles once its charge runs out.",
-}, { vars: { area: "areaDef(area).name" }, label: 'Text' });
+}, { vars: { area: "areaDef(area).name", type: "a damage type's name" }, label: 'Text' });
 section(Gametext, 'game.EXPERT_BUFFS_pick', "Expert · buffs · pick (EXPERT_BUFFS_pick)", {
     selectAMonsterAs: "Select a monster as the target. All kills against this monster are counted twice for Item Prestige feats.",
     selectAnAreaAs: "Select an area as the target. Every kill there has a {v}% chance to count twice for Item Prestige kill feats.",

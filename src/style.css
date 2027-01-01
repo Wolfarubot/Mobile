@@ -11284,3 +11284,51 @@ body.ub-shaking #app {
     animation: ubr-glow 4.2s ease-in-out both;
   }
 }
+
+/* ---- Attunements: the types a weapon can take on ---- */
+.attune-box {
+  margin-top: 8px;
+}
+.attune-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.attune-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 2px solid color-mix(in srgb, var(--dc) 45%, #201a12);
+  background: color-mix(in srgb, var(--dc) 14%, #2b2620);
+  color: #f4eedd;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.attune-pick.on {
+  border-color: var(--dc);
+  background: color-mix(in srgb, var(--dc) 42%, #2b2620);
+  box-shadow: 0 0 0 1px #000 inset;
+}
+.attune-pick small {
+  padding: 0 4px;
+  background: #ffcf40;
+  color: #2a1c00;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  font-size: 10px;
+}
+.attune-line {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+.inv-tile .attuned-mark {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  line-height: 1;
+  font-size: 12px;
+}

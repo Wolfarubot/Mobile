@@ -304,6 +304,10 @@ import {
   OLD_RIVALS_SHARE,
   UNSTEADY_MASTERY,
   UNLOCK_SPAWN_BONUS,
+  ATTUNEMENTS,
+  pieceDef,
+  attunable,
+  type AttuneType,
 } from './balance';
 import { EarningsLog, markEarnings } from './earnings';
 import { capAway, type OfflineResult } from './offline';
@@ -731,7 +735,7 @@ export class Game {
   procFor(who: Shooter, t: DamageType, mode: GearMode = 'long', special = false): number {
     if (special) return this.procOf(who, mode, true);
     const item = this.weaponItem(who, mode);
-    const own = item ? gearTypes(gearDef(item.base)) : [];
+    const own = item ? gearTypes(pieceDef(item)) : [];
     const inf = this.weaponEnchants(who, mode).find(({ en }) => en.infuse === t && !own.includes(t));
     if (!inf) return this.procOf(who, mode);
     const potency = item ? this.weaponEnchants(who, mode).reduce((sum, { en, v }) => sum + (en.potency ? v : 0), 0) : 0;
@@ -1136,8 +1140,9 @@ export class Game {
     const sp = who === 'main' ? undefined : hunterDef(who).special;
     if (special && sp && !sp.summon) return [sp.damageType];
     const item = this.weaponItem(who, mode);
-    // A weapon's own types (Physical bare-handed), then any infusions add (from the weapon or an accessory).
-    const own = item ? gearTypes(gearDef(item.base)) : [];
+    // A weapon's own types (Physical bare-handed; the one it's attuned to), then any infusions add (from the weapon or an
+    // accessory).
+    const own = item ? gearTypes(pieceDef(item)) : [];
     const types: DamageType[] = own.length ? [...own] : ['physical'];
     for (const { en } of this.weaponEnchants(who, mode)) if (en.infuse && !types.includes(en.infuse)) types.push(en.infuse);
     return types;
@@ -1190,7 +1195,7 @@ export class Game {
     if (!item) return 0;
     // Potency enchantments (on the weapon or an accessory) and accessories' status chance (potions too) add to the weapon's own chance.
     const potency = this.weaponEnchants(who, mode).reduce((sum, { en, v }) => sum + (en.potency ? v : 0), 0);
-    return Math.min(1, (gearDef(item.base).proc ?? 0) + potency + this.gear(who).statusChance);
+    return Math.min(1, (pieceDef(item).proc ?? 0) + potency + this.gear(who).statusChance);
   }
 
   /** Rarity behind a Hunter's status effects: their weapon's, or Common for their own attacks and specials. */
@@ -1646,7 +1651,7 @@ export class Game {
     const item = this.gearItem(uid);
     if (!item) return [];
     const def = gearDef(item.base);
-    const own = gearTypes(def);
+    const own = gearTypes(pieceDef(item));
     const others = this.modSlots(uid).filter((m, i) => i !== slot && m?.kind === 'enchant') as Array<{ kind: 'enchant'; id: EnchantId }>;
     return (Object.keys(ENCHANTS) as EnchantId[]).filter((id) => {
       const en = ENCHANTS[id];
@@ -5437,6 +5442,58 @@ export class Game {
     }
     this.rev++;
     return true;
+  }
+
+  // ---- Attunements ----
+
+  /** The damage types you can attune weapons to: one for each Attunement crafted. */
+  get attuneTypes(): AttuneType[] {
+    return ATTUNEMENTS.filter((a) => this.state.items[a.id] > 0).map((a) => a.attunes);
+  }
+
+  /** Attunes a weapon to a type you've crafted the Attunement of, in place of its own (null: back to its own). Free, as often as you like. */
+  attune(uid: number, type: AttuneType | null): boolean {
+    const item = this.gearItem(uid);
+    if (!item || !attunable(gearDef(item.base)) || (item.attuned ?? null) === type) return false;
+    if (type && (!this.attuneTypes.includes(type) || gearTypes(gearDef(item.base)).includes(type))) return false;
+    if (type) item.attuned = type;
+    else delete item.attuned;
+    this.changedWorn(uid);
+    return true;
+  }
+
+  /**
+   * How damage of these types (split evenly between them) does in an area against the monsters you've unlocked
+   * there: how many take more and how many less, of how many, and what it averages (by how much health of each comes).
+   */
+  matchup(types: DamageType[], area: AreaId = this.state.area): { strong: number; resisted: number; of: number; average: number } {
+    const out = { strong: 0, resisted: 0, of: 0, average: 1 };
+    let sum = 0;
+    let weight = 0;
+    for (const e of this.roster(area)) {
+      const m = types.reduce((n, t) => n + typeMult(t, e.id), 0) / types.length;
+      if (m > 1) out.strong++;
+      if (m < 1) out.resisted++;
+      out.of++;
+      const w = Math.max(1e-9, e.hp * e.spawnRate);
+      sum += m * w;
+      weight += w;
+    }
+    if (weight) out.average = sum / weight;
+    return out;
+  }
+
+  /** The type that helps a weapon most in an area, of those you can attune it to; null if it does best as it is. */
+  bestAttunement(def: GearDef, area: AreaId = this.state.area): AttuneType | null {
+    const own = gearTypes(def);
+    let best: AttuneType | null = null;
+    let most = this.matchup(own, area).average + 1e-6;
+    for (const t of this.attuneTypes) {
+      if (own.includes(t)) continue;
+      const m = this.matchup([t], area).average;
+      if (m > most) [best, most] = [t, m];
+    }
+    return best;
   }
 
   // ---- Offline ----

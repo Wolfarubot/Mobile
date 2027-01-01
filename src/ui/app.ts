@@ -98,6 +98,9 @@ import {
   tapAbilityDef,
   type TapAbilityId,
   TOTEM_MAX_SEC,
+  attunable,
+  pieceDef,
+  type AttuneType,
   TOTEM_WIN_SEC,
   ITEMS,
   materialDef,
@@ -1297,12 +1300,12 @@ export class AppUI {
             .slotGroup(who, i)
             .slice(1)
             .map((j) => {
-              const d = items[j] ? gearDef(items[j]!.base) : null;
+              const d = items[j] ? pieceDef(items[j]!) : null;
               return `<span class="gear-sub${d ? ' rar' : ''}${d?.unboundOf ? ' ubg' : ''}" style="${d ? `--rc:${gearColor(d.id)}` : ''}" title="${d ? d.name : slots[j].label}">${d ? gearIcon(d) : ''}</span>`;
             })
             .join('');
           const chip = it
-            ? `<span class="gear-chip rar${gearDef(it.base).unboundOf ? ' ubg' : ''}" style="--rc:${gearColor(it.base)}">${gearIcon(gearDef(it.base))} ${gearDef(it.base).name}</span>`
+            ? `<span class="gear-chip rar${gearDef(it.base).unboundOf ? ' ubg' : ''}" style="--rc:${gearColor(it.base)}">${gearIcon(gearDef(it.base))} ${pieceDef(it).name}</span>`
             : `<span class="gear-chip empty">${GEAR_KINDS[slot.kind].icon} ${slot.label}</span>`;
           return subs ? `<span class="gear-pair">${chip}${subs}</span>` : chip;
         })
@@ -1359,7 +1362,7 @@ export class AppUI {
       const down = def && station && station !== g.area ? (this.rates(station, g.stationedIn(station), g.stationEfficiency).stunned[def.id] ?? 0) : 0;
       setHtml(status, `${txt('app.hunterCard.dps', { station: station ? `📍 ${areaDef(station).name}` : txt('app.hunterCard.resting'), v: this.dpsText(who), v2: down >= 0.05 ? ` · <b class="warn">${txt('app.hunterCard.overwhelmed')}</b>` : '' })}`);
       const items = g.equipped(who);
-      const k = items.map((it) => (it ? `${it.uid}:${it.stars}` : '-')).join('|');
+      const k = items.map((it) => (it ? `${it.uid}:${it.stars}:${it.attuned ?? ''}` : '-')).join('|');
       if (k !== gearKey) {
         gearKey = k;
         gearEl.style.setProperty('--slots', String(g.slotOrder(who).filter((o) => !o.sub).length));
@@ -1972,12 +1975,12 @@ export class AppUI {
       if (items.length !== rows.length) build();
       // Reginald the Artificer in their area: the gear works a star better (shown as +1★, and its stats at that).
       const tuned = g.tinkerFor(who);
-      const k = `${tuned};${items.length};` + items.map((it) => (it ? `${it.uid}:${it.stars}:${JSON.stringify(it.mods ?? [])}` : '-')).join('|');
+      const k = `${tuned};${items.length};` + items.map((it) => (it ? `${it.uid}:${it.stars}:${it.attuned ?? ''}:${JSON.stringify(it.mods ?? [])}` : '-')).join('|');
       if (k === key) return;
       key = k;
       rows.forEach(({ slot, b, i }) => {
         const it = items[i];
-        const gd = it ? gearDef(it.base) : null;
+        const gd = it ? pieceDef(it) : null;
         b.classList.toggle('empty', !it);
         b.classList.toggle('rar', !!it);
         b.style.setProperty('--rc', gd ? gearColor(gd.id) : '');
@@ -2148,7 +2151,7 @@ export class AppUI {
       // A page of tiles now, the next as you scroll near the end (late games hold thousands of pieces).
       const makeTile = (stack: GearItem[]): HTMLElement => {
         const it = stack[0];
-        const gd = gearDef(it.base);
+        const gd = pieceDef(it);
         const worn = wornBy.get(it.uid);
         const chosen = stack.some((x) => x.uid === selected);
         const tile = el('button', `inv-tile rar${fits(it) ? '' : ' misfit'}${chosen ? ' selected' : ''}${gd.unboundOf ? ' ubg' : ''}`) as HTMLButtonElement;
@@ -2217,7 +2220,7 @@ export class AppUI {
     const g = this.game;
     const item = g.gearItem(uid);
     if (!item) return;
-    const gd = gearDef(item.base);
+    const gd = pieceDef(item);
     const view = el('div', 'hunter-detail equip-screen floating-close');
     view.innerHTML = `
       <div class="hd-scroll">
@@ -2341,9 +2344,11 @@ export class AppUI {
     const g = this.game;
     const item = g.gearItem(uid);
     if (!item) return;
-    const gd = gearDef(item.base);
+    // (As it's attuned now: it changes with a tap.)
+    let gd = pieceDef(item);
+    const title = () => `${gearIcon(gd)} ${gd.unboundOf ? `<span class="ub-name">${gd.name}</span>` : gd.name}`;
     this.showSheet(
-      `${gearIcon(gd)} ${gd.unboundOf ? `<span class="ub-name">${gd.name}</span>` : gd.name}`,
+      title(),
       (body, close) => {
         const box = body.closest('.modal-box') as HTMLElement;
         box.classList.add('gear-sheet');
@@ -2355,6 +2360,8 @@ export class AppUI {
         box.appendChild(x);
         const sub = el('p', 'gs-sub');
         $('h2', box).after(sub);
+        // Where it fights: its wearer's area, or yours.
+        const where = (): AreaId => (worn && worn.who !== 'main' ? (g.areaOfHunter(worn.who as Shooter) ?? g.area) : g.area);
         // The details at its stars now (drawn again in place when it's upgraded).
         const draw = () => {
           const cost = g.gearUpgradeCost(uid);
@@ -2366,6 +2373,7 @@ export class AppUI {
           ${gd.unboundOf ? `<p class="hd-note">${txt('app.draw.unboundAnUnboundArea')}</p>` : ''}
           ${featureTags(gd, item.stars)}
           ${statTable(gd, cols, speed) || (gd.effect || gd.identity ? '' : `<p class="gear-now">${txt('app.draw.noBonusesPlainEveryday')}</p>`)}
+          ${attuneHtml(g, item, where())}
           ${modSlotsHtml(g, uid)}
           ${prestigeHtml(g, gd)}
           ${cost ? `<div class="fc-label">${txt('app.draw.upgradeCost')}</div><div class="fc-cost">${recipeHtml(g, cost, g.gearUpgradeGold(uid) ?? 0)}</div>` : ''}`;
@@ -2376,6 +2384,18 @@ export class AppUI {
               draw();
             }
           });
+          // Attunement: a tap makes its damage that type, or gives it back its own.
+          body.querySelectorAll<HTMLButtonElement>('.attune-pick').forEach((b) =>
+            b.addEventListener('click', () => {
+              if (!g.attune(uid, (b.dataset.t as AttuneType) || null)) return;
+              gd = pieceDef(item);
+              $('h2', box).innerHTML = title();
+              sfx('craft');
+              this.hooks.save();
+              draw();
+              this.refresh();
+            }),
+          );
           // Modify (once Kargesh or Marceline has joined): beside the Modifiers heading.
           if (g.modifiable(uid)) {
             const rb = el('button', 'buy gs-modify', txt('app.draw.modify')) as HTMLButtonElement;
@@ -2503,7 +2523,7 @@ export class AppUI {
     const g = this.game;
     const item = g.gearItem(uid);
     if (!item) return;
-    const gd = gearDef(item.base);
+    const gd = pieceDef(item);
     const waiting = g.pendingMod(uid);
     let action: 'refine' | 'enchant' | null = waiting?.kind ?? null;
     let slot: number | null = waiting?.slot ?? null;
@@ -4066,7 +4086,7 @@ export class AppUI {
         .filter((it) => {
           if (it.uid > upTo) return false;
           if (refining && !g.modifiable(it.uid)) return false;
-          return gearMatches(gearDef(it.base), f) && it.stars >= lv.min && it.stars <= lv.max;
+          return gearMatches(pieceDef(it), f) && it.stars >= lv.min && it.stars <= lv.max;
         })
         // Rarest first; within a rarity, newest first.
         .sort((a, b) => rank(b) - rank(a) || b.uid - a.uid);
@@ -4110,12 +4130,12 @@ export class AppUI {
           : `<span>${txt('app.buildGearList.equipment2')}</span><span>${txt('ui.buildGearList.item2', { on: on ? `${txt('app.buildGearList.of', { shown, total })}` : total, s: total === 1 ? '' : 's' })}</span>`;
       invFilterBtn(pane).classList.toggle('on', on);
       const gearTile = (it: GearItem, stack: GearItem[] = [it]): HTMLElement => {
-        const gd = gearDef(it.base);
+        const gd = pieceDef(it);
         const worn = wornBy.has(it.uid) ? { who: wornBy.get(it.uid)! } : null;
         const tile = el('button', `inv-tile rar${gd.unboundOf ? ' ubg' : ''}`) as HTMLButtonElement;
         tile.style.setProperty('--rc', gearColor(gd.id));
         const slots = g.modSlots(it.uid);
-        tile.innerHTML = `<i>${gearIcon(gd)}</i><span>${gd.name}</span><small class="stars">${starsHtml(it.stars)}</small>${worn ? `<em>${wearerIcon(worn.who)}</em>` : ''}${slots.length ? `<b class="mod-pips" title="${txt('app.gearTile.modifiers')}">${slots.map((m) => `<i class="mp ${m ? (modPerfect(m) ? 'perfect' : 'full') : 'empty'}"><i></i></i>`).join('')}</b>` : ''}${stack.length > 1 ? `<b class="stack-n">×${stack.length}</b>` : ''}${affordable(it) ? `<b class="can-up" title="${txt('app.gearTile.canUpgrade')}"></b>` : ''}${stack.some((x) => this.newGear(x.uid)) ? '<span class="alert-mark white tile-new"></span>' : ''}`;
+        tile.innerHTML = `<i>${gearIcon(gd)}</i><span>${gd.name}</span><small class="stars">${starsHtml(it.stars)}</small>${worn ? `<em>${wearerIcon(worn.who)}</em>` : ''}${it.attuned ? `<b class="attuned-mark" title="${esc(txt('app.attune.tag', { type: DAMAGE_TYPES[it.attuned].name }))}">${dtIcon(it.attuned)}</b>` : ''}${slots.length ? `<b class="mod-pips" title="${txt('app.gearTile.modifiers')}">${slots.map((m) => `<i class="mp ${m ? (modPerfect(m) ? 'perfect' : 'full') : 'empty'}"><i></i></i>`).join('')}</b>` : ''}${stack.length > 1 ? `<b class="stack-n">×${stack.length}</b>` : ''}${affordable(it) ? `<b class="can-up" title="${txt('app.gearTile.canUpgrade')}"></b>` : ''}${stack.some((x) => this.newGear(x.uid)) ? '<span class="alert-mark white tile-new"></span>' : ''}`;
         if (salvaging) {
           // Worn gear can't be salvaged; a stack is picked (and salvaged) whole.
           tile.classList.toggle('sv-worn', !!worn);
@@ -4150,7 +4170,7 @@ export class AppUI {
         return tile;
       };
       const tileKey = (it: GearItem, stack: GearItem[]) =>
-        `${it.uid}:${stack.length}:${it.stars}:${wornBy.get(it.uid) ?? ''}:${it.mods ? it.mods.filter(Boolean).length : 0}:${affordable(it) ? 1 : 0}:${stack.some((x) => this.newGear(x.uid)) ? 1 : 0}`;
+        `${it.uid}:${stack.length}:${it.stars}:${it.attuned ?? ''}:${wornBy.get(it.uid) ?? ''}:${it.mods ? it.mods.filter(Boolean).length : 0}:${affordable(it) ? 1 : 0}:${stack.some((x) => this.newGear(x.uid)) ? 1 : 0}`;
       // Identical spare pieces share one tile with a count: the same gear at the same stars, unworn and untouched (no
       // modifiers, no roll waiting, no free roll). Equipping, upgrading or modifying one moves it out of its stack
       // (into the stack for its new stars, if it's still untouched). A stack keeps the spot it first took (where its
@@ -4159,7 +4179,7 @@ export class AppUI {
       const stackOf = new Map<string, GearItem[]>();
       const keyOf = new Map<GearItem[], string>();
       for (const it of gear) {
-        const plain = !wornBy.has(it.uid) && !it.pending && !it.freeRoll && !(it.mods ?? []).some(Boolean);
+        const plain = !wornBy.has(it.uid) && !it.pending && !it.freeRoll && !it.attuned && !(it.mods ?? []).some(Boolean);
         const key = plain ? `${it.base}:${it.stars}` : null;
         const st = key ? stackOf.get(key) : undefined;
         if (st) st.push(it);
@@ -4185,7 +4205,7 @@ export class AppUI {
       for (const it of g.state.inventory) {
         const key = `${it.base}:${it.stars}`;
         const a = this.stackAnchors.get(key);
-        if (a !== undefined && !anchors.has(key) && !wornBy.has(it.uid) && !it.pending && !it.freeRoll && !(it.mods ?? []).some(Boolean)) anchors.set(key, a);
+        if (a !== undefined && !anchors.has(key) && !wornBy.has(it.uid) && !it.pending && !it.freeRoll && !it.attuned && !(it.mods ?? []).some(Boolean)) anchors.set(key, a);
       }
       this.stackAnchors = anchors;
       const makers: Array<() => HTMLElement> = equippedView
@@ -4402,6 +4422,14 @@ export class AppUI {
     });
   }
 
+  // ---- Attunements ----
+
+  /** How many of the monsters here are weak to an Attunement's type. */
+  private attuneLine(type: AttuneType): string {
+    const m = this.game.matchup([type]);
+    return txt('app.attune.weakHere', { area: this.game.areaStats(this.game.area).name, n: m.strong, of: m.of, type: DAMAGE_TYPES[type].name });
+  }
+
   // ---- Totems ----
 
   /** A Totem's button, by its state (see paintTotemButton): takes it down, raises it, or opens the Guardian Challenge that charges it. */
@@ -4491,6 +4519,7 @@ export class AppUI {
       btn.disabled = !g.canCraft(it.id);
       const totem = maxed ? it.raises : undefined;
       if (totem) this.paintTotemButton(btn, totem);
+      if (it.attunes) body.insertAdjacentHTML('beforeend', `<p class="attune-line">${this.attuneLine(it.attunes)}</p>`);
       btn.addEventListener('click', () => {
         if (totem) {
           close();
@@ -4736,7 +4765,7 @@ export class AppUI {
         const at = (stars: number) => item.describe(itemLevel(item, stars));
         const top = itemMaxStars(item);
         $('.fc-effect', card).innerHTML = item.once
-          ? `${item.flavor ? `<span class="fc-flavor">${item.flavor}</span>` : ''}<b>${at(1)}</b>`
+          ? `${item.flavor ? `<span class="fc-flavor">${item.flavor}</span>` : ''}<b>${at(1)}</b>${item.attunes ? `<br><span class="attune-line">${this.attuneLine(item.attunes)}</span>` : ''}`
           : lineTable(
               lv
                 ? [[`${txt('app.update.now', { lv })}`, at(lv)], ...(maxed ? [] : ([[`${txt('app.update.next', { v: lv + 1 })}`, at(lv + 1)]] as Array<[string, string]>)), ...(lv + 1 < top ? ([[`${txt('app.update.max', { top })}`, at(top)]] as Array<[string, string]>) : [])]
@@ -9257,7 +9286,7 @@ function builtInText(m: GearMod & { kind: 'enchant' }, gd: GearDef): string {
 }
 
 function gearCardHtml(it: GearItem, vs: GearItem | null = null): string {
-  const gd = gearDef(it.base);
+  const gd = pieceDef(it);
   const st = gearTotals(gd, it.stars);
   const other = vs ? gearTotals(gearDef(vs.base), vs.stars) : {};
   const keys = [...new Set([...Object.keys(st), ...(vs ? Object.keys(other) : [])])] as GearStat[];
@@ -10199,6 +10228,30 @@ function prestigeHtml(g: Game, gd: GearDef): string {
     ${cost}
     <p class="prest-bonus">${done ? 'Bonus: ' : txt('app.prestigeHtml.prestigeBonus')}${prestigeBonusText(def.bonus)}${gd.unboundOf ? txt('app.prestigeHtml.sharedWithItsOriginal') : ''}</p>
   </div>`;
+}
+
+/**
+ * A weapon's Attunement: how it does against the monsters where it fights, and each type it can take on (those you've
+ * crafted the Attunement of), the one that would help most there marked.
+ */
+function attuneHtml(g: Game, item: GearItem, area: AreaId): string {
+  const gd = gearDef(item.base);
+  if (!gd.weaponClass) return '';
+  const own = gearTypes(gd);
+  const m = g.matchup(gearTypes(pieceDef(item)), area);
+  const line = m.of && !gd.special ? `<p class="attune-line">${txt('app.attune.matchup', { area: g.areaStats(area).name, n: m.strong, of: m.of, r: m.resisted })}</p>` : '';
+  if (!attunable(gd)) return line;
+  const types = g.attuneTypes.filter((t) => !own.includes(t));
+  // Nothing crafted yet: how to, once the first of them can be.
+  if (!types.length) return `${line}${g.isAreaUnlocked('glade') && !g.attuneTypes.length ? `<p class="refine-note">${txt('app.attune.howTo')}</p>` : ''}`;
+  const best = g.bestAttunement(gd, area);
+  // Its own type first, then each it can take on.
+  const pick = (t: AttuneType | null) => {
+    const on = (item.attuned ?? null) === t;
+    const type = t ?? own[0];
+    return `<button type="button" class="attune-pick${on ? ' on' : ''}" data-t="${t ?? ''}" aria-pressed="${on}" style="--dc:${DAMAGE_TYPES[type].color}">${dtIcon(type)} ${DAMAGE_TYPES[type].name}${t && t === best ? `<small>${txt('app.attune.best')}</small>` : ''}</button>`;
+  };
+  return `<div class="attune-box"><div class="filter-label">${txt('app.attune.title')}</div><div class="attune-picks">${[null, ...types].map(pick).join('')}</div>${line}</div>`;
 }
 
 function modSlotsHtml(g: Game, uid: number): string {
