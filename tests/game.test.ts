@@ -616,6 +616,8 @@ describe('Enemies & archetypes', () => {
 
   it('evolution trees: one per monster (its archetype\'s nodes), root first; slimes get HP and gold, then bigger hordes', () => {
     const g = rich();
+    // (Every Woods monster unlocked: until then their health is held back. See monsterHealth.test.ts.)
+    for (const e of areaEnemies('forest')) g.state.bestiary[e.id].unlocked = true;
     g.state.bestiary.greenSlime.empower = 30; // plenty of points
     // Only points (and the rows' point gates) hold evolutions back: no kills of the monster are needed.
     g.state.bestiary.greenSlime.kills = 0;

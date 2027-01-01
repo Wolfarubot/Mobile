@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · Страж"],
 "app.openMonsterDetail.health":["16a2x0v","Здоровье"],
 "app.openMonsterDetail.hp":["vbx2p1","Здоровье"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","Его здоровье остаётся на уровне ×{at}, пока вы не откроете монстра: {monster}."],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","Добыча наследия"],
 "app.openMonsterDetail.lv":["le22zr","{name} · Ур. {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","Размер стаи"],

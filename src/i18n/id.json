@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · Penjaga"],
 "app.openMonsterDetail.health":["16a2x0v","Nyawa"],
 "app.openMonsterDetail.hp":["vbx2p1","HP"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","Kesehatannya ditahan di ×{at} sampai kamu membuka {monster}."],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","Jatuhan warisan"],
 "app.openMonsterDetail.lv":["le22zr","{name} · Lv {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","Ukuran kelompok"],

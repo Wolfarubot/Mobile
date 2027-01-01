@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · ガーディアン"],
 "app.openMonsterDetail.health":["16a2x0v","HP"],
 "app.openMonsterDetail.hp":["vbx2p1","HP"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","{monster}を解放するまで、体力は×{at}に抑えられます。"],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","遺産ドロップ"],
 "app.openMonsterDetail.lv":["le22zr","{name} · Lv {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","群れの数"],

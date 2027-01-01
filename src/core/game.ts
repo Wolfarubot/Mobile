@@ -156,6 +156,7 @@ import {
   MINIGAME_AWAY,
   EMPOWER_UNLOCK_KILLS,
   empowerMult,
+  hpHold,
   EMPOWER_GROWTH,
   MAX_EMPOWER_SESSIONS,
   monsterLevel,
@@ -3063,7 +3064,7 @@ export class Game {
         const evo = this.evo(def.id);
         const emp = (stat: 'hp' | 'gold' | 'spawn') => empowerMult(stat, Math.min(this.state.bestiary[def.id].empower, MAX_EMPOWER_SESSIONS));
         const spawn = def.spawn * emp('spawn') * (1 + evo.spawn) * (isGolem(def) ? GOLEM_SPAWN : 1);
-        hp += spawn * def.hp * emp('hp') * (1 + evo.hp);
+        hp += spawn * def.hp * this.hpGrowth(def.id);
         gold += spawn * def.gold * emp('gold') * (1 + evo.gold);
       }
       const horde = this.hordeBonus(area, open.length);
@@ -4035,7 +4036,7 @@ export class Game {
     return {
       id,
       archetype: def.archetype,
-      hp: area.hp * boost.hp * def.hp * emp('hp') * (1 + evo.hp) * this.regMult('enemyHp'),
+      hp: area.hp * boost.hp * def.hp * this.hpGrowth(id) * this.regMult('enemyHp'),
       speed: area.speed * areaWalkMult(def.area) * def.speed * emp('speed') * (1 + evo.speed) * swarm.speed,
       gold: area.gold * boost.gold * def.gold * emp('gold') * (1 + evo.gold) * this.areaPerk(def.area).gold * (1 + BUFF_GOLD * this.buffPower('graveRobbing')) * this.premiumMult('gold') * this.regMult('gold'),
       spawnRate: b.unlocked ? Math.max(def.spawn * emp('spawn') * (1 + evo.spawn) * (isGolem(def) ? GOLEM_SPAWN : 1) * swarm.spawn * this.regMult('spawn') * (this.noHymn ? 1 : 1 + BUFF_ALLURE * this.buffPower('pixieSerenade')), swarm.spawn ? (ev?.minSpawn?.[id] ?? 0) : 0) : 0,
@@ -4047,6 +4048,31 @@ export class Game {
       rise: Math.min(1, evo.rise),
       burst: Math.min(1, evo.burst),
     };
+  }
+
+  /** What a monster's Empower levels and evolution multiply its health by, held back while its area has more to unlock (hpHold). */
+  private hpGrowth(id: EnemyId): number {
+    return Math.min(this.hpGrown(id), this.hpHoldIn(enemyDef(id).area));
+  }
+
+  private hpGrown(id: EnemyId): number {
+    return empowerMult('hp', Math.min(this.state.bestiary[id].empower, MAX_EMPOWER_SESSIONS)) * (1 + this.evo(id).hp);
+  }
+
+  private hpHoldIn(area: AreaId): number {
+    const all = areaEnemies(area).filter((e) => !e.guardianOnly);
+    return hpHold(all.filter((e) => this.state.bestiary[e.id].unlocked).length, all.length);
+  }
+
+  /** A monster whose health is being held back: what at, and the monster to unlock next. Null when it isn't. */
+  hpHeld(id: EnemyId): { at: number; next: EnemyId } | null {
+    const def = enemyDef(id);
+    const at = this.hpHoldIn(def.area);
+    if (def.guardianOnly || this.hpGrown(id) <= at) return null;
+    const next = areaEnemies(def.area)
+      .filter((e) => !e.guardianOnly && !this.state.bestiary[e.id].unlocked)
+      .sort((a, b) => a.unlock - b.unlock)[0];
+    return next ? { at, next: next.id } : null;
   }
 
   /** Unlocked enemies of an area (defaults to where you are). */

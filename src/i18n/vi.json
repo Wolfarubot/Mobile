@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · Hộ Vệ"],
 "app.openMonsterDetail.health":["16a2x0v","Máu"],
 "app.openMonsterDetail.hp":["vbx2p1","Máu"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","Máu của nó được giữ ở mức ×{at} cho đến khi bạn mở khóa {monster}."],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","Vật phẩm di sản"],
 "app.openMonsterDetail.lv":["le22zr","{name} · Cấp {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","Quy mô bầy"],

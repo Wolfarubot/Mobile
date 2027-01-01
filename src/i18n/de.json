@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · Wächter"],
 "app.openMonsterDetail.health":["16a2x0v","Lebenspunkte"],
 "app.openMonsterDetail.hp":["vbx2p1","LP"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","Seine Gesundheit bleibt bei ×{at}, bis du dieses Monster freischaltest: {monster}."],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","Vermächtnis-Funde"],
 "app.openMonsterDetail.lv":["le22zr","{name} · St. {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","Rudelgröße"],

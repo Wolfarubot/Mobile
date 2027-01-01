@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · Guardián"],
 "app.openMonsterDetail.health":["16a2x0v","Vida"],
 "app.openMonsterDetail.hp":["vbx2p1","Vida"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","Su salud se queda en ×{at} hasta que desbloquees: {monster}."],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","Botín de Legado"],
 "app.openMonsterDetail.lv":["le22zr","{name} · Nv {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","Tamaño de grupo"],

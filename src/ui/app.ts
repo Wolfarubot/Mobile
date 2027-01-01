@@ -4109,6 +4109,14 @@ export class AppUI {
           : `${txt('app.openMonsterDetail.slaySlimesToUnlock', { eMPOWER_UNLOCK_KILLS: EMPOWER_UNLOCK_KILLS })}`,
       ),
     );
+    // Levelled past what the area's monsters so far call for: its health waits for the next one.
+    const held = el('p', 'hd-note hp-held');
+    body.appendChild(held);
+    this.refreshers.push(() => {
+      const h = g.hpHeld(id);
+      held.classList.toggle('hidden', !h);
+      if (h) setHtml(held, txt('app.openMonsterDetail.hpHeld', { at: localNumber(String(h.at)), monster: enemyDef(h.next).name }));
+    });
     body.appendChild(this.amountsBar('', 'Empower'));
     const wrap = el('div', 'train');
     const { btn, bar, label } = this.empowerParts(id);

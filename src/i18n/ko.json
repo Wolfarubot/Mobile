@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · 가디언"],
 "app.openMonsterDetail.health":["16a2x0v","HP"],
 "app.openMonsterDetail.hp":["vbx2p1","HP"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","{monster} 해금 전까지 체력이 ×{at}(으)로 유지됩니다."],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","유산 드롭"],
 "app.openMonsterDetail.lv":["le22zr","{name} · Lv {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","무리 크기"],

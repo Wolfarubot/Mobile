@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · Muhafız"],
 "app.openMonsterDetail.health":["16a2x0v","Can"],
 "app.openMonsterDetail.hp":["vbx2p1","Can"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","Şu canavarı açana kadar canı ×{at} düzeyinde kalır: {monster}."],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","Miras düşüşleri"],
 "app.openMonsterDetail.lv":["le22zr","{name} · Sv {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","Sürü boyutu"],

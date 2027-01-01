@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · Strażnik"],
 "app.openMonsterDetail.health":["16a2x0v","Zdrowie"],
 "app.openMonsterDetail.hp":["vbx2p1","Zdrowie"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","Jego zdrowie pozostaje na poziomie ×{at}, dopóki nie odblokujesz potwora: {monster}."],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","Łupy dziedzictwa"],
 "app.openMonsterDetail.lv":["le22zr","{name} · Poz. {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","Rozmiar grupy"],

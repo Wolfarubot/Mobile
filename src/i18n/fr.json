@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · Gardien"],
 "app.openMonsterDetail.health":["16a2x0v","Vie"],
 "app.openMonsterDetail.hp":["vbx2p1","PV"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","Sa santé reste à ×{at} tant que tu n’as pas débloqué : {monster}."],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","Butin d'héritage"],
 "app.openMonsterDetail.lv":["le22zr","{name} · Niv. {monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","Taille de meute"],

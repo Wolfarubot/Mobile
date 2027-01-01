@@ -11355,6 +11355,11 @@ body.ub-shaking #app {
 .attune-pick em.made {
   background: #cfc8b4;
 }
+/* A monster's page: its health held back until the area's next monster is unlocked. */
+.hp-held {
+  color: var(--gold);
+  font-weight: 700;
+}
 /* ---- Elements: the frame a swarm wears in the colours of what it can be harnessed for, and elements' cards ---- */
 .el-frame {
   position: relative;

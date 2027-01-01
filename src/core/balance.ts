@@ -2527,6 +2527,15 @@ export const EMPOWER_SESSIONS_PER_LEVEL = 5;
 export const MAX_MONSTER_LEVEL = 30;
 export const MAX_EMPOWER_SESSIONS = (MAX_MONSTER_LEVEL - 1) * EMPOWER_SESSIONS_PER_LEVEL;
 
+/**
+ * How far Empower and evolution can raise a monster's health while its area still has monsters to unlock: ×1.5 with one
+ * unlocked, and ×0.5 more with each (about where a player who unlocks them as they come has them by then); no limit once
+ * they're all unlocked. Each new monster brings better gear, so levelling the first ones far past what you can kill
+ * never leaves you too weak to reach it. The gold, drops and spawns of its levels count in full all along.
+ */
+export const HP_HOLD_STEP = 0.5;
+export const hpHold = (unlocked: number, of: number): number => (unlocked >= of ? Infinity : 1 + HP_HOLD_STEP * Math.max(1, unlocked));
+
 /** Multiplier from `sessions` Empower sessions. */
 export const empowerMult = (stat: keyof typeof EMPOWER, sessions: number): number => 1 + EMPOWER[stat] * sessions;
 /**

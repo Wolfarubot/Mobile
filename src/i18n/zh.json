@@ -682,6 +682,7 @@
 "app.openMonsterDetail.guardian2":["1q8ecu8","{name} · 守护者"],
 "app.openMonsterDetail.health":["16a2x0v","生命"],
 "app.openMonsterDetail.hp":["vbx2p1","生命"],
+"app.openMonsterDetail.hpHeld":["1t6fp8t","在你解锁{monster}之前，其生命值将保持在×{at}。"],
 "app.openMonsterDetail.legacyDrops":["1a3mkpw","遗产掉落"],
 "app.openMonsterDetail.lv":["le22zr","{name} · 等级{monsterLevelInfo}"],
 "app.openMonsterDetail.packSize":["wq83jl","群体规模"],

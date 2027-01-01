@@ -1805,6 +1805,7 @@ section(Screens, 'app.openMonsterDetail', "Monster detail (openMonsterDetail)", 
     empower: "Empower",
     eachSessionHpGold: "Each session: +{v}% HP, +{v2}% gold, +{v3}% material drops, +{v4}% spawns and +{v5}% speed. Every {eMPOWER_SESSIONS_PER_LEVEL} sessions is a level, and every level earns an evolution point, up to Lv {mAX_MONSTER_LEVEL} (fully evolved).",
     slaySlimesToUnlock: "🔒 Slay {eMPOWER_UNLOCK_KILLS} slimes to unlock Empower.",
+    hpHeld: "Its health is held at ×{at} until you unlock the {monster}.",
     stats2: "Stats",
     lv: "{name} · Lv {monsterLevelInfo}",
     slain: "Slain",
@@ -1815,7 +1816,7 @@ section(Screens, 'app.openMonsterDetail', "Monster detail (openMonsterDetail)", 
     packSize: "Pack size",
     speed: "Speed",
     legacyDrops: "Legacy drops",
-}, { vars: { name: "arch.name", v: "Math.round(EMPOWER.hp * 1000) / 10", v2: "Math.round(EMPOWER.gold * 1000) / 10", v3: "Math.round(EMPOWER.drops * 1000) / 10", v4: "Math.round(EMPOWER.spawn * 1000) / 10", v5: "Math.round(EMPOWER.speed * 1000) / 10", eMPOWER_SESSIONS_PER_LEVEL: "EMPOWER_SESSIONS_PER_LEVEL", mAX_MONSTER_LEVEL: "MAX_MONSTER_LEVEL", eMPOWER_UNLOCK_KILLS: "EMPOWER_UNLOCK_KILLS", monsterLevelInfo: "g.monsterLevelInfo(id).level" }, label: 'Text' });
+}, { vars: { at: "how many times its base health", monster: "the next monster to unlock", name: "arch.name", v: "Math.round(EMPOWER.hp * 1000) / 10", v2: "Math.round(EMPOWER.gold * 1000) / 10", v3: "Math.round(EMPOWER.drops * 1000) / 10", v4: "Math.round(EMPOWER.spawn * 1000) / 10", v5: "Math.round(EMPOWER.speed * 1000) / 10", eMPOWER_SESSIONS_PER_LEVEL: "EMPOWER_SESSIONS_PER_LEVEL", mAX_MONSTER_LEVEL: "MAX_MONSTER_LEVEL", eMPOWER_UNLOCK_KILLS: "EMPOWER_UNLOCK_KILLS", monsterLevelInfo: "g.monsterLevelInfo(id).level" }, label: 'Text' });
 section(Screens, 'app.buildInventory', "Inventory (buildInventory)", {
     equipment: "Equipment",
     crafting: "🔨 Crafting",
