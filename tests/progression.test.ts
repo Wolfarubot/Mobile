@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { EVENTS, AREAS, ENEMIES, enemyUnlockCost, gearDef, HUNTERS, ITEMS, RARITIES, REGRESSION_TREE, STATION_EFFICIENCY, type AreaId, type Rarity, type HunterId, type ItemId,
   itemDef,
   eventDef,
+  ATTUNEMENTS,
+  attunable,
+  pieceDef,
+  gearTypes,
 } from '../src/core/balance';
 import { Field } from '../src/core/field';
 import { Game, type Shooter } from '../src/core/game';
@@ -106,12 +110,19 @@ function botShop(game: Game, t: number, memo: { lastChallenge: number; lastHeavy
   botSkills(game);
   botMonsters(game);
   // Every Upgrade the moment its materials are in.
-  for (const it of ITEMS) while (game.craft(it.id as ItemId));
-  // Each weapon worn attuned to what does best where it's fighting (SIM_NO_ATTUNE: none ever is).
+  for (const it of ITEMS) if (!it.attunes) while (game.craft(it.id as ItemId));
+  // Each weapon worn attuned to what does best where it's fighting, if that's worth an Attunement (a tenth more damage;
+  // SIM_NO_ATTUNE: none ever is).
   if (!process.env.SIM_NO_ATTUNE)
     for (const who of ['main' as const, ...HUNTERS.filter((h) => s.hunters[h.id].recruited).map((h) => h.id)]) {
       const area = who === 'main' ? game.area : game.areaOfHunter(who);
-      if (area) for (const it of game.equipped(who)) if (it) game.attune(it.uid, game.bestAttunement(gearDef(it.base), area));
+      if (!area) continue;
+      for (const it of game.equipped(who)) {
+        const can = it ? ATTUNEMENTS.filter((a) => s.items[a.id] > 0 || game.canCraft(a.id)).map((a) => a.attunes) : [];
+        const type = it && attunable(gearDef(it.base)) ? game.bestAttunement(it, can, area) : null;
+        if (!it || !type || game.matchup([type], area).average < 1.1 * game.matchup(gearTypes(pieceDef(it)), area).average) continue;
+        if (s.items[`${type}Attunement`] > 0 || game.craft(`${type}Attunement`)) game.attune(it.uid, type);
+      }
     }
   // Crafting gear and re-stationing Hunters are slow to work out, and a player does them now and then:
   // once a minute while playing (and on every return).

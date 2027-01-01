@@ -11285,21 +11285,31 @@ body.ub-shaking #app {
   }
 }
 
-/* ---- Attunements: the types a weapon can take on ---- */
-.attune-box {
-  margin-top: 8px;
+/* ---- Modify: attuning a weapon ---- */
+.mod-type {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0;
+}
+.mod-type .buy {
+  flex: none;
+  width: auto;
+  min-width: 120px;
+  min-height: 40px;
 }
 .attune-picks {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
   gap: 5px;
 }
 .attune-pick {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 30px;
+  gap: 5px;
+  min-height: 38px;
   padding: 3px 8px;
   border: 2px solid color-mix(in srgb, var(--dc) 45%, #201a12);
   background: color-mix(in srgb, var(--dc) 14%, #2b2620);
@@ -11314,12 +11324,37 @@ body.ub-shaking #app {
   box-shadow: 0 0 0 1px #000 inset;
 }
 .attune-pick small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.attune-pick em {
+  position: absolute;
+  right: -3px;
+  top: -7px;
   padding: 0 4px;
   background: #ffcf40;
   color: #2a1c00;
   text-shadow: none;
   -webkit-text-stroke: 0;
   font-size: 10px;
+  font-style: normal;
+  line-height: 14px;
+}
+.attune-pick em.made {
+  background: #cfc8b4;
+}
+.modify-sheet .buttons:has(.attune-go) {
+  display: flex;
+  gap: 8px;
+}
+.modify-sheet .buttons:has(.attune-go) > button {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+}
+.modify-sheet .buttons > .attune-go {
+  flex-grow: 1.5 !important;
 }
 .attune-line {
   margin: 6px 0 0;
@@ -11331,4 +11366,48 @@ body.ub-shaking #app {
   bottom: 3px;
   line-height: 1;
   font-size: 12px;
+}
+.gear-sheet .gs-foot .actions .buy.gs-mod {
+  flex: 0 0 46px;
+  width: 46px;
+  min-width: 0;
+  padding-inline: 0;
+}
+
+/* ---- The gear picker's worn piece: in full, or folded to a short card ---- */
+.worn-card > .pc-expand {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  margin: 0;
+  z-index: 1;
+}
+.worn-card {
+  position: relative;
+}
+.worn-card .gc-head {
+  padding-right: 30px;
+}
+.worn-card.full .gc-typeline,
+.worn-card.full .gc-dmgline,
+.worn-card.full .gc-speed {
+  display: none;
+}
+.gc-full .filter-label,
+.gc-full .fc-label {
+  margin-top: 8px;
+}
+.gear-card .pk-btns .buy.pk-mod {
+  flex: 0 0 48px;
+  width: 48px;
+  min-width: 0;
+  padding-inline: 0;
+}
+/* Its stars on the same line as its rarity and kind. */
+.picker .gc-head small .stars {
+  font-size: 12px;
+}
+.picker .gc-head small .stars .star {
+  width: 14px;
+  height: 14px;
 }

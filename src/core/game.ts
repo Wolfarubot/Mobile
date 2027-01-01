@@ -304,7 +304,6 @@ import {
   OLD_RIVALS_SHARE,
   UNSTEADY_MASTERY,
   UNLOCK_SPAWN_BONUS,
-  ATTUNEMENTS,
   pieceDef,
   attunable,
   type AttuneType,
@@ -1624,9 +1623,15 @@ export class Game {
     return Array.from({ length: n }, (_, i) => item.mods?.[i] ?? null);
   }
 
-  /** Can this piece be modified (refined or enchanted) at all? */
+  /** Modify opens with the first of what it does: attuning, in the Fey Grove (Refine and Enchant come later). */
+  get modifyOpen(): boolean {
+    return this.attuneOpen || this.refineOpen || this.enchantOpen;
+  }
+
+  /** Can this piece be modified at all: refined or enchanted (it has slots), or attuned (a weapon)? */
   modifiable(uid: number): boolean {
-    return (this.refineOpen || this.enchantOpen) && this.modSlots(uid).length > 0;
+    const item = this.gearItem(uid);
+    return !!item && (((this.refineOpen || this.enchantOpen) && this.modSlots(uid).length > 0) || (this.attuneOpen && attunable(gearDef(item.base))));
   }
 
   /** Can this piece be refined at all (Refine open, and it has modifier slots)? */
@@ -5446,18 +5451,39 @@ export class Game {
 
   // ---- Attunements ----
 
-  /** The damage types you can attune weapons to: one for each Attunement crafted. */
-  get attuneTypes(): AttuneType[] {
-    return ATTUNEMENTS.filter((a) => this.state.items[a.id] > 0).map((a) => a.attunes);
+  /** Attuning opens in the Fey Grove, where the first Attunements are made. */
+  get attuneOpen(): boolean {
+    return this.isAreaUnlocked('glade');
   }
 
-  /** Attunes a weapon to a type you've crafted the Attunement of, in place of its own (null: back to its own). Free, as often as you like. */
-  attune(uid: number, type: AttuneType | null): boolean {
+  /** How many Attunements of a type you hold. */
+  attunementsHeld(type: AttuneType): number {
+    return this.state.items[`${type}Attunement`] ?? 0;
+  }
+
+  /** Whether a weapon could take on a type (any but the specials, and not the type it is now). */
+  canTakeOn(uid: number, type: AttuneType): boolean {
     const item = this.gearItem(uid);
-    if (!item || !attunable(gearDef(item.base)) || (item.attuned ?? null) === type) return false;
-    if (type && (!this.attuneTypes.includes(type) || gearTypes(gearDef(item.base)).includes(type))) return false;
-    if (type) item.attuned = type;
-    else delete item.attuned;
+    return !!item && this.attuneOpen && attunable(gearDef(item.base)) && !gearTypes(pieceDef(item)).includes(type);
+  }
+
+  /** Uses up an Attunement on a weapon: all its damage is that type from then on (see pieceDef). */
+  attune(uid: number, type: AttuneType): boolean {
+    if (!this.canTakeOn(uid, type) || this.attunementsHeld(type) < 1) return false;
+    const item = this.gearItem(uid)!;
+    this.state.items[`${type}Attunement`]--;
+    // (Its own type again: just as it was made.)
+    if (gearTypes(gearDef(item.base)).includes(type)) delete item.attuned;
+    else item.attuned = type;
+    this.rev++;
+    return true;
+  }
+
+  /** Gives a weapon back the type it was made with, for nothing (the Attunement on it is gone). */
+  clearAttunement(uid: number): boolean {
+    const item = this.gearItem(uid);
+    if (!item?.attuned) return false;
+    delete item.attuned;
     this.changedWorn(uid);
     return true;
   }
@@ -5483,14 +5509,13 @@ export class Game {
     return out;
   }
 
-  /** The type that helps a weapon most in an area, of those you can attune it to; null if it does best as it is. */
-  bestAttunement(def: GearDef, area: AreaId = this.state.area): AttuneType | null {
-    const own = gearTypes(def);
+  /** The type of `from` that would help a weapon most in an area; null if it does best as it is. */
+  bestAttunement(item: GearItem, from: readonly AttuneType[], area: AreaId = this.state.area): AttuneType | null {
+    const now = gearTypes(pieceDef(item));
     let best: AttuneType | null = null;
-    let most = this.matchup(own, area).average + 1e-6;
-    for (const t of this.attuneTypes) {
-      if (own.includes(t)) continue;
-      const m = this.matchup([t], area).average;
+    let most = this.matchup(now, area).average + 1e-6;
+    for (const t of from) {
+      const m = now.includes(t) ? 0 : this.matchup([t], area).average;
       if (m > most) [best, most] = [t, m];
     }
     return best;

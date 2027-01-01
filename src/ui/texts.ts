@@ -580,6 +580,13 @@ section(
 );
 section(
   T,
+  'toast.attune',
+  'Attunements',
+  { done: '{item} attuned', back: '{item} is back as it was made' },
+  { vars: { item: 'the weapon' }, labels: { done: 'Attuned', back: 'Changed back' } },
+);
+section(
+  T,
   'toast.totem',
   'Totems',
   { raised: '{totem} raised!', down: '{totem} taken down', spent: 'The {totem} ran out of charge and crumbled', charged: '{totem} charged: {time}' },
@@ -1369,6 +1376,7 @@ section(Screens, 'app.filterChips', "Filter chips (filterChips)", {
 }, { label: 'Text' });
 section(Screens, 'app.upgradeReach', "Upgrade reach (upgradeReach)", {
     craftedOnce: "crafted once",
+    oneUse: "used up on one weapon",
     temporary: "temporary",
     worksInEveryArea: "works in every area",
 }, { label: 'Text' });
@@ -1651,14 +1659,22 @@ section(Screens, 'app.buildAreas', "Areas (buildAreas)", {
     goldEarned: "Gold earned",
     taps: "Taps",
 }, { vars: { stationedIn: "g.stationedIn(a.id).length", s: "g.stationedIn(a.id).length === 1 ? '' : 's'", who: "who", v: "gps > 0 ? '' : ': its monsters pay almost nothing now'" }, label: 'Text' });
-section(Screens, 'app.attune', 'Attunements: changing a weapon\'s damage to another type', {
-    title: "Attunement",
+section(Screens, 'app.attune', 'Modify: attuning a weapon to another damage type', {
+    action: "Attune",
+    what: "Uses up an Attunement to change all of this weapon's damage to its type.",
+    pick: "Pick a damage type",
+    made: "As made",
     best: "Best here",
-    howTo: "Craft an Attunement in Crafting to change this weapon's damage to another type.",
-    matchup: "{area}: strong against {n} of {of} monsters, resisted by {r}.",
     weakHere: "{area}: {n} of {of} monsters are weak to {type}.",
+    resistHere: "{r} resist it.",
+    held: "{item}: you have {n}",
+    lose: "The {type} Attunement on it now will be lost.",
+    back: "Change back to {type}",
+    backNote: "Free. The {type} Attunement on it now will be lost.",
+    craftGo: "Craft and attune",
+    noneYet: "Attunements show up here once you've found everything they're made from.",
     tag: "Attuned: {type}",
-}, { vars: { area: "the area", n: "how many monsters", of: "how many you've unlocked there", r: "how many resist it", type: "a damage type's name" }, label: 'Text' });
+}, { vars: { area: "the area", n: "how many", of: "how many you've unlocked there", r: "how many monsters", type: "a damage type's name", item: "the Attunement" }, label: 'Text' });
 section(Screens, 'app.totem', 'Totems: raising an area to your newest one', {
     raise: "Raise Totem",
     takeDown: "Take down",
@@ -1807,7 +1823,7 @@ section(Screens, 'app.buildGearList', "Gear list (buildGearList)", {
     cancel: "Cancel",
     massSalvage: "Mass Salvage",
     tapToPick: "Tap to pick",
-    itemWithModificationSlots: "{shown} Item{s} with Modification slots",
+    itemWithModificationSlots: "{shown} item{s} you can modify",
     equipped: "Equipped ›",
     equipment2: "Equipment ›",
     of: "{shown} of {total}",

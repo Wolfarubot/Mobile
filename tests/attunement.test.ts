@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, ATTUNEMENTS, ATTUNE_PROC, GEAR, GUARDIAN_ENEMY, areaEnemies, attunable, enemyDef, enemyDrops, gearArea, gearDef, gearTypes, itemDef, pieceDef, typeMult, type DamageType, type MaterialId } from '../src/core/balance';
+import { AREAS, ATTUNEMENTS, ATTUNE_PROC, GEAR, GUARDIAN_ENEMY, MAX_ATTUNEMENTS, itemCost, itemMaxStars, areaEnemies, attunable, enemyDef, enemyDrops, gearArea, gearDef, gearTypes, itemDef, pieceDef, typeMult, type DamageType, type MaterialId } from '../src/core/balance';
 import { Game } from '../src/core/game';
 import { deserialize, newGame, serialize } from '../src/core/state';
 
 const game = () => {
   const g = new Game(newGame(0), () => 0.5);
-  for (const a of ATTUNEMENTS) g.state.items[a.id] = 1;
+  g.state.areas.glade.unlocked = true;
+  for (const a of ATTUNEMENTS) g.state.items[a.id] = 2;
   return g;
 };
 /** A weapon of your own, in your hands. */
@@ -17,10 +18,12 @@ const armed = (g: Game, id: string) => {
 };
 
 describe('Attunements', () => {
-  it('are one Upgrade a damage type but Physical, crafted once, from monsters of one area', () => {
+  it('are one Upgrade a damage type but Physical, from monsters of one area, and you can hold several', () => {
     expect(ATTUNEMENTS.map((a) => a.attunes).sort()).toEqual(['acid', 'arcane', 'decay', 'fire', 'frost', 'lightning', 'poison', 'radiant', 'void']);
     for (const a of ATTUNEMENTS) {
-      expect(a.once, a.id).toBe(true);
+      expect(a.once, a.id).toBeUndefined();
+      expect(itemMaxStars(a), a.id).toBe(MAX_ATTUNEMENTS);
+      expect(itemCost(a, 5), a.id).toEqual(a.recipe);
       const areas = (Object.keys(a.recipe) as MaterialId[]).map((m) => AREAS.filter((ar) => areaEnemies(ar.id).some((e) => enemyDrops(e).includes(m))).map((ar) => ar.id));
       expect(AREAS.some((ar) => areas.every((l) => l.includes(ar.id))), a.id).toBe(true);
     }
@@ -39,22 +42,30 @@ describe('Attunements', () => {
     expect(missing).toBeLessThanOrEqual(3);
   });
 
-  it('turn all of one weapon’s damage to their type, and back', () => {
+  it('are used up turning all of one weapon’s damage to their type; going back is free', () => {
     const g = game();
     const uid = armed(g, 'slimeSword');
     const other = g.state.nextGearUid++;
     g.state.inventory.push({ uid: other, base: 'slimeSword', stars: 1 });
     expect(g.damageTypesOf('main')).toEqual(['physical']);
     expect(g.attune(uid, 'fire')).toBe(true);
+    expect(g.attunementsHeld('fire')).toBe(1);
     expect(g.damageTypesOf('main')).toEqual(['fire']);
     // Only that one.
     expect(pieceDef(g.gearItem(other)!)).toBe(gearDef('slimeSword'));
     // Its status effect at least ATTUNE_PROC of the time, and its damage is what it was.
     expect(g.procFor('main', 'fire')).toBeGreaterThanOrEqual(ATTUNE_PROC);
     expect(g.typeMultVs('main', 'greenSlime')).toBeGreaterThan(typeMult('physical', 'greenSlime'));
+    // Not twice over: it isn't wasted on a weapon of that type already.
     expect(g.attune(uid, 'fire')).toBe(false);
-    expect(g.attune(uid, null)).toBe(true);
+    expect(g.attunementsHeld('fire')).toBe(1);
+    // Another type uses one of its own up, and the first isn't given back.
+    expect(g.attune(uid, 'frost')).toBe(true);
+    expect([g.attunementsHeld('fire'), g.attunementsHeld('frost')]).toEqual([1, 1]);
+    expect(g.clearAttunement(uid)).toBe(true);
     expect(g.damageTypesOf('main')).toEqual(['physical']);
+    expect([g.attunementsHeld('fire'), g.attunementsHeld('frost')]).toEqual([1, 1]);
+    expect(g.clearAttunement(uid)).toBe(false);
   });
 
   it('name the weapon after its new type', () => {
@@ -77,13 +88,18 @@ describe('Attunements', () => {
   it('need the Attunement crafted, a weapon, and a type it isn’t already', () => {
     const g = new Game(newGame(0), () => 0.5);
     const uid = armed(g, 'slimeSword');
+    // Modify opens with the Fey Grove.
+    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid)]).toEqual([false, false, false]);
+    g.state.areas.glade.unlocked = true;
+    expect([g.attuneOpen, g.modifyOpen, g.modifiable(uid)]).toEqual([true, true, true]);
     expect(g.attune(uid, 'fire')).toBe(false);
-    g.state.items.fireAttunement = 1;
-    expect(g.attuneTypes).toEqual(['fire']);
+    g.state.items.fireAttunement = 3;
     expect(g.attune(uid, 'fire')).toBe(true);
+    expect(g.attunementsHeld('fire')).toBe(2);
     const armor = g.state.nextGearUid++;
     g.state.inventory.push({ uid: armor, base: 'furCoat', stars: 1 });
     expect(g.attune(armor, 'fire')).toBe(false);
+    expect(g.modifiable(armor)).toBe(false);
     const fiery = g.state.nextGearUid++;
     g.state.inventory.push({ uid: fiery, base: 'sparkWand', stars: 1 });
     expect(g.attune(fiery, 'fire')).toBe(false);
@@ -98,15 +114,17 @@ describe('Attunements', () => {
     const frost = g.matchup(['frost'], 'caves');
     expect(before.resisted).toBeGreaterThanOrEqual(5);
     expect(frost.strong).toBeGreaterThanOrEqual(5);
-    expect(g.bestAttunement(fire, 'caves')).toBe('frost');
+    expect(g.bestAttunement({ uid: 1, base: fire.id, stars: 1 }, ATTUNEMENTS.map((a) => a.attunes), 'caves')).toBe('frost');
   });
 
   it('are kept with the save, and a made-up type is dropped', () => {
     const g = game();
+    g.state.items.voidAttunement = 40;
     const uid = armed(g, 'slimeSword');
     g.attune(uid, 'acid');
     const back = deserialize(serialize(g.state))!;
     expect(back.inventory.find((it) => it.uid === uid)!.attuned).toBe('acid');
+    expect(back.items.voidAttunement).toBe(40);
     const raw = JSON.parse(serialize(g.state));
     (raw.state ?? raw).inventory.find((it: { uid: number }) => it.uid === uid).attuned = 'cheese';
     expect(deserialize(JSON.stringify(raw))!.inventory.find((it) => it.uid === uid)!.attuned).toBeUndefined();

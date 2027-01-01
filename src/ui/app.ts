@@ -98,6 +98,7 @@ import {
   tapAbilityDef,
   type TapAbilityId,
   TOTEM_MAX_SEC,
+  ATTUNEMENTS,
   attunable,
   pieceDef,
   type AttuneType,
@@ -390,7 +391,7 @@ const PERSISTS_POPUP_DELAY = 2000;
 
 /** An Upgrade's name, in the Unbound rainbow for an Unbound area's Totem. */
 const itemName = (it: ItemDef): string => (it.unboundOf ? `<span class="ub-name">${it.name}</span>` : it.name);
-const upgradeReach = (it: ItemDef): string => (it.raises ? txt('app.upgradeReach.temporary') : it.once ? txt('app.upgradeReach.craftedOnce') : txt('app.upgradeReach.worksInEveryArea'));
+const upgradeReach = (it: ItemDef): string => (it.attunes ? txt('app.upgradeReach.oneUse') : it.raises ? txt('app.upgradeReach.temporary') : it.once ? txt('app.upgradeReach.craftedOnce') : txt('app.upgradeReach.worksInEveryArea'));
 
 /** A star rank for inside a `.stars` element: filled stars, then the rest dimmed. */
 /** A piece's stars: the drawn star (public/ui/star.png), gold for each it has, grey for the rest up to MAX_STARS. */
@@ -2063,18 +2064,16 @@ export class AppUI {
         const box = el('div', 'pk-slot');
         if (group.length > 1) box.appendChild(el('div', 'pk-slot-label', `${label(i)}${g.slotsOf(who)[i].only ? ` · ${g.slotsOf(who)[i].only}` : ''}`));
         if (it) {
-          box.insertAdjacentHTML('beforeend', gearCardHtml(it));
-          // Details opens the piece's full card over the picker: upgrade it, modify it.
-          const btns = el('div', 'pk-btns');
-          const details = el('button', 'buy secondary-btn', txt('app.render.details')) as HTMLButtonElement;
-          details.addEventListener('click', () => this.openGearDetail(it.uid));
-          const off = el('button', 'buy secondary-btn', txt('app.render.unequip')) as HTMLButtonElement;
-          off.addEventListener('click', () => {
+          const off = () => {
             g.equip(who, i, null);
             render();
-          });
-          btns.append(details, off);
-          box.lastElementChild!.appendChild(btns);
+          };
+          // (Its tile's stars follow an upgrade.)
+          const starred = () => {
+            const stars = tiles.get(it.uid)?.querySelector('.stars');
+            if (stars) stars.innerHTML = starsHtml(it.stars);
+          };
+          box.appendChild(this.wornCard(it, off, () => render(false), starred));
         } else {
           const d = g.slotsOf(who)[i];
           box.insertAdjacentHTML('beforeend', `<div class="gear-card empty"><div class="gc-head"><i>${GEAR_KINDS[d.kind].icon}</i><div><b>${txt('app.render.empty')}</b><small>${d.label} slot</small></div></div></div>`);
@@ -2344,11 +2343,9 @@ export class AppUI {
     const g = this.game;
     const item = g.gearItem(uid);
     if (!item) return;
-    // (As it's attuned now: it changes with a tap.)
-    let gd = pieceDef(item);
-    const title = () => `${gearIcon(gd)} ${gd.unboundOf ? `<span class="ub-name">${gd.name}</span>` : gd.name}`;
+    const gd = pieceDef(item);
     this.showSheet(
-      title(),
+      `${gearIcon(gd)} ${gd.unboundOf ? `<span class="ub-name">${gd.name}</span>` : gd.name}`,
       (body, close) => {
         const box = body.closest('.modal-box') as HTMLElement;
         box.classList.add('gear-sheet');
@@ -2360,23 +2357,11 @@ export class AppUI {
         box.appendChild(x);
         const sub = el('p', 'gs-sub');
         $('h2', box).after(sub);
-        // Where it fights: its wearer's area, or yours.
-        const where = (): AreaId => (worn && worn.who !== 'main' ? (g.areaOfHunter(worn.who as Shooter) ?? g.area) : g.area);
         // The details at its stars now (drawn again in place when it's upgraded).
         const draw = () => {
           const cost = g.gearUpgradeCost(uid);
-          const cols = cost ? [{ label: `${txt('app.draw.now', { stars: item.stars })}`, stars: item.stars }, { label: `${txt('app.draw.next', { v: item.stars + 1 })}`, stars: item.stars + 1 }] : [{ label: `${item.stars}★`, stars: item.stars }];
-          // Attack speed doesn't change with stars: only under the current ones, so it doesn't read as something upgrading raises.
-          const speed = gd.weaponClass ? [{ label: txt('app.draw.attacksS'), values: cols.map((c, i) => (i ? '' : localNumber(Number(weaponSpeed(gd, c.stars).toFixed(2))))) }] : [];
           sub.innerHTML = `<b class="rarity-tag" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd)} · <span class="stars">${starsHtml(item.stars)}</span>${gd.unboundOf ? ` · <span class="ub-tag">${txt('app.draw.unbound')}</span>` : ''}${worn ? ` · <span class="worn-by">${wearerIcon(worn.who)} ${wearerName(worn.who)}</span>` : ''}`;
-          body.innerHTML = `
-          ${gd.unboundOf ? `<p class="hd-note">${txt('app.draw.unboundAnUnboundArea')}</p>` : ''}
-          ${featureTags(gd, item.stars)}
-          ${statTable(gd, cols, speed) || (gd.effect || gd.identity ? '' : `<p class="gear-now">${txt('app.draw.noBonusesPlainEveryday')}</p>`)}
-          ${attuneHtml(g, item, where())}
-          ${modSlotsHtml(g, uid)}
-          ${prestigeHtml(g, gd)}
-          ${cost ? `<div class="fc-label">${txt('app.draw.upgradeCost')}</div><div class="fc-cost">${recipeHtml(g, cost, g.gearUpgradeGold(uid) ?? 0)}</div>` : ''}`;
+          body.innerHTML = this.gearFullHtml(uid);
           // Prestige (its feat done): pays the cost, and draws the card again.
           body.querySelector<HTMLButtonElement>('.prest-go')?.addEventListener('click', () => {
             if (g.prestigeItem(gd.id)) {
@@ -2384,27 +2369,6 @@ export class AppUI {
               draw();
             }
           });
-          // Attunement: a tap makes its damage that type, or gives it back its own.
-          body.querySelectorAll<HTMLButtonElement>('.attune-pick').forEach((b) =>
-            b.addEventListener('click', () => {
-              if (!g.attune(uid, (b.dataset.t as AttuneType) || null)) return;
-              gd = pieceDef(item);
-              $('h2', box).innerHTML = title();
-              sfx('craft');
-              this.hooks.save();
-              draw();
-              this.refresh();
-            }),
-          );
-          // Modify (once Kargesh or Marceline has joined): beside the Modifiers heading.
-          if (g.modifiable(uid)) {
-            const rb = el('button', 'buy gs-modify', txt('app.draw.modify')) as HTMLButtonElement;
-            rb.addEventListener('click', () => {
-              close();
-              this.openModify(uid);
-            });
-            body.querySelector('.mod-slots .filter-label')?.appendChild(rb);
-          }
           return cost;
         };
         const cost = draw();
@@ -2426,44 +2390,32 @@ export class AppUI {
           const up = el('button', 'buy', txt('app.openGearDetail.upgrade')) as HTMLButtonElement;
           up.disabled = !g.canUpgradeGear(uid);
           up.addEventListener('click', () => {
-            // Redrawn in place with its new stars, scrolled where it was. Only what changed sparkles in (white and gold,
-            // as a Modify roll's choices do, but small): the star just earned fills in, the star counts in the headings
-            // ("Now 3★" → "Now 4★") change just their number, and each stat value that rose.
-            // Cells by row and column (the table drops to one column at max stars, so cells are matched by place).
-            const grid = () => [...body.querySelectorAll<HTMLElement>('.stat-table .st-row:not(.st-head)')].map((r) => [...r.querySelectorAll<HTMLElement>('b')]);
-            const counts = () => [...body.querySelectorAll<HTMLElement>('.stat-table .st-head .st-n')];
-            const before = { values: grid().map((r) => r.map((c) => c.textContent)), counts: counts().map((c) => c.textContent) };
             const top = body.scrollTop;
-            if (!g.upgradeGear(uid)) return;
-            sfx('craft');
-            const more = draw();
-            body.scrollTop = top;
-            fade();
+            let more: Partial<Record<MaterialId, number>> | null = null;
+            const done = this.upgradeInPlace(item, body, () => {
+              more = draw();
+              body.scrollTop = top;
+              fade();
+              return sub;
+            });
+            if (!done) return;
             if (more) up.disabled = !g.canUpgradeGear(uid);
             else up.remove();
-            const changed = [
-              ...grid().flatMap((r, ri) => r.filter((c, ci) => c.textContent && before.values[ri] && c.textContent !== before.values[ri][ci])),
-              ...counts().filter((c, i) => c.textContent !== before.counts[i]),
-            ];
-            for (const c of changed) {
-              c.classList.add('upg-reveal');
-              revealWithPixels(c, REVEAL_PIXELS.upgrade, 1, () => c.classList.remove('upg-reveal'), UPGRADE_REVEAL);
-            }
-            // The new star: the empty one stays while a gold one fills in over it, left to right.
-            const star = sub.querySelectorAll<HTMLElement>('.stars .star')[item.stars - 1];
-            if (star) {
-              star.classList.remove('on');
-              const gold = el('i', 'star on star-new');
-              star.appendChild(gold);
-              revealWithPixels(gold, REVEAL_PIXELS.upgrade, 1, () => {
-                gold.remove();
-                star.classList.add('on');
-              }, UPGRADE_REVEAL);
-            }
             this.shakePopup();
             this.refresh();
           });
           actions.appendChild(up);
+        }
+        // Modify, from the Fey Grove on (attuning a weapon; Refine and Enchant once Kargesh and Marceline have joined).
+        if (g.modifiable(uid)) {
+          const mod = el('button', 'buy gs-mod', '🛠️') as HTMLButtonElement;
+          mod.title = txt('app.draw.modify');
+          mod.setAttribute('aria-label', txt('app.draw.modify'));
+          mod.addEventListener('click', () => {
+            close();
+            this.openModify(uid);
+          });
+          actions.appendChild(mod);
         }
         // The saw, as on the Salvage menu's button.
         const salvage = el('button', 'buy danger-btn gs-salvage', worn ? '🔒' : '♻️') as HTMLButtonElement;
@@ -2505,6 +2457,120 @@ export class AppUI {
   }
 
   /**
+   * Upgrades a piece and shows it: `redraw` draws it again (its table in `table`) and gives back what holds its stars. Only
+   * what changed sparkles in (white and gold, as a Modify roll's choices do, but small): the star just earned fills in, the
+   * star counts in the headings ("Now 3★" → "Now 4★") change just their number, and each stat value that rose.
+   */
+  private upgradeInPlace(item: GearItem, table: HTMLElement, redraw: () => HTMLElement): boolean {
+    // Cells by row and column (the table drops to one column at max stars, so cells are matched by place).
+    const grid = () => [...table.querySelectorAll<HTMLElement>('.stat-table .st-row:not(.st-head)')].map((r) => [...r.querySelectorAll<HTMLElement>('b')]);
+    const counts = () => [...table.querySelectorAll<HTMLElement>('.stat-table .st-head .st-n')];
+    const before = { values: grid().map((r) => r.map((c) => c.textContent)), counts: counts().map((c) => c.textContent) };
+    if (!this.game.upgradeGear(item.uid)) return false;
+    sfx('craft');
+    const stars = redraw();
+    const changed = [
+      ...grid().flatMap((r, ri) => r.filter((c, ci) => c.textContent && before.values[ri] && c.textContent !== before.values[ri][ci])),
+      ...counts().filter((c, i) => c.textContent !== before.counts[i]),
+    ];
+    for (const c of changed) {
+      c.classList.add('upg-reveal');
+      revealWithPixels(c, REVEAL_PIXELS.upgrade, 1, () => c.classList.remove('upg-reveal'), UPGRADE_REVEAL);
+    }
+    // The new star: the empty one stays while a gold one fills in over it, left to right.
+    const star = stars.querySelectorAll<HTMLElement>('.stars .star')[item.stars - 1];
+    if (star) {
+      star.classList.remove('on');
+      const gold = el('i', 'star on star-new');
+      star.appendChild(gold);
+      revealWithPixels(gold, REVEAL_PIXELS.upgrade, 1, () => {
+        gold.remove();
+        star.classList.add('on');
+      }, UPGRADE_REVEAL);
+    }
+    return true;
+  }
+
+  /**
+   * A piece in full, as on its own page and in the gear picker: its tags, its stats now and at the next star, its
+   * modifiers, its Prestige, and what the next star takes.
+   */
+  private gearFullHtml(uid: number): string {
+    const g = this.game;
+    const item = g.gearItem(uid)!;
+    const gd = pieceDef(item);
+    const cost = g.gearUpgradeCost(uid);
+    const cols = cost ? [{ label: `${txt('app.draw.now', { stars: item.stars })}`, stars: item.stars }, { label: `${txt('app.draw.next', { v: item.stars + 1 })}`, stars: item.stars + 1 }] : [{ label: `${item.stars}★`, stars: item.stars }];
+    // Attack speed doesn't change with stars: only under the current ones, so it doesn't read as something upgrading raises.
+    const speed = gd.weaponClass ? [{ label: txt('app.draw.attacksS'), values: cols.map((c, i) => (i ? '' : localNumber(Number(weaponSpeed(gd, c.stars).toFixed(2))))) }] : [];
+    return `
+          ${gd.unboundOf ? `<p class="hd-note">${txt('app.draw.unboundAnUnboundArea')}</p>` : ''}
+          ${featureTags(gd, item.stars)}
+          ${statTable(gd, cols, speed) || (gd.effect || gd.identity ? '' : `<p class="gear-now">${txt('app.draw.noBonusesPlainEveryday')}</p>`)}
+          ${modSlotsHtml(g, uid)}
+          ${prestigeHtml(g, gd)}
+          ${cost ? `<div class="fc-label">${txt('app.draw.upgradeCost')}</div><div class="fc-cost">${recipeHtml(g, cost, g.gearUpgradeGold(uid) ?? 0)}</div>` : ''}`;
+  }
+
+  /**
+   * The piece worn in a slot, in the gear picker: in full, its Upgrade right there, with the corner arrow to fold it to a
+   * short card (and back; it's remembered).
+   */
+  private wornCard(it: GearItem, take: () => void, redraw: () => void, upgraded: () => void): HTMLElement {
+    const g = this.game;
+    const box = el('div');
+    const draw = (): HTMLElement => {
+      const full = g.state.settings.wornCardFull;
+      box.innerHTML = gearCardHtml(it);
+      const card = box.firstElementChild as HTMLElement;
+      card.classList.add('worn-card');
+      card.classList.toggle('full', full);
+      const arrow = el('button', `pc-expand${full ? ' open' : ''}`, '›') as HTMLButtonElement;
+      arrow.type = 'button';
+      arrow.setAttribute('aria-expanded', String(full));
+      arrow.setAttribute('aria-label', txt(full ? 'app.drawCard.fold' : 'app.drawCard.showEverything'));
+      arrow.addEventListener('click', () => {
+        g.state.settings.wornCardFull = !full;
+        redraw();
+      });
+      card.prepend(arrow);
+      if (full) {
+        $('.gc-stats', card).outerHTML = `<div class="gc-full">${this.gearFullHtml(it.uid)}</div>`;
+        card.querySelector<HTMLButtonElement>('.prest-go')?.addEventListener('click', () => {
+          if (!g.prestigeItem(pieceDef(it).id)) return;
+          this.hooks.save();
+          redraw();
+        });
+      }
+      const btns = el('div', 'pk-btns');
+      if (g.gearUpgradeCost(it.uid)) {
+        const up = el('button', 'buy', txt('app.openGearDetail.upgrade')) as HTMLButtonElement;
+        up.disabled = !g.canUpgradeGear(it.uid);
+        up.addEventListener('click', () => {
+          if (!this.upgradeInPlace(it, box, draw)) return;
+          upgraded();
+          this.refresh();
+        });
+        btns.append(up);
+      }
+      if (g.modifiable(it.uid)) {
+        const mod = el('button', 'buy secondary-btn pk-mod', '🛠️') as HTMLButtonElement;
+        mod.title = txt('app.draw.modify');
+        mod.setAttribute('aria-label', txt('app.draw.modify'));
+        mod.addEventListener('click', () => this.openModify(it.uid));
+        btns.append(mod);
+      }
+      const off = el('button', 'buy secondary-btn', txt('app.render.unequip')) as HTMLButtonElement;
+      off.addEventListener('click', take);
+      btns.append(off);
+      card.appendChild(btns);
+      return card;
+    };
+    draw();
+    return box;
+  }
+
+  /**
    * Modify a piece. The slots come first, then the choices area, then the Refine and Enchant buttons.
    * Choosing one lights up the empty slots; picking a slot (confirming first if it already holds a modifier,
    * which will be replaced) brings up Roll, which draws `modChoices` random modifiers (2 to start). Their boxes
@@ -2523,12 +2589,17 @@ export class AppUI {
     const g = this.game;
     const item = g.gearItem(uid);
     if (!item) return;
-    const gd = pieceDef(item);
+    // (As it's attuned now: attuning changes its name and type.)
+    let gd = pieceDef(item);
     const waiting = g.pendingMod(uid);
     let action: 'refine' | 'enchant' | null = waiting?.kind ?? null;
     let slot: number | null = waiting?.slot ?? null;
     let last: number | null = null; // the slot just filled
     let anim: 'shake' | 'reveal' | null = null;
+    // The Attune screen: open or not, and the type picked there.
+    let attuning = false;
+    let type: AttuneType | null = null;
+    const weapon = g.attuneOpen && attunable(gearDef(item.base));
     this.showSheet(txt('app.openModify.modify'), (body, closeSheet) => {
       const box = body.closest('.modal-box') as HTMLElement;
       box.classList.add('modify-sheet');
@@ -2539,7 +2610,7 @@ export class AppUI {
         const perfect = !!m && modPerfect(m);
         return `<div class="mod-slot ${m ? 'full' : ''} ${perfect ? 'perfect' : ''} ${cls}">${m ? `${modText(m, gd)}${perfect ? ` <em class="perfect-tag">${txt('app.slotHtml.perfect')}</em>` : ''}` : `<i>${txt('app.slotHtml.emptySlot')}</i>`}</div>`;
       };
-      const draw = () => {
+      const draw = (): void => {
         const slots = g.modSlots(uid);
         const pending = g.pendingMod(uid);
         const busy = !!pending || !!anim;
@@ -2548,27 +2619,33 @@ export class AppUI {
         buttons.innerHTML = '';
         const closeBtn = el('button', 'secondary', txt('app.draw.close'));
         buttons.appendChild(closeBtn);
+        if (attuning) return void this.attuneScreen({ uid, item, title, body, name, closeBtn, type, pick: (t) => ((type = t), draw()), done: () => ((gd = pieceDef(item)), (attuning = false), (type = null), draw(), this.sparkleName(body, gd)), back: () => ((attuning = false), draw()) });
         if (screen === 'main') {
           title.textContent = txt('app.draw.modify2');
           body.innerHTML = `
             ${name}
             <p class="mod-item-sub"><b class="rarity-tag" style="--rc:${gearColor(gd.id)}">${RARITIES[gd.rarity].name}</b> ${gearKindName(gd)} · <span class="stars">${starsHtml(item.stars)}</span></p>
-            <div class="mod-slots"><div class="filter-label">${txt('app.draw.modifiers')}</div>${slots
+            ${weapon ? `<div class="mod-type">${gearTypes(gd).map(damageTypeHtml).join('')}<button class="buy" data-attune>${txt('app.attune.action')}</button></div>` : ''}
+            <div class="mod-slots${slots.length ? '' : ' hidden'}"><div class="filter-label">${txt('app.draw.modifiers')}</div>${slots
               .map((m, i) => {
                 const perfect = !!m && modPerfect(m);
                 const cls = ['mod-slot', 'pick', m ? 'full' : '', i === slot ? 'on' : '', perfect ? 'perfect' : '', i === last ? 'fresh' : ''].filter(Boolean).join(' ');
                 return `<button class="${cls}" data-slot="${i}"${busy ? ' disabled' : ''}>${m ? `${modText(m, gd)}${perfect ? ` <em class="perfect-tag">${txt('app.draw.perfect')}</em>` : ''}` : `<i>${txt('app.draw.emptySlot')}</i>`}</button>`;
               })
               .join('')}</div>
-            <div class="mod-actions">
+            <div class="mod-actions${slots.length ? '' : ' hidden'}">
               ${g.refineOpen ? `<button class="mod-action" data-action="refine"${slot === null ? ' disabled' : ''}><b>${txt('app.draw.refine')}</b></button>` : ''}
               ${g.enchantOpen ? `<button class="mod-action" data-action="enchant"${slot === null ? ' disabled' : ''}><b>${txt('app.draw.enchant', { v: enchantActionIcon() })}</b></button>` : ''}
             </div>
-            ${slot === null ? `<p class="refine-note">${txt('app.draw.pickASlotTo')}</p>` : ''}
-            ${!g.refineOpen ? `<p class="refine-note">${txt('app.draw.recruitKargeshTheBlacksmith')}</p>` : ''}
-            ${!g.enchantOpen ? `<p class="refine-note">${txt('app.draw.recruitMarcelineTheEnchantress')}</p>` : ''}`;
+            ${slots.length && slot === null && (g.refineOpen || g.enchantOpen) ? `<p class="refine-note">${txt('app.draw.pickASlotTo')}</p>` : ''}
+            ${slots.length && !g.refineOpen ? `<p class="refine-note">${txt('app.draw.recruitKargeshTheBlacksmith')}</p>` : ''}
+            ${slots.length && !g.enchantOpen ? `<p class="refine-note">${txt('app.draw.recruitMarcelineTheEnchantress')}</p>` : ''}`;
           closeBtn.addEventListener('click', closeSheet);
-          body.querySelectorAll<HTMLButtonElement>('.mod-action').forEach((b) =>
+          body.querySelector<HTMLButtonElement>('[data-attune]')?.addEventListener('click', () => {
+            attuning = true;
+            draw();
+          });
+          body.querySelectorAll<HTMLButtonElement>('.mod-action[data-action]').forEach((b) =>
             b.addEventListener('click', () => {
               if (slot === null) return;
               action = b.dataset.action as 'refine' | 'enchant';
@@ -2690,6 +2767,78 @@ export class AppUI {
       };
       draw();
     }, true);
+  }
+
+  /**
+   * Modify's Attune screen: a weapon's own type and each Attunement you hold or know how to make, how the one picked does
+   * against the monsters where the weapon fights, and the button that uses it up on the weapon (making one first if you
+   * hold none).
+   */
+  private attuneScreen(o: { uid: number; item: GearItem; title: HTMLElement; body: HTMLElement; name: string; closeBtn: HTMLElement; type: AttuneType | null; pick: (t: AttuneType | null) => void; done: () => void; back: () => void }): void {
+    const g = this.game;
+    const { uid, item, type, body } = o;
+    const made = gearTypes(gearDef(item.base))[0];
+    const now = gearTypes(pieceDef(item))[0];
+    const who = g.wearerOf(uid)?.who;
+    const area = who && who !== 'main' ? (g.areaOfHunter(who as Shooter) ?? g.area) : g.area;
+    o.title.textContent = txt('app.attune.action');
+    o.closeBtn.addEventListener('click', o.back);
+    const known = ATTUNEMENTS.filter((a) => a.attunes !== made && (g.attunementsHeld(a.attunes) > 0 || (g.itemOffered(a.id) && this.upgradeShown(a.id)))).map((a) => a.attunes);
+    const best = g.bestAttunement(item, known, area);
+    const at = type ?? (now as AttuneType);
+    const chip = (t: DamageType) => {
+      const held = t === made ? '' : `<small>×${g.attunementsHeld(t as AttuneType)}</small>`;
+      const tag = t === best ? `<em>${txt('app.attune.best')}</em>` : t === made ? `<em class="made">${txt('app.attune.made')}</em>` : '';
+      return `<button type="button" class="attune-pick${t === at ? ' on' : ''}" data-t="${t}" aria-pressed="${t === at}" style="--dc:${DAMAGE_TYPES[t].color}">${dtIcon(t)} ${DAMAGE_TYPES[t].name}${held}${tag}</button>`;
+    };
+    const m = g.matchup([at], area);
+    const attuned = item.attuned ? DAMAGE_TYPES[item.attuned].name : '';
+    body.innerHTML = `
+      ${o.name}
+      <p class="mod-what">${txt('app.attune.what')}</p>
+      <div class="filter-label">${txt('app.attune.pick')}</div>
+      <div class="attune-picks">${[made, ...known].map(chip).join('')}</div>
+      ${known.length ? '' : `<p class="refine-note">${txt('app.attune.noneYet')}</p>`}
+      ${m.of ? `<p class="attune-line">${txt('app.attune.weakHere', { area: g.areaStats(area).name, n: m.strong, of: m.of, type: DAMAGE_TYPES[at].name })}${m.resisted ? ` ${txt('app.attune.resistHere', { r: m.resisted })}` : ''}</p>` : ''}`;
+    body.querySelectorAll<HTMLButtonElement>('.attune-pick').forEach((b) => b.addEventListener('click', () => o.pick(b.dataset.t as AttuneType)));
+    if (at === now) return;
+    const go = el('button', 'buy attune-go') as HTMLButtonElement;
+    const finish = (said: 'toast.attune.done' | 'toast.attune.back') => {
+      sfx('craft');
+      this.hooks.save();
+      o.done();
+      this.toast(txt(said, { item: pieceDef(item).name }));
+      this.refresh();
+    };
+    if (at === made) {
+      // Back as it was made.
+      body.insertAdjacentHTML('beforeend', `<p class="attune-line">${txt('app.attune.backNote', { type: attuned })}</p>`);
+      go.textContent = txt('app.attune.back', { type: DAMAGE_TYPES[made].name });
+      go.addEventListener('click', () => g.clearAttunement(uid) && finish('toast.attune.back'));
+    } else {
+      const it = itemDef(`${at}Attunement`);
+      const held = g.attunementsHeld(at);
+      if (attuned) body.insertAdjacentHTML('beforeend', `<p class="attune-line">${txt('app.attune.lose', { type: attuned })}</p>`);
+      const cost = el('div', 'fc-cost mod-cost');
+      cost.innerHTML = held ? `<span class="mod-free">${upgradeIcon(it)} ${txt('app.attune.held', { item: it.name, n: held })}</span>` : recipeHtml(g, g.itemCostNow(it.id));
+      body.appendChild(cost);
+      go.textContent = txt(held ? 'app.attune.action' : 'app.attune.craftGo');
+      go.disabled = !held && !g.canCraft(it.id);
+      go.addEventListener('click', () => {
+        if (!g.attunementsHeld(at) && !g.craft(it.id)) return;
+        if (g.attune(uid, at)) finish('toast.attune.done');
+      });
+    }
+    // Beside Close, always in view.
+    o.closeBtn.before(go);
+  }
+
+  /** A weapon just attuned: its new name writes itself in, shedding its new type's sparks. */
+  private sparkleName(body: HTMLElement, gd: GearDef): void {
+    const name = body.querySelector<HTMLElement>('.mod-item-name b');
+    if (!name || !gd.damageType || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    name.style.display = 'inline-block';
+    revealWithPixels(name, [DAMAGE_TYPES[gd.damageType].color, '#ffffff', DAMAGE_TYPES[gd.damageType].color], -1, () => undefined);
   }
 
   /** In landscape a pop-up opens over the menu's column or the battlefield (Settings → Pop-ups). */
@@ -4017,7 +4166,7 @@ export class AppUI {
     const titleRow = this.filterTitle(invTitle, 'equipment');
     pane.appendChild(titleRow);
     const bar = el('div', 'filter-bar');
-    const modifyOpen = g.refineOpen || g.enchantOpen;
+    const modifyOpen = g.modifyOpen;
     bar.innerHTML = '<div class="filter-chips"></div>';
     // Modify (once Kargesh or Marceline joins) and Auto Salvage: small square buttons in the title's corner, beside Filter.
     const cornerBtn = (cls: string, icon: string, name: string) => {
@@ -4225,7 +4374,7 @@ export class AppUI {
             ...upgrades.map((it) => () => {
               const tile = el('button', 'inv-tile upgrade rar') as HTMLButtonElement;
               tile.style.setProperty('--rc', RARITIES[it.rarity].color);
-              tile.innerHTML = `<i>${upgradeIcon(it)}</i><span>${it.name}</span><small class="stars">${it.once ? txt('app.buildGearList.crafted') : starsHtml(g.state.items[it.id])}</small><em>⛺</em>`;
+              tile.innerHTML = `<i>${upgradeIcon(it)}</i><span>${it.name}</span><small class="stars">${it.attunes ? `×${g.state.items[it.id]}` : it.once ? txt('app.buildGearList.crafted') : starsHtml(g.state.items[it.id])}</small><em>⛺</em>`;
               tile.addEventListener('click', () => this.openUpgradeDetail(it));
               return tile;
             }),
@@ -4512,9 +4661,9 @@ export class AppUI {
     this.showSheet(`${upgradeIcon(it)} ${itemName(it)}`, (body, close) => {
       const lv = g.state.items[it.id];
       const maxed = lv >= itemMaxStars(it);
-      const owned = it.once ? (lv ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.notCraftedYet')) : `<span class="stars">${starsHtml(lv)}</span>`;
-      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> ${txt('app.openUpgradeDetail.upgrade', { v: upgradeReach(it), owned })}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once ? 1 : lv))}</b>${maxed || it.once ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${maxed ? '' : `<div class="fc-label">${lv ? txt('app.openUpgradeDetail.upgradeCost') : txt('app.openUpgradeDetail.recipe')}</div><div class="fc-cost">${recipeHtml(g, g.itemCostNow(it.id))}</div>`}${maxed && it.raises ? `<div class="totem-line">${this.totemLine(it.raises)}</div>` : ''}`;
-      const btn = el('button', 'buy', maxed ? (it.once ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.max')) : it.once || !lv ? txt('app.openUpgradeDetail.craft') : txt('app.openUpgradeDetail.upgrade2')) as HTMLButtonElement;
+      const owned = it.attunes ? `×${lv}` : it.once ? (lv ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.notCraftedYet')) : `<span class="stars">${starsHtml(lv)}</span>`;
+      body.innerHTML = `<p class="gear-now"><b class="rarity-tag" style="--rc:${RARITIES[it.rarity].color}">${RARITIES[it.rarity].name}</b> ${txt('app.openUpgradeDetail.upgrade', { v: upgradeReach(it), owned })}</p>${it.flavor ? `<p class="fc-flavor">${it.flavor}</p>` : ''}<p><b>${it.describe(itemLevel(it, it.once || it.attunes ? 1 : lv))}</b>${maxed || it.once || it.attunes ? '' : ` → ${it.describe(itemLevel(it, lv + 1))}`}</p>${maxed ? '' : `<div class="fc-label">${lv ? txt('app.openUpgradeDetail.upgradeCost') : txt('app.openUpgradeDetail.recipe')}</div><div class="fc-cost">${recipeHtml(g, g.itemCostNow(it.id))}</div>`}${maxed && it.raises ? `<div class="totem-line">${this.totemLine(it.raises)}</div>` : ''}`;
+      const btn = el('button', 'buy', maxed ? (it.once ? txt('app.openUpgradeDetail.crafted') : txt('app.openUpgradeDetail.max')) : it.once || it.attunes || !lv ? txt('app.openUpgradeDetail.craft') : txt('app.openUpgradeDetail.upgrade2')) as HTMLButtonElement;
       btn.style.width = '100%';
       btn.disabled = !g.canCraft(it.id);
       const totem = maxed ? it.raises : undefined;
@@ -4664,7 +4813,7 @@ export class AppUI {
           upTiles.push({
             tile,
             ready: () => g.canCraft(it.id) || g.state.items[it.id] >= itemMaxStars(it),
-            badge: () => (g.state.items[it.id] ? (it.once ? '✓' : `${g.state.items[it.id]}★`) : ''),
+            badge: () => (g.state.items[it.id] ? (it.attunes ? `×${g.state.items[it.id]}` : it.once ? '✓' : `${g.state.items[it.id]}★`) : ''),
           });
         }
       }
@@ -4737,7 +4886,7 @@ export class AppUI {
       sfx('craft');
       // Gear can be equipped straight away from the message; Upgrades (idols, potions) can't.
       if (typeof ok === 'object' && gd) this.toastEquip(txt('toast.gear.crafted', { item: gd.name }), ok.uid);
-      else this.toast(gd ? txt('toast.gear.crafted', { item: gd.name }) : g.state.items[it!.id] > 1 ? txt('toast.gear.upgraded', { item: it!.name, stars: g.state.items[it!.id] }) : txt('toast.gear.crafted', { item: it!.name }));
+      else this.toast(gd ? txt('toast.gear.crafted', { item: gd.name }) : g.state.items[it!.id] > 1 && !it!.attunes ? txt('toast.gear.upgraded', { item: it!.name, stars: g.state.items[it!.id] }) : txt('toast.gear.crafted', { item: it!.name }));
       bumpCard(btn);
       this.refresh();
     });
@@ -4764,7 +4913,7 @@ export class AppUI {
         const maxed = lv >= itemMaxStars(item);
         const at = (stars: number) => item.describe(itemLevel(item, stars));
         const top = itemMaxStars(item);
-        $('.fc-effect', card).innerHTML = item.once
+        $('.fc-effect', card).innerHTML = item.once || item.attunes
           ? `${item.flavor ? `<span class="fc-flavor">${item.flavor}</span>` : ''}<b>${at(1)}</b>${item.attunes ? `<br><span class="attune-line">${this.attuneLine(item.attunes)}</span>` : ''}`
           : lineTable(
               lv
@@ -4774,13 +4923,13 @@ export class AppUI {
                     [`${top}★`, at(top)],
                   ],
             );
-        $('.fc-owned', card).innerHTML = `${txt('app.update.owned')} ${!lv ? `<b>${txt('app.update.notCraftedYet')}</b>` : item.once ? `<b>${txt('app.update.crafted')}</b>` : `<b class="stars">${starsHtml(lv)}</b>${maxed ? txt('app.update.max2') : ''}`}`;
+        $('.fc-owned', card).innerHTML = `${txt('app.update.owned')} ${item.attunes ? `<b>${lv}</b>` : !lv ? `<b>${txt('app.update.notCraftedYet')}</b>` : item.once ? `<b>${txt('app.update.crafted')}</b>` : `<b class="stars">${starsHtml(lv)}</b>${maxed ? txt('app.update.max2') : ''}`}`;
         $('.fc-cost', card).innerHTML = maxed ? `<p class="fc-done">${item.raises ? this.totemLine(item.raises) : item.once ? txt('app.update.crafted') : txt('app.update.fullyUpgraded')}</p>` : recipeHtml(g, g.itemCostNow(item.id));
         if (maxed && item.raises) {
           $('.fc-cost', card).dataset.label = txt('app.totem.title');
           return this.paintTotemButton(btn, item.raises);
         }
-        btn.textContent = maxed ? (item.once ? txt('app.update.crafted') : txt('app.update.max3')) : lv ? txt('app.update.upgrade') : txt('app.update.craft');
+        btn.textContent = maxed ? (item.once ? txt('app.update.crafted') : txt('app.update.max3')) : lv && !item.attunes ? txt('app.update.upgrade') : txt('app.update.craft');
         btn.disabled = !g.canCraft(item.id);
       }
     };
@@ -10228,30 +10377,6 @@ function prestigeHtml(g: Game, gd: GearDef): string {
     ${cost}
     <p class="prest-bonus">${done ? 'Bonus: ' : txt('app.prestigeHtml.prestigeBonus')}${prestigeBonusText(def.bonus)}${gd.unboundOf ? txt('app.prestigeHtml.sharedWithItsOriginal') : ''}</p>
   </div>`;
-}
-
-/**
- * A weapon's Attunement: how it does against the monsters where it fights, and each type it can take on (those you've
- * crafted the Attunement of), the one that would help most there marked.
- */
-function attuneHtml(g: Game, item: GearItem, area: AreaId): string {
-  const gd = gearDef(item.base);
-  if (!gd.weaponClass) return '';
-  const own = gearTypes(gd);
-  const m = g.matchup(gearTypes(pieceDef(item)), area);
-  const line = m.of && !gd.special ? `<p class="attune-line">${txt('app.attune.matchup', { area: g.areaStats(area).name, n: m.strong, of: m.of, r: m.resisted })}</p>` : '';
-  if (!attunable(gd)) return line;
-  const types = g.attuneTypes.filter((t) => !own.includes(t));
-  // Nothing crafted yet: how to, once the first of them can be.
-  if (!types.length) return `${line}${g.isAreaUnlocked('glade') && !g.attuneTypes.length ? `<p class="refine-note">${txt('app.attune.howTo')}</p>` : ''}`;
-  const best = g.bestAttunement(gd, area);
-  // Its own type first, then each it can take on.
-  const pick = (t: AttuneType | null) => {
-    const on = (item.attuned ?? null) === t;
-    const type = t ?? own[0];
-    return `<button type="button" class="attune-pick${on ? ' on' : ''}" data-t="${t ?? ''}" aria-pressed="${on}" style="--dc:${DAMAGE_TYPES[type].color}">${dtIcon(type)} ${DAMAGE_TYPES[type].name}${t && t === best ? `<small>${txt('app.attune.best')}</small>` : ''}</button>`;
-  };
-  return `<div class="attune-box"><div class="filter-label">${txt('app.attune.title')}</div><div class="attune-picks">${[null, ...types].map(pick).join('')}</div>${line}</div>`;
 }
 
 function modSlotsHtml(g: Game, uid: number): string {

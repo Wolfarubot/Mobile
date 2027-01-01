@@ -3,8 +3,7 @@ import { PRESTIGE } from './prestige';
 import { EXPERT_BUFFS, EXPERT_BUFF_CAP, EXPERT_STAR_PAR,
   ATTUNEMENTS,
   attunable,
-  type AttuneType,
-} from './balance';
+  type AttuneType, MAX_ATTUNEMENTS } from './balance';
 import { DEFAULT_LOOK, readLook, type MainLook } from './mainLook';
 import {
   ASCENDED_TREES,
@@ -157,7 +156,7 @@ export interface GearItem {
   stars: number;
   /** Modifier slots (Very Rare and up, see MOD_SLOTS): each empty (null) or holding a modifier. */
   mods?: Array<GearMod | null>;
-  /** The damage type it's attuned to (an Attunement you've crafted), in place of its own: see pieceDef. */
+  /** The damage type it's attuned to (an Attunement used on it), in place of its own: see pieceDef. */
   attuned?: AttuneType;
   /** A paid-for roll waiting on you to pick one of its choices (kept if you close the window). */
   pending?: PendingMod;
@@ -368,6 +367,8 @@ export interface GameState {
     popupPos: PopupPos;
     /** A recipe's card opens in its large version (its arrow toggles it; the last choice is kept for the next). */
     craftCardBig: boolean;
+    /** In a Hunter's gear picker, the piece worn is shown in full (its arrow folds it to a short card, and is remembered). */
+    wornCardFull: boolean;
     /** Sound effects and music: switches and volumes. */
     audio: AudioSettings;
   };
@@ -574,7 +575,7 @@ export function newGame(now = Date.now()): GameState {
     nextGearUid: 5,
     lastSeen: now,
     samples: {},
-    settings: { leftHanded: false, name: '', look: { ...DEFAULT_LOOK }, tabOrder: [...TAB_IDS], font: 'terminal', dps: true, dpsCorner: 'tr', pickups: true, pickupCorner: 'bl', lootPopups: true, notifyOffline: true, notifyEnergy: true, lbUpload: null, hudPos: 'bottom', cooldowns: true, cooldownPos: 'top', reloads: true, reloadPos: 'above', reloadStyle: 'fancy', summonText: false, cooldownStyle: 'fancy', advancedTips: false, maxTrainPopup: true, salvageConfirm: true, autoSkillPopup: true, leaveUnboundPopup: true, autoEvoPopup: true, autoSalvage: [], fx: allFx(), aoeStyle: 'fancy', uiStyle: 'parchment', clarity: 'low', haptics: 'medium', orientation: 'rotate', fps: 'auto', textSize: 'medium', popupPos: 'menu', craftCardBig: false, audio: defaultAudio() },
+    settings: { leftHanded: false, name: '', look: { ...DEFAULT_LOOK }, tabOrder: [...TAB_IDS], font: 'terminal', dps: true, dpsCorner: 'tr', pickups: true, pickupCorner: 'bl', lootPopups: true, notifyOffline: true, notifyEnergy: true, lbUpload: null, hudPos: 'bottom', cooldowns: true, cooldownPos: 'top', reloads: true, reloadPos: 'above', reloadStyle: 'fancy', summonText: false, cooldownStyle: 'fancy', advancedTips: false, maxTrainPopup: true, salvageConfirm: true, autoSkillPopup: true, leaveUnboundPopup: true, autoEvoPopup: true, autoSalvage: [], fx: allFx(), aoeStyle: 'fancy', uiStyle: 'parchment', clarity: 'low', haptics: 'medium', orientation: 'rotate', fps: 'auto', textSize: 'medium', popupPos: 'menu', wornCardFull: true, craftCardBig: false, audio: defaultAudio() },
     flags: { eventsIntro: false, welcome: false, trainIntro: false, empowerIntro: false, craftIntro: false, wolfIntro: false, minigameIntro: false, questsIntro: false, feedbackIntro: false, quickTrainIntro: false, salvageIntro: false, unboundIntro: false, salvageExplained: false },
     blessings: { refine: 0, enchant: 0 },
     energy: ENERGY_MAX,
@@ -732,7 +733,7 @@ function convertItems(state: GameState, oldLevels: boolean): void {
   for (const it of ITEMS) {
     const v = Math.max(0, Math.floor(state.items[it.id] || 0));
     if (!oldLevels) {
-      state.items[it.id] = Math.min(MAX_STARS, v);
+      state.items[it.id] = Math.min(it.attunes ? MAX_ATTUNEMENTS : MAX_STARS, v);
       continue;
     }
     const { stars, refund } = starsFromLevel(itemLevels(it), v, it.recipe, it.growth);
@@ -968,6 +969,7 @@ export function deserialize(raw: string | null | undefined, now = Date.now()): G
       // (It was only the crafting card's, craftCardPos, until pop-ups followed it; over the menu is the default now.)
       popupPos: pick(POPUP_POSITIONS, (data.settings as { popupPos?: unknown } | undefined)?.popupPos, 'menu'),
       craftCardBig: (data.settings as { craftCardBig?: unknown } | undefined)?.craftCardBig === true,
+      wornCardFull: (data.settings as { wornCardFull?: unknown } | undefined)?.wornCardFull !== false,
       audio: readAudio(data.settings as Record<string, unknown> | undefined),
     },
     flags: {

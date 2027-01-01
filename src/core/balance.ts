@@ -6717,7 +6717,10 @@ export interface ItemDef {
   describe: (level: number) => string;
   /** Offered (and craftable) only with the Regression node that has this switch. */
   needsFlag?: 'potionPotion';
-  /** An Attunement: the damage type any weapon can take on once it's crafted (GearItem.attuned). */
+  /**
+   * An Attunement: the damage type it gives a weapon (GearItem.attuned). It isn't kept like other Upgrades: you can hold
+   * up to MAX_ATTUNEMENTS, and each is used up on the weapon it changes.
+   */
   attunes?: AttuneType;
   /** A Totem: the older area it raises to the health and gold of the best area of its kind, original or Unbound (Game.areaBoost). */
   raises?: TotemArea;
@@ -6736,9 +6739,11 @@ export const TOTEM_MAX_SEC = 12 * 3600;
 /** An area's Totem: its original's, or its Unbound self's (none for the Void Rift). */
 export const totemId = (area: AreaId, unbound = false): ItemId | null => (area === 'rift' ? null : unbound ? `u_${area}Totem` : `${area}Totem`);
 
+/** The most of one Attunement you can hold. */
+export const MAX_ATTUNEMENTS = 99;
 /**
- * An Attunement, crafted once from its area's first monsters' drops (so it's there while you're still hunting in the area):
- * from then on any weapon can take on its type in place of its own, and go back, as often as you like (see pieceDef).
+ * An Attunement, crafted from its area's first monsters' drops (so it's there while you're still hunting in the area) and
+ * used up on one weapon, which takes on its type in place of its own (see pieceDef).
  */
 const attunement = (type: AttuneType, name: string, sprite: string, rarity: Rarity, recipe: ItemDef['recipe']): ItemDef => ({
   id: `${type}Attunement`,
@@ -6746,7 +6751,6 @@ const attunement = (type: AttuneType, name: string, sprite: string, rarity: Rari
   icon: '🔮',
   sprite: `rpg-items/${sprite}`,
   rarity,
-  once: true,
   maxLevel: 1,
   recipe,
   growth: 1,
@@ -6812,17 +6816,17 @@ export const ITEMS: ItemDef[] = [
   { id: 'fortressElixir', name: 'Cloud Elixir', icon: '🧪', sprite: 'rpg-items/225', rarity: 'relic', once: true, maxLevel: 1, recipe: { feather: 51_200_000, thunder: 25_600_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
   { id: 'meteorsElixir', name: 'Meteor Elixir', icon: '🧪', sprite: 'rpg-items/139', rarity: 'artifact', once: true, maxLevel: 1, recipe: { stardust: 102_400_000, meteor: 51_200_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
   { id: 'riftElixir', name: 'Void Elixir', icon: '🧪', sprite: 'rpg-items/243', rarity: 'exalted', once: true, maxLevel: 1, recipe: { shade: 204_800_000, void: 102_400_000 }, growth: 1, needsFlag: 'potionPotion', describe: () => txt('game.ITEMS_describe.t1hOfflineTime') },
-  // Attunements: each where its type is first wanted and no weapon made there has it (the Fey Grove has nothing that hits any
+  // Attunements: one apiece on a weapon; each where its type is first wanted and no weapon made there has it (the Fey Grove has nothing that hits any
   // of its monsters' weaknesses; most of the Ember Mines' monsters resist Fire and are weak to Frost).
-  attunement('fire', 'Fire Attunement', '138', 'uncommon', { spore: 300, dust: 60 }),
-  attunement('decay', 'Decay Attunement', '158', 'uncommon', { spore: 300, enchantedBone: 50, unicornHorn: 15 }),
-  attunement('radiant', 'Radiant Attunement', '218', 'rare', { bone: 8_000, flesh: 4_000 }),
-  attunement('arcane', 'Arcane Attunement', '238', 'rare', { undeadFeather: 5_000, string: 2_500 }),
-  attunement('lightning', 'Lightning Attunement', '258', 'veryRare', { darkClaw: 40_000, gloom: 12_000 }),
-  attunement('frost', 'Frost Attunement', '038', 'veryRare', { demonBone: 40_000, demonWing: 15_000 }),
-  attunement('acid', 'Acid Attunement', '058', 'legendary', { ore: 40_000, scale: 8_000 }),
-  attunement('void', 'Void Attunement', '198', 'exotic', { plume: 60_000, owlFeather: 20_000 }),
-  attunement('poison', 'Poison Attunement', '178', 'relic', { feather: 40_000, thunderPlume: 20_000 }),
+  attunement('fire', 'Fire Attunement', '138', 'uncommon', { spore: 60, dust: 12 }),
+  attunement('decay', 'Decay Attunement', '158', 'uncommon', { spore: 60, enchantedBone: 10, unicornHorn: 3 }),
+  attunement('radiant', 'Radiant Attunement', '218', 'rare', { bone: 800, flesh: 400 }),
+  attunement('arcane', 'Arcane Attunement', '238', 'rare', { undeadFeather: 600, string: 300 }),
+  attunement('lightning', 'Lightning Attunement', '258', 'veryRare', { darkClaw: 6_000, gloom: 2_000 }),
+  attunement('frost', 'Frost Attunement', '038', 'veryRare', { demonBone: 4_000, demonWing: 1_500 }),
+  attunement('acid', 'Acid Attunement', '058', 'legendary', { ore: 4_000, scale: 1_000 }),
+  attunement('void', 'Void Attunement', '198', 'exotic', { plume: 6_000, owlFeather: 2_000 }),
+  attunement('poison', 'Poison Attunement', '178', 'relic', { feather: 4_000, thunderPlume: 2_000 }),
   // Totems: one an area, from its Guardian's spoils and a lot of its monsters' drops. Its Guardian, beaten, charges it
   // (TOTEM_WIN_SEC a win); raised, it runs its charge down, and the area's monsters bring the health and gold of the best
   // area you've opened meanwhile (one stands at a time). Its charge spent, it's gone: another has to be crafted and
@@ -6872,7 +6876,7 @@ export function itemLevels(item: ItemDef): number[] {
 /** The Attunements, in the order their areas come. */
 export const ATTUNEMENTS: ReadonlyArray<ItemDef & { attunes: AttuneType }> = ITEMS.filter((it): it is ItemDef & { attunes: AttuneType } => !!it.attunes);
 /** The stars an Upgrade goes up to: 5, or 1 for one crafted once (a Totem: one at a time, until its charge is spent). */
-export const itemMaxStars = (item: ItemDef): number => (item.once ? 1 : MAX_STARS);
+export const itemMaxStars = (item: ItemDef): number => (item.once ? 1 : item.attunes ? MAX_ATTUNEMENTS : MAX_STARS);
 
 /** An Upgrade's strength at a star count. */
 export const itemLevel = (item: ItemDef, stars: number): number => itemLevels(item)[Math.max(0, Math.min(MAX_STARS, stars))];
@@ -6880,6 +6884,8 @@ export const itemLevel = (item: ItemDef, stars: number): number => itemLevels(it
 /** Materials to go from `stars` to `stars + 1` (0 = crafting it). */
 export function itemCost(item: ItemDef, stars: number): Partial<Record<MaterialId, number>> {
   if (item.starCosts) return {...item.starCosts[stars] };
+  // (An Attunement costs the same however many you hold.)
+  if (item.attunes) return { ...item.recipe };
   const levels = itemLevels(item);
   const step = starStep(levels[stars], levels[stars + 1]);
   return stepsCost(item.recipe, item.growth, step, step + 1);
