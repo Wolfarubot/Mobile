@@ -1,124 +1,101 @@
 {
- "version": "1.6.1",
- "description": {
-  "en-US": {
-   "from": [
-    "bounce meteors back into space and more",
-    "lead a stampede of Norms through a meteorite storm and more"
-   ],
-   "to": "form mobs of slime and stampede with Norm, and more"
-  },
-  "es-ES": {
-   "from": [
-    "devuelve meteoritos al espacio y mucho más",
-    "guía una estampida de Norms bajo una lluvia de meteoritos y mucho más"
-   ],
-   "to": "forma hordas de limos y sal en estampida con Norm, y mucho más"
-  },
-  "es-MX": {
-   "from": [
-    "devuelve meteoritos al espacio y mucho más",
-    "guía una estampida de Norms bajo una lluvia de meteoritos y mucho más"
-   ],
-   "to": "forma hordas de limos y sal en estampida con Norm, y mucho más"
-  },
-  "fr-FR": {
-   "from": [
-    "renvoyez des météores dans l'espace et bien plus",
-    "menez une ruée de Norm sous une pluie de météorites et bien plus"
-   ],
-   "to": "formez des hordes de slimes et ruez-vous avec Norm, et bien plus"
-  },
-  "de-DE": {
-   "from": [
-    "schmettere Meteoriten zurück ins All und vieles mehr",
-    "führe eine Stampede von Norms durch einen Meteoritenregen und vieles mehr"
-   ],
-   "to": "bilde Schleimhorden und stürme mit Norm los, und vieles mehr"
-  },
-  "pt-BR": {
-   "from": [
-    "rebata meteoros de volta para o espaço e muito mais",
-    "lidere um estouro de Norms sob uma chuva de meteoritos e muito mais"
-   ],
-   "to": "forme hordas de gosmas e dispare em estouro com o Norm, e muito mais"
-  },
-  "it": {
-   "from": [
-    "rispedisci le meteore nello spazio e molto altro",
-    "guida una carica di Norm sotto una pioggia di meteoriti e molto altro"
-   ],
-   "to": "forma orde di melme e vai alla carica con Norm, e molto altro"
-  },
-  "tr": {
-   "from": [
-    "meteorları uzaya geri sektir ve dahası",
-    "meteor yağmurunda bir Norm izdihamına önderlik et ve dahası"
-   ],
-   "to": "balçık sürüleri oluşturup Norm'la izdihama katıl ve dahası"
-  },
-  "id": {
-   "from": [
-    "pantulkan meteor kembali ke angkasa",
-    "pimpin serbuan Norm menembus hujan meteorit"
-   ],
-   "to": "bentuk kawanan lendir dan menyerbu bersama Norm"
-  },
-  "ja": {
-   "from": [
-    "隕石を宇宙へ打ち返す",
-    "隕石の雨の中ノームの大群を率いて駆け抜ける"
-   ],
-   "to": "スライムの群れを作ってノームと大行進する"
-  },
-  "ko": {
-   "from": [
-    "유성을 우주로 되받아치는",
-    "쏟아지는 운석 사이로 우주 슬라임 놈의 무리를 이끄는"
-   ],
-   "to": "슬라임 무리를 이루어 우주 슬라임 놈과 함께 질주하는"
-  },
-  "zh-Hans": {
-   "from": [
-    "把流星弹回太空",
-    "带领一大群诺姆穿过陨石雨"
-   ],
-   "to": "组成史莱姆大军，和诺姆一起狂奔"
-  },
-  "zh-Hant": {
-   "from": [
-    "把流星彈回太空",
-    "帶領一大群諾姆穿過隕石雨"
-   ],
-   "to": "組成史萊姆大軍，和諾姆一起狂奔"
-  },
-  "ru": {
-   "from": [
-    "отбивайте метеориты обратно в космос и многое другое",
-    "ведите лавину Нормов под дождём метеоритов и многое другое"
-   ],
-   "to": "собирайте толпы слизней и мчитесь лавиной вместе с Нормом, и многое другое"
-  },
-  "pl": {
-   "from": [
-    "odbijaj meteoryty z powrotem w kosmos i nie tylko",
-    "prowadź szarżę Normów w deszczu meteorytów i nie tylko"
-   ],
-   "to": "twórz hordy szlamów i szarżuj z Normem, i nie tylko"
-  },
-  "vi": {
-   "from": [
-    "đánh bật thiên thạch trở lại vũ trụ và nhiều hơn nữa",
-    "dẫn cả đàn Norm băng qua mưa thiên thạch và nhiều hơn nữa"
-   ],
-   "to": "tập hợp bầy slime và càn quét cùng Norm, và nhiều hơn nữa"
-  },
-  "th": {
-   "from": [
-    "ตีอุกกาบาตกลับสู่อวกาศ",
-    "พาฝูงนอร์มฝ่าฝนอุกกาบาต"
-   ],
-   "to": "รวมฝูงสไลม์แล้วตะลุยไปกับนอร์ม"
+  "version": "1.7",
+  "description": {
+    "de-DE": {
+      "from": [
+        "Sortiere Teile auf Reginalds Förderbändern, hüpf mit Ted über einen Kartentisch, zerschlag fallende Eiszapfen, bilde Schleimhorden und stürme mit Norm los, und vieles mehr. Jedes bringt Gold, Materialien und starke Buffs für deine Jagd."
+      ],
+      "to": "Baue Golems in Reginalds Werkstatt, hüpf mit Ted über einen Kartentisch, lass mit Wilhelm Kugeln durch Betrachter prallen, rutsche mit Lilith einen vereisten Berg hinab, bilde Schleimhorden und stürme mit Norm los, und vieles mehr. Jedes bringt Gold, Materialien und starke Buffs für deine Jagd."
+    },
+    "es-ES": {
+      "from": [
+        "Clasifica piezas en las cintas transportadoras de Reginald, salta por una mesa de cartas con Ted, rompe carámbanos que caen, forma hordas de limos y sal en estampida con Norm, y mucho más. Cada uno te da oro, materiales y potentes mejoras para tu cacería."
+      ],
+      "to": "Construye gólems en el taller de Reginald, salta por una mesa de cartas con Ted, haz rebotar balas entre contempladores con Wilhelm, deslízate por una montaña helada con Lilith, forma hordas de limos y sal en estampida con Norm, y mucho más. Cada uno te da oro, materiales y potentes mejoras para tu cacería."
+    },
+    "es-MX": {
+      "from": [
+        "Clasifica piezas en las cintas transportadoras de Reginald, salta por una mesa de cartas con Ted, rompe carámbanos que caen, forma hordas de limos y sal en estampida con Norm, y mucho más. Cada uno te da oro, materiales y potentes mejoras para tu cacería."
+      ],
+      "to": "Construye gólems en el taller de Reginald, salta por una mesa de cartas con Ted, haz rebotar balas entre contempladores con Wilhelm, deslízate por una montaña helada con Lilith, forma hordas de limos y sal en estampida con Norm, y mucho más. Cada uno te da oro, materiales y potentes mejoras para tu cacería."
+    },
+    "fr-FR": {
+      "from": [
+        "Triez des pièces sur les tapis roulants de Reginald, sautez à travers une table de cartes avec Ted, brisez des stalactites qui tombent, formez des hordes de slimes et ruez-vous avec Norm, et bien plus. Chacun rapporte de l'or, des matériaux et de puissants bonus pour votre chasse."
+      ],
+      "to": "Assemblez des golems dans l'atelier de Reginald, sautez à travers une table de cartes avec Ted, faites ricocher des balles parmi les beholders avec Wilhelm, dévalez une montagne gelée avec Lilith, formez des hordes de slimes et ruez-vous avec Norm, et bien plus. Chacun rapporte de l'or, des matériaux et de puissants bonus pour votre chasse."
+    },
+    "id": {
+      "from": [
+        "Pilah suku cadang di ban berjalan milik Reginald, melompat di atas meja kartu bersama Ted, hancurkan es yang berjatuhan, bentuk kawanan lendir dan menyerbu bersama Norm, dan banyak lagi. Masing-masing memberi emas, material, dan buff kuat untuk perburuanmu."
+      ],
+      "to": "Rakit golem di bengkel Reginald, melompat di atas meja kartu bersama Ted, pantulkan peluru menembus monster mata bersama Wilhelm, meluncur menuruni gunung beku bersama Lilith, bentuk kawanan lendir dan menyerbu bersama Norm, dan banyak lagi. Masing-masing memberi emas, material, dan buff kuat untuk perburuanmu."
+    },
+    "it": {
+      "from": [
+        "Smista pezzi sui nastri trasportatori di Reginald, salta su un tavolo da gioco con Ted, frantuma ghiaccioli che cadono, forma orde di melme e vai alla carica con Norm, e molto altro. Ognuno ti fa guadagnare oro, materiali e potenti bonus per la tua caccia."
+      ],
+      "to": "Costruisci golem nell'officina di Reginald, salta su un tavolo da gioco con Ted, fai rimbalzare proiettili tra i beholder con Wilhelm, scivola giù da una montagna ghiacciata con Lilith, forma orde di melme e vai alla carica con Norm, e molto altro. Ognuno ti fa guadagnare oro, materiali e potenti bonus per la tua caccia."
+    },
+    "ja": {
+      "from": [
+        "レジナルドのベルトコンベアで部品を仕分け、テッドとカードテーブルの上を跳び回り、落ちてくるつららを砕き、スライムの群れを作ってノームと大行進するなど盛りだくさん。どれもゴールド、素材、そして狩りを強化する強力なバフが手に入ります。"
+      ],
+      "to": "レジナルドの工房でゴーレムを組み立て、テッドとカードテーブルの上を跳び回り、ヴィルヘルムの跳弾でビホルダーを撃ち抜き、リリスと凍った山を滑り下り、スライムの群れを作ってノームと大行進するなど盛りだくさん。どれもゴールド、素材、そして狩りを強化する強力なバフが手に入ります。"
+    },
+    "ko": {
+      "from": [
+        "레지널드의 컨베이어 벨트에서 부품을 분류하고, 테드와 함께 카드 테이블 위를 뛰어다니고, 떨어지는 고드름을 부수고, 슬라임 무리를 이루어 우주 슬라임 놈과 함께 질주하는 등 다양한 미니게임이 준비되어 있습니다. 모두 골드와 재료, 사냥을 돕는 강력한 버프를 줍니다."
+      ],
+      "to": "레지널드의 공방에서 골렘을 조립하고, 테드와 함께 카드 테이블 위를 뛰어다니고, 빌헬름과 함께 총알을 튕겨 비홀더를 꿰뚫고, 릴리스와 함께 얼어붙은 산을 미끄러져 내려가고, 슬라임 무리를 이루어 우주 슬라임 놈과 함께 질주하는 등 다양한 미니게임이 준비되어 있습니다. 모두 골드와 재료, 사냥을 돕는 강력한 버프를 줍니다."
+    },
+    "pl": {
+      "from": [
+        "Sortuj części na taśmociągach Reginalda, skacz po stole karcianym z Tedem, rozbijaj spadające sople, twórz hordy szlamów i szarżuj z Normem, i nie tylko. Każda z nich daje złoto, materiały i potężne wzmocnienia na polowanie."
+      ],
+      "to": "Buduj golemy w warsztacie Reginalda, skacz po stole karcianym z Tedem, strzelaj rykoszetem w obserwatorów z Wilhelmem, zjeżdżaj z oblodzonej góry z Lilith, twórz hordy szlamów i szarżuj z Normem, i nie tylko. Każda z nich daje złoto, materiały i potężne wzmocnienia na polowanie."
+    },
+    "pt-BR": {
+      "from": [
+        "Separe peças nas esteiras de Reginald, pule por uma mesa de cartas com Ted, quebre pingentes de gelo que caem, forme hordas de gosmas e dispare em estouro com o Norm, e muito mais. Cada um rende ouro, materiais e bônus poderosos para sua caçada."
+      ],
+      "to": "Monte golems na oficina de Reginald, pule por uma mesa de cartas com Ted, ricocheteie balas entre observadores com Wilhelm, deslize por uma montanha gelada com Lilith, forme hordas de gosmas e dispare em estouro com o Norm, e muito mais. Cada um rende ouro, materiais e bônus poderosos para sua caçada."
+    },
+    "ru": {
+      "from": [
+        "Сортируйте детали на конвейерах Реджинальда, прыгайте по карточному столу вместе с Тедом, разбивайте падающие сосульки, собирайте толпы слизней и мчитесь лавиной вместе с Нормом, и многое другое. Каждая приносит золото, материалы и мощные усиления для вашей охоты."
+      ],
+      "to": "Собирайте големов в мастерской Реджинальда, прыгайте по карточному столу вместе с Тедом, пускайте пули рикошетом в созерцателей с Вильгельмом, скользите по ледяной горе с Лилит, сбивайте толпы слизней и мчитесь лавиной вместе с Нормом, и многое другое. Каждая приносит золото, материалы и мощные усиления для вашей охоты."
+    },
+    "th": {
+      "from": [
+        "คัดแยกชิ้นส่วนบนสายพานของเรจินัลด์ กระโดดข้ามโต๊ะไพ่ไปกับเท็ด ทุบแท่งน้ำแข็งที่ร่วงลงมา รวมฝูงสไลม์แล้วตะลุยไปกับนอร์ม และอีกมากมาย ทุกเกมให้ทอง วัตถุดิบ และบัฟทรงพลังสำหรับการล่าของคุณ"
+      ],
+      "to": "ประกอบโกเลมในโรงงานของเรจินัลด์ กระโดดข้ามโต๊ะไพ่ไปกับเท็ด ยิงกระสุนแฉลบใส่บีโฮลเดอร์กับวิลเฮล์ม ไถลลงภูเขาน้ำแข็งกับลิลิธ รวมฝูงสไลม์แล้วตะลุยไปกับนอร์ม และอีกมากมาย ทุกเกมให้ทอง วัตถุดิบ และบัฟทรงพลังสำหรับการล่าของคุณ"
+    },
+    "tr": {
+      "from": [
+        "Reginald'ın taşıma bantlarında parçaları ayır, Ted ile bir kart masasında zıpla, düşen buz sarkıtlarını parçala, balçık sürüleri oluşturup Norm'la izdihama katıl ve dahası. Her biri avın için altın, malzeme ve güçlü takviyeler kazandırır."
+      ],
+      "to": "Reginald'ın atölyesinde golemler yap, Ted ile bir kart masasında zıpla, Wilhelm ile göz canavarlarına mermi sektir, Lilith ile donmuş bir dağdan aşağı kay, balçık sürüleri oluşturup Norm'la izdihama katıl ve dahası. Her biri avın için altın, malzeme ve güçlü takviyeler kazandırır."
+    },
+    "vi": {
+      "from": [
+        "Phân loại linh kiện trên băng chuyền của Reginald, nhảy khắp bàn bài cùng Ted, đập vỡ những cột băng rơi, tập hợp bầy slime và càn quét cùng Norm, và nhiều hơn nữa. Mỗi trò đều mang lại vàng, nguyên liệu và hiệu ứng tăng sức mạnh cho cuộc săn."
+      ],
+      "to": "Lắp ráp golem trong xưởng của Reginald, nhảy khắp bàn bài cùng Ted, bắn đạn nảy xuyên quái mắt cùng Wilhelm, trượt xuống núi băng cùng Lilith, tập hợp bầy slime và càn quét cùng Norm, và nhiều hơn nữa. Mỗi trò đều mang lại vàng, nguyên liệu và hiệu ứng tăng sức mạnh cho cuộc săn."
+    },
+    "zh-Hans": {
+      "from": [
+        "在雷金纳德的传送带上分拣零件，和泰德一起在牌桌上跳跃，击碎落下的冰柱，组成史莱姆大军，和诺姆一起狂奔，还有更多玩法。每个小游戏都能获得金币、材料和强力增益，助你狩猎。"
+      ],
+      "to": "在雷金纳德的工坊里组装魔像，和泰德一起在牌桌上跳跃，和威廉一起用跳弹击穿眼魔，和莉莉丝一起滑下冰封的山坡，组成史莱姆大军，和诺姆一起狂奔，还有更多玩法。每个小游戏都能获得金币、材料和强力增益，助你狩猎。"
+    },
+    "zh-Hant": {
+      "from": [
+        "在雷金納德的輸送帶上分揀零件，和泰德一起在牌桌上跳躍，擊碎落下的冰柱，組成史萊姆大軍，和諾姆一起狂奔，還有更多玩法。每個小遊戲都能獲得金幣、材料和強力增益，助你狩獵。"
+      ],
+      "to": "在雷金納德的工坊裡組裝魔像，和泰德一起在牌桌上跳躍，和威廉一起用跳彈擊穿眼魔，和莉莉絲一起滑下冰封的山坡，組成史萊姆大軍，和諾姆一起狂奔，還有更多玩法。每個小遊戲都能獲得金幣、材料和強力增益，助你狩獵。"
+    }
   }
- }
 }
