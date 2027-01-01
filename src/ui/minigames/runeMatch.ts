@@ -7,6 +7,7 @@ import { TITLE_Y, type MinigameApi, type MinigameGame } from './shell';
 import { drawFramedBar, TIMER_COLOR } from '../../render/hudBars';
 import { HUNTER_SHEETS } from '../../render/hunterSheets';
 import { hunterSheetImage } from '../../render/sprites';
+import { KeptMap } from '../../render/kept';
 
 /**
  * Marceline's Rune Match (the Venom Caverns): tarot-like cards are dealt face up for a moment, then turned over;
@@ -274,7 +275,7 @@ const PANEL_LOOK: Record<Panel, string> = {
   match: 'hue-rotate(60deg) saturate(1.6)',
   wrong: 'hue-rotate(-30deg) saturate(2.4)',
 };
-const panels = new Map<string, HTMLCanvasElement>();
+const panels = new KeptMap<string, HTMLCanvasElement>();
 function panelImage(kind: Panel, w: number, h: number): HTMLCanvasElement | null {
   const key = `${kind}:${w}x${h}`;
   const hit = panels.get(key);

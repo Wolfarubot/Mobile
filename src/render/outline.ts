@@ -1,9 +1,11 @@
+import { KeptWeakMap } from './kept';
+
 /**
  * Outlines for pixel art: a picture of just the ring of empty pixels around its art (within `r` pixels, all
  * round), in one colour, made once per picture, colour and thickness. Drawn under the art with the same source
  * and destination rectangles, it rings each character or icon (the Clarity Border, the minigames' borders).
  */
-const cache = new WeakMap<CanvasImageSource, Map<string, HTMLCanvasElement>>();
+const cache = new KeptWeakMap<CanvasImageSource, Map<string, HTMLCanvasElement>>();
 
 export function outlineOf(img: HTMLImageElement | HTMLCanvasElement, color = '#ffffff', r = 1): HTMLCanvasElement {
   let byKey = cache.get(img);

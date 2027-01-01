@@ -1,6 +1,7 @@
 import { pubArt } from './art';
 import type { Backdrop } from './backdrops';
 import type { Slope } from './spiritSlide';
+import { KeptMap } from '../../render/kept';
 
 /**
  * The frozen slope's ground, drawn a row at a time: cracked ice between snowbanks, from the winter tile set. The ice's
@@ -129,7 +130,7 @@ export const STANDS = [
 ].map((n) => `minigames/ice/${n}`);
 
 /** Something on the snow, faded into it a little so the ice and what's on it stand out. */
-const faded = new Map<string, HTMLCanvasElement>();
+const faded = new KeptMap<string, HTMLCanvasElement>();
 export function scenery(name: string): HTMLCanvasElement | null {
   const had = faded.get(name);
   if (had) return had;

@@ -40,6 +40,7 @@ import { perfFrame, perfOn } from './ui/perfMeter';
 import { SamplerHost } from './ui/samplerHost';
 import { initSound } from './ui/sound';
 import { installIosTap, isIosWebKit } from './ui/iosTap';
+import { watchPictures } from './render/kept';
 
 const AUTOSAVE_SEC = 10;
 /** A gap this long (ms) between two frames means the app was asleep (a locked phone), whatever the system said about it. */
@@ -390,6 +391,8 @@ async function boot(): Promise<void> {
     }
   };
   requestAnimationFrame(frame);
+  // A phone short of memory can wipe the pictures the game keeps: noticed, and painted again.
+  watchPictures();
   // The loading screen's time builds the heavy tabs (Bestiary, Events, Areas) behind it, so they're quick in play.
   void hideSplash(ui.preload(PRELOAD_MAX_MS));
 

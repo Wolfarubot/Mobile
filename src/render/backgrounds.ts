@@ -1,5 +1,6 @@
 import type { AreaId } from '../core/balance';
 import { GATED, gateWalls, onGatePath, WALL_FACE, WALL_ROOF, WALL_SIDE } from '../core/gates';
+import { KeptMap, wipes } from './kept';
 
 /**
  * Painted battlefield backgrounds, built from tileset decor (public/backgrounds/<area>/, CraftPix tilesets):
@@ -360,7 +361,12 @@ const SCENES: Partial<Record<AreaId, Scene>> = {
 };
 
 const images = new Map<string, HTMLImageElement>();
-const cache = new Map<string, HTMLCanvasElement>();
+/**
+ * Each scene painted, by its size (the most recently used last). Only the newest few: one is kept for every size the
+ * battlefield has been, and each is a picture the size of it.
+ */
+const cache = new KeptMap<string, HTMLCanvasElement>();
+export const SCENES_KEPT = 6;
 const loading = new Set<AreaId>();
 const ready = new Set<AreaId>();
 
@@ -622,12 +628,12 @@ export function areaScene(area: AreaId, w: number, h: number): { ground: HTMLCan
   return ground ? { ground, props: sceneProps.get(`${area}:${w}x${h}:split`) ?? [], vignette: SCENES[area]?.vignette } : null;
 }
 
-const vignette: { key: string; c: HTMLCanvasElement | null } = { key: '', c: null };
+const vignette: { key: string; c: HTMLCanvasElement | null; wipes: number } = { key: '', c: null, wipes: 0 };
 /** Darkens the view toward its edges (drawn over the props and monsters, as it was over the painted ground). */
 export function drawVignette(to: CanvasRenderingContext2D, w: number, h: number, color: string): void {
   // Worked out once per size and colour: a gradient over the whole view is dear to fill every frame.
   const key = `${w}x${h}:${color}`;
-  if (vignette.key === key) {
+  if (vignette.key === key && vignette.wipes === wipes) {
     to.drawImage(vignette.c!, 0, 0, w, h);
     return;
   }
@@ -635,6 +641,7 @@ export function drawVignette(to: CanvasRenderingContext2D, w: number, h: number,
   c.width = Math.max(1, Math.round(w));
   c.height = Math.max(1, Math.round(h));
   vignette.key = key;
+  vignette.wipes = wipes;
   const g = c.getContext('2d')!;
   const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) / 2);
   v.addColorStop(0, 'rgba(0,0,0,0)');
@@ -652,7 +659,13 @@ export function areaBackground(area: AreaId, w: number, h: number, decor?: Decor
   if (!ready.has(area)) return null;
   const key = `${area}:${w}x${h}${decor ? `:${decor.bands}:${decor.density}:${decor.clear ?? 0}` : ''}${split ? ':split' : ''}`;
   const hit = cache.get(key);
-  if (hit) return hit;
+  if (hit) {
+    if (cache.size > 1) {
+      cache.delete(key);
+      cache.set(key, hit);
+    }
+    return hit;
+  }
 
   const c = document.createElement('canvas');
   c.width = w;
@@ -896,5 +909,10 @@ export function areaBackground(area: AreaId, w: number, h: number, decor?: Decor
   }
   cache.set(key, c);
   if (split) sceneProps.set(key, props);
+  while (cache.size > SCENES_KEPT) {
+    const oldest = cache.keys().next().value!;
+    cache.delete(oldest);
+    sceneProps.delete(oldest);
+  }
   return c;
 }

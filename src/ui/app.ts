@@ -188,6 +188,7 @@ import { Game, type FarmRates, type Shooter, type TreeKind, type MinigamePay } f
 import type { OfflineResult } from '../core/offline';
 import { COOLDOWN_POSITIONS, deserialize, newGame, EMPOWER_AMOUNTS, TAB_IDS, TRAIN_AMOUNTS, type GameState, type GearMod, type AudioSettings, type BuyAmount, type CooldownPos, type DpsCorner, type FxKey, type IndicatorStyle, type GearItem, type TabId, type Wearer } from '../core/state';
 import { drawEventBackdrop, loadMonsterArt, portraitsDrawn, queuePortrait } from '../render/battle';
+import { wipes } from '../render/kept';
 import { drawFramedBar, drawFramedSegments, TIMER_COLOR } from '../render/hudBars';
 import { adStatus, showRewardedAd, type AdSpot } from './ads';
 import { askNotifications, notificationsAllowed, notificationsAvailable } from './notify';
@@ -822,7 +823,7 @@ export class AppUI {
     const pictures = warmPictures(g.state);
     try {
       // The monsters' art first, so the portraits drawn (and kept) are the real ones, not stand-in shapes.
-      await Promise.race([loadMonsterArt(), new Promise((r) => setTimeout(r, Math.max(0, left() * 0.6)))]);
+      await Promise.race([loadMonsterArt(AREAS.filter((a) => g.isAreaUnlocked(a.id)).map((a) => a.id)), new Promise((r) => setTimeout(r, Math.max(0, left() * 0.6)))]);
       const tabs: Tab[] = ['beasts', ...(g.eventsOpen ? (['events'] as Tab[]) : []), ...(this.areasOpen ? (['areas'] as Tab[]) : [])];
       for (const tab of tabs) {
         if (left() <= 0) break;
@@ -1733,7 +1734,7 @@ export class AppUI {
         const open = gt.have >= gt.need;
         const hide = open || (t.hidden ? nodes.filter((n) => n.row === row).every((n) => t.hidden!(n.id)) : false);
         // Redrawn only when it changed (measuring its width every refresh made the whole page lay out again).
-        const key = `${gt.have}/${gt.need}/${hide}`;
+        const key = `${gt.have}/${gt.need}/${hide}/${wipes}`;
         if (key === gate.key && gate.drawn) continue;
         gate.key = key;
         bar.classList.toggle('hidden', hide);
@@ -5041,7 +5042,7 @@ export class AppUI {
       if (!bw) return;
       const w = Math.max(40, Math.round(bw / 2));
       const n = Math.min(max, ENERGY_BAR_SEGMENTS);
-      const key = `${w}:${whole}:${n}`;
+      const key = `${w}:${whole}:${n}:${wipes}`;
       if (key === drawn) return;
       if (cv.width !== w || cv.height !== 12) {
         cv.width = w;
@@ -5102,7 +5103,7 @@ export class AppUI {
       const frac = Math.min(1, left / cap);
       // Immaculate Blessings (an Expert Forge Strike or Rune Match): their charges framed in gold.
       const imm = g.expertCharges(mg);
-      const key = `${w}:${Math.round(frac * w)}:${cap}:${imm}`;
+      const key = `${w}:${Math.round(frac * w)}:${cap}:${imm}:${wipes}`;
       if (key === drawn) return;
       if (cv.width !== w || cv.height !== 12) {
         cv.width = w;

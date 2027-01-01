@@ -1,3 +1,5 @@
+import { KeptWeakMap } from './kept';
+
 /**
  * CSS-style colour filters on canvas pictures, worked out pixel by pixel: a canvas's own `filter` does nothing on an
  * iPhone (WebKit doesn't have it), so anything coloured with it stayed its plain colour there. Each result is made once
@@ -89,7 +91,7 @@ export function filterCanvas(c: HTMLCanvasElement, filter: string): void {
   g.putImageData(d, 0, 0);
 }
 
-const made = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+const made = new KeptWeakMap<object, Map<string, HTMLCanvasElement>>();
 /** A picture with a filter on it, made the first time it's asked for (the picture itself while it's still loading). */
 export function filtered<T extends HTMLImageElement | HTMLCanvasElement>(src: T, filter: string): T | HTMLCanvasElement {
   let by = made.get(src);

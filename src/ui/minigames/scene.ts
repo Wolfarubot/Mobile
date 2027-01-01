@@ -1,6 +1,7 @@
 import { pubArt } from './art';
 import type { Backdrop } from './backdrops';
 import { notch, type MinigameApi } from './shell';
+import { KeptMap } from '../../render/kept';
 
 /** Art pixels across the stage in every scene (so one is about two screen pixels on a phone). */
 export const ART_W = 195;
@@ -62,7 +63,7 @@ export function glowAt(g: CanvasRenderingContext2D, x: number, y: number, r: num
  * A glowing border that hugs a picture's own shape: its outermost line turned white-hot, and light falling away round
  * it. Drawn over the picture. `key` names the picture, as each is worked out once.
  */
-const auras = new Map<string, HTMLCanvasElement>();
+const auras = new KeptMap<string, HTMLCanvasElement>();
 const SPREAD = 4;
 export function drawAura(g: CanvasRenderingContext2D, key: string, src: CanvasImageSource, sx: number, sy: number, w: number, h: number, x: number, y: number, s: number, rgb: string, alpha: number): void {
   const id = `${key}/${sx}/${sy}/${rgb}`;

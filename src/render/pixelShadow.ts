@@ -1,9 +1,12 @@
+import { whenWiped } from './kept';
+
 /**
  * A blocky pixel-art ellipse in solid black, drawn once at a small size and stamped (unsmoothed, so its pixels
  * stay square) under everything that stands on the ground: on the battlefield and in the minigames. Made the first
  * time it's needed (not at load, so modules importing this still load without a page).
  */
 let shadow: HTMLCanvasElement | null = null;
+whenWiped(() => (shadow = null));
 const makeShadow = (): HTMLCanvasElement => {
   const W = 16;
   const H = 6;

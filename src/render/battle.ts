@@ -7,7 +7,7 @@ import { battleSfx as sfx } from '../ui/sound';
 import { MAGIC_SFX, SFX } from '../ui/sfxConfig';
 import { detail, detailStep } from './detail';
 import { drawFrame, mirrored } from './frameBounds';
-import { TOTEM_MAX_SEC, areaDef, BOOST_IDS, BOOSTS, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
+import { ENEMIES, TOTEM_MAX_SEC, areaDef, BOOST_IDS, BOOSTS, DIVINE_FREEZE_SEC, gearTypeKey, tomeSummonType, unboundBase, DAMAGE_TYPES, FIELD_ZOOM, FLYING, gearDef, WEAPON_CLASSES, STATUS, enemyDef, eventDef, GUARDIAN_TIME, guardianName, hunterDef, materialDef, SIZE_SCALE, type AreaId, type DamageType, type EnemyId, type EnemyShape, type SummonType } from '../core/balance';
 import { hyp, SHIELD_RUSH, newestOfKind, puddleKind, zoneKind, SIEGE_FIRE, SIEGE_ROWS, DICE_FLIGHT, DICE_REST, PLAYER_RADIUS, SHOT_RADIUS, SUMMON_RADIUS, TOME_LIFE, TOME_OPEN, type EnemyShot, type Summon, type SpellZone, type CooldownView, type FieldEvent, type Bullet, type BulletKind, type Enemy, type Field, type Helper, type Puddle, type Hazard, type Projection } from '../core/field';
 import { MATERIAL_SPRITES } from '../core/materialSprites';
 import { fmt } from '../core/format';
@@ -27,6 +27,7 @@ import { HUNTER_ICONS } from '../ui/hunterIcons';
 import { drawFramedBar, TIMER_COLOR } from './hudBars';
 import { outlineOf } from './outline';
 import { DivinePanel } from './divinePanel';
+import { KeptMap, KeptWeakMap, watchPicture, whenWiped, wipes } from './kept';
 
 /** Frame heights (in its pixels) of an event's timer, a Guardian's health bar and the Guardian's timer. */
 /**
@@ -169,6 +170,8 @@ export class BattleView {
   private specks: Array<{ x: number; y: number; r: number }> = [];
 
   private cssSize: [number, number] | null = null;
+  /** The painted ground drawn last, looked at now and then to see it's still there (kept.ts). */
+  private sceneGround: HTMLCanvasElement | null = null;
   private resize: ResizeObserver;
   /** Drawn and tapped: false for your own view while another area is observed, and for a closed observer. */
   active = true;
@@ -181,6 +184,7 @@ export class BattleView {
     this.g = canvas.getContext('2d')!;
     // The canvas's CSS size, kept up to date here: measuring it every frame forced the page to lay out again
     // whenever the menus had changed.
+    watchPicture(() => this.sceneGround);
     this.resize = new ResizeObserver(() => (this.cssSize = [canvas.clientWidth, canvas.clientHeight]));
     this.resize.observe(canvas);
     this.cooldownBar = new CooldownBar(canvas.parentElement!, game, field);
@@ -816,12 +820,15 @@ export class BattleView {
     // Taking it down a step or two (render/detail.ts), the big objects and the dark edges are painted onto the ground
     // once, rather than among and over the monsters every frame.
     const flat = scene && detail.flatScene ? this.flatScene(scene, neg, w, h) : null;
+    // A plain floor first, always: the scene's painted ground covers it, but a phone that runs short of memory can blank
+    // that (see kept.ts), and then nothing would cover the last frame.
+    const [floor, speck] = areaDef(this.game.area).ground;
+    g.fillStyle = floor;
+    g.fillRect(0, 0, w, h);
+    this.sceneGround = scene?.ground ?? null;
     if (flat) g.drawImage(flat, 0, 0);
     else if (scene) g.drawImage(neg ? negative(scene.ground) : scene.ground, 0, 0);
     else {
-      const [ground, speck] = areaDef(this.game.area).ground;
-      g.fillStyle = ground;
-      g.fillRect(0, 0, w, h);
       g.fillStyle = speck;
       for (const s of this.specks) g.fillRect(Math.round(s.x * w), Math.round(s.y * h), Math.ceil(s.r), Math.ceil(s.r));
     }
@@ -900,7 +907,7 @@ export class BattleView {
     for (const p of this.pickups) {
       // A coin is one stamped image; a gem, its material's colour, a little diamond.
       if (!p.gem) {
-        g.drawImage(COIN, p.x - p.size, p.y - p.size, p.size * 2, p.size * 2);
+        g.drawImage(coin(), p.x - p.size, p.y - p.size, p.size * 2, p.size * 2);
         continue;
       }
       g.fillStyle = p.color;
@@ -2388,10 +2395,10 @@ export class BattleView {
   }
 
   /** The scene with its big objects and dark edges painted onto the ground (kept until the scene or the view changes). */
-  private flatKept: { ground: HTMLCanvasElement; neg: boolean; c: HTMLCanvasElement } | null = null;
+  private flatKept: { ground: HTMLCanvasElement; neg: boolean; c: HTMLCanvasElement; wipes: number } | null = null;
   private flatScene(scene: { ground: HTMLCanvasElement; props: SceneProp[]; vignette?: string }, neg: boolean, w: number, h: number): HTMLCanvasElement {
     const kept = this.flatKept;
-    if (kept && kept.ground === scene.ground && kept.neg === neg) return kept.c;
+    if (kept && kept.ground === scene.ground && kept.neg === neg && kept.wipes === wipes) return kept.c;
     const c = document.createElement('canvas');
     c.width = scene.ground.width;
     c.height = scene.ground.height;
@@ -2400,7 +2407,7 @@ export class BattleView {
     g.drawImage(neg ? negative(scene.ground) : scene.ground, 0, 0);
     for (const p of [...scene.props].sort((a, b) => a.foot - b.foot)) if (p.file !== RIFT_WINGS) g.drawImage(neg ? negative(p.img) : p.img, p.x, p.y);
     if (scene.vignette) drawVignette(g, w, h, scene.vignette);
-    this.flatKept = { ground: scene.ground, neg, c };
+    this.flatKept = { ground: scene.ground, neg, c, wipes };
     return c;
   }
 
@@ -3465,13 +3472,25 @@ const portraitQueue: Array<[HTMLCanvasElement, EnemyId, AreaId | undefined]> = [
  * measured first and then all drawn, so the page is laid out once rather than once per portrait.
  */
 export function queuePortrait(canvas: HTMLCanvasElement, id: EnemyId, ground?: AreaId): void {
+  redraws.set(canvas, () => queuePortrait(canvas, id, ground));
   portraitQueue.push([canvas, id, ground]);
   if (portraitQueue.length === 1) requestAnimationFrame(drawPortraitQueue);
 }
 
-/** Loads and decodes every monster's sprite sheet (the loading screen's time: AppUI.preload). */
-export function loadMonsterArt(): Promise<void> {
-  const keys = [...new Set(Object.values(MONSTER_SHEETS))] as string[];
+/** How each portrait and event picture on the page was asked for, to draw it again if it's wiped (kept.ts). */
+const redraws = new WeakMap<HTMLCanvasElement, () => void>();
+whenWiped(() => {
+  for (const c of document.querySelectorAll('canvas')) redraws.get(c)?.();
+});
+
+/**
+ * Loads every monster's sprite sheet and decodes those of the areas in `open` (the loading screen's time:
+ * AppUI.preload). The rest are only files until they're drawn: decoded, they'd take some 64 MB in all, for areas a
+ * new player won't see for weeks.
+ */
+export function loadMonsterArt(open: AreaId[]): Promise<void> {
+  for (const k of Object.values(MONSTER_SHEETS)) monsterSheetImage(k!);
+  const keys = [...new Set(ENEMIES.filter((e) => open.includes(e.area) && MONSTER_SHEETS[e.id]).map((e) => MONSTER_SHEETS[e.id]!))];
   return Promise.all(
     keys.map((k) => {
       const img = monsterSheetImage(k);
@@ -3519,7 +3538,7 @@ function drawPortraitQueue(): void {
 }
 
 /** Finished portraits, by monster, size and ground (see drawPortraitQueue). */
-const portraitCache = new Map<string, HTMLCanvasElement>();
+const portraitCache = new KeptMap<string, HTMLCanvasElement>();
 /** Each portrait's centring shift, by monster and canvas size (see drawEnemyPortrait). */
 const portraitShifts = new Map<string, [number, number]>();
 
@@ -3590,7 +3609,7 @@ export function drawEnemyPortrait(canvas: HTMLCanvasElement, id: EnemyId, size?:
  * A sheet's portrait frame (column 0 of `row`) copied into a sheet-sized canvas, with every pixel that touches no
  * other dropped: art sheets leave the odd stray speck that shows up on a big still portrait. Cached per sheet.
  */
-const portraitFrames = new Map<string, HTMLCanvasElement>();
+const portraitFrames = new KeptMap<string, HTMLCanvasElement>();
 function portraitFrame(key: string, img: HTMLImageElement, sh: MonsterSheet, row: number): HTMLCanvasElement {
   let c = portraitFrames.get(key);
   if (c) return c;
@@ -4717,7 +4736,7 @@ function renderPixelPool(p: { x: number; y: number; r: number; life: number }, a
 }
 
 /** The reload labels ("RELOADING!" and the like), each drawn once at the screen's scale: outlined text as a picture. */
-const reloadLabels = new Map<string, { c: HTMLCanvasElement; w: number; h: number; pad: number; cw: number }>();
+const reloadLabels = new KeptMap<string, { c: HTMLCanvasElement; w: number; h: number; pad: number; cw: number }>();
 function reloadLabel(text: string, m: number): { c: HTMLCanvasElement; w: number; h: number; pad: number; cw: number } {
   const key = `${text}|${Math.round(m * 100)}`;
   const hit = reloadLabels.get(key);
@@ -4760,7 +4779,7 @@ const POOL_COLS = 16;
 /** Pools up to this many art pixels across share (bigger ones are few, and their sheets would be large), in up to this many sheets. */
 const POOL_SHARED_MAX = 40;
 const POOL_SHEETS = 32;
-const poolSheets = new Map<number, { c: HTMLCanvasElement; g: CanvasRenderingContext2D; drawn: Uint8Array }>();
+const poolSheets = new KeptMap<number, { c: HTMLCanvasElement; g: CanvasRenderingContext2D; drawn: Uint8Array }>();
 
 /** Draws a pool from its size's shared sheet; false if it's too big for one. */
 function drawSharedPool(g: CanvasRenderingContext2D, p: { x: number; y: number; r: number; life: number }, age: number, look: number, acid: boolean): boolean {
@@ -4812,7 +4831,7 @@ function drawSharedPool(g: CanvasRenderingContext2D, p: { x: number; y: number; 
 }
 
 /** Each pool's pixel art, kept and redrawn POOL_REDRAW times a second (POOL_SPLASH_REDRAW while it splashes down). */
-const poolArt = new WeakMap<object, { c: HTMLCanvasElement; n: number; at: number }>();
+const poolArt = new KeptWeakMap<object, { c: HTMLCanvasElement; n: number; at: number }>();
 const POOL_REDRAW = 10;
 const POOL_SPLASH_REDRAW = 20;
 
@@ -4888,7 +4907,7 @@ function mixHex(a: string, b: string, k: number): string {
 }
 
 /** A blue-tinted copy of a sprite, for monsters chilled by Frost (made once per sprite). */
-const frostCache = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
+const frostCache = new KeptWeakMap<CanvasImageSource, HTMLCanvasElement>();
 
 /** How opaque the Clarity Border (a white outline round characters and projectiles) is at each setting. */
 const CLARITY_ALPHA: Record<ClarityLevel, number> = { off: 0, low: 0.3, moderate: 0.6, strong: 0.95 };
@@ -4934,7 +4953,10 @@ const SMASH_START = 4;
 
 
 /** A gold coin, drawn once and stamped for each one flying to the Hunter. */
-const COIN = (() => {
+const coinArt = new KeptMap<'coin', HTMLCanvasElement>();
+function coin(): HTMLCanvasElement {
+  const kept = coinArt.get('coin');
+  if (kept) return kept;
   const c = document.createElement('canvas');
   c.width = c.height = 16;
   const g = c.getContext('2d')!;
@@ -4942,8 +4964,9 @@ const COIN = (() => {
   g.beginPath();
   g.arc(8, 8, 8, 0, Math.PI * 2);
   g.fill();
+  coinArt.set('coin', c);
   return c;
-})();
+}
 
 /** A field this crowded (monsters, or animated effects playing) skips the small touches on each kill. */
 const BUSY_ENEMIES = 70;
@@ -5044,7 +5067,7 @@ const PHYSICAL_COLOR = DAMAGE_TYPES.physical.color;
 const SUMMON_PHYSICAL_RING = '#a24dff';
 /** The monster a wisp-type summon looks like, by its kind of creature. */
 const SUMMON_ART: Partial<Record<SummonType, EnemyId>> = { spirit: 'wraith', undead: 'skeleton', elemental: 'frostSprite', beast: 'wolf', construct: 'puppet' };
-const tints = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+const tints = new KeptWeakMap<object, Map<string, HTMLCanvasElement>>();
 
 /**
  * A white effect sheet tinted toward a damage type's colour (light parts take the colour, keeping their shading
@@ -5092,6 +5115,7 @@ function sweepCanvas(g: CanvasRenderingContext2D, size: number): HTMLCanvasEleme
  * (see the sweeps). Built once the black hole sheet has loaded.
  */
 let bladeRing: HTMLCanvasElement | null = null;
+whenWiped(() => (bladeRing = null));
 function bladeRingOf(src: HTMLImageElement): HTMLCanvasElement {
   if (bladeRing) return bladeRing;
   const c = document.createElement('canvas');
@@ -5161,7 +5185,7 @@ function drawEffectFrame(g: CanvasRenderingContext2D, img: HTMLImageElement | HT
 }
 
 /** A pink copy of a monster's art, for one charmed by Norm (cached per image). */
-const charmCache = new WeakMap<HTMLImageElement | HTMLCanvasElement, HTMLCanvasElement>();
+const charmCache = new KeptWeakMap<HTMLImageElement | HTMLCanvasElement, HTMLCanvasElement>();
 function charmTint(img: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement {
   const hit = charmCache.get(img);
   if (hit) return hit;
@@ -5178,7 +5202,7 @@ function charmTint(img: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement
 }
 
 /** A gold copy of a monster's art, for a gold monster (cached per image). */
-const goldCache = new WeakMap<HTMLImageElement | HTMLCanvasElement, HTMLCanvasElement>();
+const goldCache = new KeptWeakMap<HTMLImageElement | HTMLCanvasElement, HTMLCanvasElement>();
 /** The Time Eater glowing bright red as it persists (`k` 0 to 1): a red-hot copy over it, haloed, pulsing. */
 function redGlow(g: CanvasRenderingContext2D, img: HTMLImageElement, sh: MonsterSheet, row: number, col: number, size: number, k: number, time: number): void {
   const pulse = 0.85 + 0.15 * Math.sin(time * 14);
@@ -5193,7 +5217,7 @@ function redGlow(g: CanvasRenderingContext2D, img: HTMLImageElement, sh: Monster
   g.restore();
 }
 
-const redCache = new WeakMap<object, HTMLCanvasElement>();
+const redCache = new KeptWeakMap<object, HTMLCanvasElement>();
 function redTint(img: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement {
   const hit = redCache.get(img);
   if (hit) return hit;
@@ -5332,6 +5356,7 @@ function auraCells(phase: number): Cell[] {
  * one is cropped by the canvas's edges. Waits for the monster's art to load.
  */
 export function drawEventBackdrop(canvas: HTMLCanvasElement, id: EnemyId, mode: 'swarm' | 'silhouette', scale = 1): void {
+  redraws.set(canvas, () => drawEventBackdrop(canvas, id, mode, scale));
   backdropQueue.push({ canvas, id, mode, scale });
   if (backdropQueue.length === 1) requestAnimationFrame(drawBackdropQueue);
 }
@@ -5341,7 +5366,7 @@ export function drawEventBackdrop(canvas: HTMLCanvasElement, id: EnemyId, mode: 
  * drawn: opening the Events tab redrew every one from scratch (a silhouette reads its pixels back), all in one frame.
  */
 const backdropQueue: Array<{ canvas: HTMLCanvasElement; id: EnemyId; mode: 'swarm' | 'silhouette'; scale: number }> = [];
-const backdrops = new Map<string, HTMLCanvasElement>();
+const backdrops = new KeptMap<string, HTMLCanvasElement>();
 function drawBackdropQueue(): void {
   const t0 = performance.now();
   const sizes = new Map(backdropQueue.map(({ canvas }) => [canvas, [canvas.clientWidth, canvas.clientHeight] as [number, number]]));

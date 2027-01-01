@@ -9,6 +9,7 @@ import { A, hash, iceRow, scenery, STANDS } from './iceLand';
 import { drawAvalanche } from './avalanche';
 import { glowAt } from './scene';
 import { TITLE_Y, type MinigameApi, type MinigameGame } from './shell';
+import { wipes } from '../../render/kept';
 
 /**
  * Lilith's Spirit Slide (the Frozen Peaks), after Tomb of the Mask: down the mountain over sheet ice, an avalanche
@@ -165,6 +166,7 @@ export function spiritSlide(api: MinigameApi): MinigameGame {
 
   /** The ground's rows, drawn once each, and what stands where on the snow. */
   const ground = new Map<number, HTMLCanvasElement>();
+  let painted = wipes;
   const stands = new Map<string, string | null>();
   const standAt = (c: number, r: number): string | null => {
     const key = `${c},${r}`;
@@ -325,6 +327,10 @@ export function spiritSlide(api: MinigameApi): MinigameGame {
       const r1 = Math.ceil(cam + api.H / C) + 1;
       const px = C / A;
       for (let r = r0; r <= r1; r++) {
+        if (painted !== wipes) {
+          painted = wipes; // wiped by the phone (kept.ts): drawn again
+          ground.clear();
+        }
         let pic = ground.get(r) ?? null;
         if (!pic && (pic = iceRow(slope, COLS, r))) ground.set(r, pic);
         const top = Math.round((r - cam) * C);

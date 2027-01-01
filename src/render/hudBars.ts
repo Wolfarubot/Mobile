@@ -1,3 +1,5 @@
+import { KeptMap } from './kept';
+
 /**
  * The battlefield's framed bars (event timers, a Guardian's health and time), built from the simple
  * silver-edged bar in CraftPix's "HP, Mana, Stamina and Scroll Bar" pack (public/ui/timer-bar.png). The frame is
@@ -52,7 +54,7 @@ interface Built {
 /** Looks kept per size (the oldest are let go). */
 const MAX_LOOKS = 24;
 
-const built = new Map<string, Built>();
+const built = new KeptMap<string, Built>();
 
 /** The frame at w × h pixels: ends and top/bottom edges as drawn, the middle stretched from the source's. */
 function build(src: ImageData, w: number, h: number): Built {

@@ -6,6 +6,7 @@ import { sfx } from '../sound';
 import { pubArt } from './art';
 import type { MinigameApi, MinigameGame } from './shell';
 import { L, opGood, R, ROAD_W, StampedeRun, type Op } from './stampedeRun';
+import { KeptMap } from '../../render/kept';
 
 /**
  * Norm's Stampede (the Meteor Field), drawn: the road seen from a little behind Norm, so it narrows gently ahead of him
@@ -39,7 +40,7 @@ const METEOR: Sheet = { art: 'monsters/meteorite', frame: 72, cols: 4, row: 0, b
 const AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]];
 
 /** A picture in flat red, drawn round itself for the outline. */
-const reds = new Map<string, HTMLCanvasElement>();
+const reds = new KeptMap<string, HTMLCanvasElement>();
 function redOf(path: string, img: HTMLImageElement): HTMLCanvasElement {
   let c = reds.get(path);
   if (!c) {

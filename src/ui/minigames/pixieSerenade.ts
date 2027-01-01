@@ -8,6 +8,7 @@ import { drawFramedBar } from '../../render/hudBars';
 import { songDef, type SongId } from '../../core/balance';
 import { musicClock, restartMusic, setMusicRate, SONG_MUSIC, trackBeat } from '../music';
 import { CHARTS } from './pixieCharts';
+import { KeptMap, wipes } from '../../render/kept';
 
 /**
  * Ba'al's Pixie Serenade (the Fey Grove): pixies fly down three cobbled paths, each reaching the bar on a beat of
@@ -38,7 +39,7 @@ const GUITAR = 'instruments/011';
 const ROAD = 30;
 
 /** A path tile tinted toward a path's colour (its cobbles take on the bar's colour), made once per tile and colour. */
-const tintedPaths = new Map<string, HTMLCanvasElement>();
+const tintedPaths = new KeptMap<string, HTMLCanvasElement>();
 function pathIn(name: string, color: string): HTMLCanvasElement | null {
   const img = mgArt(name);
   if (!img) return null;
@@ -62,7 +63,7 @@ function pathIn(name: string, color: string): HTMLCanvasElement | null {
 }
 
 /** The white music note (the platformer UI pack's), tinted a path's colour, made once per colour. */
-const tinted = new Map<string, HTMLCanvasElement>();
+const tinted = new KeptMap<string, HTMLCanvasElement>();
 function noteIn(color: string): HTMLCanvasElement | null {
   const img = mgArt('note');
   if (!img) return null;
@@ -120,6 +121,7 @@ export function pixieSerenade(api: MinigameApi): MinigameGame {
   const press = [0, 0, 0];
   /** The pixie sheet turned pure white (a caught pixie flashes white before it vanishes), made once it's loaded. */
   let whitePixies: HTMLCanvasElement | null = null;
+  let whitePainted = wipes;
   const song = (api.choice as SongId | undefined) ?? 'magicTemple';
   const track = SONG_MUSIC[song];
   const chart = CHARTS[track];
@@ -327,7 +329,8 @@ export function pixieSerenade(api: MinigameApi): MinigameGame {
       const sheet = SHEETS.pixie;
       const img = monsterSheetImage('pixie');
       if (sheet && img.complete && img.naturalWidth) {
-        if (!whitePixies) {
+        if (!whitePixies || whitePainted !== wipes) {
+          whitePainted = wipes;
           whitePixies = document.createElement('canvas');
           whitePixies.width = img.naturalWidth;
           whitePixies.height = img.naturalHeight;

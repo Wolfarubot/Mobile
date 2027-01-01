@@ -10,6 +10,7 @@ import { mgArt } from './dpad';
 import { canvasFont } from '../../render/fx';
 import { starMeter } from './starMeter';
 import { tx, txt } from '../../core/textRegistry';
+import { wipes } from '../../render/kept';
 
 /**
  * The frame every minigame runs in: a full-screen canvas over its area's painted background, a HUD (score, lives,
@@ -181,6 +182,7 @@ export function runMinigame(spec: MinigameSpec): void {
   let layout: MinigameApi['layout'] = 'portrait';
   const leftHanded = document.body.classList.contains('left-handed');
   let bg: HTMLCanvasElement | null = null;
+  let bgPainted = wipes;
   const safe = root.querySelector<HTMLElement>('.mg-safe')!;
   const resize = () => {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -408,6 +410,10 @@ export function runMinigame(spec: MinigameSpec): void {
     // A scaled background is laid out bigger, then drawn shrunk to fit (everything in it smaller, further off).
     const bgScale = spec.decor?.scale ?? 1;
     const room = spec.room ? mgArt(screenW > full ? `${spec.room}-wide` : spec.room) : null;
+    if (bgPainted !== wipes) {
+      bgPainted = wipes; // wiped by the phone (kept.ts): painted again
+      bg = null;
+    }
     if (!spec.room && !bg)
       bg = spec.backdrop ? spec.backdrop({ api, w: Math.round(screenW), h: Math.round(full), ox, scale }) : areaBackground(spec.area, Math.round(screenW / bgScale), Math.round(full / bgScale), spec.decor);
     if (room) {

@@ -1,5 +1,6 @@
 import { pubArt } from './art';
 import { hash } from './iceLand';
+import { KeptMap } from '../../render/kept';
 
 /**
  * The avalanche: one churning mass of snow, not a row of piles. Billows well up out of it, grow as they roll to the
@@ -18,7 +19,7 @@ const TORN = [
   { art: 'stones4', s: 0.9 },
 ];
 const KINDS = 4;
-const billows = new Map<number, HTMLCanvasElement>();
+const billows = new KeptMap<number, HTMLCanvasElement>();
 /** A billow of radius `r`: a lumpy ball in flat tones, brightest at its crown. */
 function billow(r: number, kind: number): HTMLCanvasElement {
   const id = r * KINDS + kind;
@@ -60,7 +61,7 @@ function billow(r: number, kind: number): HTMLCanvasElement {
 }
 
 /** The same billow's outline, filled: the shade it throws. */
-const shades = new Map<number, HTMLCanvasElement>();
+const shades = new KeptMap<number, HTMLCanvasElement>();
 function shade(r: number, kind: number): HTMLCanvasElement {
   const id = r * KINDS + kind;
   let c = shades.get(id);

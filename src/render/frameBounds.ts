@@ -1,10 +1,12 @@
+import { KeptWeakMap } from './kept';
+
 /**
  * Where the art is within each frame of a sheet, so only that is drawn: most frames are half empty or more, and a phone
  * paints the empty part of every one of hundreds of monsters as well. Read from the picture once, the first time it's used.
  */
 export type Bounds = Int16Array; // [left, top, width, height] a frame, row by row
 
-const known = new WeakMap<object, { frame: number; cols: number; at: Bounds }>();
+const known = new KeptWeakMap<object, { frame: number; cols: number; at: Bounds }>();
 let scratch: CanvasRenderingContext2D | null = null;
 
 const sizeOf = (img: CanvasImageSource): [number, number] => (img instanceof HTMLImageElement ? [img.naturalWidth, img.naturalHeight] : [(img as HTMLCanvasElement).width, (img as HTMLCanvasElement).height]);
@@ -63,7 +65,7 @@ export function drawFrame(g: CanvasRenderingContext2D, img: CanvasImageSource, f
 }
 
 /** A sheet with every frame turned to face the other way, each in its own place: made once a sheet, and kept. */
-const turned = new WeakMap<object, HTMLCanvasElement>();
+const turned = new KeptWeakMap<object, HTMLCanvasElement>();
 export function mirrored(img: CanvasImageSource, frame: number): HTMLCanvasElement {
   let c = turned.get(img);
   if (c) return c;

@@ -8,6 +8,7 @@ import { drawFramedBar, TIMER_COLOR } from '../../render/hudBars';
 import { sfx } from '../sound';
 import { drawCell, glowAt, onScene } from './scene';
 import { TITLE_Y, type MinigameApi, type MinigameGame } from './shell';
+import { KeptMap } from '../../render/kept';
 
 /**
  * Reginald's Golem Works (the Jagged Cliffs), after Suika Game, in the smithy: drop parts into the case; two alike that touch are
@@ -126,7 +127,7 @@ export class Pile {
 }
 
 /** Each part's picture, blown in glass: drawn once at a good size and scaled down. */
-const faces = new Map<number, HTMLCanvasElement>();
+const faces = new KeptMap<number, HTMLCanvasElement>();
 const FACE = 96;
 const mix = (a: string, b: string, t: number) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)).join(',')})`;
 function face(n: number): HTMLCanvasElement | null {

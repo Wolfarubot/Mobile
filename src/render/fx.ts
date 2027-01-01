@@ -1,5 +1,6 @@
 // Lightweight particles and floating text for the battle view.
 import { detail } from './detail';
+import { KeptMap } from './kept';
 
 interface Particle {
   x: number;
@@ -177,7 +178,7 @@ export class Fx {
 
 /** Numbers and words already written, by text, colour and size: the longest unused canvas is written over for a new one. */
 const WRITTEN_MAX = 120;
-const writtenAt = new Map<string, HTMLCanvasElement>();
+const writtenAt = new KeptMap<string, HTMLCanvasElement>();
 function written(text: string, color: string, px: number): HTMLCanvasElement {
   const key = `${text}|${color}|${px}`;
   let c = writtenAt.get(key);

@@ -7,6 +7,7 @@ import { GEAR_SPRITES } from '../../core/gearSprites';
 import { HUNTER_SHEETS } from '../../render/hunterSheets';
 import { gearImage, hunterSheetImage } from '../../render/sprites';
 import { drawFramedBar, drawFramedSegments, framedSlot, TIMER_COLOR } from '../../render/hudBars';
+import { KeptMap } from '../../render/kept';
 
 /**
  * Kargesh's Forge Strike (in a smithy): Kargesh at his anvil beside a roaring hearth, a glowing ingot
@@ -81,7 +82,7 @@ const PORTRAIT_ROOM = 0.84;
 const KARGESH_H = 128;
 
 /** The ingot in a glow colour (its own shape filled with the colour), made once per colour. */
-const glows = new Map<string, HTMLCanvasElement>();
+const glows = new KeptMap<string, HTMLCanvasElement>();
 function glowing(img: HTMLImageElement, color: string): HTMLCanvasElement {
   let c = glows.get(color);
   if (!c) {

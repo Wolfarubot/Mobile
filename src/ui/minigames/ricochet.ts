@@ -6,6 +6,7 @@ import { drawFramedBar, TIMER_COLOR } from '../../render/hudBars';
 import { sfx } from '../sound';
 import { ART_W, drawAura, drawCell, glowAt, onScene } from './scene';
 import { notch, TITLE_Y, type MinigameApi, type MinigameGame } from './shell';
+import { KeptMap } from '../../render/kept';
 
 /**
  * Wilhelm's Ricochet (the Shadowy Depths), after Peggle: a hundred beholders in a glowing cave, a nest of them at a
@@ -46,7 +47,7 @@ interface Bullet { x: number; y: number; dx: number; dy: number; left: number; g
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 /** A picture cut to what's drawn in it. */
-const cuts = new Map<string, HTMLCanvasElement>();
+const cuts = new KeptMap<string, HTMLCanvasElement>();
 function cut(path: string): HTMLCanvasElement | null {
   const had = cuts.get(path);
   if (had) return had;
