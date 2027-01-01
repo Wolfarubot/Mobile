@@ -2628,6 +2628,24 @@ export function gearTier(def: GearDef): number {
   return tier;
 }
 
+let SPOILS: Set<MaterialId> | null = null;
+/**
+ * A Guardian's spoils: a material only a Guardian drops (Royal Slime to Gargoyle Heart, and the Time Eater's Shards of
+ * Time). The Ancient Ice Wyvern, Storm Titan and Star Eater drop what their areas' monsters do, so theirs aren't.
+ */
+export function isSpoils(m: MaterialId): boolean {
+  SPOILS ??= new Set(ENEMIES.filter((e) => e.guardianOnly && !ENEMIES.some((o) => !o.guardianOnly && enemyDrops(o).includes(e.material))).map((e) => e.material as MaterialId));
+  return SPOILS.has((isUnboundId(m) ? unboundBase(m) : m) as MaterialId);
+}
+/**
+ * Gear made with a Guardian's spoils: a tier above the rest of its area's. It's a rarity higher (AREA_TOP_RARITY), is
+ * GUARDIAN_EDGE stronger than the best of its area's other gear of its kind, and takes only a few wins to reach 5★
+ * (SPOILS_STEPS).
+ */
+export const isGuardianGear = (def: GearDef): boolean => (Object.keys(def.recipe) as MaterialId[]).some(isSpoils);
+/** How much stronger Guardian gear is than the best of its area's other gear of its kind, at the same stars. */
+export const GUARDIAN_EDGE = 1.25;
+
 /** The area a piece of gear comes from (its whole tier). */
 export const gearArea = (def: GearDef): number => Math.floor(gearTier(def));
 
@@ -4633,6 +4651,24 @@ export function weaponBoost(def: GearDef): number {
   }
   return WEAPON_BOOST.get(def.id) ?? 1;
 }
+const GUARDIAN_EDGES = new Map<string, number>();
+/**
+ * How much harder a Guardian weapon hits than its catalog damage (1 for any other): GUARDIAN_EDGE past the best other
+ * weapon of its class in its area, or past its own if that's already the best. (Compared without their archetypes' own
+ * damage: a light, quick one hits for less each time.) Outside weaponBoost's chain, so the areas after aren't raised to
+ * match. Chekhov's Gun is its own thing.
+ */
+export function guardianEdge(def: GearDef): number {
+  const d = def.unboundOf ? gearDef(def.unboundOf) : def;
+  if (!d.weaponClass || d.tweak?.creep || !isGuardianGear(d)) return 1;
+  let edge = GUARDIAN_EDGES.get(d.id);
+  if (edge === undefined) {
+    const even = (g: GearDef) => (catalogHit(g) * weaponBoost(g)) / (weaponArchetype(g)?.damage ?? 1);
+    const rest = GEAR.filter((g) => g.weaponClass === d.weaponClass && !g.starter && !g.tweak?.creep && gearArea(g) === gearArea(d) && !isGuardianGear(g));
+    GUARDIAN_EDGES.set(d.id, (edge = GUARDIAN_EDGE * Math.max(1, ...rest.map((g) => even(g) / even(d)))));
+  }
+  return edge;
+}
 /** A weapon's base damage at each star, as a multiple of 1★. */
 export const WEAPON_HIT_POWER = [0, 1, 1.3, 1.65, 2.1, 2.6, 3.2];
 /** Base damage per hit with no weapon equipped. */
@@ -4640,7 +4676,7 @@ export const UNARMED_HIT = 1;
 /** A weapon's base damage per hit at a star count (0 for gear that isn't a weapon). */
 export function weaponHit(def: GearDef, stars: number): number {
   if (!def.weaponClass) return 0;
-  return Math.round(catalogHit(def) * weaponBoost(def) * 10) / 10 * WEAPON_HIT_POWER[Math.max(0, Math.min(MAX_EFFECTIVE_STARS, stars))];
+  return Math.round(catalogHit(def) * weaponBoost(def) * guardianEdge(def) * 10) / 10 * WEAPON_HIT_POWER[Math.max(0, Math.min(MAX_EFFECTIVE_STARS, stars))];
 }
 /** A weapon's 1★ damage from its tier, class and kind (or its own `hit`), before weaponBoost. */
 function catalogHit(def: GearDef): number {
@@ -5306,18 +5342,24 @@ export const MOD_GEMS: Partial<Record<Rarity, Partial<Record<MaterialId, number>
   artifact: { diamond: 6, opal: 170 },
   exalted: { stormstone: 44, voidPrism: 240 },
 };
+/** The rarity whose metals and gems a piece takes to Refine or Enchant: its own, or its area's usual one for Guardian gear. */
+export function modRarity(def: GearDef): Rarity {
+  const d = def.unboundOf ? gearDef(def.unboundOf) : def;
+  return isGuardianGear(d) ? AREA_RARITY[Math.min(AREA_RARITY.length, gearArea(d)) - 1] : def.rarity;
+}
 export function modCost(def: GearDef, kind: 'refine' | 'enchant'): Partial<Record<MaterialId, number>> {
   const out: Partial<Record<MaterialId, number>> = {};
-  for (const [m, n] of Object.entries(def.recipe) as [MaterialId, number][]) out[m] = Math.max(1, Math.ceil(n * MOD_RECIPE_SHARE));
+  // (One of a Guardian's spoils a roll, however many the piece is made with.)
+  for (const [m, n] of Object.entries(def.recipe) as [MaterialId, number][]) out[m] = isSpoils(m) ? 1 : Math.max(1, Math.ceil(n * MOD_RECIPE_SHARE));
   // An Unbound piece takes the Unbound metals and gems (the originals stop dropping once their area is Unbound), all
   // ×unboundCostMult.
-  for (const [m, n] of Object.entries((kind === 'refine' ? MOD_METALS : MOD_GEMS)[def.rarity] ?? {}) as [MaterialId, number][]) {
+  for (const [m, n] of Object.entries((kind === 'refine' ? MOD_METALS : MOD_GEMS)[modRarity(def)] ?? {}) as [MaterialId, number][]) {
     const id = def.unboundOf ? unboundId(m as BaseMaterialId) : m;
     out[id] = (out[id] ?? 0) + n;
   }
   if (def.unboundOf) {
     const k = unboundCostMult(def).mats;
-    for (const m of Object.keys(out) as MaterialId[]) out[m] = Math.ceil(out[m]! * k);
+    for (const m of Object.keys(out) as MaterialId[]) if (!isSpoils(m)) out[m] = Math.ceil(out[m]! * k);
   }
   return out;
 }
@@ -5622,11 +5664,13 @@ export function archetypeValue(cls: WeaponClass, i: 0 | 1 | 2): number {
 /** Each area's usual rarity (Wandering Woods … Void Rift). */
 const AREA_RARITY: Rarity[] = ['common', 'uncommon', 'uncommon', 'rare', 'rare', 'veryRare', 'veryRare', 'legendary', 'exotic', 'relic', 'artifact', 'exalted'];
 /**
- * Catalog items made with an area's rarest material (`top`) get this rarity: one higher, except where that
- * rarity's Modify metals and gems only drop from golems in later areas (the Crypt and Depths stay Rare, as Very
- * Rare gems start in the Ember Mines; the Ember Mines, Cloud Fortress and Meteor Field keep their usual rarity).
+ * Gear made with an area's rarest material (`top`; its Guardian's spoils, where it has its own) gets this rarity: above
+ * everything else its area makes, so a Guardian's gear is a tier up when it's first found. (The Cloud Fortress' and the
+ * Meteor Field's Guardians drop what their monsters do, and the Void Rift is Exalted throughout.) What a Refine or an
+ * Enchant takes still goes by the area's usual rarity (modRarity): the metals and gems of a higher one may only drop
+ * from golems further on.
  */
-const AREA_TOP_RARITY: Rarity[] = ['uncommon', 'rare', 'rare', 'rare', 'rare', 'veryRare', 'legendary', 'exotic', 'relic', 'relic', 'artifact', 'exalted'];
+const AREA_TOP_RARITY: Rarity[] = ['rare', 'rare', 'rare', 'veryRare', 'veryRare', 'legendary', 'legendary', 'exotic', 'relic', 'relic', 'artifact', 'exalted'];
 const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'veryRare', 'legendary', 'exotic', 'relic', 'artifact', 'exalted'];
 const MELEE_CLASSES: WeaponClass[] = ['dagger', 'sword', 'glaive', 'spear', 'hammer'];
 const MAGIC_CLASSES: WeaponClass[] = ['wand', 'staff', 'focus', 'scepter', 'tome'];
@@ -5783,14 +5827,14 @@ export const GEAR: GearDef[] = [
   { id: 'fangTalisman', name: 'Fang Charm', icon: '🦷', kind: 'accessory', rarity: 'uncommon', stats: { rate: 0.05 }, bane: { archetype: 'beast', bonus: 0.05 }, recipe: { bearClaw: 4, beastBone: 4, pelt: 6, bone: 6 } },
   { id: 'forestBlade', name: 'Forest Blade', icon: '🗡️', kind: 'melee', rarity: 'uncommon', weaponClass: 'sword', damageType: 'physical', stats: {}, recipe: { scrap: 8, beastBone: 6, bearClaw: 4 } },
   { id: 'natureBow', name: 'Nature Bow', icon: '🏹', kind: 'weapon', rarity: 'uncommon', weaponClass: 'shortbow', damageType: 'physical', stats: {}, recipe: { bearClaw: 4, twig: 10, scrap: 5 } },
-  { id: 'slimeVial', name: 'Slime Charm', icon: '🧪', kind: 'accessory', rarity: 'uncommon', stats: { drops: 0.125 }, bane: { archetype: 'slime', bonus: 0.1 }, recipe: { goo: 15, royalSlime: 2, vampEssence: 3 } },
-  { id: 'forestCrossbow', name: 'Crossbow', icon: '🎯', kind: 'weapon', rarity: 'uncommon', weaponClass: 'crossbow', damageType: 'physical', stats: {}, recipe: { royalSlime: 2, twig: 12 } },
-  { id: 'forestShield', name: 'Shield', icon: '🛡️', kind: 'accessory', accType: 'shield', rarity: 'uncommon', stats: mirrorStats('shield', gearTier({ recipe: { royalSlime: 2, scrap: 10 } } as GearDef)), recipe: { royalSlime: 2, scrap: 10 } },
-  { id: 'royalGlaive', name: 'Royal Glaive', icon: '🪓', kind: 'melee', rarity: 'uncommon', weaponClass: 'glaive', damageType: 'physical', stats: {}, recipe: { scrap: 10, royalSlime: 2, beastBone: 6 } },
-  { id: 'leatherArmor', name: 'Leather Armor', icon: '🦺', kind: 'armor', armorType: 'light', rarity: 'uncommon', stats: armorStats('light', gearTier({ recipe: { pelt: 12, royalSlime: 2 } } as GearDef)), recipe: { pelt: 12, royalSlime: 2 } },
-  { id: 'plateArmor', name: 'Plate Armor', icon: '🪖', kind: 'armor', armorType: 'heavy', rarity: 'uncommon', stats: armorStats('heavy', gearTier({ recipe: { scrap: 12, royalSlime: 2 } } as GearDef)), recipe: { scrap: 12, royalSlime: 2 } },
-  { id: 'slimeWand', name: 'Slime Wand', icon: '🪄', kind: 'magic', rarity: 'uncommon', weaponClass: 'wand', damageType: 'poison', proc: 0.2, stats: {}, recipe: { twig: 10, royalSlime: 2 } },
-  { id: 'sparkWand', name: 'Spark Wand', icon: '🪄', kind: 'magic', rarity: 'uncommon', weaponClass: 'wand', damageType: 'fire', proc: 0.2, stats: {}, recipe: { royalSlime: 2, twig: 10, scrap: 6 } },
+  { id: 'slimeVial', name: 'Slime Charm', icon: '🧪', kind: 'accessory', rarity: 'rare', stats: { drops: 0.125 }, bane: { archetype: 'slime', bonus: 0.1 }, recipe: { goo: 15, royalSlime: 2, vampEssence: 3 } },
+  { id: 'forestCrossbow', name: 'Crossbow', icon: '🎯', kind: 'weapon', rarity: 'rare', weaponClass: 'crossbow', damageType: 'physical', stats: {}, recipe: { royalSlime: 2, twig: 12 } },
+  { id: 'forestShield', name: 'Shield', icon: '🛡️', kind: 'accessory', accType: 'shield', rarity: 'rare', stats: mirrorStats('shield', gearTier({ recipe: { royalSlime: 2, scrap: 10 } } as GearDef)), recipe: { royalSlime: 2, scrap: 10 } },
+  { id: 'royalGlaive', name: 'Royal Glaive', icon: '🪓', kind: 'melee', rarity: 'rare', weaponClass: 'glaive', damageType: 'physical', stats: {}, recipe: { scrap: 10, royalSlime: 2, beastBone: 6 } },
+  { id: 'leatherArmor', name: 'Leather Armor', icon: '🦺', kind: 'armor', armorType: 'light', rarity: 'rare', stats: armorStats('light', gearTier({ recipe: { pelt: 12, royalSlime: 2 } } as GearDef)), recipe: { pelt: 12, royalSlime: 2 } },
+  { id: 'plateArmor', name: 'Plate Armor', icon: '🪖', kind: 'armor', armorType: 'heavy', rarity: 'rare', stats: armorStats('heavy', gearTier({ recipe: { scrap: 12, royalSlime: 2 } } as GearDef)), recipe: { scrap: 12, royalSlime: 2 } },
+  { id: 'slimeWand', name: 'Slime Wand', icon: '🪄', kind: 'magic', rarity: 'rare', weaponClass: 'wand', damageType: 'poison', proc: 0.2, stats: {}, recipe: { twig: 10, royalSlime: 2 } },
+  { id: 'sparkWand', name: 'Spark Wand', icon: '🪄', kind: 'magic', rarity: 'rare', weaponClass: 'wand', damageType: 'fire', proc: 0.2, stats: {}, recipe: { royalSlime: 2, twig: 10, scrap: 6 } },
   // Later areas
   { id: 'boneCrossbow', name: 'Bone Crossbow', icon: '🎯', kind: 'weapon', rarity: 'uncommon', weaponClass: 'crossbow', tier: 3, damageType: 'physical', stats: { range: 8 }, recipe: { bone: 10, spore: 5 } },
   { id: 'emberLongbow', name: 'Ember Longbow', icon: '🔥', kind: 'weapon', rarity: 'veryRare', weaponClass: 'longbow', tier: 6, damageType: 'fire', proc: 0.3, stats: { rate: 0.12 }, recipe: { ember: 10, chitin: 5 } },
@@ -5809,7 +5853,7 @@ export const GEAR: GearDef[] = [
   { id: 'emberFocus', name: 'Ember Focus', icon: '🕯️', kind: 'magic', rarity: 'veryRare', weaponClass: 'focus', tier: 6, damageType: 'fire', proc: 0.3, stats: { rate: 0.15 }, tweak: { wave: true }, recipe: { ember: 10, demonBone: 5 } },
   { id: 'crystalFocus', name: 'Crystal Focus', icon: '💎', kind: 'magic', rarity: 'legendary', weaponClass: 'focus', tier: 8, damageType: 'frost', proc: 0.3, stats: { rate: 0.1 }, recipe: { frost: 8, ecto: 6 } },
   { id: 'voidScepter', name: 'Void Scepter', icon: '🪬', kind: 'magic', rarity: 'exalted', weaponClass: 'scepter', tier: 12, damageType: 'void', stats: { rate: 0.25 }, recipe: { shade: 10, meteor: 5 } },
-  { id: 'wispTome', name: 'Tome of Wisps', icon: '📖', kind: 'magic', rarity: 'uncommon', weaponClass: 'tome', tier: 3, damageType: 'arcane', proc: 0.15, stats: {}, recipe: { nightmareWisp: 10, sacredText: 6, calciumCrystal: 2 } },
+  { id: 'wispTome', name: 'Tome of Wisps', icon: '📖', kind: 'magic', rarity: 'rare', weaponClass: 'tome', tier: 3, damageType: 'arcane', proc: 0.15, stats: {}, recipe: { nightmareWisp: 10, sacredText: 6, calciumCrystal: 2 } },
   {
     id: 'wolfTome',
     name: 'Tome of the Wolf Spirit',
@@ -5831,13 +5875,13 @@ export const GEAR: GearDef[] = [
   // A weapon for every area tier (ranged, melee and magic), crafted from that area's materials.
   { id: 'thornLongbow', name: 'Thorn Longbow', icon: '🌿', kind: 'weapon', rarity: 'uncommon', weaponClass: 'longbow', tier: 2, damageType: 'physical', stats: {}, recipe: { thorn: 10, sap: 5 } },
   { id: 'thornSpear', name: 'Thorn Spear', icon: '🌱', kind: 'melee', rarity: 'uncommon', weaponClass: 'spear', tier: 2, damageType: 'poison', proc: 0.2, stats: {}, recipe: { thorn: 8, enchantedBone: 5 } },
-  { id: 'faerieWand', name: 'Faerie Scepter', icon: '🧚', kind: 'magic', rarity: 'uncommon', weaponClass: 'scepter', tier: 2, damageType: 'arcane', proc: 0.15, stats: {}, recipe: { unicornHorn: 6, dust: 8, regalEssence: 2 } },
+  { id: 'faerieWand', name: 'Faerie Scepter', icon: '🧚', kind: 'magic', rarity: 'rare', weaponClass: 'scepter', tier: 2, damageType: 'arcane', proc: 0.15, stats: {}, recipe: { unicornHorn: 6, dust: 8, regalEssence: 2 } },
   { id: 'bansheeBow', name: 'Banshee Bow', icon: '👻', kind: 'weapon', rarity: 'rare', weaponClass: 'longbow', tier: 4, damageType: 'decay', proc: 0.2, stats: {}, recipe: { undeadFeather: 10, bone: 5 } },
   { id: 'knightGlaive', name: 'Bone Knight Glaive', icon: '🪓', kind: 'melee', rarity: 'rare', weaponClass: 'glaive', tier: 4, damageType: 'physical', stats: {}, recipe: { enchantedScrap: 8, knightHelm: 6 } },
-  { id: 'necroTome', name: 'Necronomicon', icon: '📕', kind: 'magic', rarity: 'rare', weaponClass: 'tome', summonType: 'undead', tier: 4, damageType: 'decay', proc: 0.2, stats: {}, recipe: { grave: 8, wrap: 8, eldritchText: 2 } },
+  { id: 'necroTome', name: 'Necronomicon', icon: '📕', kind: 'magic', rarity: 'veryRare', weaponClass: 'tome', summonType: 'undead', tier: 4, damageType: 'decay', proc: 0.2, stats: {}, recipe: { grave: 8, wrap: 8, eldritchText: 2 } },
   { id: 'gloomPistol', name: 'Gloom Pistol', icon: '🔫', kind: 'weapon', rarity: 'rare', weaponClass: 'pistol', tier: 5, damageType: 'arcane', proc: 0.15, stats: {}, recipe: { darkClaw: 10, undeadFeather: 4 } },
   { id: 'umbralDagger', name: 'Umbral Dagger', icon: '🗡️', kind: 'melee', rarity: 'rare', weaponClass: 'dagger', tier: 5, damageType: 'physical', proc: 0.3, stats: {}, tweak: { thrusts: 5, rate: 0.65 }, recipe: { darkClaw: 8, shadowWisp: 6 } },
-  { id: 'umbralFocus', name: 'Umbral Focus', icon: '🌑', kind: 'magic', rarity: 'rare', weaponClass: 'focus', tier: 5, damageType: 'arcane', proc: 0.25, stats: {}, recipe: { umbralEye: 8, umbra: 4, everwatchingEye: 2 } },
+  { id: 'umbralFocus', name: 'Umbral Focus', icon: '🌑', kind: 'magic', rarity: 'veryRare', weaponClass: 'focus', tier: 5, damageType: 'arcane', proc: 0.25, stats: {}, recipe: { umbralEye: 8, umbra: 4, everwatchingEye: 2 } },
   { id: 'mithrilCrossbow', name: 'Mithril Crossbow', icon: '🎯', kind: 'weapon', rarity: 'veryRare', weaponClass: 'crossbow', tier: 7, damageType: 'physical', stats: {}, recipe: { ore: 10, scale: 5 } },
   { id: 'drakeHammer', name: 'Drakebone Hammer', icon: '🔨', kind: 'melee', rarity: 'veryRare', weaponClass: 'hammer', tier: 7, damageType: 'fire', proc: 0.3, stats: {}, recipe: { scale: 10, ore: 6 } },
   { id: 'drakeScepter', name: 'Drake Scepter', icon: '🐉', kind: 'magic', rarity: 'veryRare', weaponClass: 'scepter', tier: 7, damageType: 'fire', proc: 0.25, stats: {}, recipe: { scale: 8, magma: 6 } },
@@ -5879,7 +5923,7 @@ export const GEAR: GearDef[] = [
   { id: 'soulRing', name: 'Soul Ring', icon: '💍', kind: 'accessory', rarity: 'relic', stats: { damage: 0.25, crit: 0.02 }, recipe: { soul: 6, ecto: 6 } },
   // Accessories with abilities of their own (found on nothing else)
   { id: 'puppetDoll', name: "Puppeteer's Fiddle", icon: '🪆', kind: 'accessory', rarity: 'rare', tier: 4, stats: { stun: 0.03 }, recipe: { string: 10, wrap: 5 }, effect: { kind: 'summon', base: 8, damageType: 'physical', look: 'puppet', type: 'construct', name: 'puppet', count: 2, duration: 6, cooldown: 8, bites: 1.5, speed: 170 } },
-  { id: 'flameBrand', name: 'Flame Crown', icon: '🔥', kind: 'accessory', rarity: 'veryRare', tier: 6, stats: { damage: 0.061 }, recipe: { demonTooth: 8, ember: 6, forsakenSoul: 2 }, effect: { kind: 'wave', base: 45, damageType: 'fire', radius: 100, chance: 0.3 } },
+  { id: 'flameBrand', name: 'Flame Crown', icon: '🔥', kind: 'accessory', rarity: 'legendary', tier: 6, stats: { damage: 0.061 }, recipe: { demonTooth: 8, ember: 6, forsakenSoul: 2 }, effect: { kind: 'wave', base: 45, damageType: 'fire', radius: 100, chance: 0.3 } },
   { id: 'frostCharm', name: 'Frostbite Cloak', icon: '❄️', kind: 'accessory', rarity: 'legendary', tier: 8, stats: { duration: 0.077 }, recipe: { spriteWing: 10, ecto: 6 }, effect: { kind: 'chill', radius: 110 } },
   { id: 'thunderTotem', name: 'Thunder Amulet', icon: '🗿', kind: 'accessory', rarity: 'relic', tier: 10, stats: { cooldown: 0.024 }, recipe: { thunder: 10, feather: 6 }, effect: { kind: 'strike', base: 230, damageType: 'lightning', targets: 3, cooldown: 3, range: 320 } },
  ...GEAR_CATALOG.map(catalogGear),
@@ -6276,8 +6320,11 @@ export const ARMOR_MIXES: Record<ArmorType, Mix[]> = {
 /** A piece's stats (and bane / type bonus) at a tier, from its mix and its share of the table. */
 function statsFromMix(d: GearDef, mix: Mix, tier: number): { stats: GearDef['stats']; bane?: number; typeBonus?: number } {
   const total = Object.values(mix).reduce((a, b) => a + b!, 0) || 1;
-  const share = statShare(d);
-  const worth = worthAt(tier);
+  // Guardian gear: all the way to the end of its area, and GUARDIAN_EDGE more.
+  const edge = isGuardianGear(d) ? GUARDIAN_EDGE : 1;
+  const at = edge > 1 ? Math.max(tier, Math.floor(tier) + 0.9) : tier;
+  const share = statShare(d) * edge;
+  const worth = worthAt(at);
   const stats: GearDef['stats'] = {};
   let bane: number | undefined;
   let typeBonus: number | undefined;
@@ -6286,7 +6333,7 @@ function statsFromMix(d: GearDef, mix: Mix, tier: number): { stats: GearDef['sta
     if (k === 'bane') bane = Math.round(worth * part * BANE_RATE * 1000) / 1000;
     else if (k === 'typeBonus') typeBonus = Math.round(worth * part * TYPE_BONUS_RATE * 1000) / 1000;
     else {
-      const v = k in WORTH_RATE ? worth * part * WORTH_RATE[k]! : scaleAt(k, tier) * part;
+      const v = k in WORTH_RATE ? worth * part * WORTH_RATE[k]! : scaleAt(k, at) * part;
       stats[k] = k === 'range' ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000;
     }
   }
@@ -6336,7 +6383,8 @@ export function rebuildGearStats(d: GearDef, mix: Mix, tier: number): void {
   // Potions: three times a stat-only piece's value of their stat, for their duration.
   if (d.effect?.kind === 'potion') {
     const st = d.effect.stat;
-    const v = 3 * (st in WORTH_RATE ? worthAt(tier) * WORTH_RATE[st]! : scaleAt(st, tier));
+    const edge = isGuardianGear(d) ? GUARDIAN_EDGE : 1;
+    const v = 3 * edge * (st in WORTH_RATE ? worthAt(tier) * WORTH_RATE[st]! : scaleAt(st, tier));
     d.effect = { ...d.effect, value: st === 'range' ? Math.round(v) : Math.round(v * 1000) / 1000 };
   }
 }
@@ -6354,10 +6402,12 @@ const GEAR_MIX = new Map<string, Mix>();
     if (d.armorType === 'heavy') {
       const own = d.effect && (d.effect.kind === 'pulse' || d.effect.kind === 'thorns') ? d.effect : undefined;
       if (own) delete d.effect;
-      const base = Math.round(tierHitAt(tier) * 10) / 10;
+      const base = Math.round(tierHitAt(tier) * (isGuardianGear(d) ? GUARDIAN_EDGE : 1) * 10) / 10;
       const damageType = own && 'damageType' in own ? own.damageType : AREA_ELEMENT[area - 1];
       d.identity = { kind: 'thorns', base, damageType };
     }
+    // Guardian gear's other abilities hit that much harder too.
+    if (isGuardianGear(d) && d.effect && 'base' in d.effect) d.effect = { ...d.effect, base: Math.round(d.effect.base * GUARDIAN_EDGE * 10) / 10 } as GearEffect;
     // Dodging grows with stars now: its 1★ chance a little lower than it was.
     if (d.effect?.kind === 'evade') d.effect = { ...d.effect, chance: Math.round(d.effect.chance * 0.75 * 1000) / 1000 };
     const turn = d.armorType ? (turns[d.armorType] = (turns[d.armorType] ?? -1) + 1) : undefined;
@@ -6476,7 +6526,7 @@ function starStep(from: number, to: number): number {
  * before) × its area's STAR_COST_AREA, set so that taking a piece from 1★ to 5★ takes about a day of what its
  * area's most plentiful material drops (later areas pay out far more, so their stars cost far more). Each material
  * is scaled by how plentiful it is in its own area (materialAbundance), so a piece of rare drops takes about as
- * long as one of common drops; materials no monster drops (a Guardian's spoils) cost STAR_COST_SPOILS of their recipe.
+ * long as one of common drops. A Guardian's spoils (isSpoils) go by wins instead: SPOILS_STEPS.
  */
 export const STAR_STEPS = [3, 9, 27, 81];
 // The Ember Mines ×2.5 (10 → 25), the Ascendant Steps and the Void Rift ×1.5: on the paced full-game run 60% of the
@@ -6487,7 +6537,12 @@ export const STAR_COST_AREA = [1.1, 1.1, 5.7, 8.3, 8.3, 25, 18, 25, 38, 40, 50, 
 export const UNBOUND_STAR_COST_BASE = 52;
 /** Past the Void Rift (Unbound gear): each area's stars cost this much more than the last's. */
 export const UNBOUND_STAR_COST_STEP = 1.2;
-export const STAR_COST_SPOILS = 0.7;
+/**
+ * A star's Guardian spoils, as a multiple of the recipe's: a win brings BOSS_MATERIAL_DROP of them whatever your drop
+ * bonuses are, so these stay small. A piece made with 2 takes 32 in all to reach 5★ (about 3 wins), one with 3 takes 48
+ * (about 5). They were 172 and 257: 17 to 26 wins for every piece.
+ */
+export const SPOILS_STEPS = [1, 2, 4, 8];
 let MATERIAL_ABUNDANCE: Map<MaterialId, number> | null = null;
 /**
  * How plentiful a material is in its own area, against that area's most plentiful (1): the monsters that drop it,
@@ -6544,12 +6599,15 @@ export function unboundCostMult(def: GearDef): { mats: number; gold: number; ric
   return c;
 }
 
-/** Materials to go from `stars` to `stars + 1` (0 = crafting it). An Unbound piece: its original's, ×unboundCostMult. */
+/**
+ * Materials to go from `stars` to `stars + 1` (0 = crafting it). An Unbound piece: its original's, ×unboundCostMult,
+ * but for its Guardian's spoils (an Unbound Guardian drops as many as the original did).
+ */
 export function gearCost(def: GearDef, stars: number): Partial<Record<MaterialId, number>> {
   if (def.unboundOf) {
     const k = unboundCostMult(def).mats;
     const out: Partial<Record<MaterialId, number>> = {};
-    for (const [m, n] of Object.entries(gearCost(gearDef(def.unboundOf), stars)) as [MaterialId, number][]) out[isUnboundId(m) ? m : unboundId(m as BaseMaterialId)] = Math.ceil(n * k);
+    for (const [m, n] of Object.entries(gearCost(gearDef(def.unboundOf), stars)) as [MaterialId, number][]) out[isUnboundId(m) ? m : unboundId(m as BaseMaterialId)] = isSpoils(m) ? n : Math.ceil(n * k);
     return out;
   }
   if (stars <= 0) return { ...def.recipe };
@@ -6558,7 +6616,7 @@ export function gearCost(def: GearDef, stars: number): Partial<Record<MaterialId
   const out: Partial<Record<MaterialId, number>> = {};
   for (const [m, n] of Object.entries(def.recipe) as [MaterialId, number][]) {
     const rel = materialAbundance(m);
-    out[m] = Math.max(1, Math.ceil(n * step * (rel === undefined ? STAR_COST_SPOILS : area * Math.max(0.01, rel))));
+    out[m] = isSpoils(m) ? n * SPOILS_STEPS[Math.min(SPOILS_STEPS.length, stars) - 1] : Math.max(1, Math.ceil(n * step * area * Math.max(0.01, rel ?? 1)));
   }
   return out;
 }

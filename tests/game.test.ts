@@ -13,6 +13,10 @@ import {
   MOD_METALS,
   CRIT_MULT,
   modCost,
+  modRarity,
+  isGuardianGear,
+  GUARDIAN_EDGE,
+  guardianEdge,
   modGold,
   MOD_GEMS,
   modValue,
@@ -2841,14 +2845,15 @@ describe('Equipment', () => {
     const golems = ['venomGolem', 'glacialGolem', 'crystalGolem', 'skyGolem', 'stormGolem', 'meteorGolem', 'voidGolem'] as const;
     expect(golems.map((id) => enemyDef(id).area)).toEqual(['mines', 'peaks', 'peaks', 'cliffs', 'fortress', 'meteors', 'rift']);
     for (const id of golems) expect(enemyDef(id).archetype).toBe('construct');
-    // Every metal and gem a rarity needs drops from some golem, no later than that rarity's gear.
+    // Every metal and gem a rarity needs drops from some golem, no later than the gear that takes that rarity's (a
+    // Guardian's gear takes its area's usual: modRarity).
     for (const table of [MOD_METALS, MOD_GEMS])
       for (const [rarity, mats] of Object.entries(table))
         for (const m of Object.keys(mats!)) {
           const from = ENEMIES.filter((e) => enemyDrops(e).includes(m as MaterialId));
           expect(from.length, m).toBeGreaterThan(0);
           const earliest = Math.min(...from.map((e) => AREAS.findIndex((a) => a.id === e.area) + 1));
-          const gearAreas = GEAR.filter((gd) => gd.rarity === rarity).map(gearArea);
+          const gearAreas = GEAR.filter((gd) => modRarity(gd) === rarity).map(gearArea);
           if (gearAreas.length) expect(earliest, `${m} for ${rarity}`).toBeLessThanOrEqual(Math.min(...gearAreas));
         }
   });
@@ -2930,7 +2935,7 @@ describe('Equipment', () => {
     const worth = (d: (typeof GEAR)[number]) => Object.entries(gearStats(d, 1)).reduce((sum, [k, v]) => sum + (k in WORTH_RATE ? v! / WORTH_RATE[k as keyof typeof WORTH_RATE]! : 0), 0);
     let prev = 0;
     for (let t = 1; t <= AREAS.length; t++) {
-      const ws = GEAR.filter((d) => gearArea(d) === t && d.kind === 'accessory').map(worth).filter((w) => w > 0).sort((x, y) => x - y);
+      const ws = GEAR.filter((d) => gearArea(d) === t && d.kind === 'accessory').map((d) => worth(d) / (isGuardianGear(d) ? GUARDIAN_EDGE : 1)).filter((w) => w > 0).sort((x, y) => x - y);
       const best = ws[Math.floor(ws.length / 2)];
       expect(best, AREAS[t - 1].id).toBeGreaterThan(prev);
       prev = best;
@@ -2959,7 +2964,8 @@ describe('Equipment', () => {
     for (const c of Object.keys(WEAPON_CLASSES)) {
       let best = 0;
       for (let t = 1; t <= AREAS.length; t++) {
-        const hits = GEAR.filter((gd) => gd.weaponClass === c && gearArea(gd) === t).map((gd) => weaponHit(gd, 1));
+        // (Without what makes a Guardian's weapons a tier of their own: tests/guardianGear.test.ts.)
+        const hits = GEAR.filter((gd) => gd.weaponClass === c && gearArea(gd) === t).map((gd) => weaponHit(gd, 1) / guardianEdge(gd));
         if (!hits.length) continue;
         if (best) {
           expect(Math.max(...hits)).toBeGreaterThanOrEqual(best * 1.49);
