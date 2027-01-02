@@ -194,3 +194,62 @@ module.exports.totems = {
   music: [{ f: 'long-journey', from: 0, len: 4.2, vol: 0.8, out: 0.05 }, { f: 'battle-theme', from: 10, at: 4.2, vol: 0.85 }],
   sfx: [['rpg-ui-hover', 0.05, 0.6], cut(2.1), ['explosion', 4.2, 0.9, 0.8], ['rpg-magic-earth', 4.3, 0.9], ['rpg-ui-equip', 4.95, 0.6], ['rpg-ui-equip', 5.07, 0.6, 1.1], ['rpg-ui-equip', 5.19, 0.6, 1.2], ['rpg-ui-equip', 5.31, 0.6, 1.3], cut(6.8), ['coin', 7.5, 0.8], ['rpg-ui-equip', 9.0, 1], ['rpg-buff-atk-buff', 9.1, 1], ['explosion', 9.9, 0.9, 0.8], ['coin', 10.6, 0.7], ['coin', 11.0, 0.7], ['coin', 11.4, 0.7], ['boss-kill', 12.7, 0.9], cut(13.75), cut(14.8), cut(15.85), ['rpg-battle-encounter', 16.9, 0.7], ['rpg-buff-heal', 18.0, 0.7], ['rpg-buff-atk-buff', 19.8, 0.9], ['coin', 20.3, 0.8]],
 };
+// ---- Played badly: you've finally got there, and it goes terribly. ----
+// Captions and sounds are timed from the start of a clip: [clip, from, to, text, options] and [clip, at, sound, volume, rate].
+const fail = (clips, caps, sfx, music, end) => {
+  const T = []; let t = 0; for (const c of clips) { T.push(t); t += c.len; } T.push(t);
+  return { clips, end, shade: 'linear-gradient(#000c 0, #0009 31%, #0000 44%)', music: music(T), caps: caps.map(([c, a, b, text, o = {}]) => ({ at: T[c] + a, to: T[c] + b, text, y: 150, size: 58, ...o })), sfx: [...T.slice(1).map((x) => ['rpg-battle-miss-evade', x - 0.03, 0.35, 1.2]), ...sfx.map(([c, a, f, v = 0.8, r = 1]) => [f, T[c] + a, v, r])] };
+};
+const WORSE = { len: 3, text: 'THINK YOU CAN\n*DO *BETTER?', btn: 'AVAILABLE NOW' };
+const SLAM = { slam: true, rot: 2, size: 74 };
+Object.assign(module.exports, {
+  badnorm: fail([
+    { s: 'at_meteors', a: 1, b: 100, len: 2.6, z: 1.3, push: 0.03, kick: 0, grade: 'brightness(1.7) saturate(1.4) contrast(1.05)' },
+    { s: 'badnorm', a: 22, b: 90, len: 1.9, flash: 0.45 },
+    { s: 'badnorm', a: 92, b: 160, len: 2.0, flash: 0.3 },
+    { s: 'badnorm', a: 218, b: 280, len: 1.95, flash: 0.3 },
+    { s: 'badnorm', a: 316, b: 372, len: 2.0, v: 0.93, flash: 0.3 },
+    { s: 'badnorm', a: 373, b: 425, len: 2.2, v: 0.75, flash: 0.2 },
+    { s: 'badnorm', a: 428, b: 484, len: 2.15, v: 0.85, flash: 0.3 },
+    { s: 'badnorm', a: 512, b: 575, len: 1.9, flash: 0.4, push: 0.02, shade: 0.3 },
+  ], [
+    [0, 0.05, 2.55, 'FINALLY!\nI MADE IT TO THE\n*METEOR *FIELD!', { size: 50 }],
+    [1, 0.05, 1.85, "IT'S TIME TO PLAY\n*NORM'S *STAMPEDE!", { size: 48 }],
+    [2, 0.05, 0.98, '+X2 OR !-4?', { size: 70 }], [2, 1.05, 1.95, '!-4. PERFECT.', SLAM],
+    [3, 0.05, 1.2, '12 VS 10.\n*EASY *WIN.', { size: 62 }], [3, 1.28, 1.9, '...2 LEFT.', SLAM],
+    [4, 0.05, 1.25, '*GO *LEFT.\n*GO *LEFT!', { size: 66 }], [4, 1.34, 1.95, '!WHY.', { ...SLAM, size: 110 }],
+    [5, 0.05, 0.85, '*+110!!!', { slam: true, size: 104 }], [5, 0.95, 2.15, '...HE PICKED\n!X2.', { size: 66 }],
+    [6, 0.05, 1.45, '2 VS 40.\nWE GOT THIS.', { size: 60 }], [6, 1.55, 2.1, '!NOPE.', { ...SLAM, size: 104 }],
+    [7, 0.1, 1.85, '!ZERO !STARS.', { slam: true, size: 60, y: 104 }],
+  ], [
+    [0, 0.05, 'rpg-buff-atk-buff', 0.9], [1, 0.05, 'rpg-ui-use-item', 0.8], [1, 1.3, 'rpg-buff-heal', 0.7], [2, 1.03, 'rpg-buff-debuff', 1], [2, 1.05, 'hurt-ally', 0.7], [3, 0.53, 'rpg-battle-claw', 0.8], [3, 0.75, 'explosion', 0.5], [3, 1.0, 'explosion', 0.5, 1.1], [3, 1.28, 'hurt-ally', 0.8],
+    [4, 1.32, 'rpg-buff-debuff', 1], [4, 1.34, 'hurt-ally', 0.8, 0.9], [5, 0.05, 'coin', 1], [5, 0.9, 'rpg-ui-decline', 1], [6, 1.5, 'explosion', 0.9], [6, 1.55, 'boss-kill', 0.6], [7, 0.05, 'rpg-buff-sleep', 1],
+  ], (T) => [{ f: 'malicious-scheme', from: 10, len: T[1], vol: 0.6 }, { f: 'traveling-the-sky', from: 8, at: T[1], len: T[7] - T[1] - 0.1, vol: 0.75 }, { f: 'traveling-the-sky', from: 22, at: T[8], vol: 0.75 }], WORSE),
+  badrico: fail([
+    { s: 'at_depths', a: 1, b: 100, len: 2.6, z: 1.3, push: 0.03, kick: 0, grade: 'brightness(1.9) saturate(1.4) contrast(1.05)' },
+    { s: 'badrico', a: 14, b: 57, len: 1.8, v: 0.8, flash: 0.45 },
+    { s: 'badrico', a: 57, b: 97, len: 1.75, v: 0.75 },
+    { s: 'badrico', a: 116, b: 154, len: 1.4, v: 0.9, flash: 0.25 },
+    { s: 'badrico', a: 180, b: 231, len: 1.8, v: 0.95, flash: 0.25 },
+    { s: 'badrico', a: 266, b: 299, len: 0.85, v: 1.25, flash: 0.25 },
+    { s: 'badrico', a: 337, b: 361, len: 0.75, v: 1.1, flash: 0.25 },
+    { s: 'badrico', a: 398, b: 432, len: 0.85, v: 1.3, flash: 0.25 },
+    { s: 'badrico', a: 492, b: 533, len: 1.7, v: 0.8, flash: 0.35 },
+    { s: 'badrico', a: 533, b: 590, len: 3.1, v: 0.6 },
+    { s: 'badrico', a: 645, b: 725, len: 2.1, flash: 0.4, push: 0.02, shade: 0.3 },
+  ], [
+    [0, 0.05, 2.55, 'FINALLY!\nI MADE IT TO THE\n~SHADOWY ~DEPTHS!', { size: 50 }],
+    [1, 0.05, 1.75, "IT'S TIME TO PLAY\n*RICOCHET!", { size: 50 }],
+    [2, 0.9, 1.72, '!MISSED.', SLAM],
+    [3, 0.05, 0.7, 'JUST\nWARMING UP.', { size: 60, step: 0.04 }], [3, 0.95, 1.37, '!MISSED.', SLAM],
+    [4, 0.05, 1.2, 'OKAY, *THIS *ONE.', { size: 60 }], [4, 1.25, 1.77, '!HOW?!', { ...SLAM, size: 104 }],
+    [5, 0.1, 0.83, '!MISS.', { ...SLAM, size: 84 }], [6, 0.05, 0.73, '!MISS.', { ...SLAM, size: 100, rot: -3 }], [7, 0.05, 0.83, '!MISS!', { ...SLAM, size: 118 }],
+    [8, 0.1, 1.65, 'LAST *BULLET.', { size: 64 }], [9, 0.4, 1.92, 'COME ON...', { size: 62 }], [9, 2.0, 3.05, '!NO!', { ...SLAM, size: 130 }],
+    [10, 0.1, 2.05, '!ZERO !POINTS.', { slam: true, size: 60, y: 104 }],
+  ], [
+    [0, 0.05, 'rpg-buff-atk-buff', 0.9], [1, 0.05, 'rpg-ui-use-item', 0.8], [2, 0.03, 'explosion', 0.9, 1.3], [2, 0.35, 'block', 0.9], [2, 0.6, 'block', 0.9, 1.1], [2, 0.92, 'rpg-ui-decline', 1],
+    [3, 0.74, 'explosion', 0.9, 1.3], [3, 0.95, 'rpg-ui-decline', 1], [4, 0.5, 'explosion', 0.9, 1.3], [4, 0.8, 'block', 0.9], [4, 1.05, 'block', 0.9, 1.1], [4, 1.27, 'hurt-ally', 0.9],
+    [5, 0.16, 'explosion', 0.8, 1.3], [5, 0.5, 'block', 0.8], [6, 0.15, 'explosion', 0.8, 1.3], [6, 0.45, 'block', 0.8], [7, 0.13, 'explosion', 0.8, 1.3], [7, 0.45, 'block', 0.8], [7, 0.7, 'hurt-ally', 0.9],
+    [8, 0.1, 'rpg-ui-hover', 0.9], [9, 0.05, 'explosion', 1, 1.2], [9, 0.5, 'block', 0.9], [9, 0.95, 'block', 0.9, 1.1], [9, 1.4, 'block', 0.9, 1.2], [9, 2.0, 'rpg-buff-debuff', 1], [9, 2.02, 'hurt-ally', 0.9], [10, 0.05, 'rpg-buff-sleep', 1],
+  ], (T) => [{ f: 'hidden-cavern', from: 10, len: T[1], vol: 0.7 }, { f: 'military-base', from: 6, at: T[1], len: T[9] - T[1], vol: 0.7 }, { f: 'military-base', from: 30, at: T[11], vol: 0.75 }], WORSE),
+});

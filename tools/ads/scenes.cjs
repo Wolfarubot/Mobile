@@ -99,3 +99,42 @@ module.exports.tm3 = { view: V, preset: 'meteors-end', sec: 5, warm: 10, save: c
 module.exports.serenade = { preset: 'meteors-end', ui: true, css: SHOW, sec: 12,
   patch: { pixieSerenade: ['return {\n\t\ttitleSuffix', `globalThis.__ps = { notes, laneX, lineY };`] }, start: open('pixieSerenade'),
   each: `(t) => { const P = window.__ps; if (!P) return null; const cv = document.querySelector('.minigame canvas'); for (const n of P.notes) if (!n.hit && !n.tapped && n.y > P.lineY() - 7) { n.tapped = true; for (const e of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(e, { clientX: P.laneX(n.lane), clientY: P.lineY(), pointerId: 5 + n.lane, bubbles: true })); } return [window.__mgApi.score, window.__mgApi.lives, P.notes.length]; }` };
+
+// ---- Played badly, on purpose ----
+// The area you've finally reached, just as you arrive.
+module.exports.at_depths = { preset: 'depths-start', sec: 4, warm: 8 };
+module.exports.at_meteors = { preset: 'meteors-start', sec: 4, warm: 8 };
+// Norm's Stampede: toward the good gate, then over to the other at the last moment; straight into every pack. (Seed 3587 turns
+// down +110 for ×2 with one Norm left, and takes two Norms into forty monsters.)
+// (The results' leaderboard line is left out: nobody else has played on the recorder's.)
+module.exports.badnorm = { preset: 'meteors-end', ui: true, css: '.mg-hud .mg-quit,.mg-rank{display:none!important}', sec: 21,
+  start: async () => {
+    const B = await import('/src/core/balance.ts'); const R = await import('/src/ui/minigames/stampedeRun.ts'); const P = R.StampedeRun.prototype; const step = P.step;
+    const mul = (a) => () => { a = (a + 0x6d2b79f5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    let gates = 0;
+    P.step = function (dt) {
+      if (window.__run !== this) { window.__run = this; Object.assign(this, { rng: mul(3587), items: [], queue: [], edge: -520, wave: 0 }); this.ahead(); }
+      const next = this.items.filter((x) => !x.done && x.y - (x.type === 'meteors' ? x.list.length * 85 : 0) < 20).sort((a, b) => b.y - a.y)[0];
+      if (next) {
+        if (next.type === 'gate') { const good = R.applyOp(this.n, next.l) >= R.applyOp(this.n, next.r) ? 0.3 : 0.7; this.to = 400 * (gates === 0 || next.y < -190 ? good : 1 - good); if (next !== window.__gate) { if (window.__gate) gates++; window.__gate = next; } }
+        else this.to = next.type === 'rocks' ? next.gap : next.type === 'pack' ? next.x : 200;
+      }
+      return step.call(this, dt);
+    };
+    __game.state.energy = 100; __ui.playMinigame(B.EVENTS.find((e) => e.id === 'meteorBounce')); document.querySelector('.mg-go').click();
+  },
+  each: (t) => { const r = window.__run; return r ? [r.n, r.over ? 1 : 0, r.fight ? r.fight.type + r.fight.m0 : '', +r.t.toFixed(2)] : null; } };
+// Ricochet: lines up a shot at the thick of them, then slips to one that comes close to the most and touches none.
+module.exports.badrico = { ...rico(0), sec: 42, css: '.mg-hud .mg-quit{display:none!important}',
+  patch: { ricochet: ['return {\n\t\ttitleSuffix', 'window.__rc = { eyes: () => eyes, fly, gun, from, k, REACH, left: () => bullets, got: () => got, busy: () => flying.length > 0 || nextIn > 0 || endIn > 0, over: () => bullets <= 0 };'] },
+  start: `async () => { await (${open('shootingGallery')})(); window.__plan = null; window.__used = []; }`,
+  each: `(t) => { const R = window.__rc; if (!R || t < 0.5) return null; const cv = document.querySelector('.minigame canvas'); if (!cv) return null; const tap = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 5, bubbles: true }));
+    let P = window.__plan; if (P && P.fired && !R.busy()) P = window.__plan = null;
+    if (!P && !R.busy() && !R.over()) { const g = R.gun(); const live = R.eyes().filter((e) => !e.dead); let miss = [-99, 0], most = [-1, 0];
+      const fly = (a, d) => { const b = R.from({ dx: Math.cos(a), dy: Math.sin(a) }); let len = 0, left = b.left; const near = new Map(); let go = 0, fr = 0; for (; left > 0 && b.y < innerHeight + 20;) { if (go <= 0) go = 1150 * R.k * (d < 0 ? (fr++ % 3 === -d - 1 ? 0.034 : 0.033) : 1 / 30) * Math.min(1, 0.4 + left / (R.REACH * 0.25)); const st = d < 0 ? Math.min(go, 5 * R.k) : d; go -= st; left -= st; if (R.fly(b, st)) left -= R.REACH * 0.02; len += st; for (const e of live) { const m = Math.hypot(e.x - b.x, e.y - b.y) - e.r - 3 * R.k; if (m < (near.get(e) ?? 30 * R.k)) near.set(e, m); } } return { near: [...near.values()], len }; };
+      for (let a = -Math.PI + 0.17; a < -0.17; a += 0.004) { const f = fly(a, -1); const got = f.near.filter((m) => m < 0).length; if (got > most[0]) most = [got, a]; if (got || f.near.some((m) => m < 2.5 * R.k)) continue;
+        const v = f.near.filter((m) => m < 16 * R.k).length + f.len / (R.k * 900) - window.__used.reduce((n, u) => n + (Math.abs(u - a) < 0.1 ? 3 : 0), 0);
+        if (v > miss[0] && [[a, -2], [a, -3], [a - 0.0008, -1], [a + 0.0008, -1], [a, 4 * R.k]].every(([x, d]) => fly(x, d).near.every((m) => m > 1.2 * R.k))) miss = [v, a, f.near.filter((m) => m < 16 * R.k).length]; }
+      P = window.__plan = { a: miss[1], n: miss[2], t, aim: most[1], from: most[1] + (most[1] > -Math.PI / 2 ? -0.6 : 0.6) }; window.__used.push(miss[1]); tap('pointerdown', g.x + Math.cos(P.from) * 200, g.y + Math.sin(P.from) * 200); }
+    if (P && !P.fired) { const g = R.gun(); const s = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }; const d = t - P.t; const a = P.from + (P.aim - P.from) * s(d / 0.7) + (P.a - P.aim) * s((d - 0.95) / 0.3) + Math.sin(t * 9) * 0.006 * (d < 1.2 ? 1 : 0); tap('pointermove', g.x + Math.cos(a) * 200, g.y + Math.sin(a) * 200); if (d > 1.4) { tap('pointerup', g.x + Math.cos(P.a) * 200, g.y + Math.sin(P.a) * 200); P.fired = true; } }
+    return [R.left(), R.got(), P ? P.n : 0, R.busy() ? 1 : 0]; }` };
