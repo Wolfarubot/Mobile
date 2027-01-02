@@ -253,3 +253,39 @@ Object.assign(module.exports, {
     [8, 0.1, 'rpg-ui-hover', 0.9], [9, 0.05, 'explosion', 1, 1.2], [9, 0.5, 'block', 0.9], [9, 0.95, 'block', 0.9, 1.1], [9, 1.4, 'block', 0.9, 1.2], [9, 2.0, 'rpg-buff-debuff', 1], [9, 2.02, 'hurt-ally', 0.9], [10, 0.05, 'rpg-buff-sleep', 1],
   ], (T) => [{ f: 'hidden-cavern', from: 10, len: T[1], vol: 0.7 }, { f: 'military-base', from: 6, at: T[1], len: T[9] - T[1], vol: 0.7 }, { f: 'military-base', from: 30, at: T[11], vol: 0.75 }], WORSE),
 });
+// ---- The game itself: gear crafted, worn and upgraded, levels, a skill, and then the boss. ----
+// (24 Hunters with yours, 649 items, and over five million weapon, armor and accessory combinations for one Hunter.)
+const FIELD = { z: 1.12, cy: 0.25 };
+module.exports.gameplay = { ...fail([
+  { s: 'gp_boss', a: 110, b: 260, len: 2.7, ...FIELD, kick: 0, push: 0.02 },
+  { s: 'gp_hunters', a: 16, b: 100, len: 2.0, v: 1.3, flash: 0.35 },
+  { s: 'gp_list', a: 14, b: 108, len: 2.0, v: 1.4, flash: 0.35 },
+  { s: 'gp_gear', a: 24, b: 90, len: 1.75, v: 1.2, flash: 0.35 },
+  { s: 'gp_gear', a: 106, b: 184, len: 1.6, v: 1.45 },
+  { s: 'gp_gear', a: 196, b: 258, len: 1.9, v: 1.0 },
+  { s: 'gp_gear', a: 260, b: 366, len: 2.7, v: 1.25 },
+  { s: 'gp_train', a: 18, b: 92, len: 2.2, v: 1.05, flash: 0.35 },
+  { s: 'gp_train', a: 128, b: 270, len: 2.8, v: 1.6, flash: 0.25 },
+  { s: 'gp_boss', a: 22, b: 90, len: 2.0, flash: 0.5, shake: 3, shakeFade: 1.5 },
+  { s: 'gp_boss', a: 420, b: 520, len: 2.0, ...FIELD, flash: 0.35, v: 1.3 },
+  { s: 'gp_boss', a: 985, b: 1066, len: 2.7, ...FIELD, flash: 0.35 },
+], [
+  [0, 0.05, 2.65, 'LOOKING FOR YOUR\nNEXT IDLE RPG\n*OBSESSION?', { y: 520, size: 47, band: true }],
+  [1, 0.05, 1.95, '*DOZENS OF\nHUNTERS', { size: 72, step: 0.05 }],
+  [2, 0.05, 1.95, '~HUNDREDS OF\nITEMS', { size: 72, step: 0.05 }],
+  [3, 0.1, 3.3, '*THOUSANDS *OF\n*COMBINATIONS', { y: 700, size: 44, band: true, step: 0.05 }],
+  [5, 0.1, 1.85, 'FOR YOUR\nEQUIPMENT', { y: 700, size: 44, band: true, step: 0.05 }],
+  [6, 0.1, 2.65, 'RIGHT AT YOUR\n+FINGERTIPS', { y: 700, size: 44, band: true, step: 0.05 }],
+  [7, 0.1, 1.15, '*TRAIN YOUR HUNTER', { y: 640, size: 48, band: true, step: 0.05 }], [7, 1.2, 2.15, '+LEVEL +UP!', { ...SLAM, y: 640, size: 84 }],
+  [8, 0.1, 2.75, '*MAX *YOUR *SKILLS', { y: 742, size: 48, step: 0.05 }],
+  [9, 0.1, 1.95, 'THEN TAKE ON\nTHE !BOSS', { y: 620, size: 60, band: true, step: 0.05 }],
+  [10, 0.1, 1.95, 'TAP! *TAP! !TAP!', { y: 560, size: 62, step: 0.22 }],
+  [11, 1.35, 2.65, '!BOSS *DOWN!', { ...SLAM, y: 560, size: 78 }],
+], [
+  [0, 0.05, 'rpg-battle-encounter', 0.7], [1, 0.05, 'rpg-ui-hover', 0.8], [2, 0.05, 'rpg-ui-hover', 0.8, 1.1], [3, 0.17, 'rpg-ui-use-item', 0.8], [3, 1.35, 'rpg-ui-equip', 1], [4, 0.25, 'rpg-ui-hover', 0.9], [4, 1.28, 'rpg-ui-hover', 0.9],
+  [5, 0.47, 'rpg-ui-equip', 1], [5, 0.5, 'rpg-buff-atk-buff', 0.9], [6, 0.27, 'rpg-buff-heal', 0.7], [6, 0.86, 'rpg-buff-heal', 0.7, 1.1], [6, 1.46, 'rpg-buff-heal', 0.7, 1.2], [6, 2.05, 'rpg-buff-heal', 0.8, 1.3],
+  [7, 0.28, 'rpg-ui-hover', 0.9], [7, 1.16, 'rpg-buff-atk-buff', 1], [8, 0.35, 'rpg-ui-hover', 0.8], [8, 1.2, 'rpg-buff-heal', 0.8], [8, 1.7, 'rpg-buff-heal', 0.8, 1.15], [8, 2.15, 'rpg-buff-atk-buff', 0.9, 1.1],
+  [9, 0.05, 'rpg-battle-encounter', 1], [10, 0.3, 'explosion', 0.5, 1.2], [10, 0.8, 'explosion', 0.5, 1.1], [10, 1.3, 'explosion', 0.6], [11, 1.33, 'boss-kill', 1], [11, 1.5, 'coin', 1], [11, 1.8, 'coin', 0.9, 1.1],
+], (T) => [{ f: 'battle-theme', from: 12, len: T[9], vol: 0.6 }, { f: 'battle-theme-3', from: 20, at: T[9], vol: 0.8 }], { len: 3, text: 'YOUR NEXT OBSESSION\n*STARTS *HERE', btn: 'AVAILABLE NOW' }) };
+// (Only the two lists are dimmed behind their captions; the others' sit clear of what's being tapped.)
+module.exports.gameplay.shade = 'linear-gradient(#000b 0, #0009 31%, #0000 44%)'; module.exports.gameplay.clips.forEach((c, n) => { if (n !== 1 && n !== 2) c.shade = 0; });
